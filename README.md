@@ -24,7 +24,36 @@ npm run dev
 
 ใช้ `apps/web` เป็น Root Directory เมื่อเชื่อมรีโปกับ Vercel
 
-## ทดสอบคำสั่ง Prism ใน Discord
+## รันบอท Prism บน Discord
+
+เว็บใช้ Vercel ส่วนห้องเสียงอัตโนมัติใช้บอท Node.js ที่เปิดค้างไว้เพื่อรับเหตุการณ์จาก Discord Gateway รันในเครื่องสำหรับทดสอบหรือบนโฮสต์ที่รองรับ process ต่อเนื่องและมีพื้นที่จัดเก็บถาวร
+
+1. ใช้แอป Discord สำหรับทดสอบหรือเลือกแอป Prism ที่จะใช้รันบอท ใน Discord Developer Portal ให้ติดตั้งด้วย scopes `bot` และ `applications.commands` เปิด **Guild Install** และให้สิทธิ์ View Channel, Connect, Speak, Move Members, Manage Channels และ Manage Roles แก่บอท
+2. สำหรับแอปที่ใช้ Gateway ให้ช่อง **Interactions Endpoint URL** ว่าง การตั้งค่า URL จะส่งคำสั่งไปที่เว็บแทน worker ถ้าแอป Prism เดิมกำลังรับคำสั่งบน Vercel ให้ใช้แอปทดสอบอีกตัวระหว่างทดสอบ worker แล้วค่อยสลับเมื่อพร้อม
+3. ใช้ Node.js 24.17 ขึ้นไป จาก `apps/bot` ให้คัดลอก `.env.example` เป็น `.env` แล้วกรอก Bot Token, Application ID และ ID เซิร์ฟเวอร์ทดสอบ คีย์ของ worker เก็บใน `apps/bot/.env` หรือระบบ secrets ของโฮสต์
+
+```sh
+cd apps/bot
+npm install
+npm run register -- --apply
+npm start
+```
+
+รัน `npm run register` เพื่อดูรายการก่อนลงทะเบียน หรือใช้ `npm test` เพื่อทดสอบในเครื่อง ใช้ worker หนึ่งตัวต่อแอปและเก็บพาธ `PRISM_STATE_PATH` ไว้บนดิสก์ถาวรเพื่อให้จดจำห้องหลังรีสตาร์ต
+
+หากใช้ Docker ให้ build จากรากรีโปด้วย `docker build -f apps/bot/Dockerfile -t prism-discord-bot .` แล้วรัน `docker run --init --env-file apps/bot/.env -e PRISM_STATE_PATH=/data/voice.json -v prism-voice:/data prism-discord-bot` ใช้คำสั่งลงทะเบียนด้านบนจากเครื่องก่อนเริ่มทดสอบ
+
+### ห้องเสียง Join to Create
+
+- สร้างห้องเสียงถาวรชื่อ เช่น **➕ สร้างห้อง** แล้วใช้ `/voice setup` เลือกห้องนั้นเป็น `lobby` และเลือก `category` ได้ตามต้องการ
+- เมื่อสมาชิกเข้าห้อง lobby บอทจะเปิดห้องส่วนตัวและย้ายสมาชิกเข้าไป เจ้าของใช้ `/voice invite`, `/voice rename` และ `/voice limit` ขณะอยู่ในห้องเพื่อให้สิทธิ์เพื่อน เปลี่ยนชื่อ และจำกัดจำนวนคน
+- ห้องชั่วคราวปิดเองหลังว่างประมาณ 20–35 วินาทีตามรอบตรวจ ผู้ดูแลใช้ `/voice off` เพื่อหยุดสร้างห้องใหม่ บทบาทที่มี Administrator ยังเห็นห้องตามระบบสิทธิ์ของ Discord
+
+### จัดห้องด้วยธีม
+
+ใช้ `/decorator preview` เลือกธีมชุมชนเกม เรียนและพักผ่อน คาเฟ่ หรือสตูดิโอครีเอเตอร์ จากนั้นเลือกภาษาไทยหรืออังกฤษ ดูแผนและกดยืนยันจากข้อความส่วนตัวใน Discord ภายใน 5 นาที บอทจะเพิ่มเฉพาะหมวดและห้องที่ยังขาด หากต้องการห้องทีมดูแลให้ระบุ `staff-role` แล้วตรวจรายการพรีวิว ถ้าหยุดกลางทางให้ใช้คำสั่งเดิมเพื่อดูแผนล่าสุดและสร้างส่วนที่เหลือ
+
+## ทดสอบคำสั่ง Prism ผ่าน Vercel HTTP endpoint
 
 ตั้ง **Interactions Endpoint URL** ใน Discord Developer Portal ให้ชี้ไปที่ `/api/discord/interactions` ของ deployment ที่มีโค้ดชุดนี้ และติดตั้งแอปในเซิร์ฟเวอร์ทดสอบ
 

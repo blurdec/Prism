@@ -12,6 +12,7 @@ export const permissionBits = {
   READ_MESSAGE_HISTORY: 1n << 16n,
   CONNECT: 1n << 20n,
   SPEAK: 1n << 21n,
+  MOVE_MEMBERS: 1n << 24n,
   USE_VAD: 1n << 25n,
   MANAGE_ROLES: 1n << 28n,
   USE_APPLICATION_COMMANDS: 1n << 31n,

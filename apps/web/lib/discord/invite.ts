@@ -5,7 +5,7 @@ import { bitfield, type Permission } from './permissions'
 
 const baselinePermissions = [
   'VIEW_CHANNEL', 'SEND_MESSAGES', 'EMBED_LINKS', 'ATTACH_FILES', 'READ_MESSAGE_HISTORY', 'ADD_REACTIONS',
-  'SEND_MESSAGES_IN_THREADS', 'CONNECT', 'SPEAK', 'USE_VAD', 'MANAGE_CHANNELS', 'MANAGE_ROLES',
+  'SEND_MESSAGES_IN_THREADS', 'CONNECT', 'SPEAK', 'MOVE_MEMBERS', 'USE_VAD', 'MANAGE_CHANNELS', 'MANAGE_ROLES',
 ] as const satisfies readonly Permission[]
 
 export const INVITE_CALLBACK_PATH = '/api/auth/callback/discord'

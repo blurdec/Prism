@@ -1,0 +1,16 @@
+**
+!apps/
+!apps/bot/
+!apps/bot/package.json
+!apps/bot/src/
+!apps/bot/src/**
+!apps/web/
+!apps/web/components/
+!apps/web/components/cards/
+!apps/web/components/cards/catalog.ts
+!apps/web/lib/
+!apps/web/lib/discord/
+!apps/web/lib/discord/room-themes.json
+!apps/web/lib/discord/community-commands.ts
+!apps/web/types/
+!apps/web/types/discord.ts

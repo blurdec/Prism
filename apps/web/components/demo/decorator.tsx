@@ -3,52 +3,27 @@
 import { Check, Clock3, Folder, Hash, LockKeyhole, Plus, Radio, RefreshCw, Volume2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { formatTime } from "./tracks";
+import roomThemes from "../../lib/discord/room-themes.json";
 
 type Language = "th" | "en";
 type Room = { key: string; name: string; type: "group" | "text" | "voice"; parent?: string; restricted?: boolean };
 type Theme = { name: string; rooms: Room[] };
-type Diff = Room & { status: "matched" | "create" | "blocked" };
+type Diff = Room & { path: string; status: "matched" | "create" | "blocked" };
 type Rename = { name: string; nextAt: number; queued: string | null };
 
-const themes: Record<Language, [Theme, ...Theme[]]> = {
-  th: [
-    { name: "ชุมชนเกม", rooms: [
-      { key: "lobby", name: "ชุมชน", type: "group" },
-      { key: "general", name: "พูดคุย", type: "text", parent: "lobby" },
-      { key: "announcements", name: "ประกาศ", type: "text", parent: "lobby" },
-      { key: "staff", name: "ทีมดูแล", type: "text", parent: "lobby", restricted: true },
-      { key: "gaming", name: "โซนเกม", type: "group" },
-      { key: "party", name: "หาปาร์ตี้", type: "text", parent: "gaming" },
-      { key: "voice", name: "ห้องเสียง", type: "voice", parent: "gaming" },
-    ] },
-    { name: "เรียนและพักผ่อน", rooms: [
-      { key: "lobby", name: "ชุมชน", type: "group" },
-      { key: "general", name: "พูดคุย", type: "text", parent: "lobby" },
-      { key: "staff", name: "ทีมดูแล", type: "text", parent: "lobby", restricted: true },
-      { key: "study", name: "ห้องเรียน", type: "group" },
-      { key: "resources", name: "แบ่งปันความรู้", type: "text", parent: "study" },
-      { key: "focus", name: "โหมดโฟกัส", type: "voice", parent: "study" },
-    ] },
-  ],
-  en: [
-    { name: "Gaming Community", rooms: [
-      { key: "lobby", name: "community", type: "group" },
-      { key: "general", name: "general", type: "text", parent: "lobby" },
-      { key: "announcements", name: "announcements", type: "text", parent: "lobby" },
-      { key: "staff", name: "staff", type: "text", parent: "lobby", restricted: true },
-      { key: "gaming", name: "gaming-zone", type: "group" },
-      { key: "party", name: "looking-for-party", type: "text", parent: "gaming" },
-      { key: "voice", name: "voice-lobby", type: "voice", parent: "gaming" },
-    ] },
-    { name: "Study & Chill", rooms: [
-      { key: "lobby", name: "community", type: "group" },
-      { key: "general", name: "general", type: "text", parent: "lobby" },
-      { key: "staff", name: "staff", type: "text", parent: "lobby", restricted: true },
-      { key: "study", name: "study-space", type: "group" },
-      { key: "resources", name: "resources", type: "text", parent: "study" },
-      { key: "focus", name: "focus-room", type: "voice", parent: "study" },
-    ] },
-  ],
+const localizedThemes = (language: Language): Theme[] => roomThemes.map((theme) => ({
+  name: theme.labels[language],
+  rooms: theme.rooms.map(({ names, type, ...room }) => ({ ...room, type: type as Room["type"], name: names[language] })),
+}));
+
+const themes = { th: localizedThemes("th"), en: localizedThemes("en") };
+const themeRooms = (theme: Theme) => {
+  const paths = new Map<string, string>();
+  return theme.rooms.map((room) => {
+    const path = JSON.stringify([room.parent ? paths.get(room.parent) : null, room.type, room.name]);
+    paths.set(room.key, path);
+    return { ...room, path };
+  });
 };
 
 const roomIcons = { group: Folder, text: Hash, voice: Volume2 };
@@ -62,8 +37,8 @@ export function Decorator() {
   const [themeIndex, setThemeIndex] = useState(0);
   const [allowed, setAllowed] = useState(false);
   const [rooms, setRooms] = useState(() => ({
-    th: new Map(themes.th[0].rooms.slice(0, 2).map((room) => [room.key, room.name])),
-    en: new Map(themes.en[0].rooms.slice(0, 2).map((room) => [room.key, room.name])),
+    th: new Set(themeRooms(themes.th[0]!).slice(0, 2).map((room) => room.path)),
+    en: new Set(themeRooms(themes.en[0]!).slice(0, 2).map((room) => room.path)),
   }));
   const [message, setMessage] = useState("");
   const [renameMessage, setRenameMessage] = useState("");
@@ -72,10 +47,10 @@ export function Decorator() {
   const [clock, setClock] = useState(0);
   const id = useId();
 
-  const theme = themes[language][themeIndex] ?? themes[language][0];
-  const diff: Diff[] = theme.rooms.map((room) => ({
+  const theme = themes[language][themeIndex] ?? themes[language][0]!;
+  const diff: Diff[] = themeRooms(theme).map((room) => ({
     ...room,
-    status: rooms[language].has(room.key) ? "matched" : room.restricted && !allowed ? "blocked" : "create",
+    status: rooms[language].has(room.path) ? "matched" : room.restricted && !allowed ? "blocked" : "create",
   }));
   const willCreate = diff.filter((room) => room.status === "create");
   const remaining = Math.max(0, Math.ceil((rename.nextAt - clock) / 1000));
@@ -105,7 +80,7 @@ export function Decorator() {
       return;
     }
 
-    setRooms((previous) => ({ ...previous, [language]: new Map([...previous[language], ...batch.map((room) => [room.key, room.name] as const)]) }));
+    setRooms((previous) => ({ ...previous, [language]: new Set([...previous[language], ...batch.map((room) => room.path)]) }));
     setMessage(batch.length < willCreate.length ? `สร้างแล้ว ${batch.length} รายการ หยุดงานแล้ว กดรันซ้ำเพื่อทำต่อได้` : `สร้างแล้ว ${batch.length} รายการ กดรันซ้ำเพื่อเช็กได้`);
   }
 
@@ -146,6 +121,7 @@ export function Decorator() {
             }} className={`min-h-9 rounded-md px-3 font-mono text-xs font-semibold ${option === language ? "bg-cyan-400/20 text-cyan-100" : "text-indigo-200 hover:bg-white/5"}`}>{option.toUpperCase()}</button>)}
           </div>
         </div>
+        <p className="muted mt-3 text-sm">ลองธีมในเดโม หรือใช้ <code>/decorator preview</code> ใน Discord เมื่อเปิดบอท Prism แล้ว</p>
         <ul className="mt-5 space-y-1 rounded-xl border border-white/10 bg-black/10 p-2 sm:p-3">
           {diff.map((room) => {
             const Icon = roomIcons[room.type];

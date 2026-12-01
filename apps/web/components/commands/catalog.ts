@@ -94,15 +94,37 @@ export const commands: Command[] = [
   planned('cards', '/gacha', 'ใช้เครดิต Prism เพื่อสุ่มการ์ดสะสม ดูอัตราออกได้ในคลังการ์ด', '/gacha', 'spec', { condition: 'ต้องมียอดเครดิตเพียงพอ' }),
   planned('cards', '/inventory', 'ดูคลังการ์ดของคุณ รวมทั้งการ์ดที่มีซ้ำ', '/inventory rarity:epic', 'spec'),
 
-  planned('decorator', '/decorator preview', 'เทียบธีมกับโครงสร้างปัจจุบันเพื่อดูห้องที่ใช้ต่อ ห้องที่จะสร้าง และสิทธิ์ที่ขาด', '/decorator preview theme:study-and-chill locale:th', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL'], condition: 'เป็นทางลัดที่เสนอสำหรับพรีวิวในแดชบอร์ด',
-  }),
-  planned('decorator', '/decorator apply', 'สร้างห้องและหมวดหมู่จากธีมที่ตรวจพรีวิวแล้ว งานเดิมรันต่อได้โดยไม่สร้างห้องซ้ำ', '/decorator apply template:study-and-chill', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS'], condition: 'ต้องยืนยันพรีวิวก่อน หากธีมแก้สิทธิ์เฉพาะช่อง บอทต้องมี MANAGE_ROLES เพิ่ม',
-  }),
-  planned('decorator', '/decorator status', 'ตรวจสถานะและผลการสร้างห้องของงานที่เริ่มไว้', '/decorator status job:example-job', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: [],
-  }),
+  {
+    category: 'decorator', name: '/decorator preview', description: 'เลือกหนึ่งในสี่ธีม พรีวิวห้องและกดยืนยันเพื่อสร้างเฉพาะห้องที่ขาด',
+    example: '/decorator preview theme:cozy-cafe locale:th', status: 'handled',
+    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS'],
+    condition: 'ใช้ในเซิร์ฟเวอร์ที่รัน Prism Gateway หากเลือกสร้างห้องทีมดูแลต้องระบุบทบาทและให้บอทมี Manage Roles',
+  },
+  {
+    category: 'decorator', name: '/voice setup', description: 'เลือกห้องเสียงที่สมาชิกจะเข้ามาเพื่อสร้างห้องส่วนตัวอัตโนมัติ',
+    example: '/voice setup lobby:สร้างห้อง', status: 'handled',
+    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL', 'CONNECT', 'SPEAK', 'MOVE_MEMBERS', 'MANAGE_CHANNELS', 'MANAGE_ROLES'],
+    condition: 'ใช้ในเซิร์ฟเวอร์ที่รัน Prism Gateway',
+  },
+  {
+    category: 'decorator', name: '/voice off', description: 'ปิดการสร้างห้องส่วนตัวใหม่',
+    example: '/voice off', status: 'handled', actor: ['MANAGE_GUILD'], bot: [],
+  },
+  {
+    category: 'decorator', name: '/voice invite', description: 'ให้สิทธิ์เพื่อนเข้าห้องเสียงส่วนตัว',
+    example: '/voice invite member:@Ari', status: 'handled', bot: ['MANAGE_ROLES'],
+    condition: 'ผู้เรียกต้องเป็นเจ้าของและอยู่ในห้องส่วนตัว',
+  },
+  {
+    category: 'decorator', name: '/voice rename', description: 'เปลี่ยนชื่อห้องเสียงส่วนตัว',
+    example: '/voice rename name:ห้องของ Ari', status: 'handled', bot: ['MANAGE_CHANNELS'],
+    condition: 'ผู้เรียกต้องเป็นเจ้าของและอยู่ในห้องส่วนตัว',
+  },
+  {
+    category: 'decorator', name: '/voice limit', description: 'กำหนดจำนวนคนสูงสุดในห้องเสียงส่วนตัว ใช้ 0 เพื่อไม่จำกัด',
+    example: '/voice limit people:4', status: 'handled', bot: ['MANAGE_CHANNELS'],
+    condition: 'ผู้เรียกต้องเป็นเจ้าของและอยู่ในห้องส่วนตัว',
+  },
 
   planned('ticket', '/ticket panel', 'เผยแพร่แผงเปิดทิกเก็ตพร้อมปุ่มเลือกหัวข้อ', '/ticket panel channel:#support', 'proposal', {
     actor: ['MANAGE_GUILD'], bot: botEmbed, condition: 'บอทต้องส่งข้อความและ Embed ได้ในห้องที่จะวางแผง',

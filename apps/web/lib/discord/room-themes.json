@@ -1,0 +1,275 @@
+[
+  {
+    "id": "gaming-community",
+    "labels": {
+      "th": "ชุมชนเกม",
+      "en": "Gaming Community"
+    },
+    "rooms": [
+      {
+        "key": "lobby",
+        "type": "group",
+        "names": {
+          "th": "ชุมชน",
+          "en": "community"
+        }
+      },
+      {
+        "key": "general",
+        "type": "text",
+        "parent": "lobby",
+        "names": {
+          "th": "พูดคุย",
+          "en": "general"
+        }
+      },
+      {
+        "key": "announcements",
+        "type": "text",
+        "parent": "lobby",
+        "names": {
+          "th": "ประกาศ",
+          "en": "announcements"
+        }
+      },
+      {
+        "key": "staff",
+        "type": "text",
+        "parent": "lobby",
+        "restricted": true,
+        "names": {
+          "th": "ทีมดูแล",
+          "en": "staff"
+        }
+      },
+      {
+        "key": "gaming",
+        "type": "group",
+        "names": {
+          "th": "โซนเกม",
+          "en": "gaming-zone"
+        }
+      },
+      {
+        "key": "party",
+        "type": "text",
+        "parent": "gaming",
+        "names": {
+          "th": "หาปาร์ตี้",
+          "en": "looking-for-party"
+        }
+      },
+      {
+        "key": "voice",
+        "type": "voice",
+        "parent": "gaming",
+        "names": {
+          "th": "ห้องเสียง",
+          "en": "voice-lobby"
+        }
+      }
+    ]
+  },
+  {
+    "id": "study-and-chill",
+    "labels": {
+      "th": "เรียนและพักผ่อน",
+      "en": "Study & Chill"
+    },
+    "rooms": [
+      {
+        "key": "lobby",
+        "type": "group",
+        "names": {
+          "th": "ชุมชน",
+          "en": "community"
+        }
+      },
+      {
+        "key": "general",
+        "type": "text",
+        "parent": "lobby",
+        "names": {
+          "th": "พูดคุย",
+          "en": "general"
+        }
+      },
+      {
+        "key": "staff",
+        "type": "text",
+        "parent": "lobby",
+        "restricted": true,
+        "names": {
+          "th": "ทีมดูแล",
+          "en": "staff"
+        }
+      },
+      {
+        "key": "study",
+        "type": "group",
+        "names": {
+          "th": "ห้องเรียน",
+          "en": "study-space"
+        }
+      },
+      {
+        "key": "resources",
+        "type": "text",
+        "parent": "study",
+        "names": {
+          "th": "แบ่งปันความรู้",
+          "en": "resources"
+        }
+      },
+      {
+        "key": "focus",
+        "type": "voice",
+        "parent": "study",
+        "names": {
+          "th": "โหมดโฟกัส",
+          "en": "focus-room"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cozy-cafe",
+    "labels": {
+      "th": "คาเฟ่ชิล ๆ",
+      "en": "Cozy Café"
+    },
+    "rooms": [
+      {
+        "key": "welcome",
+        "type": "group",
+        "names": {
+          "th": "☕・คาเฟ่",
+          "en": "☕・Café"
+        }
+      },
+      {
+        "key": "hello",
+        "type": "text",
+        "parent": "welcome",
+        "names": {
+          "th": "ทักทาย",
+          "en": "say-hello"
+        }
+      },
+      {
+        "key": "menu",
+        "type": "text",
+        "parent": "welcome",
+        "names": {
+          "th": "เมนูแนะนำ",
+          "en": "menu"
+        }
+      },
+      {
+        "key": "cafe",
+        "type": "group",
+        "names": {
+          "th": "🌿・มุมพักผ่อน",
+          "en": "🌿・Lounge"
+        }
+      },
+      {
+        "key": "photos",
+        "type": "text",
+        "parent": "cafe",
+        "names": {
+          "th": "แชร์รูป",
+          "en": "photo-corner"
+        }
+      },
+      {
+        "key": "coffee",
+        "type": "voice",
+        "parent": "cafe",
+        "names": {
+          "th": "โต๊ะริมหน้าต่าง",
+          "en": "Window Table"
+        }
+      },
+      {
+        "key": "quiet",
+        "type": "voice",
+        "parent": "cafe",
+        "names": {
+          "th": "มุมเงียบ",
+          "en": "Quiet Corner"
+        }
+      }
+    ]
+  },
+  {
+    "id": "creator-studio",
+    "labels": {
+      "th": "สตูดิโอครีเอเตอร์",
+      "en": "Creator Studio"
+    },
+    "rooms": [
+      {
+        "key": "studio",
+        "type": "group",
+        "names": {
+          "th": "🎬・สตูดิโอ",
+          "en": "🎬・Studio"
+        }
+      },
+      {
+        "key": "showcase",
+        "type": "text",
+        "parent": "studio",
+        "names": {
+          "th": "โชว์ผลงาน",
+          "en": "showcase"
+        }
+      },
+      {
+        "key": "ideas",
+        "type": "text",
+        "parent": "studio",
+        "names": {
+          "th": "โยนไอเดีย",
+          "en": "idea-board"
+        }
+      },
+      {
+        "key": "feedback",
+        "type": "text",
+        "parent": "studio",
+        "names": {
+          "th": "ขอฟีดแบ็ก",
+          "en": "feedback"
+        }
+      },
+      {
+        "key": "production",
+        "type": "group",
+        "names": {
+          "th": "🎙️・ห้องผลิตงาน",
+          "en": "🎙️・Production"
+        }
+      },
+      {
+        "key": "record",
+        "type": "voice",
+        "parent": "production",
+        "names": {
+          "th": "ห้องอัดเสียง",
+          "en": "Recording Booth"
+        }
+      },
+      {
+        "key": "review",
+        "type": "voice",
+        "parent": "production",
+        "names": {
+          "th": "นั่งดูงาน",
+          "en": "Review Room"
+        }
+      }
+    ]
+  }
+]

@@ -23,8 +23,8 @@ test('Discord invite uses the application ID, guild install and minimum module p
   assert.equal(invite.searchParams.get('disable_guild_select'), 'true')
   assert.equal(invite.searchParams.get('integration_type'), '0')
   const mask = BigInt(invite.searchParams.get('permissions') ?? '0')
-  assert.equal(mask, 275183160400n)
-  for (const key of ['VIEW_CHANNEL','SEND_MESSAGES','CONNECT','SPEAK','MANAGE_CHANNELS','MANAGE_ROLES'] as const) {
+  assert.equal(mask, 275199937616n)
+  for (const key of ['VIEW_CHANNEL','SEND_MESSAGES','CONNECT','SPEAK','MOVE_MEMBERS','MANAGE_CHANNELS','MANAGE_ROLES'] as const) {
     assert.notEqual(mask & permissionBits[key], 0n)
   }
   assert.equal(mask & ((1n << 3n) | permissionBits.KICK_MEMBERS | permissionBits.BAN_MEMBERS | permissionBits.MODERATE_MEMBERS), 0n)
