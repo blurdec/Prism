@@ -33,4 +33,37 @@ export const commands = [
       ]),
     ],
   },
+  { type: 1, name: 'balance', description: 'ดูเครดิต Prism คงเหลือของคุณ' },
+  { type: 1, name: 'daily', description: 'รับเครดิต Prism รายวัน' },
+  { type: 1, name: 'gacha', description: 'ใช้เครดิต Prism เปิดแพ็ก Holo และเก็บการ์ดลงคลัง' },
+  { type: 1, name: 'inventory', description: 'ดูการ์ดสะสมและจำนวนสำเนา' },
+  { type: 1, name: 'leaderboard', description: 'ดู 10 อันดับเครดิต Prism ในเซิร์ฟเวอร์' },
+  {
+    type: 1, name: 'ticket', description: 'เปิดและจัดการห้องซัพพอร์ตส่วนตัว',
+    options: [
+      subcommand('setup', 'เลือกหมวดและบทบาททีมดูแล', [
+        option(7, 'category', 'หมวดทิกเก็ต', true, { channel_types: [4] }),
+        option(8, 'staff-role', 'บทบาททีมดูแล'),
+      ]),
+      subcommand('panel', 'วางปุ่มเปิดทิกเก็ตในห้องข้อความ', [
+        option(7, 'channel', 'ห้องสำหรับวางปุ่ม', true, { channel_types: [0] }),
+      ]),
+      subcommand('open', 'เปิดทิกเก็ตส่วนตัว'),
+      subcommand('claim', 'ให้ทีมดูแลรับเรื่องในทิกเก็ตนี้'),
+      subcommand('close', 'ปิดทิกเก็ตและให้ทีมดูแลเข้าถึงประวัติ'),
+    ],
+  },
+  {
+    type: 1, name: 'music', description: 'เล่นไฟล์เพลงของ Prism ในห้องเสียง',
+    options: [
+      subcommand('tracks', 'ดูรายชื่อไฟล์เพลง'),
+      subcommand('play', 'เพิ่มไฟล์เพลงในคิว', [option(3, 'track', 'ชื่อไฟล์พร้อมนามสกุล', true, { max_length: 255 })]),
+      subcommand('queue', 'ดูเพลงที่เล่นและเพลงถัดไป'),
+      subcommand('pause', 'หยุดเพลงชั่วคราว'),
+      subcommand('resume', 'เล่นเพลงต่อ'),
+      subcommand('skip', 'ข้ามเพลงปัจจุบัน'),
+      subcommand('clearqueue', 'ล้างเพลงที่รออยู่ในคิว'),
+      subcommand('leave', 'ให้ Prism ออกจากห้องเสียง'),
+    ],
+  },
 ]

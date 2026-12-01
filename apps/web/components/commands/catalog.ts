@@ -71,28 +71,40 @@ export const commands: Command[] = [
     cooldown: 'ตัวจัดการปัจจุบันไม่มีคูลดาวน์ระดับแอป',
   },
 
-  planned('music', '/join', 'ให้ Prism เข้าห้องเสียงที่คุณอยู่', '/join', 'proposal', { bot: botAudio, condition: 'ผู้ใช้ต้องเข้าห้องเสียงก่อน' }),
-  planned('music', '/play', 'ค้นหาเพลงหรือเพิ่มเพลงจากแหล่งที่ได้รับอนุญาตลงในคิว', '/play query:lofi study beats', 'proposal', { bot: botAudio, condition: 'ผู้ใช้ต้องเข้าห้องเสียงก่อน และอยู่ห้องเดียวกับบอทเมื่อบอทเชื่อมต่ออยู่' }),
-  planned('music', '/pause', 'หยุดเพลงปัจจุบันชั่วคราวโดยเก็บตำแหน่งเดิมไว้', '/pause', 'proposal', { condition: dj }),
-  planned('music', '/resume', 'เล่นเพลงต่อจากตำแหน่งที่หยุดไว้', '/resume', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/skip', 'ข้ามเพลงปัจจุบันแล้วเล่นเพลงถัดไปในคิว', '/skip', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/queue', 'ดูเพลงที่กำลังเล่นและลำดับเพลงที่รออยู่', '/queue', 'proposal', { condition: 'ใช้ดูคิวได้โดยไม่ต้องมีบทบาท DJ' }),
-  planned('music', '/clearqueue', 'นำเพลงที่รอเล่นทั้งหมดออกจากคิว', '/clearqueue', 'proposal', { condition: dj }),
+  {
+    category: 'music', name: '/music tracks', description: 'ดูรายชื่อไฟล์เพลงบนเครื่อง Prism',
+    example: '/music tracks', status: 'handled', bot: [],
+  },
+  {
+    category: 'music', name: '/music play', description: 'เปิดหรือเพิ่มไฟล์เสียงในคิวของห้องเสียง',
+    example: '/music play track:afterglow.mp3', status: 'handled', bot: botAudio,
+    condition: 'เซิร์ฟเวอร์ต้องรัน Prism Gateway และโฮสต์ต้องมี FFmpeg กับไฟล์เสียง',
+  },
+  ...([
+    ['queue', 'ดูเพลงและลำดับคิว'],
+    ['pause', 'หยุดชั่วคราว'],
+    ['resume', 'เล่นต่อ'],
+    ['skip', 'ข้ามเพลง'],
+    ['clearqueue', 'ล้างรายการรอ'],
+    ['leave', 'ออกจากห้องเสียง'],
+  ] as const).map(([name, description]): Command => ({
+    category: 'music', name: `/music ${name}`, description,
+    example: `/music ${name}`, status: 'handled', condition: sameVoice,
+  })),
   planned('music', '/volume', 'ปรับระดับเสียงที่บอทส่งเข้าห้องเสียง', '/volume percent:65', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/leave', 'ให้ Prism ออกจากห้องเสียง', '/leave', 'proposal', { condition: dj }),
 
-  planned('economy', '/balance', 'ดูยอดเครดิต Prism ของคุณ', '/balance', 'spec'),
-  planned('economy', '/daily', 'รับเครดิต Prism รายวัน', '/daily', 'spec', { cooldown: 'รับได้วันละครั้ง รอบรีเซ็ตอยู่ระหว่างกำหนด' }),
+  { category: 'economy', name: '/balance', description: 'ดูเครดิต Prism ของคุณ', example: '/balance', status: 'handled' },
+  { category: 'economy', name: '/daily', description: 'รับ 120 เครดิตต่อวัน', example: '/daily', status: 'handled', cooldown: 'รีเซ็ตเที่ยงคืนเวลาไทย' },
   planned('economy', '/work', 'ทำกิจกรรมเพื่อรับเครดิต Prism', '/work', 'spec', { cooldown: 'ระยะเวลารอก่อนทำงานซ้ำอยู่ระหว่างกำหนด' }),
   planned('economy', '/pay', 'โอนเครดิต Prism ให้สมาชิกคนอื่นในเซิร์ฟเวอร์', '/pay member:@Ari amount:100', 'spec', { condition: 'ต้องมียอดเครดิตเพียงพอ' }),
-  planned('economy', '/leaderboard', 'ดูอันดับยอดเครดิต Prism ของสมาชิก', '/leaderboard', 'spec', { bot: botEmbed }),
+  { category: 'economy', name: '/leaderboard', description: 'ดู 10 อันดับเครดิตในเซิร์ฟเวอร์', example: '/leaderboard', status: 'handled' },
   planned('economy', '/history', 'ดูรายการรับ จ่าย และโอนเครดิตของคุณ', '/history', 'spec'),
   planned('economy', '/slots', 'หมุนสล็อตและดูผลของรอบ', '/slots amount:25', 'proposal', { condition: credits, cooldown: 'คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด' }),
   planned('economy', '/coinflip', 'เลือกด้านของเหรียญแล้วดูผลการทาย', '/coinflip side:heads amount:25', 'proposal', { condition: credits, cooldown: 'คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด' }),
   planned('economy', '/blackjack', 'เริ่มรอบแบล็กแจ็กเพื่อเลือกจั่วหรืออยู่', '/blackjack amount:25', 'proposal', { condition: credits, cooldown: 'คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด' }),
 
-  planned('cards', '/gacha', 'ใช้เครดิต Prism เพื่อสุ่มการ์ดสะสม ดูอัตราออกได้ในคลังการ์ด', '/gacha', 'spec', { condition: 'ต้องมียอดเครดิตเพียงพอ' }),
-  planned('cards', '/inventory', 'ดูคลังการ์ดของคุณ รวมทั้งการ์ดที่มีซ้ำ', '/inventory rarity:epic', 'spec'),
+  { category: 'cards', name: '/gacha', description: 'ใช้ 60 เครดิตเพื่อเปิดแพ็ก Holo และเก็บการ์ดจริง', example: '/gacha', status: 'handled' },
+  { category: 'cards', name: '/inventory', description: 'ดูคลังการ์ดพร้อมจำนวนสำเนา', example: '/inventory', status: 'handled' },
 
   {
     category: 'decorator', name: '/decorator preview', description: 'เลือกหนึ่งในสี่ธีม พรีวิวห้องและกดยืนยันเพื่อสร้างเฉพาะห้องที่ขาด',
@@ -126,18 +138,27 @@ export const commands: Command[] = [
     condition: 'ผู้เรียกต้องเป็นเจ้าของและอยู่ในห้องส่วนตัว',
   },
 
-  planned('ticket', '/ticket panel', 'เผยแพร่แผงเปิดทิกเก็ตพร้อมปุ่มเลือกหัวข้อ', '/ticket panel channel:#support', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: botEmbed, condition: 'บอทต้องส่งข้อความและ Embed ได้ในห้องที่จะวางแผง',
-  }),
-  planned('ticket', '/ticket open', 'เลือกหัวข้อเพื่อเปิดห้องช่วยเหลือส่วนตัว', '/ticket open topic:technical', 'proposal', {
-    bot: botTicket, condition: 'ขั้นตอนหลักเริ่มจากปุ่มบนแผง และใช้สิทธิ์เฉพาะผู้เปิดกับทีมดูแล',
-  }),
-  planned('ticket', '/ticket claim', 'รับเรื่องเพื่อให้ผู้เปิดทิกเก็ตรู้ว่าใครกำลังช่วยเหลือ', '/ticket claim', 'proposal', {
-    bot: botText, condition: ticketStaff,
-  }),
-  planned('ticket', '/ticket close', 'ปิดทิกเก็ตและเก็บประวัติการสนทนาสำหรับผู้มีสิทธิ์', '/ticket close reason:แก้ไขแล้ว', 'proposal', {
-    bot: [...botTicket, 'READ_MESSAGE_HISTORY'], condition: ticketStaff,
-  }),
+  {
+    category: 'ticket', name: '/ticket setup', description: 'กำหนดหมวดและบทบาททีมดูแล',
+    example: '/ticket setup category:Support staff-role:@Support', status: 'handled', actor: ['MANAGE_GUILD'],
+  },
+  {
+    category: 'ticket', name: '/ticket panel', description: 'วางปุ่มเปิดทิกเก็ต',
+    example: '/ticket panel channel:#support', status: 'handled', actor: ['MANAGE_GUILD'], bot: botText,
+  },
+  {
+    category: 'ticket', name: '/ticket open', description: 'เปิดห้องทิกเก็ตส่วนตัว',
+    example: '/ticket open', status: 'handled', bot: [...botTicket, 'READ_MESSAGE_HISTORY'],
+  },
+  {
+    category: 'ticket', name: '/ticket claim', description: 'รับเรื่องในทิกเก็ต',
+    example: '/ticket claim', status: 'handled', bot: ['MANAGE_CHANNELS', 'SEND_MESSAGES'], condition: ticketStaff,
+  },
+  {
+    category: 'ticket', name: '/ticket close', description: 'ปิดทิกเก็ตให้เหลือเฉพาะทีมดูแลเข้าถึงประวัติ',
+    example: '/ticket close', status: 'handled', bot: ['MANAGE_CHANNELS', 'MANAGE_ROLES'],
+    condition: 'ใช้ได้โดยผู้เปิดทิกเก็ตและทีมดูแล',
+  },
   planned('ticket', '/ticket transcript', 'ขอเปิดประวัติของทิกเก็ตที่คุณมีสิทธิ์เข้าถึง', '/ticket transcript ticket:example-ticket', 'proposal', {
     condition: 'ส่งลิงก์ประวัติที่เก็บไว้ให้เฉพาะผู้เปิดทิกเก็ตและทีมดูแลที่มีสิทธิ์',
   }),

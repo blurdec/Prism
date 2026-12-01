@@ -25,7 +25,10 @@ export async function runCommunityCommand(interaction, reply) {
         '💎 **คู่มือ Prism**',
         '/voice — ตั้งค่าหรือควบคุมห้องเสียงส่วนตัว',
         '/decorator preview — พรีวิวและจัดห้องตามธีม (ผู้ดูแล)',
-        '/gacha-preview — เปิดแพ็ก Holo ฟรี',
+        '/ticket — เปิดและจัดการทิกเก็ต',
+        '/daily, /gacha, /inventory — รับเครดิตและสะสมการ์ด',
+        '/music tracks — ดูเพลงที่เปิดได้',
+        '/gacha-preview — ทดลองเปิดแพ็ก Holo ฟรี',
         '/prism-status — ตรวจการตอบกลับของบอท',
         `คู่มือคำสั่ง <${site}/commands>`,
       ].join('\n'))

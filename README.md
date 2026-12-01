@@ -1,6 +1,6 @@
 # Prism
 
-เว็บชุมชนสำหรับบอท Discord พร้อมเดโมเพลง มินิเกมและจัดห้อง คลังการ์ด คู่มือคำสั่ง แดชบอร์ด กระดานอันดับ และสถานะบริการ
+บอท Discord สำหรับห้องเสียงส่วนตัว แต่งเซิร์ฟเวอร์ ทิกเก็ต เพลง และการ์ดสะสม พร้อมเว็บชุมชนบน Vercel
 
 [เว็บไซต์ Prism](https://prism-bot-community.vercel.app/)
 
@@ -28,20 +28,21 @@ npm run dev
 
 เว็บใช้ Vercel ส่วนห้องเสียงอัตโนมัติใช้บอท Node.js ที่เปิดค้างไว้เพื่อรับเหตุการณ์จาก Discord Gateway รันในเครื่องสำหรับทดสอบหรือบนโฮสต์ที่รองรับ process ต่อเนื่องและมีพื้นที่จัดเก็บถาวร
 
-1. ใช้แอป Discord สำหรับทดสอบหรือเลือกแอป Prism ที่จะใช้รันบอท ใน Discord Developer Portal ให้ติดตั้งด้วย scopes `bot` และ `applications.commands` เปิด **Guild Install** และให้สิทธิ์ View Channel, Connect, Speak, Move Members, Manage Channels และ Manage Roles แก่บอท
+1. ใช้แอป Discord สำหรับทดสอบหรือเลือกแอป Prism ที่จะใช้รันบอท ใน Discord Developer Portal ให้ติดตั้งด้วย scopes `bot` และ `applications.commands` เปิด **Guild Install** และให้สิทธิ์ View Channel, Send Messages, Read Message History, Connect, Speak, Move Members, Manage Channels และ Manage Roles แก่บอท
 2. สำหรับแอปที่ใช้ Gateway ให้ช่อง **Interactions Endpoint URL** ว่าง การตั้งค่า URL จะส่งคำสั่งไปที่เว็บแทน worker ถ้าแอป Prism เดิมกำลังรับคำสั่งบน Vercel ให้ใช้แอปทดสอบอีกตัวระหว่างทดสอบ worker แล้วค่อยสลับเมื่อพร้อม
 3. ใช้ Node.js 24.17 ขึ้นไป จาก `apps/bot` ให้คัดลอก `.env.example` เป็น `.env` แล้วกรอก Bot Token, Application ID และ ID เซิร์ฟเวอร์ทดสอบ คีย์ของ worker เก็บใน `apps/bot/.env` หรือระบบ secrets ของโฮสต์
 
 ```sh
 cd apps/bot
 npm install
-npm run register -- --apply
-npm start
+npm run launch
 ```
 
-รัน `npm run register` เพื่อดูรายการก่อนลงทะเบียน หรือใช้ `npm test` เพื่อทดสอบในเครื่อง ใช้ worker หนึ่งตัวต่อแอปและเก็บพาธ `PRISM_STATE_PATH` ไว้บนดิสก์ถาวรเพื่อให้จดจำห้องหลังรีสตาร์ต
+ดู [คำสั่งทั้งหมดและแผนฟีเจอร์ถัดไป](apps/bot/COMMANDS.md) คำสั่ง `launch` ตรวจการตั้งค่ากับ Discord ลงทะเบียนคำสั่งในเซิร์ฟเวอร์ทดสอบ แล้วเริ่มบอท ใช้ `npm start` เมื่อลงทะเบียนแล้ว และ `npm test` เพื่อรันทดสอบ
 
-หากใช้ Docker ให้ build จากรากรีโปด้วย `docker build -f apps/bot/Dockerfile -t prism-discord-bot .` แล้วรัน `docker run --init --env-file apps/bot/.env -e PRISM_STATE_PATH=/data/voice.json -v prism-voice:/data prism-discord-bot` ใช้คำสั่งลงทะเบียนด้านบนจากเครื่องก่อนเริ่มทดสอบ
+ใช้ worker หนึ่งตัวต่อแอปและเก็บโฟลเดอร์ `data/` บนดิสก์ถาวรเพื่อให้บอทจำห้อง การตั้งค่าทิกเก็ต เครดิต และคลังการ์ดหลังรีสตาร์ต
+
+หากใช้ Docker ให้ build จากรากรีโปด้วย `docker build -f apps/bot/Dockerfile -t prism-discord-bot .` แล้วรัน `docker run --init --env-file apps/bot/.env -e PRISM_STATE_PATH=/data/voice.json -v prism-voice:/data prism-discord-bot` ใช้ `npm run doctor` และ `npm run register -- --apply` จาก `apps/bot` ก่อนเริ่มทดสอบ ถ้าจะเปิดเพลงผ่าน Docker ให้เมานต์โฟลเดอร์ไฟล์เสียงที่ `/music` แบบอ่านอย่างเดียว
 
 ### ห้องเสียง Join to Create
 
@@ -52,6 +53,12 @@ npm start
 ### จัดห้องด้วยธีม
 
 ใช้ `/decorator preview` เลือกธีมชุมชนเกม เรียนและพักผ่อน คาเฟ่ หรือสตูดิโอครีเอเตอร์ จากนั้นเลือกภาษาไทยหรืออังกฤษ ดูแผนและกดยืนยันจากข้อความส่วนตัวใน Discord ภายใน 5 นาที บอทจะเพิ่มเฉพาะหมวดและห้องที่ยังขาด หากต้องการห้องทีมดูแลให้ระบุ `staff-role` แล้วตรวจรายการพรีวิว ถ้าหยุดกลางทางให้ใช้คำสั่งเดิมเพื่อดูแผนล่าสุดและสร้างส่วนที่เหลือ
+
+### ทิกเก็ต เครดิต และเพลง
+
+ตั้งค่า `/ticket setup` แล้วใช้ `/ticket panel` เพื่อวางปุ่มในห้องช่วยเหลือ สมาชิกใช้ `/daily` รับ 120 เครดิตต่อวัน แลก 60 เครดิตต่อการ์ดด้วย `/gacha` และเปิดดูคลังด้วย `/inventory`
+
+สำหรับเพลง ให้ติดตั้ง FFmpeg ที่มีตัวเข้ารหัส libopus และวางไฟล์เสียงที่ได้รับอนุญาตใน `apps/bot/music/` หรือกำหนด `PRISM_MUSIC_DIR` จากนั้นใช้ `/music tracks` และ `/music play` ใน Discord
 
 ## ทดสอบคำสั่ง Prism ผ่าน Vercel HTTP endpoint
 

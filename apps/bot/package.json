@@ -9,9 +9,12 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.mjs",
     "register": "node --env-file-if-exists=.env src/register.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "doctor": "node --env-file-if-exists=.env src/doctor.mjs",
+    "launch": "npm run doctor && npm run register -- --apply && npm start"
   },
   "dependencies": {
-    "discord.js": "14.25.1"
+    "discord.js": "14.25.1",
+    "@discordjs/voice": "0.19.2"
   }
 }

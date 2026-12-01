@@ -1,20 +1,37 @@
+import { dirname, join } from 'node:path'
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js'
 import { createDecorator, decoratorButtonPrefix } from './decorator.mjs'
 import { voiceDiscord, runVoiceCommand } from './discord-voice.mjs'
 import { openVoiceStore, serializeByGuild } from './state.mjs'
 import { createVoiceRooms } from './voice.mjs'
 import { runCommunityCommand } from './community.mjs'
+import { openDatabase } from './database.mjs'
+import { createEconomy, economyReply } from './economy.mjs'
+import { createTickets, ticketButton } from './tickets.mjs'
+import { createMusic } from './music.mjs'
 
 const token = process.env.DISCORD_BOT_TOKEN?.trim()
 if (!token) {
   console.error('Set DISCORD_BOT_TOKEN in apps/bot/.env before starting Prism.')
   process.exit(1)
 }
-const store = openVoiceStore(process.env.PRISM_STATE_PATH || './data/voice.json')
+const statePath = process.env.PRISM_STATE_PATH || './data/voice.json'
+const store = openVoiceStore(statePath)
+const db = openDatabase(process.env.PRISM_DATABASE_PATH || join(dirname(statePath), 'prism.sqlite'))
+const economy = createEconomy(db)
+const tickets = createTickets(db)
+const music = createMusic(process.env.PRISM_MUSIC_DIR || './music')
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] })
 const serialize = serializeByGuild()
 const voice = createVoiceRooms(store, voiceDiscord(client))
 const decorator = createDecorator(serialize)
+const mediaQueue = serializeByGuild()
+const commands = new Map([
+  ['voice', interaction => serialize(interaction.guildId, () => runVoiceCommand(interaction, store))],
+  ['ticket', interaction => serialize(interaction.guildId, () => tickets.run(interaction))],
+  ['music', interaction => mediaQueue(interaction.guildId, () => music.run(interaction))],
+  ...['balance', 'daily', 'gacha', 'inventory', 'leaderboard'].map(name => [name, interaction => economyReply(interaction, economy)]),
+])
 
 const report = (source, error) => console.error(`Prism ${source}:`, error?.code ?? error?.name ?? 'UnknownError')
 const reply = (interaction, message) => interaction.reply({
@@ -30,6 +47,7 @@ client.once(Events.ClientReady, ready => {
 client.on(Events.Error, error => report('client', error))
 client.on(Events.VoiceStateUpdate, (before, after) => {
   if (before.channelId === after.channelId) return
+  if (before.channel) music.prune(before.channel)
   const guildId = after.guild.id
   if (after.channelId) voice.markOccupied(after.channelId)
   voiceWork(guildId, async () => {
@@ -44,13 +62,21 @@ client.on(Events.VoiceStateUpdate, (before, after) => {
 client.on(Events.InteractionCreate, async interaction => {
   try {
     if (interaction.inCachedGuild()) {
-      if (interaction.isChatInputCommand() && ['voice', 'decorator'].includes(interaction.commandName)) {
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral })
-        if (interaction.commandName === 'decorator') await decorator.preview(interaction)
-        else {
-          const content = await serialize(interaction.guildId, () => runVoiceCommand(interaction, store))
-          await interaction.editReply({ content, allowedMentions: { parse: [] } })
+      if (interaction.isChatInputCommand()) {
+        const handler = commands.get(interaction.commandName)
+        if (handler || interaction.commandName === 'decorator') {
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral })
+          if (handler) {
+            const content = await handler(interaction)
+            await interaction.editReply({ content, allowedMentions: { parse: [] } })
+          } else await decorator.preview(interaction)
+          return
         }
+      }
+      if (interaction.isButton() && interaction.customId === ticketButton) {
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral })
+        const content = await serialize(interaction.guildId, () => tickets.open(interaction))
+        await interaction.editReply({ content, allowedMentions: { parse: [] } })
         return
       }
       if (interaction.isButton() && interaction.customId.startsWith(decoratorButtonPrefix)) {
@@ -79,6 +105,7 @@ const sweepTimer = setInterval(() => {
 sweepTimer.unref()
 function stop() {
   clearInterval(sweepTimer)
+  music.close()
   client.destroy()
 }
 process.once('SIGINT', stop)

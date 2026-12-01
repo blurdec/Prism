@@ -24,7 +24,7 @@ export const features = {
     label: 'ระบบเพลง',
     title: 'ฟังเพลงด้วยกันในห้องเสียง',
     description: 'ให้สมาชิกเพิ่มเพลงลงคิวเดียวกัน แล้วจัดการการเล่นจาก Discord ด้วยบทบาท DJ',
-    previewDescription: 'เครื่องเล่นบนเว็บใช้เสียงสังเคราะห์และคิวตัวอย่าง การเล่นผ่านบอทในห้องเสียงจริงยังไม่เปิดใช้',
+    previewDescription: 'เครื่องเล่นบนเว็บใช้เสียงสังเคราะห์และคิวตัวอย่าง ใช้ /music ใน Discord เพื่อเปิดไฟล์เพลงจากโฮสต์ Prism Gateway',
     icon: AudioLines,
     action: { label: 'ลองเครื่องเล่นเพลง', href: '/demo?tab=music' },
     capabilities: [
@@ -50,7 +50,7 @@ export const features = {
     label: 'ระบบทิกเก็ต',
     title: 'รับเรื่องในห้องส่วนตัว',
     description: 'ออกแบบขั้นตอนช่วยเหลือตั้งแต่สมาชิกเปิดทิกเก็ต ทีมงานรับเรื่อง จนถึงปิดงานและเก็บประวัติการสนทนา',
-    previewDescription: 'ลองเปิดและดาวน์โหลดประวัติจากทิกเก็ตจำลอง การเปิดห้องช่วยเหลือใน Discord จริงยังไม่เปิดใช้',
+    previewDescription: 'ลองดูประวัติจำลองบนเว็บ หรือตั้งค่า /ticket setup และ /ticket panel เพื่อใช้ห้องช่วยเหลือจริงบน Prism Gateway',
     icon: Ticket,
     action: { label: 'ลองอ่านประวัติทิกเก็ต', href: '#ticket-transcript' },
     capabilities: [
