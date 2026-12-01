@@ -1,6 +1,8 @@
 import { timingSafeEqual } from 'node:crypto'
 import { isSnowflake } from '../../types/discord'
 import { preferredSiteUrl, siteUrl } from '../site-metadata'
+import type { Locale } from '../i18n'
+import { nowSeconds, OAUTH_TTL } from './oauth'
 import { bitfield, type Permission } from './permissions'
 
 const baselinePermissions = [
@@ -10,13 +12,14 @@ const baselinePermissions = [
 
 export const INVITE_CALLBACK_PATH = '/api/auth/callback/discord'
 const oauthNonce = /^[A-Za-z0-9_-]{43}$/
+const clockSkewSeconds = 15
 
 export function inviteOrigin(requestOrigin: string, dashboardRedirectUri = process.env.DISCORD_REDIRECT_URI): string | null {
   try {
     const url = new URL(requestOrigin)
     if (url.origin !== requestOrigin) return null
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-    if (local && ['http:', 'https:'].includes(url.protocol)) return url.origin
+    if (local && process.env.VERCEL_ENV !== 'production' && ['http:', 'https:'].includes(url.protocol)) return url.origin
     if (url.origin === preferredSiteUrl.origin || url.origin === siteUrl.origin) return url.origin
     if (url.protocol !== 'https:' || !dashboardRedirectUri) return null
 
@@ -55,20 +58,38 @@ export function inviteStateCookie(origin: string) {
   return origin.startsWith('https://') ? '__Host-neon-invite-state' : 'neon-invite-state'
 }
 
-export function readInviteCallback(parameters: URLSearchParams, cookie: string | undefined) {
+export function createInviteAttempt({ state, verifier, guildId, locale, now = nowSeconds() }: {
+  state: string; verifier: string; guildId?: string; locale: Locale; now?: number
+}) {
+  return [state, verifier, guildId ?? '', locale, now + OAUTH_TTL].join('.')
+}
+
+export function parseInviteAttempt(cookie: string | undefined, now = nowSeconds()): {
+  state: string; verifier: string; guildId: string; locale: Locale
+} | null {
+  if (!cookie || cookie.length > 128) return null
+  const [state, verifier, guildId, locale, rawExpiry, ...extra] = cookie.split('.')
+  const expiresAt = Number(rawExpiry)
+  if (!state || !oauthNonce.test(state) || !verifier || !oauthNonce.test(verifier)
+    || (guildId !== '' && !isSnowflake(guildId)) || (locale !== 'th' && locale !== 'en')
+    || !rawExpiry || !/^\d{1,12}$/.test(rawExpiry) || expiresAt <= now || expiresAt > now + OAUTH_TTL + clockSkewSeconds
+    || extra.length) return null
+  return { state, verifier, guildId, locale }
+}
+
+export function readInviteCallback(parameters: URLSearchParams, cookie: string | undefined, now = nowSeconds()) {
   const state = parameters.get('state')
   const code = parameters.get('code')
   const guildId = parameters.get('guild_id')
   const issuer = parameters.get('iss')
-  const [expectedState, verifier, expectedGuild = '', ...extra] = cookie?.split('.', 4) ?? []
+  const attempt = parseInviteAttempt(cookie, now)
 
   if (parameters.has('error') || (issuer !== null && issuer !== 'https://discord.com') || parameters.getAll('iss').length > 1
     || !state || !oauthNonce.test(state) || parameters.getAll('state').length !== 1
     || !code || code.length > 2048 || parameters.getAll('code').length !== 1
     || !isSnowflake(guildId) || parameters.getAll('guild_id').length !== 1
-    || !expectedState || !oauthNonce.test(expectedState) || !verifier || !oauthNonce.test(verifier) || extra.length
-    || (expectedGuild && expectedGuild !== guildId)
-    || !timingSafeEqual(Buffer.from(state), Buffer.from(expectedState))) return null
+    || !attempt || (attempt.guildId && attempt.guildId !== guildId)
+    || !timingSafeEqual(Buffer.from(state), Buffer.from(attempt.state))) return null
 
-  return { code, guildId, verifier }
+  return { code, guildId, verifier: attempt.verifier, locale: attempt.locale }
 }

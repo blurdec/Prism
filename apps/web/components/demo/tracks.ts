@@ -15,7 +15,7 @@ export const tracks: [Track, ...Track[]] = [
   { id: "violet", name: "Violet Skyline", artist: "Prism SOUND LAB", color: "from-violet-500/40 to-indigo-950", seconds: 176, bpm: 126, notes: [50, 53, 57, 62, 48, 52, 55, 60] },
 ];
 
-export const audioFilters = ["ปกติ", "Bassboost", "Nightcore", "8D"] as const;
+export const audioFilters = ["normal", "Bassboost", "Nightcore", "8D"] as const;
 export type AudioFilter = typeof audioFilters[number];
 
 export function formatTime(seconds: number) {

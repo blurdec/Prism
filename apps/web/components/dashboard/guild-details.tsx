@@ -1,5 +1,6 @@
 import { Check, CircleHelp, Crown, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { localize, type Locale, type Localized } from '@/lib/i18n'
 import type { DashboardData } from '@/types/dashboard'
 import styles from './dashboard.module.css'
 
@@ -20,27 +21,28 @@ export function GuildSection({ id, title, description, icon: Icon, children }: {
   )
 }
 
-const auditLabels: Record<string, string> = {
-  'ticket.opened': 'เปิดทิกเก็ต',
-  'ticket.closed': 'ปิดทิกเก็ต',
-  'ticket.claimed': 'รับทิกเก็ต',
-  'dashboard.settings_updated': 'แก้ไขการตั้งค่าเซิร์ฟเวอร์',
-  'music.started': 'เริ่มเล่นเพลง',
-  'decorator.completed': 'จัดห้องตามเทมเพลต',
-  'moderation.warn': 'แจ้งเตือนสมาชิก',
-  'moderation.timeout': 'จำกัดสิทธิ์สมาชิกชั่วคราว',
+const auditLabels: Record<string, Localized> = {
+  'ticket.opened': { th: 'เปิดทิกเก็ต', en: 'Opened a ticket' },
+  'ticket.closed': { th: 'ปิดทิกเก็ต', en: 'Closed a ticket' },
+  'ticket.claimed': { th: 'รับทิกเก็ต', en: 'Claimed a ticket' },
+  'dashboard.settings_updated': { th: 'แก้ไขการตั้งค่าเซิร์ฟเวอร์', en: 'Updated server settings' },
+  'music.started': { th: 'เริ่มเล่นเพลง', en: 'Started playing music' },
+  'decorator.completed': { th: 'จัดห้องตามเทมเพลต', en: 'Applied a channel template' },
+  'moderation.warn': { th: 'แจ้งเตือนสมาชิก', en: 'Warned a member' },
+  'moderation.timeout': { th: 'จำกัดสิทธิ์สมาชิกชั่วคราว', en: 'Timed out a member' },
 }
-const auditDate = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
 
-export function AuditList({ activity }: { activity: Stats['activity'] }) {
+export function AuditList({ activity, locale }: { activity: Stats['activity']; locale: Locale }) {
+  const t = (th: string, en: string) => localize(locale, th, en)
+  const auditDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
   return (
     <div className="rounded-xl border border-white/10 bg-black/25 p-4 sm:p-5">
-      <h3 className="text-base font-semibold">บันทึกกิจกรรมล่าสุด</h3>
-      {activity.length === 0 ? <p className="muted mt-2 text-sm">ยังไม่มีบันทึกสำหรับเซิร์ฟเวอร์นี้</p> : (
+      <h3 className="text-base font-semibold">{t('บันทึกกิจกรรมล่าสุด', 'Recent activity')}</h3>
+      {activity.length === 0 ? <p className="muted mt-2 text-sm">{t('ยังไม่มีบันทึกสำหรับเซิร์ฟเวอร์นี้', 'No activity has been recorded for this server.')}</p> : (
         <ul className="mt-2 divide-y divide-white/10">
           {activity.map(entry => (
             <li key={entry.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm">
-              <span className="break-words">{entry.label ?? auditLabels[entry.eventType] ?? entry.eventType}</span>
+              <span className="break-words">{entry.label ?? auditLabels[entry.eventType]?.[locale] ?? entry.eventType}</span>
               <time className="muted text-xs" dateTime={entry.createdAt}>{auditDate.format(new Date(entry.createdAt))}</time>
             </li>
           ))}
@@ -50,22 +52,23 @@ export function AuditList({ activity }: { activity: Stats['activity'] }) {
   )
 }
 
-export function ClubComparison() {
+export function ClubComparison({ locale }: { locale: Locale }) {
+  const t = (th: string, en: string) => localize(locale, th, en)
   const rows = [
-    { name: 'เพลงและเพลย์ลิสต์', standard: 'การเล่นเพลงพื้นฐาน', club: 'เพลย์ลิสต์ขั้นสูงและเสียงคุณภาพสูง' },
-    { name: 'เทมเพลตจัดเซิร์ฟเวอร์', standard: 'ชุดพื้นฐาน', club: 'เพิ่มธีมพิเศษ' },
-    { name: 'เครดิตและ XP', standard: 'รางวัลพื้นฐาน', club: 'เพิ่มโบนัสรายวัน' },
-    { name: 'แจ้งเตือนไลฟ์สด', standard: 'จํานวนช่องตามแผนพื้นฐาน', club: 'เพิ่มจำนวนช่องที่ติดตามได้' },
-    { name: 'สถิติกิจกรรม', standard: 'สถิติช่วงล่าสุด', club: 'ดูสถิติย้อนหลังได้นานขึ้น' },
+    { name: t('เพลงและเพลย์ลิสต์', 'Music and playlists'), standard: t('การเล่นเพลงพื้นฐาน', 'Standard playback'), club: t('เพลย์ลิสต์ขั้นสูงและเสียงคุณภาพสูง', 'Advanced playlists and high-quality audio') },
+    { name: t('เทมเพลตจัดเซิร์ฟเวอร์', 'Server templates'), standard: t('ชุดพื้นฐาน', 'Standard templates'), club: t('เพิ่มธีมพิเศษ', 'Extra themes') },
+    { name: t('เครดิตและ XP', 'Credits and XP'), standard: t('รางวัลพื้นฐาน', 'Standard rewards'), club: t('เพิ่มโบนัสรายวัน', 'Extra daily bonuses') },
+    { name: t('แจ้งเตือนไลฟ์สด', 'Livestream alerts'), standard: t('จํานวนช่องตามแผนพื้นฐาน', 'Standard channel limit'), club: t('เพิ่มจำนวนช่องที่ติดตามได้', 'Follow more channels') },
+    { name: t('สถิติกิจกรรม', 'Activity reports'), standard: t('สถิติช่วงล่าสุด', 'Recent activity'), club: t('ดูสถิติย้อนหลังได้นานขึ้น', 'Longer activity history') },
   ]
   return (
-    <GuildSection id="club" title="Prism Club" description="เปรียบเทียบฟีเจอร์พื้นฐานกับสิทธิประโยชน์สำหรับสมาชิก Club" icon={Crown}>
-      <table className="w-full table-fixed border-collapse text-left text-sm">
-        <caption className="sr-only">เปรียบเทียบแผนพื้นฐานกับ Prism Club</caption>
+    <GuildSection id="club" title="Prism Club" description={t('เปรียบเทียบฟีเจอร์พื้นฐานกับสิทธิประโยชน์สำหรับสมาชิก Club', 'Compare standard features and planned Prism Club benefits.')} icon={Crown}>
+      <table className="w-full table-fixed border-collapse text-left text-sm [overflow-wrap:anywhere]">
+        <caption className="sr-only">{t('เปรียบเทียบแผนพื้นฐานกับ Prism Club', 'Compare standard features and Prism Club')}</caption>
         <thead>
           <tr className="border-b border-white/15">
-            <th className="w-[43%] py-3 pr-2" scope="col">ฟีเจอร์</th>
-            <th className="w-[25%] py-3 pr-2" scope="col">พื้นฐาน</th>
+            <th className="w-[43%] py-3 pr-2" scope="col">{t('ฟีเจอร์', 'Feature')}</th>
+            <th className="w-[25%] py-3 pr-2" scope="col">{t('พื้นฐาน', 'Standard')}</th>
             <th className="w-[32%] py-3 text-cyan-200" scope="col">Prism Club</th>
           </tr>
         </thead>
@@ -79,7 +82,7 @@ export function ClubComparison() {
           ))}
         </tbody>
       </table>
-      <p className="muted flex items-start gap-2 text-sm"><CircleHelp size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> ตัวอย่างสิทธิประโยชน์ตามแผน การตรวจสิทธิ์สมาชิกผ่าน Discord รอเชื่อมต่อ Worker</p>
+      <p className="muted flex items-start gap-2 text-sm"><CircleHelp size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> {t('ตัวอย่างสิทธิประโยชน์ตามแผน การตรวจสิทธิ์สมาชิกผ่าน Discord รอเชื่อมต่อ Worker', 'These benefits are planned. Discord membership verification requires the Prism worker.')}</p>
     </GuildSection>
   )
 }

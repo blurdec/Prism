@@ -1,14 +1,15 @@
 import 'server-only'
+import { defaultLocale, localize, type Locale, type Localized } from '@/lib/i18n'
 import type { DashboardData, DashboardDay, DashboardGuild, DashboardStats } from '@/types/dashboard'
 
-const guilds: DashboardGuild[] = [
-  { id: '1100000000000000001', name: 'Prism กรุงเทพ', iconUrl: null },
-  { id: '1100000000000000002', name: 'ชมรมเกมกลางคืน', iconUrl: null },
-  { id: '1100000000000000003', name: 'ห้องทดลองแสงปริซึม', iconUrl: null },
+const demoGuilds: { id: string; name: Localized }[] = [
+  { id: '1100000000000000001', name: { th: 'Prism กรุงเทพ', en: 'Prism Bangkok' } },
+  { id: '1100000000000000002', name: { th: 'ชมรมเกมกลางคืน', en: 'Midnight Gaming Club' } },
+  { id: '1100000000000000003', name: { th: 'ห้องทดลองแสงปริซึม', en: 'Prism Light Lab' } },
 ]
 
-function previewStats(guild: DashboardGuild): DashboardStats {
-  const index = guilds.indexOf(guild)
+function previewStats(guild: DashboardGuild, locale: Locale): DashboardStats {
+  const index = demoGuilds.findIndex(candidate => candidate.id === guild.id)
   const credits = [120, 145, 130, 225, 185, 254, 216]
   const games = [36, 48, 41, 78, 65, 89, 76]
   const tracks = [62, 70, 57, 104, 85, 121, 107]
@@ -35,22 +36,23 @@ function previewStats(guild: DashboardGuild): DashboardStats {
     transactionsLast7Days: activityLast7Days.map(day => String(day.credits)),
     activityLast7Days,
     activity: [
-      { id: '1', eventType: 'ticket.opened', label: 'เปิดทิกเก็ตใหม่ในแผนกช่วยเหลือ', createdAt: new Date(lastEvening - 12 * 60_000).toISOString() },
-      { id: '2', eventType: 'level.reward', label: 'มอบยศนักสำรวจให้สมาชิกเลเวล 10', createdAt: new Date(lastEvening - 47 * 60_000).toISOString() },
-      { id: '3', eventType: 'social.delivered', label: 'ส่งการแจ้งเตือนไลฟ์ Twitch', createdAt: new Date(lastEvening - 79 * 60_000).toISOString() },
-      { id: '4', eventType: 'card.obtained', label: 'ได้รับการ์ดระดับตำนานจากกาชา', createdAt: new Date(lastEvening - 130 * 60_000).toISOString() },
+      { id: '1', eventType: 'ticket.opened', label: localize(locale, 'เปิดทิกเก็ตใหม่ในแผนกช่วยเหลือ', 'Opened a new support ticket'), createdAt: new Date(lastEvening - 12 * 60_000).toISOString() },
+      { id: '2', eventType: 'level.reward', label: localize(locale, 'มอบยศนักสำรวจให้สมาชิกเลเวล 10', 'Awarded Explorer role for reaching level 10'), createdAt: new Date(lastEvening - 47 * 60_000).toISOString() },
+      { id: '3', eventType: 'social.delivered', label: localize(locale, 'ส่งการแจ้งเตือนไลฟ์ Twitch', 'Sent a Twitch livestream notification'), createdAt: new Date(lastEvening - 79 * 60_000).toISOString() },
+      { id: '4', eventType: 'card.obtained', label: localize(locale, 'ได้รับการ์ดระดับตำนานจากกาชา', 'Pulled a Legendary card in gacha'), createdAt: new Date(lastEvening - 130 * 60_000).toISOString() },
     ],
   }
 }
 
-export function previewDashboard(guildId: string | undefined, inviteUrl: string | null): DashboardData {
+export function previewDashboard(guildId: string | undefined, inviteUrl: string | null, locale: Locale = defaultLocale): DashboardData {
+  const guilds = demoGuilds.map(({ id, name }) => ({ id, name: name[locale], iconUrl: null }))
   const selectedGuild = guilds.find(guild => guild.id === guildId) ?? null
   return {
     mode: 'preview', status: guildId && !selectedGuild ? 'forbidden' : 'ready',
-    viewer: { id: '1100000000000000101', name: 'ปริซึมเดโม', avatarUrl: null },
+    viewer: { id: '1100000000000000101', name: localize(locale, 'ปริซึมเดโม', 'Prism Demo'), avatarUrl: null },
     guilds, selectedGuild, loginUrl: null, inviteUrl, error: null,
     settings: selectedGuild ? { locale: 'th', prefix: '!', xpEnabled: true, levelNotifications: true, ticketEnabled: true,
       musicEnabled: true, djRoleId: null, moderationLogChannelId: null } : null,
-    stats: selectedGuild ? previewStats(selectedGuild) : null,
+    stats: selectedGuild ? previewStats(selectedGuild, locale) : null,
   }
 }

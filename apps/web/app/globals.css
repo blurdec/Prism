@@ -130,9 +130,9 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.22; }
 }
 
 .home { background: radial-gradient(ellipse 54% 480px at 77% 6%, #1e256d58, transparent 80%); }
-.home-hero { min-height: 490px; display: grid; grid-template-columns: 1fr .96fr; align-items: center; gap: clamp(26px, 5vw, 82px); padding-block: 49px 54px; }
+.home-hero { min-height: 420px; display: grid; grid-template-columns: 1fr .96fr; align-items: center; gap: clamp(26px, 5vw, 82px); padding-block: 49px 54px; }
 .hero-copy h1 { font-size: clamp(2.65rem, 5.1vw, 5.1rem); font-weight: 750; line-height: 1.16; margin: 16px 0 14px; letter-spacing: -.035em; }
-.hero-copy h1 em { font-style: normal; color: #a5b4fc; }
+.hero-copy h1 span { color: #a5b4fc; }
 .hero-copy > p { font-size: clamp(1rem, 1.4vw, 1.12rem); color: #a9abb6; max-width: 37ch; margin-bottom: 24px; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; }
 .hero-actions .button { padding: .7rem .95rem; }
@@ -150,13 +150,4 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.22; }
 
 [id="overview"], [id="decorator"], [id="music"], [id="economy"], [id="tickets"], [id="club"], [id="invite-bot"] {
   scroll-margin-top: 86px;
-}
-
-@keyframes hero-in {
-  from { opacity: .3; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-copy { animation: hero-in .42s ease-out both; }
-  .player-art { animation: hero-in .56s .07s ease-out both; }
 }

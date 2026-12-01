@@ -3,16 +3,17 @@ import {
   Plus, Radio, Ticket, UserRoundCheck, Volume2,
 } from 'lucide-react'
 import { formatTime, tracks } from '@/components/demo/tracks'
+import { localize, type Locale } from '@/lib/i18n'
 import styles from './feature-detail.module.css'
 
 const waveform = [12, 20, 34, 20, 16, 44, 64, 42, 30, 39, 56, 68, 45, 33, 58, 76, 84, 57, 43, 61, 72, 46, 32, 51, 62, 40, 28, 41, 30, 20, 31, 18]
 
-export function MusicPreview() {
+export function MusicPreview({ locale }: { locale: Locale }) {
   const [current, ...queue] = tracks
 
   return (
     <figure className={styles.preview}>
-      <figcaption><Radio size={16} aria-hidden="true" /> ตัวอย่างเครื่องเล่น</figcaption>
+      <figcaption><Radio size={16} aria-hidden="true" /> {localize(locale, "ตัวอย่างเครื่องเล่น", "Player preview")}</figcaption>
       <div className={styles.track}>
         <span className={styles.album}><AudioLines size={29} aria-hidden="true" /></span>
         <div><strong>{current.name}</strong><span>{current.artist}</span></div>
@@ -21,7 +22,7 @@ export function MusicPreview() {
       <div className={styles.waveform} aria-hidden="true">
         {waveform.map((height, index) => <span key={index} style={{ height: `${height}%` }} />)}
       </div>
-      <p className={styles.listLabel}>เพลงถัดไปในคิว</p>
+      <p className={styles.listLabel}>{localize(locale, "เพลงถัดไปในคิว", "Up next")}</p>
       <ol className={styles.sampleList}>
         {queue.slice(0, 2).map((track) => (
           <li key={track.id}><span>{track.name}</span><span className={styles.monoValue}>{formatTime(track.seconds)}</span></li>
@@ -32,25 +33,25 @@ export function MusicPreview() {
 }
 
 const roomRows = [
-  { label: 'พูดคุย', icon: Hash, state: 'ใช้ห้องเดิม', stateIcon: Check, tone: 'success' },
-  { label: 'หาปาร์ตี้', icon: Hash, state: 'สร้างเพิ่ม', stateIcon: Plus, tone: 'create' },
-  { label: 'ห้องเสียง', icon: Volume2, state: 'สร้างเพิ่ม', stateIcon: Plus, tone: 'create' },
-  { label: 'ทีมดูแล', icon: Hash, state: 'สิทธิ์ไม่พอ', stateIcon: LockKeyhole, tone: 'blocked' },
+  { label: { th: 'พูดคุย', en: 'general' }, icon: Hash, state: { th: 'ใช้ห้องเดิม', en: 'Reuse channel' }, stateIcon: Check, tone: 'success' },
+  { label: { th: 'หาปาร์ตี้', en: 'looking-for-party' }, icon: Hash, state: { th: 'สร้างเพิ่ม', en: 'Create' }, stateIcon: Plus, tone: 'create' },
+  { label: { th: 'ห้องเสียง', en: 'voice-lobby' }, icon: Volume2, state: { th: 'สร้างเพิ่ม', en: 'Create' }, stateIcon: Plus, tone: 'create' },
+  { label: { th: 'ทีมดูแล', en: 'staff' }, icon: Hash, state: { th: 'สิทธิ์ไม่พอ', en: 'Missing permission' }, stateIcon: LockKeyhole, tone: 'blocked' },
 ]
 
-export function RoomsPreview() {
+export function RoomsPreview({ locale }: { locale: Locale }) {
   return (
     <figure className={styles.preview}>
-      <figcaption><Folder size={16} aria-hidden="true" /> ตัวอย่างผลเปรียบเทียบ</figcaption>
+      <figcaption><Folder size={16} aria-hidden="true" /> {localize(locale, "ตัวอย่างผลเปรียบเทียบ", "Channel changes preview")}</figcaption>
       <div className={styles.sampleHeading}>
-        <span>เทมเพลต</span>
-        <strong>ชุมชนเกม</strong>
+        <span>{localize(locale, "เทมเพลต", "Template")}</span>
+        <strong>{localize(locale, "ชุมชนเกม", "Gaming Community")}</strong>
       </div>
       <ul className={styles.sampleList}>
         {roomRows.map(({ label, icon: Icon, state, stateIcon: StateIcon, tone }) => (
-          <li key={label}>
-            <span><Icon size={16} aria-hidden="true" />{label}</span>
-            <span className={styles.sampleState} data-tone={tone}><StateIcon size={14} aria-hidden="true" />{state}</span>
+          <li key={label.en}>
+            <span><Icon size={16} aria-hidden="true" /><span lang={locale}>{label[locale]}</span></span>
+            <span className={styles.sampleState} data-tone={tone}><StateIcon size={14} aria-hidden="true" />{state[locale]}</span>
           </li>
         ))}
       </ul>
@@ -59,20 +60,20 @@ export function RoomsPreview() {
 }
 
 const ticketSteps = [
-  { title: 'สมาชิกเปิดทิกเก็ต', detail: 'แจ้งปัญหาการเข้าถึงห้องสมาชิก', time: '18:20', icon: Ticket },
-  { title: 'ทีมงานรับเรื่อง', detail: 'ตรวจสอบสิทธิ์การเข้าถึงห้อง', time: '18:23', icon: UserRoundCheck },
-  { title: 'แก้ไขแล้วและปิดทิกเก็ต', detail: 'บันทึกประวัติการสนทนา', time: '18:30', icon: CircleCheck },
+  { title: { th: 'สมาชิกเปิดทิกเก็ต', en: 'Member opens a ticket' }, detail: { th: 'แจ้งปัญหาการเข้าถึงห้องสมาชิก', en: 'Reports a problem accessing a members-only channel' }, time: '18:20', icon: Ticket },
+  { title: { th: 'ทีมงานรับเรื่อง', en: 'Staff picks up the ticket' }, detail: { th: 'ตรวจสอบสิทธิ์การเข้าถึงห้อง', en: 'Checks the channel permissions' }, time: '18:23', icon: UserRoundCheck },
+  { title: { th: 'แก้ไขแล้วและปิดทิกเก็ต', en: 'Issue resolved and ticket closed' }, detail: { th: 'บันทึกประวัติการสนทนา', en: 'Saves a conversation transcript' }, time: '18:30', icon: CircleCheck },
 ]
 
-export function TicketsPreview() {
+export function TicketsPreview({ locale }: { locale: Locale }) {
   return (
     <figure className={styles.preview}>
-      <figcaption><FileText size={16} aria-hidden="true" /> ตัวอย่างทิกเก็ต <span className={styles.monoValue}>#N-024</span></figcaption>
+      <figcaption><FileText size={16} aria-hidden="true" /> {localize(locale, "ตัวอย่างทิกเก็ต", "Sample ticket")} <span className={styles.monoValue}>#N-024</span></figcaption>
       <ol className={styles.timeline}>
         {ticketSteps.map(({ title, detail, time, icon: Icon }) => (
-          <li key={title}>
+          <li key={time}>
             <span className={styles.timelineIcon}><Icon size={17} aria-hidden="true" /></span>
-            <div><strong>{title}</strong><span>{detail}</span></div>
+            <div><strong>{title[locale]}</strong><span>{detail[locale]}</span></div>
             <time className={styles.monoValue} dateTime={time}><Clock3 size={12} aria-hidden="true" />{time}</time>
           </li>
         ))}

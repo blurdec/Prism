@@ -1,5 +1,6 @@
 import 'server-only'
 import { cookies } from 'next/headers'
+import { defaultLocale, localize, type Locale } from '@/lib/i18n'
 import type { DashboardData } from '@/types/dashboard'
 import { dashboardConfig, discordBotInviteUrl, DISCORD_AUTH_PATH } from './config'
 import { readGuildDashboard } from './database'
@@ -9,13 +10,13 @@ import { cookieName, readSession } from './session'
 
 export type { DashboardData } from '@/types/dashboard'
 
-export async function getDashboard(guildId?: string): Promise<DashboardData> {
+export async function getDashboard(guildId?: string, locale: Locale = defaultLocale): Promise<DashboardData> {
   const config = dashboardConfig()
   const inviteUrl = discordBotInviteUrl()
-  if (!config) return previewDashboard(guildId, inviteUrl)
+  if (!config) return previewDashboard(guildId, inviteUrl, locale)
 
   const data: DashboardData = {
-    mode: 'live', status: 'signed-out', loginUrl: new URL(DISCORD_AUTH_PATH, config.origin).toString(), inviteUrl,
+    mode: 'live', status: 'signed-out', loginUrl: DISCORD_AUTH_PATH, inviteUrl,
     viewer: null, guilds: [], selectedGuild: null, settings: null, stats: null, error: null,
   }
   const session = readSession(config, (await cookies()).get(cookieName(config, 'session'))?.value)
@@ -28,7 +29,7 @@ export async function getDashboard(guildId?: string): Promise<DashboardData> {
     data.selectedGuild = guilds.find(guild => guild.id === guildId) ?? null
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return data
-    return { ...data, status: 'error', error: 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง' }
+    return { ...data, status: 'error', error: localize(locale, 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t verify your Discord permissions. Try again.') }
   }
 
   if (guildId === undefined) return { ...data, status: data.guilds.length > 0 ? 'ready' : 'empty' }
@@ -38,6 +39,6 @@ export async function getDashboard(guildId?: string): Promise<DashboardData> {
     const live = await readGuildDashboard(config, data.selectedGuild.id)
     return live ? { ...data, ...live, status: 'ready' } : { ...data, status: 'empty' }
   } catch {
-    return { ...data, status: 'error', error: 'โหลดข้อมูลเซิร์ฟเวอร์จากฐานข้อมูลไม่สำเร็จ โปรดลองอีกครั้ง' }
+    return { ...data, status: 'error', error: localize(locale, 'โหลดข้อมูลเซิร์ฟเวอร์จากฐานข้อมูลไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t load server data from the database. Try again.') }
   }
 }

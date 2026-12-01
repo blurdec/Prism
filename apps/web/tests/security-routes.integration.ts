@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { test } from 'node:test'
+import { NextRequest } from 'next/server.js'
+import { GET as beginLogin } from '../app/api/auth/discord/route'
+import { GET as completeLogin } from '../app/api/auth/callback/route'
+import { GET as completeInvite } from '../app/api/auth/callback/discord/route'
+import { POST as logout } from '../app/api/auth/logout/route'
+import { PATCH as settings } from '../app/api/dashboard/settings/route'
+import { dashboardConfig } from '../lib/dashboard/config'
+import { cookieName, nowSeconds, readAttempt, readSession, seal } from '../lib/dashboard/session'
+import { createInviteAttempt, inviteStateCookie } from '../lib/discord/invite'
+
+const origin = 'https://prism-bot-community.vercel.app'
+const guildId = '1100000000000000002'
+const state = 'x'.repeat(43)
+const verifier = 'z'.repeat(43)
+Object.assign(process.env, {
+  DISCORD_APPLICATION_ID: '1100000000000000001',
+  DISCORD_REDIRECT_URI: origin + '/api/auth/callback',
+  DISCORD_CLIENT_SECRET: 'test-fixture',
+  DASHBOARD_SESSION_SECRET: 'a1'.repeat(32),
+  SUPABASE_DATABASE_URL: 'postgresql://fixture:test@localhost:5432/fixture',
+})
+const config = dashboardConfig()
+assert.ok(config)
+
+test('OAuth uses S256 and preserves the locale when redirecting after denial', async () => {
+  const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en'))
+  assert.equal(start.status, 303)
+  const redirect = new URL(start.headers.get('location')!)
+  assert.equal(redirect.origin, 'https://discord.com')
+  assert.equal(redirect.searchParams.get('code_challenge_method'), 'S256')
+  const attemptCookie = start.cookies.get(cookieName(config, 'oauth'))
+  assert.ok(attemptCookie?.httpOnly && attemptCookie.secure && attemptCookie.sameSite === 'lax')
+  assert.equal(readAttempt(config, attemptCookie.value)?.locale, 'en')
+  const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?error=access_denied', {
+    headers: { Cookie: `${attemptCookie.name}=${attemptCookie.value}` },
+  }))
+  assert.equal(response.headers.get('location'), origin + '/en/dashboard?auth=failed')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.equal(response.cookies.get(attemptCookie.name)?.maxAge, 0)
+  assert.equal(response.cookies.has(cookieName(config, 'session')), false)
+})
+
+test('session verification rejects expired, malformed, or cross-origin and cross-purpose cookies', () => {
+  const token = 'test-session-token'
+  const active = seal(config, 'session', { accessToken: token, expiresAt: nowSeconds() + 600 })
+  assert.equal(readSession(config, active)?.accessToken, token)
+  assert.equal(readSession(config, seal(config, 'session', { accessToken: token, expiresAt: nowSeconds() - 1 })), null)
+  assert.equal(readSession(config, seal(config, 'session', { accessToken: '', expiresAt: nowSeconds() + 600 })), null)
+  assert.equal(readSession({ ...config, origin: 'https://example.test' }, active), null)
+  assert.equal(readSession(config, seal(config, 'oauth', { state, verifier, locale: 'en', expiresAt: nowSeconds() + 600 })), null)
+})
+
+test('OAuth exchanges the authorization code with the matching verifier and sets a protected session', async t => {
+  const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en'))
+  const attemptCookie = start.cookies.get(cookieName(config, 'oauth'))!
+  const attempt = readAttempt(config, attemptCookie.value)!
+  const authorize = new URL(start.headers.get('location')!)
+  assert.equal(authorize.searchParams.get('code_challenge'), createHash('sha256').update(attempt.verifier).digest('base64url'))
+  const fetchStub = t.mock.method(globalThis, 'fetch', async (url: URL | string, request?: RequestInit) => {
+    assert.equal(String(url), 'https://discord.com/api/v10/oauth2/token')
+    assert.equal(request?.method, 'POST')
+    assert.equal(request?.redirect, 'error')
+    assert.ok(request?.body instanceof URLSearchParams)
+    assert.equal(request.body.get('code_verifier'), attempt.verifier)
+    assert.equal(request.body.get('redirect_uri'), config.redirectUri)
+    return Response.json({ access_token: 'test-discord-access', token_type: 'Bearer', scope: 'identify guilds', expires_in: 100_000 })
+  })
+  const parameters = new URLSearchParams({ state: attempt.state, code: 'test-code' })
+  const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?' + parameters, {
+    headers: { Cookie: `${attemptCookie.name}=${attemptCookie.value}` },
+  }))
+  assert.equal(fetchStub.mock.callCount(), 1)
+  assert.equal(response.headers.get('location'), origin + '/en/dashboard')
+  const session = response.cookies.get(cookieName(config, 'session'))
+  assert.ok(session?.httpOnly && session.secure && session.sameSite === 'lax')
+  assert.equal(session.maxAge, 8 * 60 * 60)
+  assert.equal(readSession(config, session.value)?.accessToken, 'test-discord-access')
+})
+
+test('an unverified Discord invitation never generates a confirmed result', async t => {
+  const secret = process.env.DISCORD_CLIENT_SECRET
+  delete process.env.DISCORD_CLIENT_SECRET
+  t.after(() => { if (secret !== undefined) process.env.DISCORD_CLIENT_SECRET = secret })
+  const parameters = new URLSearchParams({ state, code: 'test-code', guild_id: guildId })
+  const name = inviteStateCookie(origin)
+  const cookie = createInviteAttempt({ state, verifier, guildId, locale: 'en' })
+  const response = await completeInvite(new NextRequest(origin + '/api/auth/callback/discord?' + parameters, {
+    headers: { Cookie: `${name}=${cookie}` },
+  }))
+  const redirect = new URL(response.headers.get('location')!)
+  assert.equal(redirect.pathname, '/en/dashboard')
+  assert.equal(redirect.searchParams.get('invite'), 'unverified')
+  assert.equal(redirect.searchParams.has('invited'), false)
+  assert.equal(response.cookies.has(cookieName(config, 'invite-result')), false)
+  assert.equal(response.cookies.get(name)?.maxAge, 0)
+})
+
+test('settings guards reject invalid origins, unauthorized users and invalid authenticated requests', async () => {
+  const token = 'test-patch-token'
+  const session = seal(config, 'session', { accessToken: token, expiresAt: nowSeconds() + 600 })
+  const cookie = `${cookieName(config, 'session')}=${session}`
+  const req = (headers: HeadersInit, body = '{}') => new NextRequest(origin + '/api/dashboard/settings', { method: 'PATCH', headers, body })
+  for (const [request, status, code] of [
+    [req({ Origin: 'https://example.test' }), 403, 'invalid_origin'],
+    [req({ Origin: origin, 'Accept-Language': 'en' }), 401, 'unauthorized'],
+    [req({ Origin: origin, Cookie: cookie, 'Content-Type': 'text/plain' }), 415, 'invalid_content_type'],
+    [req({ Origin: origin, Cookie: cookie, 'Content-Type': 'application/json' }), 400, 'invalid_request'],
+    [req({ Origin: origin, Cookie: cookie, 'Content-Type': 'application/json' }, ' '.repeat(2049)), 413, 'request_too_large'],
+  ] as const) {
+    const response = await settings(request)
+    assert.equal(response.status, status)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    if (status === 401) assert.equal(response.headers.get('content-language'), 'en')
+    assert.equal((await response.json()).code, code)
+  }
+  const invalidLogout = logout(new NextRequest(origin + '/api/auth/logout?locale=en', { method: 'POST', headers: { Origin: 'https://example.test' } }))
+  assert.equal(invalidLogout.status, 403)
+  const validLogout = logout(new NextRequest(origin + '/api/auth/logout?locale=en', { method: 'POST', headers: { Origin: origin } }))
+  assert.equal(validLogout.headers.get('location'), origin + '/en/dashboard')
+  assert.equal(validLogout.cookies.get(cookieName(config, 'session'))?.maxAge, 0)
+})
+
+test('settings rejects missing guild permissions and throttles before Discord calls', async t => {
+  const session = seal(config, 'session', { accessToken: 'test-forbidden-guild-token', expiresAt: nowSeconds() + 600 })
+  const req = () => new NextRequest(origin + '/api/dashboard/settings', {
+    method: 'PATCH',
+    headers: { Origin: origin, Cookie: `${cookieName(config, 'session')}=${session}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ guildId, changes: { musicEnabled: true } }),
+  })
+  const fetchStub = t.mock.method(globalThis, 'fetch', async (url: URL | string) => {
+    if (String(url) === 'https://discord.com/api/v10/users/@me') return Response.json({ id: '1100000000000000003', username: 'fixture' })
+    if (String(url) === 'https://discord.com/api/v10/users/@me/guilds?limit=200') return Response.json([{ id: guildId, name: 'Fixture server', permissions: '0' }])
+    assert.fail('Only Discord identity lookups are expected')
+  })
+  for (let n = 0; n < 20; n++) {
+    const response = await settings(req())
+    assert.equal(response.status, 403)
+    assert.equal((await response.json()).code, 'forbidden')
+  }
+  const limited = await settings(req())
+  assert.equal(limited.status, 429)
+  assert.ok(Number(limited.headers.get('retry-after')) > 0)
+  assert.equal(fetchStub.mock.callCount(), 40)
+})

@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { exchangeDiscordCode, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { nowSeconds, OAUTH_TTL, privateRedirect, seal, SESSION_TTL, setCookie } from '@/lib/dashboard/session'
-import { inviteOrigin, inviteStateCookie, INVITE_CALLBACK_PATH, readInviteCallback } from '@/lib/discord/invite'
+import { inviteOrigin, inviteStateCookie, INVITE_CALLBACK_PATH, parseInviteAttempt, readInviteCallback } from '@/lib/discord/invite'
 import { inviteCookieConfig } from '@/lib/discord/invite-result'
+import { localizePath } from '@/lib/i18n'
 import { isSnowflake } from '@/types/discord'
 
 export const runtime = 'nodejs'
@@ -12,14 +13,16 @@ export async function GET(request: NextRequest) {
   if (!origin) return new NextResponse('ลิงก์ตอบกลับจาก Discord ไม่ถูกต้อง', { status: 400, headers: { 'Cache-Control': 'no-store' } })
 
   const stateCookie = inviteStateCookie(origin)
-  const makeResponse = (guildId?: string) => {
-    const destination = new URL('/dashboard', origin)
-    if (guildId) {
+  const cookie = request.cookies.get(stateCookie)?.value
+  const locale = parseInviteAttempt(cookie)?.locale ?? 'th'
+  const makeResponse = (result: 'failed' | 'unverified' | 'verified' = 'failed', guildId?: string) => {
+    const destination = new URL(localizePath('/dashboard', locale), origin)
+    if (result === 'verified') {
       destination.searchParams.set('invited', 'true')
-      destination.searchParams.set('guild_id', guildId)
     } else {
-      destination.searchParams.set('invite', 'failed')
+      destination.searchParams.set('invite', result)
     }
+    if (guildId) destination.searchParams.set('guild_id', guildId)
     const response = privateRedirect(destination)
     response.cookies.set(stateCookie, '', {
       httpOnly: true, secure: origin.startsWith('https://'), sameSite: 'lax', path: '/', maxAge: 0,
@@ -27,12 +30,12 @@ export async function GET(request: NextRequest) {
     return response
   }
 
-  const attempt = readInviteCallback(request.nextUrl.searchParams, request.cookies.get(stateCookie)?.value)
+  const attempt = readInviteCallback(request.nextUrl.searchParams, cookie)
   const clientId = process.env.DISCORD_APPLICATION_ID
   if (!attempt || !isSnowflake(clientId)) return makeResponse()
 
   const clientSecret = process.env.DISCORD_CLIENT_SECRET
-  if (!clientSecret) return makeResponse(attempt.guildId)
+  if (!clientSecret) return makeResponse('unverified', attempt.guildId)
 
   try {
     const { accessToken, expiresIn, guildId } = await exchangeDiscordCode({ clientId, clientSecret, redirectUri: `${origin}${INVITE_CALLBACK_PATH}` }, attempt.code, attempt.verifier)
@@ -40,13 +43,12 @@ export async function GET(request: NextRequest) {
     const { guilds } = await readDiscordIdentity(accessToken)
     if (!guilds.some(guild => guild.id === guildId)) return makeResponse()
 
-    const response = makeResponse(guildId)
     const config = inviteCookieConfig(origin)
-    if (config) {
-      const sessionAge = Math.min(expiresIn, SESSION_TTL)
-      setCookie(response, config, 'session', seal(config, 'session', { accessToken, expiresAt: nowSeconds() + sessionAge }), sessionAge)
-      setCookie(response, config, 'invite-result', seal(config, 'invite-result', { guildId, expiresAt: nowSeconds() + OAUTH_TTL }), OAUTH_TTL)
-    }
+    if (!config) return makeResponse('unverified', guildId)
+    const response = makeResponse('verified', guildId)
+    const sessionAge = Math.min(expiresIn, SESSION_TTL)
+    setCookie(response, config, 'session', seal(config, 'session', { accessToken, expiresAt: nowSeconds() + sessionAge }), sessionAge)
+    setCookie(response, config, 'invite-result', seal(config, 'invite-result', { guildId, expiresAt: nowSeconds() + OAUTH_TTL }), OAUTH_TTL)
     return response
   } catch {
     return makeResponse()

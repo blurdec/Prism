@@ -1,24 +1,30 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { OAUTH_TTL, privateRedirect, setCookie } from '@/lib/dashboard/session'
-import { buildBotInviteUrl, inviteOrigin, inviteStateCookie } from '@/lib/discord/invite'
+import { privateRedirect, setCookie } from '@/lib/dashboard/session'
+import { buildBotInviteUrl, createInviteAttempt, inviteOrigin, inviteStateCookie } from '@/lib/discord/invite'
 import { inviteCookieConfig } from '@/lib/discord/invite-result'
+import { oauthLocale, OAUTH_TTL } from '@/lib/discord/oauth'
+import { localizePath } from '@/lib/i18n'
 import { isSnowflake } from '@/types/discord'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export function GET(request: NextRequest) {
+  const locale = oauthLocale(request.nextUrl.searchParams)
   const applicationId = process.env.DISCORD_APPLICATION_ID
   if (!isSnowflake(applicationId)) {
-    return new NextResponse(null, { status: 303, headers: { Location: '/invite/setup', 'Cache-Control': 'no-store' } })
+    return new NextResponse(null, { status: 303, headers: {
+      Location: localizePath('/invite/setup', locale), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+    } })
   }
 
   const origin = inviteOrigin(request.nextUrl.origin)
   const requestedGuild = request.nextUrl.searchParams.get('guild_id')
   if (!origin || (requestedGuild !== null && !isSnowflake(requestedGuild)) || request.nextUrl.searchParams.getAll('guild_id').length > 1) {
-    return new NextResponse('ลิงก์เชิญ Prism ไม่ถูกต้อง', { status: 400, headers: { 'Cache-Control': 'no-store' } })
+    return new NextResponse(locale === 'en' ? 'The Prism invite link is invalid.' : 'ลิงก์เชิญ Prism ไม่ถูกต้อง',
+      { status: 400, headers: { 'Cache-Control': 'no-store' } })
   }
 
   const state = randomBytes(32).toString('base64url')
@@ -26,7 +32,7 @@ export function GET(request: NextRequest) {
   const challenge = createHash('sha256').update(verifier).digest('base64url')
   const destination = buildBotInviteUrl(applicationId, { origin, state, challenge, guildId: requestedGuild ?? undefined })!
   const response = privateRedirect(destination)
-  response.cookies.set(inviteStateCookie(origin), `${state}.${verifier}.${requestedGuild ?? ''}`, {
+  response.cookies.set(inviteStateCookie(origin), createInviteAttempt({ state, verifier, guildId: requestedGuild ?? undefined, locale }), {
     httpOnly: true, secure: origin.startsWith('https://'), sameSite: 'lax', path: '/', maxAge: OAUTH_TTL,
   })
   const config = inviteCookieConfig(origin)

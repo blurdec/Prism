@@ -3,6 +3,8 @@
 import { Save } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useLocale } from '@/components/i18n/locale-provider'
+import { localize } from '@/lib/i18n'
 import type { DashboardData } from '@/types/dashboard'
 
 type Settings = NonNullable<DashboardData['settings']>
@@ -31,6 +33,8 @@ function initialValues(settings: Settings, feature: Feature, preview: boolean): 
 
 export function GuildSettings({ guildId, settings, feature, preview }: { guildId: string; settings: Settings; feature: Feature; preview: boolean }) {
   const router = useRouter()
+  const locale = useLocale()
+  const t = (th: string, en: string) => localize(locale, th, en)
   const storageKey = `neon:dashboard:${guildId}:${feature}`
   const defaults = initialValues(settings, feature, preview)
   const [stored, setStored] = useState<Values | null>(null)
@@ -65,26 +69,26 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
           : { xpEnabled: checked('enabled'), levelNotifications: checked('levelNotifications') }
       const changes = Object.fromEntries(Object.entries(candidate).filter(([key, value]) => savedSettings[key as keyof Settings] !== value))
       if (Object.keys(changes).length === 0) {
-        setMessage('ไม่มีการเปลี่ยนแปลงให้บันทึก')
+        setMessage(t('ไม่มีการเปลี่ยนแปลงให้บันทึก', 'There are no changes to save.'))
         return
       }
       setSaving(true)
       try {
         const response = await fetch('/api/dashboard/settings', {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept-Language': locale },
           body: JSON.stringify({ guildId, changes }),
         })
         const result: { settings?: Settings; error?: string } = await response.json()
         if (!response.ok || !result.settings) {
-          setMessage(result.error || 'บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง')
+          setMessage(result.error || t('บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง', 'Couldn’t save settings. Try again.'))
           return
         }
         setSavedSettings(result.settings)
-        setMessage('บันทึกการตั้งค่าเซิร์ฟเวอร์แล้ว')
+        setMessage(t('บันทึกการตั้งค่าเซิร์ฟเวอร์แล้ว', 'Server settings saved.'))
         router.refresh()
       } catch {
-        setMessage('บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง')
+        setMessage(t('บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง', 'Couldn’t save settings. Try again.'))
       } finally {
         setSaving(false)
       }
@@ -93,64 +97,64 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
     const config = Object.fromEntries(Object.keys(defaults).map(key => [key, String(submitted.get(key) ?? '')]))
     try {
       localStorage.setItem(storageKey, JSON.stringify(config))
-      setMessage('บันทึกการตั้งค่าพรีวิวในเบราว์เซอร์นี้แล้ว')
+      setMessage(t('บันทึกการตั้งค่าพรีวิวในเบราว์เซอร์นี้แล้ว', 'Preview settings saved in this browser.'))
     } catch {
-      setMessage('เบราว์เซอร์นี้จัดเก็บการตั้งค่าไม่ได้')
+      setMessage(t('เบราว์เซอร์นี้จัดเก็บการตั้งค่าไม่ได้', 'Your browser couldn’t store the preview settings.'))
     }
   }
 
   function idInput(name: string, placeholder: string, disabled = false) {
-    return <input className="field w-full disabled:opacity-70" name={name} defaultValue={values[name]} placeholder={placeholder} inputMode="numeric" pattern="[1-9][0-9]{0,19}" maxLength={20} title="ใช้ตัวเลข Discord ID สูงสุด 20 หลัก" disabled={disabled} />
+    return <input className="field w-full disabled:opacity-70" name={name} defaultValue={values[name]} placeholder={placeholder} inputMode="numeric" pattern="[1-9][0-9]{0,19}" maxLength={20} title={t('ใช้ตัวเลข Discord ID สูงสุด 20 หลัก', 'Enter a Discord ID with up to 20 digits.')} disabled={disabled} />
   }
 
   function numberInput(name: string, min: number, max: number) {
-    return <input className="field w-full disabled:opacity-70" type="number" name={name} defaultValue={values[name]} min={min} max={max} placeholder="ยังไม่มีข้อมูล" disabled={!preview} />
+    return <input className="field w-full disabled:opacity-70" type="number" name={name} defaultValue={values[name]} min={min} max={max} placeholder={t('ยังไม่มีข้อมูล', 'No data yet')} disabled={!preview} />
   }
 
   return (
     <form onSubmit={save} onChange={() => setMessage('')} className="rounded-xl border border-white/10 bg-black/25 p-4 sm:p-5">
-      <p className="muted mb-3 text-sm">{preview ? 'ลองแก้การตั้งค่าและบันทึกเฉพาะในเบราว์เซอร์นี้' : 'บันทึกค่าของเซิร์ฟเวอร์ การทำงานใน Discord จะเริ่มเมื่อเชื่อมต่อ Worker'}</p>
+      <p className="muted mb-3 text-sm">{preview ? t('ลองแก้การตั้งค่าและบันทึกเฉพาะในเบราว์เซอร์นี้', 'Try these settings and save your changes in this browser.') : t('บันทึกค่าของเซิร์ฟเวอร์ การทำงานใน Discord จะเริ่มเมื่อเชื่อมต่อ Worker', 'Save your server settings here. Prism applies them in Discord once the worker is connected.')}</p>
       <fieldset key={stored ? 'stored' : 'initial'} disabled={saving} className="min-w-0 space-y-4 disabled:opacity-80">
-        <legend className="sr-only">การตั้งค่า{feature === 'music' ? 'เพลง' : feature === 'economy' ? 'เครดิตและเลเวล' : 'ทิกเก็ตและบันทึก'}</legend>
+        <legend className="sr-only">{feature === 'music' ? t('การตั้งค่าเพลง', 'Music settings') : feature === 'economy' ? t('การตั้งค่าเครดิตและเลเวล', 'Credits and level settings') : t('การตั้งค่าทิกเก็ตและบันทึก', 'Ticket and activity log settings')}</legend>
         {feature === 'music' && (
           <>
-            <Toggle label="เปิดใช้งานเพลง" name="enabled" checked={values.enabled === 'on'} />
-            <InputField label="ID ของ DJ Role">{idInput('djRoleId', 'ระบุ ID ของบทบาทใน Discord')}</InputField>
-            <p className="muted text-xs leading-relaxed">เมื่อกำหนด DJ Role การควบคุมเพลงต้องใช้บทบาทนี้และอยู่ในห้องเสียง</p>
+            <Toggle label={t('เปิดใช้งานเพลง', 'Enable music')} name="enabled" checked={values.enabled === 'on'} />
+            <InputField label={t('ID ของ DJ Role', 'DJ role ID')}>{idInput('djRoleId', t('ระบุ ID ของบทบาทใน Discord', 'Enter a Discord role ID'))}</InputField>
+            <p className="muted text-xs leading-relaxed">{t('เมื่อกำหนด DJ Role การควบคุมเพลงต้องใช้บทบาทนี้และอยู่ในห้องเสียง', 'When set, members need this role and must be in a voice channel to control music.')}</p>
           </>
         )}
         {feature === 'economy' && (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
-              <InputField label="คูลดาวน์ /daily (ชั่วโมง)">{numberInput('dailyCooldown', 1, 168)}</InputField>
-              <InputField label="รางวัล /daily (เครดิต)">{numberInput('dailyReward', 1, 1_000_000)}</InputField>
-              <InputField label="คูลดาวน์ /work (นาที)">{numberInput('workCooldown', 1, 1440)}</InputField>
-              <InputField label="รางวัล /work (เครดิต)">{numberInput('workReward', 1, 1_000_000)}</InputField>
-              <InputField label="ราคาสุ่มการ์ด (เครดิต)">{numberInput('gachaPrice', 1, 1_000_000)}</InputField>
+              <InputField label={t('คูลดาวน์ /daily (ชั่วโมง)', '/daily cooldown (hours)')}>{numberInput('dailyCooldown', 1, 168)}</InputField>
+              <InputField label={t('รางวัล /daily (เครดิต)', '/daily reward (credits)')}>{numberInput('dailyReward', 1, 1_000_000)}</InputField>
+              <InputField label={t('คูลดาวน์ /work (นาที)', '/work cooldown (minutes)')}>{numberInput('workCooldown', 1, 1440)}</InputField>
+              <InputField label={t('รางวัล /work (เครดิต)', '/work reward (credits)')}>{numberInput('workReward', 1, 1_000_000)}</InputField>
+              <InputField label={t('ราคาสุ่มการ์ด (เครดิต)', 'Card draw price (credits)')}>{numberInput('gachaPrice', 1, 1_000_000)}</InputField>
             </div>
             <div className="border-t border-white/10 pt-3">
-              <Toggle label="เปิด XP จากแชต" name="enabled" checked={values.enabled === 'on'} />
-              <Toggle label="แจ้งเตือนเมื่อสมาชิกเลเวลอัป" name="levelNotifications" checked={values.levelNotifications === 'on'} />
+              <Toggle label={t('เปิด XP จากแชต', 'Enable chat XP')} name="enabled" checked={values.enabled === 'on'} />
+              <Toggle label={t('แจ้งเตือนเมื่อสมาชิกเลเวลอัป', 'Announce level-ups')} name="levelNotifications" checked={values.levelNotifications === 'on'} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <InputField label="เลเวลที่ได้รับ Auto-Role">{numberInput('level', 1, 1000)}</InputField>
-              <InputField label="ID ของ Auto-Role">{idInput('autoRoleId', 'ระบุ ID ของบทบาทใน Discord', !preview)}</InputField>
+              <InputField label={t('เลเวลที่ได้รับ Auto-Role', 'Level to award the auto-role')}>{numberInput('level', 1, 1000)}</InputField>
+              <InputField label={t('ID ของ Auto-Role', 'Auto-role ID')}>{idInput('autoRoleId', t('ระบุ ID ของบทบาทใน Discord', 'Enter a Discord role ID'), !preview)}</InputField>
             </div>
-            {!preview && <p className="muted text-xs leading-relaxed">คูลดาวน์เครดิตใช้ค่าที่กำหนดในฐานข้อมูล การตั้งรางวัล ราคาสุ่ม และ Auto-Role ยังอยู่ในพรีวิว</p>}
+            {!preview && <p className="muted text-xs leading-relaxed">{t('คูลดาวน์เครดิตใช้ค่าที่กำหนดในฐานข้อมูล การตั้งรางวัล ราคาสุ่ม และ Auto-Role ยังอยู่ในพรีวิว', 'Credit cooldowns use database values. Rewards, card draw prices, and auto-role settings are available in preview.')}</p>}
           </>
         )}
         {feature === 'tickets' && (
           <>
-            <Toggle label="เปิดใช้งานทิกเก็ต" name="enabled" checked={values.enabled === 'on'} />
+            <Toggle label={t('เปิดใช้งานทิกเก็ต', 'Enable tickets')} name="enabled" checked={values.enabled === 'on'} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <InputField label="ID ของ Support Role">{idInput('supportRoleId', 'ระบุ ID ของบทบาททีมงาน', !preview)}</InputField>
-              <InputField label="ID ของห้องบันทึกการดูแล">{idInput('logChannelId', 'ระบุ ID ของห้องใน Discord')}</InputField>
+              <InputField label={t('ID ของ Support Role', 'Support role ID')}>{idInput('supportRoleId', t('ระบุ ID ของบทบาททีมงาน', 'Enter a support role ID'), !preview)}</InputField>
+              <InputField label={t('ID ของห้องบันทึกการดูแล', 'Moderation log channel ID')}>{idInput('logChannelId', t('ระบุ ID ของห้องใน Discord', 'Enter a Discord channel ID'))}</InputField>
             </div>
-            {!preview && <p className="muted text-xs leading-relaxed">การตั้ง Support Role ยังอยู่ในพรีวิว</p>}
+            {!preview && <p className="muted text-xs leading-relaxed">{t('การตั้ง Support Role ยังอยู่ในพรีวิว', 'Support role settings are available in preview.')}</p>}
           </>
         )}
       </fieldset>
-      <button type="submit" className="button mt-5 min-h-11" disabled={saving}><Save aria-hidden="true" size={16} /> {saving ? 'กำลังบันทึก' : preview ? 'บันทึกการตั้งค่าพรีวิว' : 'บันทึกการตั้งค่า'}</button>
+      <button type="submit" className="button mt-5 min-h-11" disabled={saving}><Save aria-hidden="true" size={16} /> {saving ? t('กำลังบันทึก', 'Saving…') : preview ? t('บันทึกการตั้งค่าพรีวิว', 'Save preview settings') : t('บันทึกการตั้งค่า', 'Save settings')}</button>
       <p className="mt-2 text-sm text-cyan-100" role="status">{message}</p>
     </form>
   )

@@ -1,12 +1,13 @@
+import { localize, type Locale } from '@/lib/i18n'
 import type { CSSProperties } from 'react'
 import { CardArt } from '@/components/cards/card-art'
-import { cardPool, categories, rarityDetails } from '@/components/cards/catalog'
+import { cardPool, cardCategoryLabel, rarityDetails } from '@/components/cards/catalog'
 
 const cards = cardPool.filter(({ id }) => id === 'N-003' || id === 'N-007' || id === 'N-008')
 
-export function CardShowcase() {
+export function CardShowcase({ locale }: { locale: Locale }) {
   return (
-    <ul aria-label="ตัวอย่างการ์ดสะสม" className="grid min-w-0 grid-cols-2 gap-2 min-[370px]:grid-cols-3 sm:gap-3">
+    <ul aria-label={localize(locale, 'ตัวอย่างการ์ดสะสม', 'Sample collectible cards')} className="grid min-w-0 grid-cols-2 gap-2 min-[370px]:grid-cols-3 sm:gap-3">
       {cards.map(card => {
         const rarity = rarityDetails[card.rarity]
         return (
@@ -17,7 +18,7 @@ export function CardShowcase() {
             </div>
             <div className="px-2.5 py-3 sm:px-3">
               <p className="text-sm font-semibold">{card.name}</p>
-              <p className="muted mt-1 text-xs">{card.thai} · {categories[card.category]}</p>
+              <p className="muted mt-1 text-xs">{locale === 'th' && <>{card.thai} · </>}{cardCategoryLabel(card.category, locale)}</p>
             </div>
           </li>
         )

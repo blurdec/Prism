@@ -93,6 +93,21 @@ test('refresh button defers update and edits the original response', async () =>
   assert.equal(edits.length, 1)
 })
 
+test('signed Discord interactions use the invoker language with safe mentions', async () => {
+  const { options, scheduled, edits } = context()
+  const response = await handleInteraction(makeRequest(JSON.stringify({ ...command, locale: 'en-US' })), options)
+  assert.equal((await response.json()).type, 5)
+  await scheduled[0]!()
+  const message = (edits[0] as [unknown, { content: string; allowed_mentions: unknown }])[1]
+  assert.equal(message.content, 'Prism received the interaction and replied through the Discord API.')
+  assert.deepEqual(message.allowed_mentions, { parse: [] })
+
+  const form = await handleInteraction(makeRequest(JSON.stringify({
+    ...command, locale: 'en-GB', type: 3, data: { component_type: 2, custom_id: 'neon:status:open-modal' },
+  })), options)
+  assert.equal((await form.json()).data.title, 'Test the Prism form')
+})
+
 test('honors Discord retry-after and retries the identical PATCH', async () => {
   const calls: [string, RequestInit | undefined][] = []
   const delays: number[] = []

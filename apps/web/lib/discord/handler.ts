@@ -1,18 +1,36 @@
 import { createPublicKey, verify } from 'node:crypto'
 import { isSnowflake, type Interaction, type InteractionTarget, type MessageBody } from '../../types/discord'
+import { type Locale } from '../i18n'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
 const REFRESH_ID = 'neon:status:refresh'
 const OPEN_MODAL_ID = 'neon:status:open-modal'
 const SUBMIT_MODAL_ID = 'neon:status:submit-modal'
-const BASE_MESSAGE: MessageBody = {
-  content: 'Prism รับ Interaction และส่งคำตอบผ่าน Discord API สำเร็จ',
-  allowed_mentions: { parse: [] },
-  components: [{ type: 1, components: [
-    { type: 2, style: 2, label: 'ตรวจอีกครั้ง', custom_id: REFRESH_ID },
-    { type: 2, style: 2, label: 'ตรวจ Modal', custom_id: OPEN_MODAL_ID },
-  ] }],
+const messages = {
+  th: {
+    status: 'Prism รับ Interaction และส่งคำตอบผ่าน Discord API สำเร็จ',
+    refresh: 'ตรวจอีกครั้ง', open: 'ตรวจ Modal', title: 'ทดสอบ Modal ของ Prism',
+    prompt: 'พิมพ์ Prism เพื่อยืนยัน', confirmed: 'Prism ได้รับ Modal สำเร็จ',
+    invalid: 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism', unsupported: 'Prism ยังไม่รองรับคำสั่งหรือการดำเนินการนี้',
+  },
+  en: {
+    status: 'Prism received the interaction and replied through the Discord API.',
+    refresh: 'Check again', open: 'Test the form', title: 'Test the Prism form',
+    prompt: 'Type Prism to confirm', confirmed: 'Prism received your form.',
+    invalid: 'Open the form again and type Prism.', unsupported: 'Prism does not support this command or action yet.',
+  },
+} as const
+
+function statusMessage(locale: Locale): MessageBody {
+  const copy = messages[locale]
+  return {
+    content: copy.status, allowed_mentions: { parse: [] },
+    components: [{ type: 1, components: [
+      { type: 2, style: 2, label: copy.refresh, custom_id: REFRESH_ID },
+      { type: 2, style: 2, label: copy.open, custom_id: OPEN_MODAL_ID },
+    ] }],
+  }
 }
 
 type Options = {
@@ -123,7 +141,8 @@ export async function handleInteraction(request: Request, options: Options): Pro
   } catch {
     return json({ error: 'invalid_json' }, 400)
   }
-  const suppliedApp = record(payload)?.application_id
+  const recordPayload = record(payload)
+  const suppliedApp = recordPayload?.application_id
   if (suppliedApp !== undefined && suppliedApp !== options.applicationId) {
     return json({ error: 'wrong_application' }, 401)
   }
@@ -131,12 +150,15 @@ export async function handleInteraction(request: Request, options: Options): Pro
   if (!interaction) return json({ error: 'invalid_interaction' }, 400)
   if (interaction.type === 1) return json({ type: 1 })
   if (interaction.type === 4) return json({ type: 8, data: { choices: [] } })
+  const selected = recordPayload?.locale
+  const locale: Locale = typeof selected === 'string' && /^en(?:-[a-z]{2})?$/i.test(selected) ? 'en' : 'th'
+  const copy = messages[locale]
 
   if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId === OPEN_MODAL_ID) {
     return json({ type: 9, data: {
       custom_id: SUBMIT_MODAL_ID,
-      title: 'ทดสอบ Modal ของ Prism',
-      components: [{ type: 18, label: 'พิมพ์ Prism เพื่อยืนยัน', component: {
+      title: copy.title,
+      components: [{ type: 18, label: copy.prompt, component: {
         type: 4, custom_id: 'confirmation', style: 1, min_length: 5, max_length: 5, required: true,
       } }],
     } })
@@ -146,18 +168,18 @@ export async function handleInteraction(request: Request, options: Options): Pro
     const input = record(label?.component)
     const confirmed = interaction.components.length === 1 && label?.type === 18
       && input?.type === 4 && input.custom_id === 'confirmation' && typeof input.value === 'string' && ['prism', 'neon'].includes(input.value.toLowerCase())
-    return privateReply(confirmed ? 'Prism ได้รับ Modal สำเร็จ' : 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism')
+    return privateReply(confirmed ? copy.confirmed : copy.invalid)
   }
 
   const statusCommand = interaction.type === 2 && interaction.commandType === 1 && ['prism-status', 'neon-status'].includes(interaction.command)
   const refreshButton = interaction.type === 3 && interaction.componentType === 2 && interaction.customId === REFRESH_ID
   if (!statusCommand && !refreshButton) {
-    return privateReply('Prism ยังไม่รองรับคำสั่งหรือการดำเนินการนี้')
+    return privateReply(copy.unsupported)
   }
 
   options.schedule(async () => {
     try {
-      await options.edit(interaction, BASE_MESSAGE)
+      await options.edit(interaction, statusMessage(locale))
     } catch (error) {
       // Log only the failure class. Discord tokens appear in the request URL.
       console.error('Discord original response edit failed', error instanceof Error ? error.name : 'UnknownError')

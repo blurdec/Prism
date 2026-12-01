@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildBotInviteUrl, inviteOrigin, readInviteCallback } from '../lib/discord/invite'
+import { buildBotInviteUrl, createInviteAttempt, inviteOrigin, parseInviteAttempt, readInviteCallback } from '../lib/discord/invite'
 import { permissionBits } from '../lib/discord/permissions'
 
 const origin = 'https://prism-bot-community.vercel.app'
@@ -36,29 +36,49 @@ test('discord invite rejects invalid application IDs', () => {
   }
 })
 
-test('invite origin accepts only production, loopback and explicitly registered HTTPS origins', () => {
+test('invite origin accepts only production, non-Vercel loopback and explicitly registered HTTPS origins', t => {
+  const environment = process.env.VERCEL_ENV
+  t.after(() => {
+    if (environment === undefined) delete process.env.VERCEL_ENV
+    else process.env.VERCEL_ENV = environment
+  })
+  process.env.VERCEL_ENV = 'development'
   assert.equal(inviteOrigin(origin), origin)
   assert.equal(inviteOrigin('http://127.0.0.1:3000'), 'http://127.0.0.1:3000')
   assert.equal(inviteOrigin('https://staging.example.com', 'https://staging.example.com/api/auth/callback'), 'https://staging.example.com')
   assert.equal(inviteOrigin('http://staging.example.com', 'http://staging.example.com/api/auth/callback'), null)
   assert.equal(inviteOrigin('https://prism-bot-community.vercel.app.evil.example'), null)
+  process.env.VERCEL_ENV = 'production'
+  assert.equal(inviteOrigin('http://127.0.0.1:3000'), null)
 })
 
 test('invite callback requires valid state, code and guild bound to the original cookie', () => {
   const makeParams = () => new URLSearchParams({ state, code: 'abc', guild_id: guildId })
-  const cookie = `${state}.${verifier}.${guildId}`
-  assert.deepEqual(readInviteCallback(makeParams(), cookie), { code: 'abc', guildId, verifier })
+  const now = 1_800_000_000
+  const cookie = createInviteAttempt({ state, verifier, guildId, locale: 'en', now })
+  assert.deepEqual(readInviteCallback(makeParams(), cookie, now), { code: 'abc', guildId, verifier, locale: 'en' })
   const wrongState = makeParams()
   wrongState.set('state', 'a'.repeat(43))
-  assert.equal(readInviteCallback(wrongState, cookie), null)
+  assert.equal(readInviteCallback(wrongState, cookie, now), null)
   const wrongGuild = makeParams()
   wrongGuild.set('guild_id', '12345')
-  assert.equal(readInviteCallback(wrongGuild, cookie), null)
+  assert.equal(readInviteCallback(wrongGuild, cookie, now), null)
   const duplicateCode = makeParams()
   duplicateCode.append('code', 'abc')
-  assert.equal(readInviteCallback(duplicateCode, cookie), null)
+  assert.equal(readInviteCallback(duplicateCode, cookie, now), null)
   const wrongIss = makeParams()
   wrongIss.set('iss', 'https://wrong.example')
-  assert.equal(readInviteCallback(wrongIss, cookie), null)
-  assert.equal(readInviteCallback(makeParams(), undefined), null)
+  assert.equal(readInviteCallback(wrongIss, cookie, now), null)
+  assert.equal(readInviteCallback(makeParams(), undefined, now), null)
+  assert.equal(readInviteCallback(makeParams(), cookie, now + 600), null)
+  assert.equal(parseInviteAttempt(cookie + '.extra', now), null)
+  assert.equal(parseInviteAttempt(cookie.replace('.en.', '.de.'), now), null)
+  assert.equal(parseInviteAttempt(cookie, now - 100), null)
+})
+
+test('install attempts preserve Thai and keep Discord guild selection when no guild is specified', () => {
+  const now = 1_800_000_000
+  const cookie = createInviteAttempt({ state, verifier, locale: 'th', now })
+  const parameters = new URLSearchParams({ state, code: 'abc', guild_id: guildId, locale: 'en' })
+  assert.deepEqual(readInviteCallback(parameters, cookie, now), { code: 'abc', guildId, verifier, locale: 'th' })
 })

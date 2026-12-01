@@ -1,3 +1,4 @@
+import type { Localized } from '@/lib/i18n'
 import type { Permission } from '@/lib/discord/permissions'
 export { bitfield, type Permission } from '@/lib/discord/permissions'
 
@@ -23,113 +24,115 @@ type PlannedStatus = 'spec' | 'proposal'
 type Rules = {
   actor?: readonly Permission[]
   bot?: readonly Permission[]
-  condition?: string
-  cooldown?: string
+  condition?: Localized
+  cooldown?: Localized
 }
 
 export type Command = {
   category: CategoryId
   name: string
-  description: string
-  example: string
+  description: Localized
+  example: string | Localized
   status: PlannedStatus | 'handled'
 } & Rules
 
 function planned(
   category: CategoryId,
   name: string,
-  description: string,
-  example: string,
+  description: Localized,
+  example: string | Localized,
   status: PlannedStatus,
   rules: Rules = {},
 ): Command {
   return { category, name, description, example, status, ...rules }
 }
 
-const sameVoice = 'ผู้ใช้ต้องอยู่ในห้องเสียงเดียวกับบอท'
-const dj = `${sameVoice} และมีบทบาท DJ หากเซิร์ฟเวอร์กำหนดไว้`
-const credits = 'ใช้เครดิตเสมือน Prism'
-const ticketStaff = 'ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้'
-const aboveTarget = 'ลำดับบทบาทสูงสุดของผู้ใช้และบอทต้องสูงกว่าเป้าหมาย โดยเจ้าของเซิร์ฟเวอร์ได้รับข้อยกเว้นสำหรับลำดับบทบาทของผู้ใช้'
+const copy = (th: string, en: string): Localized => ({ th, en })
+
+const sameVoice = copy('ผู้ใช้ต้องอยู่ในห้องเสียงเดียวกับบอท', 'You must be in the same voice channel as the bot.')
+const dj = copy(`${sameVoice.th} และมีบทบาท DJ หากเซิร์ฟเวอร์กำหนดไว้`, `${sameVoice.en} A DJ role is also required when configured.`)
+const credits = copy('ใช้เครดิตเสมือน Prism', 'This uses virtual Prism credits.')
+const ticketStaff = copy('ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้', 'You must be a member of the support team with access to this ticket.')
+const aboveTarget = copy('ลำดับบทบาทสูงสุดของผู้ใช้และบอทต้องสูงกว่าเป้าหมาย โดยเจ้าของเซิร์ฟเวอร์ได้รับข้อยกเว้นสำหรับลำดับบทบาทของผู้ใช้', 'Your highest role and the bot’s highest role must both outrank the target’s. The server owner is exempt from the user-side role check.')
 
 export const commands: Command[] = [
   {
-    category: 'admin', name: '/prism-status', description: 'ตรวจการรับ Interaction ของ Prism และเปิดปุ่มทดสอบการตอบกลับกับ Modal',
+    category: 'admin', name: '/prism-status', description: copy('ตรวจการรับ Interaction ของ Prism และเปิดปุ่มทดสอบการตอบกลับกับ Modal', 'Check whether Prism receives interactions and open controls to test replies and modals.'),
     example: '/prism-status', status: 'handled', bot: [],
-    condition: 'ผู้ดูแลแอปต้องลงทะเบียนคำสั่งในเซิร์ฟเวอร์ที่ใช้ทดสอบ',
-    cooldown: 'ตัวจัดการปัจจุบันไม่มีคูลดาวน์ระดับแอป',
+    condition: copy('ผู้ดูแลแอปต้องลงทะเบียนคำสั่งในเซิร์ฟเวอร์ที่ใช้ทดสอบ', 'The app administrator must register the command in the test server.'),
+    cooldown: copy('ตัวจัดการปัจจุบันไม่มีคูลดาวน์ระดับแอป', 'The current handler has no application-level cooldown.'),
   },
 
-  planned('music', '/join', 'ให้ Prism เข้าห้องเสียงที่คุณอยู่', '/join', 'proposal', { bot: botAudio, condition: 'ผู้ใช้ต้องเข้าห้องเสียงก่อน' }),
-  planned('music', '/play', 'ค้นหาเพลงหรือเพิ่มเพลงจากแหล่งที่ได้รับอนุญาตลงในคิว', '/play query:lofi study beats', 'proposal', { bot: botAudio, condition: 'ผู้ใช้ต้องเข้าห้องเสียงก่อน และอยู่ห้องเดียวกับบอทเมื่อบอทเชื่อมต่ออยู่' }),
-  planned('music', '/pause', 'หยุดเพลงปัจจุบันชั่วคราวโดยเก็บตำแหน่งเดิมไว้', '/pause', 'proposal', { condition: dj }),
-  planned('music', '/resume', 'เล่นเพลงต่อจากตำแหน่งที่หยุดไว้', '/resume', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/skip', 'ข้ามเพลงปัจจุบันแล้วเล่นเพลงถัดไปในคิว', '/skip', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/queue', 'ดูเพลงที่กำลังเล่นและลำดับเพลงที่รออยู่', '/queue', 'proposal', { condition: 'ใช้ดูคิวได้โดยไม่ต้องมีบทบาท DJ' }),
-  planned('music', '/clearqueue', 'นำเพลงที่รอเล่นทั้งหมดออกจากคิว', '/clearqueue', 'proposal', { condition: dj }),
-  planned('music', '/volume', 'ปรับระดับเสียงที่บอทส่งเข้าห้องเสียง', '/volume percent:65', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/leave', 'ให้ Prism ออกจากห้องเสียง', '/leave', 'proposal', { condition: dj }),
+  planned('music', '/join', copy('ให้ Prism เข้าห้องเสียงที่คุณอยู่', 'Have Prism join your voice channel.'), '/join', 'proposal', { bot: botAudio, condition: copy('ผู้ใช้ต้องเข้าห้องเสียงก่อน', 'You must join a voice channel first.') }),
+  planned('music', '/play', copy('ค้นหาเพลงหรือเพิ่มเพลงจากแหล่งที่ได้รับอนุญาตลงในคิว', 'Search for music or add a track from an authorized source to the queue.'), '/play query:lofi study beats', 'proposal', { bot: botAudio, condition: copy('ผู้ใช้ต้องเข้าห้องเสียงก่อน และอยู่ห้องเดียวกับบอทเมื่อบอทเชื่อมต่ออยู่', 'Join a voice channel first. If the bot is connected, join its channel.') }),
+  planned('music', '/pause', copy('หยุดเพลงปัจจุบันชั่วคราวโดยเก็บตำแหน่งเดิมไว้', 'Pause the current track and keep its playback position.'), '/pause', 'proposal', { condition: dj }),
+  planned('music', '/resume', copy('เล่นเพลงต่อจากตำแหน่งที่หยุดไว้', 'Resume the current track from the last position.'), '/resume', 'proposal', { bot: botAudio, condition: dj }),
+  planned('music', '/skip', copy('ข้ามเพลงปัจจุบันแล้วเล่นเพลงถัดไปในคิว', 'Skip the current track and play the next one in the queue.'), '/skip', 'proposal', { bot: botAudio, condition: dj }),
+  planned('music', '/queue', copy('ดูเพลงที่กำลังเล่นและลำดับเพลงที่รออยู่', 'See what is playing and which tracks are next.'), '/queue', 'proposal', { condition: copy('ใช้ดูคิวได้โดยไม่ต้องมีบทบาท DJ', 'Viewing the queue does not require the DJ role.') }),
+  planned('music', '/clearqueue', copy('นำเพลงที่รอเล่นทั้งหมดออกจากคิว', 'Remove every pending track from the queue.'), '/clearqueue', 'proposal', { condition: dj }),
+  planned('music', '/volume', copy('ปรับระดับเสียงที่บอทส่งเข้าห้องเสียง', 'Adjust the bot’s volume in the voice channel.'), '/volume percent:65', 'proposal', { bot: botAudio, condition: dj }),
+  planned('music', '/leave', copy('ให้ Prism ออกจากห้องเสียง', 'Have Prism leave the voice channel.'), '/leave', 'proposal', { condition: dj }),
 
-  planned('economy', '/balance', 'ดูยอดเครดิต Prism ของคุณ', '/balance', 'spec'),
-  planned('economy', '/daily', 'รับเครดิต Prism รายวัน', '/daily', 'spec', { cooldown: 'รับได้วันละครั้ง รอบรีเซ็ตอยู่ระหว่างกำหนด' }),
-  planned('economy', '/work', 'ทำกิจกรรมเพื่อรับเครดิต Prism', '/work', 'spec', { cooldown: 'ระยะเวลารอก่อนทำงานซ้ำอยู่ระหว่างกำหนด' }),
-  planned('economy', '/pay', 'โอนเครดิต Prism ให้สมาชิกคนอื่นในเซิร์ฟเวอร์', '/pay member:@Ari amount:100', 'spec', { condition: 'ต้องมียอดเครดิตเพียงพอ' }),
-  planned('economy', '/leaderboard', 'ดูอันดับยอดเครดิต Prism ของสมาชิก', '/leaderboard', 'spec', { bot: botEmbed }),
-  planned('economy', '/history', 'ดูรายการรับ จ่าย และโอนเครดิตของคุณ', '/history', 'spec'),
-  planned('economy', '/slots', 'หมุนสล็อตและดูผลของรอบ', '/slots amount:25', 'proposal', { condition: credits, cooldown: 'คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด' }),
-  planned('economy', '/coinflip', 'เลือกด้านของเหรียญแล้วดูผลการทาย', '/coinflip side:heads amount:25', 'proposal', { condition: credits, cooldown: 'คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด' }),
-  planned('economy', '/blackjack', 'เริ่มรอบแบล็กแจ็กเพื่อเลือกจั่วหรืออยู่', '/blackjack amount:25', 'proposal', { condition: credits, cooldown: 'คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด' }),
+  planned('economy', '/balance', copy('ดูยอดเครดิต Prism ของคุณ', 'Check your Prism credit balance.'), '/balance', 'spec'),
+  planned('economy', '/daily', copy('รับเครดิต Prism รายวัน', 'Claim your daily Prism credits.'), '/daily', 'spec', { cooldown: copy('รับได้วันละครั้ง รอบรีเซ็ตอยู่ระหว่างกำหนด', 'Available once a day. The reset time is pending.') }),
+  planned('economy', '/work', copy('ทำกิจกรรมเพื่อรับเครดิต Prism', 'Complete an activity to earn Prism credits.'), '/work', 'spec', { cooldown: copy('ระยะเวลารอก่อนทำงานซ้ำอยู่ระหว่างกำหนด', 'The interval between work activities is pending.') }),
+  planned('economy', '/pay', copy('โอนเครดิต Prism ให้สมาชิกคนอื่นในเซิร์ฟเวอร์', 'Send Prism credits to another server member.'), '/pay member:@Ari amount:100', 'spec', { condition: copy('ต้องมียอดเครดิตเพียงพอ', 'You need enough credits to complete this action.') }),
+  planned('economy', '/leaderboard', copy('ดูอันดับยอดเครดิต Prism ของสมาชิก', 'See how members rank by Prism credit balance.'), '/leaderboard', 'spec', { bot: botEmbed }),
+  planned('economy', '/history', copy('ดูรายการรับ จ่าย และโอนเครดิตของคุณ', 'View credits earned, spent, and transferred.'), '/history', 'spec'),
+  planned('economy', '/slots', copy('หมุนสล็อตและดูผลของรอบ', 'Spin the slots and see the result.'), '/slots amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
+  planned('economy', '/coinflip', copy('เลือกด้านของเหรียญแล้วดูผลการทาย', 'Pick heads or tails and see the result.'), '/coinflip side:heads amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
+  planned('economy', '/blackjack', copy('เริ่มรอบแบล็กแจ็กเพื่อเลือกจั่วหรืออยู่', 'Start a hand of blackjack and choose whether to hit or stand.'), '/blackjack amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
 
-  planned('cards', '/gacha', 'ใช้เครดิต Prism เพื่อสุ่มการ์ดสะสม ดูอัตราออกได้ในคลังการ์ด', '/gacha', 'spec', { condition: 'ต้องมียอดเครดิตเพียงพอ' }),
-  planned('cards', '/inventory', 'ดูคลังการ์ดของคุณ รวมทั้งการ์ดที่มีซ้ำ', '/inventory rarity:epic', 'spec'),
+  planned('cards', '/gacha', copy('ใช้เครดิต Prism เพื่อสุ่มการ์ดสะสม ดูอัตราออกได้ในคลังการ์ด', 'Spend Prism credits to draw a collectible card. See drop rates in the Card Codex.'), '/gacha', 'spec', { condition: copy('ต้องมียอดเครดิตเพียงพอ', 'You need enough credits to complete this action.') }),
+  planned('cards', '/inventory', copy('ดูคลังการ์ดของคุณ รวมทั้งการ์ดที่มีซ้ำ', 'View your collection, including duplicate cards.'), '/inventory rarity:epic', 'spec'),
 
-  planned('decorator', '/decorator preview', 'เทียบธีมกับโครงสร้างปัจจุบันเพื่อดูห้องที่ใช้ต่อ ห้องที่จะสร้าง และสิทธิ์ที่ขาด', '/decorator preview theme:study-and-chill locale:th', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL'], condition: 'เป็นทางลัดที่เสนอสำหรับพรีวิวในแดชบอร์ด',
+  planned('decorator', '/decorator preview', copy('เทียบธีมกับโครงสร้างปัจจุบันเพื่อดูห้องที่ใช้ต่อ ห้องที่จะสร้าง และสิทธิ์ที่ขาด', 'Compare a theme with your server to see which channels will be reused or created and which permissions are missing.'), copy('/decorator preview theme:study-and-chill locale:th', '/decorator preview theme:study-and-chill locale:en'), 'proposal', {
+    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL'], condition: copy('เป็นทางลัดที่เสนอสำหรับพรีวิวในแดชบอร์ด', 'Proposed shortcut for the dashboard preview.'),
   }),
-  planned('decorator', '/decorator apply', 'สร้างห้องและหมวดหมู่จากธีมที่ตรวจพรีวิวแล้ว งานเดิมรันต่อได้โดยไม่สร้างห้องซ้ำ', '/decorator apply template:study-and-chill', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS'], condition: 'ต้องยืนยันพรีวิวก่อน หากธีมแก้สิทธิ์เฉพาะช่อง บอทต้องมี MANAGE_ROLES เพิ่ม',
+  planned('decorator', '/decorator apply', copy('สร้างห้องและหมวดหมู่จากธีมที่ตรวจพรีวิวแล้ว งานเดิมรันต่อได้โดยไม่สร้างห้องซ้ำ', 'Create channels and categories from a reviewed theme. An existing job can resume without duplicating channels.'), '/decorator apply template:study-and-chill', 'proposal', {
+    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS'], condition: copy('ต้องยืนยันพรีวิวก่อน หากธีมแก้สิทธิ์เฉพาะช่อง บอทต้องมี MANAGE_ROLES เพิ่ม', 'Confirm the preview first. Themes that change channel overrides also require MANAGE_ROLES on the bot.'),
   }),
-  planned('decorator', '/decorator status', 'ตรวจสถานะและผลการสร้างห้องของงานที่เริ่มไว้', '/decorator status job:example-job', 'proposal', {
+  planned('decorator', '/decorator status', copy('ตรวจสถานะและผลการสร้างห้องของงานที่เริ่มไว้', 'Check the status and results of an existing channel setup job.'), '/decorator status job:example-job', 'proposal', {
     actor: ['MANAGE_GUILD'], bot: [],
   }),
 
-  planned('ticket', '/ticket panel', 'เผยแพร่แผงเปิดทิกเก็ตพร้อมปุ่มเลือกหัวข้อ', '/ticket panel channel:#support', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: botEmbed, condition: 'บอทต้องส่งข้อความและ Embed ได้ในห้องที่จะวางแผง',
+  planned('ticket', '/ticket panel', copy('เผยแพร่แผงเปิดทิกเก็ตพร้อมปุ่มเลือกหัวข้อ', 'Publish a ticket panel with controls to choose a topic.'), '/ticket panel channel:#support', 'proposal', {
+    actor: ['MANAGE_GUILD'], bot: botEmbed, condition: copy('บอทต้องส่งข้อความและ Embed ได้ในห้องที่จะวางแผง', 'The bot must be able to send messages and embeds in the target channel.'),
   }),
-  planned('ticket', '/ticket open', 'เลือกหัวข้อเพื่อเปิดห้องช่วยเหลือส่วนตัว', '/ticket open topic:technical', 'proposal', {
-    bot: botTicket, condition: 'ขั้นตอนหลักเริ่มจากปุ่มบนแผง และใช้สิทธิ์เฉพาะผู้เปิดกับทีมดูแล',
+  planned('ticket', '/ticket open', copy('เลือกหัวข้อเพื่อเปิดห้องช่วยเหลือส่วนตัว', 'Choose a topic and open a private support channel.'), '/ticket open topic:technical', 'proposal', {
+    bot: botTicket, condition: copy('ขั้นตอนหลักเริ่มจากปุ่มบนแผง และใช้สิทธิ์เฉพาะผู้เปิดกับทีมดูแล', 'The main flow starts from the panel button. Access is restricted to the requester and support staff.'),
   }),
-  planned('ticket', '/ticket claim', 'รับเรื่องเพื่อให้ผู้เปิดทิกเก็ตรู้ว่าใครกำลังช่วยเหลือ', '/ticket claim', 'proposal', {
+  planned('ticket', '/ticket claim', copy('รับเรื่องเพื่อให้ผู้เปิดทิกเก็ตรู้ว่าใครกำลังช่วยเหลือ', 'Claim a ticket so the requester knows who is helping.'), '/ticket claim', 'proposal', {
     bot: botText, condition: ticketStaff,
   }),
-  planned('ticket', '/ticket close', 'ปิดทิกเก็ตและเก็บประวัติการสนทนาสำหรับผู้มีสิทธิ์', '/ticket close reason:แก้ไขแล้ว', 'proposal', {
+  planned('ticket', '/ticket close', copy('ปิดทิกเก็ตและเก็บประวัติการสนทนาสำหรับผู้มีสิทธิ์', 'Close a ticket and retain its transcript for authorized users.'), copy('/ticket close reason:แก้ไขแล้ว', '/ticket close reason:Resolved'), 'proposal', {
     bot: [...botTicket, 'READ_MESSAGE_HISTORY'], condition: ticketStaff,
   }),
-  planned('ticket', '/ticket transcript', 'ขอเปิดประวัติของทิกเก็ตที่คุณมีสิทธิ์เข้าถึง', '/ticket transcript ticket:example-ticket', 'proposal', {
-    condition: 'ส่งลิงก์ประวัติที่เก็บไว้ให้เฉพาะผู้เปิดทิกเก็ตและทีมดูแลที่มีสิทธิ์',
+  planned('ticket', '/ticket transcript', copy('ขอเปิดประวัติของทิกเก็ตที่คุณมีสิทธิ์เข้าถึง', 'Request a transcript for a ticket you can access.'), '/ticket transcript ticket:example-ticket', 'proposal', {
+    condition: copy('ส่งลิงก์ประวัติที่เก็บไว้ให้เฉพาะผู้เปิดทิกเก็ตและทีมดูแลที่มีสิทธิ์', 'Stored transcripts are shared only with the requester and authorized support staff.'),
   }),
 
-  planned('admin', '/clear', 'ลบข้อความได้ถึง 100 ข้อความต่อครั้ง พร้อมตัวกรองสมาชิกหรือข้อความบอท', '/clear amount:20 filter:bots', 'spec', {
+  planned('admin', '/clear', copy('ลบข้อความได้ถึง 100 ข้อความต่อครั้ง พร้อมตัวกรองสมาชิกหรือข้อความบอท', 'Delete up to 100 messages at a time, with filters for members or bot messages.'), '/clear amount:20 filter:bots', 'spec', {
     actor: ['MANAGE_MESSAGES'], bot: ['VIEW_CHANNEL', 'READ_MESSAGE_HISTORY', 'MANAGE_MESSAGES'],
-    condition: 'Discord อนุญาตให้ลบแบบกลุ่มเฉพาะข้อความที่อายุน้อยกว่า 14 วัน',
+    condition: copy('Discord อนุญาตให้ลบแบบกลุ่มเฉพาะข้อความที่อายุน้อยกว่า 14 วัน', 'Discord allows bulk deletion only for messages under 14 days old.'),
   }),
-  planned('admin', '/warn', 'บันทึกคำเตือนพร้อมเหตุผลในประวัติสมาชิก', '/warn member:@Ari reason:ส่งข้อความซ้ำ', 'spec', {
-    actor: ['MODERATE_MEMBERS'], condition: 'เสนอให้ใช้สิทธิ์ Moderate Members สำหรับการบันทึกคำเตือนของ Prism',
+  planned('admin', '/warn', copy('บันทึกคำเตือนพร้อมเหตุผลในประวัติสมาชิก', 'Record a warning and its reason in a member’s history.'), copy('/warn member:@Ari reason:ส่งข้อความซ้ำ', '/warn member:@Ari reason:Repeated messages'), 'spec', {
+    actor: ['MODERATE_MEMBERS'], condition: copy('เสนอให้ใช้สิทธิ์ Moderate Members สำหรับการบันทึกคำเตือนของ Prism', 'Prism proposes using Moderate Members to record warnings.'),
   }),
-  planned('admin', '/warnings', 'เปิดดูประวัติคำเตือนของสมาชิก', '/warnings member:@Ari', 'spec', {
-    actor: ['MODERATE_MEMBERS'], condition: 'เสนอให้ใช้สิทธิ์ Moderate Members สำหรับการอ่านประวัติคำเตือน',
+  planned('admin', '/warnings', copy('เปิดดูประวัติคำเตือนของสมาชิก', 'View a member’s warning history.'), '/warnings member:@Ari', 'spec', {
+    actor: ['MODERATE_MEMBERS'], condition: copy('เสนอให้ใช้สิทธิ์ Moderate Members สำหรับการอ่านประวัติคำเตือน', 'Prism proposes using Moderate Members to view warning history.'),
   }),
-  planned('admin', '/timeout', 'จำกัดการส่งข้อความและการเข้าร่วมห้องเสียงของสมาชิกชั่วคราว', '/timeout member:@Ari duration:10m reason:ส่งข้อความซ้ำ', 'spec', {
-    actor: ['MODERATE_MEMBERS'], bot: ['MODERATE_MEMBERS'], condition: `${aboveTarget} และยกเว้นเจ้าของเซิร์ฟเวอร์หรือสมาชิกที่มี Administrator จากการถูก timeout`,
+  planned('admin', '/timeout', copy('จำกัดการส่งข้อความและการเข้าร่วมห้องเสียงของสมาชิกชั่วคราว', 'Temporarily restrict a member from sending messages or joining voice channels.'), copy('/timeout member:@Ari duration:10m reason:ส่งข้อความซ้ำ', '/timeout member:@Ari duration:10m reason:Repeated messages'), 'spec', {
+    actor: ['MODERATE_MEMBERS'], bot: ['MODERATE_MEMBERS'], condition: copy(`${aboveTarget.th} และยกเว้นเจ้าของเซิร์ฟเวอร์หรือสมาชิกที่มี Administrator จากการถูก timeout`, `${aboveTarget.en} Discord prevents timeouts on the server owner and members with Administrator.`),
   }),
-  planned('admin', '/kick', 'นำสมาชิกออกจากเซิร์ฟเวอร์ สมาชิกกลับมาได้ด้วยคำเชิญ', '/kick member:@Ari reason:ละเมิดกฎเซิร์ฟเวอร์', 'spec', {
+  planned('admin', '/kick', copy('นำสมาชิกออกจากเซิร์ฟเวอร์ สมาชิกกลับมาได้ด้วยคำเชิญ', 'Remove a member from the server. They can return with an invitation.'), copy('/kick member:@Ari reason:ละเมิดกฎเซิร์ฟเวอร์', '/kick member:@Ari reason:Broke server rules'), 'spec', {
     actor: ['KICK_MEMBERS'], bot: ['KICK_MEMBERS'], condition: aboveTarget,
   }),
-  planned('admin', '/ban', 'แบนสมาชิกเพื่อป้องกันการกลับเข้าเซิร์ฟเวอร์', '/ban member:@Ari reason:ละเมิดกฎซ้ำ', 'spec', {
+  planned('admin', '/ban', copy('แบนสมาชิกเพื่อป้องกันการกลับเข้าเซิร์ฟเวอร์', 'Ban a member to prevent them from rejoining the server.'), copy('/ban member:@Ari reason:ละเมิดกฎซ้ำ', '/ban member:@Ari reason:Repeated rule violations'), 'spec', {
     actor: ['BAN_MEMBERS'], bot: ['BAN_MEMBERS'], condition: aboveTarget,
   }),
-  planned('admin', '/rank', 'ดูเลเวลและแถบความคืบหน้า XP ของสมาชิก', '/rank member:@Ari', 'spec', {
-    cooldown: 'Chat XP มีช่วงรอสะสมตามการตั้งค่า เช่น 1 นาทีต่อครั้ง ส่วนคูลดาวน์ของคำสั่งอยู่ระหว่างกำหนด',
+  planned('admin', '/rank', copy('ดูเลเวลและแถบความคืบหน้า XP ของสมาชิก', 'View a member’s level and XP progress.'), '/rank member:@Ari', 'spec', {
+    cooldown: copy('Chat XP มีช่วงรอสะสมตามการตั้งค่า เช่น 1 นาทีต่อครั้ง ส่วนคูลดาวน์ของคำสั่งอยู่ระหว่างกำหนด', 'Chat XP follows the configured interval, such as once per minute. The command cooldown is pending.'),
   }),
-  planned('admin', '/levels', 'ดูอันดับเลเวลประจำเซิร์ฟเวอร์', '/levels', 'spec', { bot: botEmbed }),
+  planned('admin', '/levels', copy('ดูอันดับเลเวลประจำเซิร์ฟเวอร์', 'View the server level leaderboard.'), '/levels', 'spec', { bot: botEmbed }),
 ]

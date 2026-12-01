@@ -1,74 +1,77 @@
+import { createHash } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
-import { dashboardConfig, isSnowflake } from '@/lib/dashboard/config'
+import { dashboardConfig } from '@/lib/dashboard/config'
 import { updateGuildDashboardSettings } from '@/lib/dashboard/database'
 import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { parseSettingsPatch } from '@/lib/dashboard/settings'
+import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
 
 export const runtime = 'nodejs'
-const maxBodyBytes = 2048
 const responseHeaders = { 'Cache-Control': 'no-store' }
+const retryAfterSeconds = createSettingsRateLimiter(20, 60_000, 1024)
 
-function failure(error: string, status: number) {
-  return NextResponse.json({ error }, { status, headers: responseHeaders })
-}
-
-async function readPatch(req: NextRequest): Promise<unknown> {
-  const reader = req.body?.getReader()
-  if (!reader) return null
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  let bytes = 0
-  let body = ''
-  try {
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) return JSON.parse(body + decoder.decode()) as unknown
-      bytes += value.byteLength
-      if (bytes > maxBodyBytes) {
-        await reader.cancel()
-        return null
-      }
-      body += decoder.decode(value, { stream: true })
-    }
-  } catch {
-    return null
-  } finally {
-    reader.releaseLock()
-  }
-}
+const failures = {
+  unavailable: { status: 503, th: 'การเชื่อมต่อฐานข้อมูลสำหรับแดชบอร์ดยังไม่พร้อม', en: 'The dashboard database connection is unavailable.' },
+  invalid_origin: { status: 403, th: 'ไม่สามารถยืนยันแหล่งที่มาของคำขอ', en: 'The request origin could not be verified.' },
+  unauthorized: { status: 401, th: 'กรุณาเข้าสู่ระบบด้วย Discord', en: 'Sign in with Discord to continue.' },
+  invalid_content_type: { status: 415, th: 'คำขอต้องเป็น JSON', en: 'The request must be JSON.' },
+  request_too_large: { status: 413, th: 'ข้อมูลการตั้งค่ามีขนาดเกินกำหนด', en: 'The settings request is too large.' },
+  invalid_request: { status: 400, th: 'ข้อมูลเซิร์ฟเวอร์หรือการตั้งค่าไม่ถูกต้อง', en: 'The server or settings data is invalid.' },
+  invalid_settings: { status: 400, th: 'ค่าการตั้งค่าไม่ถูกต้อง', en: 'One or more settings are invalid.' },
+  rate_limited: { status: 429, th: 'ส่งคำขอบันทึกบ่อยเกินไป โปรดรอสักครู่แล้วลองอีกครั้ง', en: 'Too many save requests. Wait a moment and try again.' },
+  forbidden: { status: 403, th: 'คุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', en: 'You do not have permission to manage this server.' },
+  session_expired: { status: 401, th: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง', en: 'Your session has expired. Sign in again.' },
+  discord_unavailable: { status: 503, th: 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not verify permissions with Discord. Try again.' },
+  guild_not_found: { status: 404, th: 'ยังไม่มีข้อมูลของเซิร์ฟเวอร์นี้ใน Prism', en: 'Prism does not have data for this server yet.' },
+  save_failed: { status: 503, th: 'บันทึกการตั้งค่าไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not save the settings. Try again.' },
+} as const
 
 export async function PATCH(request: NextRequest) {
+  const language = request.headers.get('accept-language')?.split(/[,;]/, 1)[0]?.trim()
+  const locale = language && /^en(?:-|$)/i.test(language) ? 'en' : 'th'
+  const failure = (code: keyof typeof failures, extraHeaders?: Record<string, string>) => {
+    const issue = failures[code]
+    return NextResponse.json({ code, error: issue[locale] }, {
+      status: issue.status,
+      headers: { ...responseHeaders, 'Content-Language': locale, ...extraHeaders },
+    })
+  }
+
   const config = dashboardConfig()
-  if (!config) return failure('การเชื่อมต่อฐานข้อมูลสำหรับแดชบอร์ดยังไม่พร้อม', 503)
-  if (request.headers.get('origin') !== config.origin) return failure('ไม่สามารถยืนยันแหล่งที่มาของคำขอ', 403)
+  if (!config) return failure('unavailable')
+  if (request.nextUrl.origin !== config.origin || request.headers.get('origin') !== config.origin) return failure('invalid_origin')
 
   const session = readSession(config, request.cookies.get(cookieName(config, 'session'))?.value)
-  if (!session) return failure('กรุณาเข้าสู่ระบบด้วย Discord', 401)
+  if (!session) return failure('unauthorized')
   if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') {
-    return failure('คำขอต้องเป็น JSON', 415)
+    return failure('invalid_content_type')
   }
 
-  const body = await readPatch(request)
-  if (!body || typeof body !== 'object' || !('guildId' in body) || !isSnowflake(body.guildId) || !('changes' in body)) {
-    return failure('ข้อมูลเซิร์ฟเวอร์หรือการตั้งค่าไม่ถูกต้อง', 400)
-  }
-  const changes = parseSettingsPatch(body.changes)
-  if (!changes) return failure('ค่าการตั้งค่าไม่ถูกต้อง', 400)
+  // Limit calls before any Discord or database work, without keeping access tokens in memory.
+  const wait = retryAfterSeconds(createHash('sha256').update(session.accessToken).digest('hex'))
+  if (wait !== null) return failure('rate_limited', { 'Retry-After': String(wait) })
+
+  const parsed = await readSettingsRequest(request)
+  if ('error' in parsed) return failure(parsed.error)
+  const { guildId, changes: input } = parsed.body
+  const changes = parseSettingsPatch(input)
+  if (!changes) return failure('invalid_settings')
 
   let userId: string
   try {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
-    if (!guilds.some(guild => guild.id === body.guildId)) return failure('คุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', 403)
+    if (!guilds.some(guild => guild.id === guildId)) return failure('forbidden')
     userId = viewer.id
   } catch (error) {
-    if (error instanceof DiscordRequestError && error.status === 401) return failure('เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง', 401)
-    return failure('ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', 503)
+    if (error instanceof DiscordRequestError && error.status === 401) return failure('session_expired')
+    return failure('discord_unavailable')
   }
 
   try {
-    const settings = await updateGuildDashboardSettings(config, body.guildId, userId, changes)
-    return settings ? NextResponse.json({ settings }, { headers: responseHeaders }) : failure('ยังไม่มีข้อมูลของเซิร์ฟเวอร์นี้ใน Prism', 404)
+    const settings = await updateGuildDashboardSettings(config, guildId, userId, changes)
+    return settings ? NextResponse.json({ settings }, { headers: responseHeaders }) : failure('guild_not_found')
   } catch {
-    return failure('บันทึกการตั้งค่าไม่สำเร็จ โปรดลองอีกครั้ง', 503)
+    return failure('save_failed')
   }
 }
