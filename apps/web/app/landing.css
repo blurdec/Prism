@@ -1,0 +1,37 @@
+.home .hero-copy h1 { font-size: clamp(2.15rem, 3.65vw, 3.85rem); }
+.home .hero-copy > p { max-width: 52ch; }
+@media (max-width: 730px) {
+  .home .hero-copy h1 { font-size: clamp(2rem, 7.2vw, 3.55rem); }
+}
+@media (min-width: 1161px) and (max-width: 1230px) {
+  .site-header[data-support] .desktop-nav, .site-header[data-support] .desktop-actions { display: none; }
+  .site-header[data-support] .mobile-toggle { display: inline-flex; }
+  .site-header[data-support] .mobile-nav:not([hidden]) { padding: 7px 24px 16px; display: grid; gap: 3px; }
+  .site-header[data-support] .mobile-nav a { padding: 9px 12px; display: flex; align-items: center; gap: 8px; border-radius: 8px; }
+  .site-header[data-support] .mobile-nav a[aria-current], .site-header[data-support] .mobile-nav a:hover { background: #818cf81e; }
+}
+.prism-showcase-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--card-rarity) 45%, transparent);
+  border-radius: 16px;
+  background: #12121a;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--card-rarity) 11%, transparent);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.prism-showcase-rarity {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  border: 1px solid color-mix(in srgb, var(--card-rarity) 42%, transparent);
+  border-radius: 6px;
+  background: #09090be6;
+  padding: 3px 7px;
+  color: var(--card-rarity);
+  font: 600 .7rem var(--font-mono);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .prism-showcase-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px color-mix(in srgb, var(--card-rarity) 18%, transparent);
+  }
+}

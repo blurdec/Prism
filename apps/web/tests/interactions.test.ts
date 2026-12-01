@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict'
+import { generateKeyPairSync, sign } from 'node:crypto'
+import { test } from 'node:test'
+import { handleInteraction } from '../lib/discord/handler'
+import { editOriginal } from '../lib/discord/follow-up'
+
+const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+const publicKeyHex = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex')
+const timestamp = Math.floor(Date.now() / 1000)
+const command = { id: '101', application_id: '123', token: 'token_a', type: 2, data: { type: 1, name: 'prism-status' } }
+const cases = [
+  ['PING', '{"type":1}', 200, 1],
+  ['malformed JSON', '{', 400, undefined],
+  ['invalid payload', '{"type":2}', 400, undefined],
+  ['unknown type', '{"type":100}', 400, undefined],
+  ['unsupported modal', JSON.stringify({ ...command, type: 5, data: { custom_id: 'unknown', components: [] } }), 200, 4],
+  ['unsupported button', JSON.stringify({ ...command, type: 3, data: { custom_id: 'unknown', component_type: 2 } }), 200, 4],
+  ['autocomplete', JSON.stringify({ ...command, type: 4 }), 200, 8],
+] as const
+
+function makeRequest(body: string, time = timestamp, sentBody = body, length?: number) {
+  const signature = sign(null, Buffer.from(String(time) + body), privateKey).toString('hex')
+  const headers = new Headers({ 'x-signature-ed25519': signature, 'x-signature-timestamp': String(time) })
+  if (length !== undefined) headers.set('content-length', String(length))
+  return new Request('https://example.com/api/discord/interactions', { method: 'POST', headers, body: sentBody })
+}
+
+function context() {
+  const scheduled: (() => Promise<void>)[] = []
+  const edits: unknown[] = []
+  return {
+    scheduled, edits,
+    options: {
+      publicKeyHex, applicationId: '123', now: () => timestamp * 1000,
+      schedule: (job: () => Promise<void>) => { scheduled.push(job) },
+      edit: async (target: unknown, body: unknown) => { edits.push([target, body]) },
+    },
+  }
+}
+
+for (const [name, payload, status, type] of cases) {
+  test(name, async () => {
+    const c = context()
+    const response = await handleInteraction(makeRequest(payload), c.options)
+    assert.equal(response.status, status)
+    assert.equal((await response.json()).type, type)
+    assert.equal(c.scheduled.length, 0)
+  })
+}
+
+test('verifies exact bytes, rejects missing or expired signatures and wrong app', async () => {
+  const { options } = context()
+  const ping = '{"type":1}'
+  for (const request of [
+    makeRequest(ping, timestamp, ping + '\n'),
+    makeRequest(ping, timestamp - 301),
+    makeRequest(ping, timestamp + 31),
+    new Request('https://example.com', { method: 'POST', body: ping }),
+    makeRequest(JSON.stringify({ ...command, application_id: '999' })),
+  ]) {
+    assert.equal((await handleInteraction(request, options)).status, 401)
+  }
+})
+
+test('rejects oversized requests with or without content-length', async () => {
+  const { options } = context()
+  const body = ' '.repeat(256 * 1024 + 1)
+  for (const length of [undefined, body.length]) {
+    assert.equal((await handleInteraction(makeRequest(body, timestamp, body, length), options)).status, 413)
+  }
+})
+
+test('defer is available before I/O and retries use the same edit target', async () => {
+  const { options, scheduled, edits } = context()
+  for (let i = 0; i < 2; i++) {
+    const response = await handleInteraction(makeRequest(JSON.stringify(command)), options)
+    assert.deepEqual(await response.json(), { type: 5, data: { flags: 64 } })
+  }
+  assert.equal(edits.length, 0)
+  await Promise.all(scheduled.map(job => job()))
+  assert.deepEqual(edits[0], edits[1])
+  assert.deepEqual((edits[0] as [unknown, { allowed_mentions: unknown }])[1].allowed_mentions, { parse: [] })
+})
+
+test('refresh button defers update and edits the original response', async () => {
+  const { options, scheduled, edits } = context()
+  const response = await handleInteraction(makeRequest(JSON.stringify({
+    ...command, type: 3, data: { component_type: 2, custom_id: 'neon:status:refresh' },
+  })), options)
+  assert.deepEqual(await response.json(), { type: 6 })
+  assert.equal(edits.length, 0)
+  await scheduled[0]!()
+  assert.equal(edits.length, 1)
+})
+
+test('honors Discord retry-after and retries the identical PATCH', async () => {
+  const calls: [string, RequestInit | undefined][] = []
+  const delays: number[] = []
+  await editOriginal({ applicationId: '123', token: 'token_a', receivedAt: Date.now() },
+    { content: 'ok', allowed_mentions: { parse: [] } }, {
+      fetch: async (url, options) => {
+        calls.push([String(url), options])
+        return calls.length === 1
+          ? Response.json({ retry_after: 0.05 }, { status: 429 })
+          : Response.json({ id: '1' })
+      },
+      sleep: async ms => { delays.push(ms) },
+    })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0]?.[1]?.method, 'PATCH')
+  assert.equal(calls[0]?.[1]?.body, calls[1]?.[1]?.body)
+  assert.deepEqual(delays, [50])
+})
+
+test('does not retry permanent Discord errors', async () => {
+  let calls = 0
+  await assert.rejects(editOriginal({ applicationId: '123', token: 'token_a', receivedAt: Date.now() },
+    { content: 'ok', allowed_mentions: { parse: [] } }, {
+      fetch: async () => { calls++; return new Response(null, { status: 404 }) },
+      sleep: async () => { throw new Error('Permanent errors must not be retried') },
+    }), /404/)
+  assert.equal(calls, 1)
+})
+
+test('opens a modal as the initial response and validates the modal submission', async () => {
+  const { options, scheduled } = context()
+  const open = await handleInteraction(makeRequest(JSON.stringify({
+    ...command, type: 3, data: { component_type: 2, custom_id: 'neon:status:open-modal' },
+  })), options)
+  const modal = await open.json()
+  assert.equal(modal.type, 9)
+  const submit = await handleInteraction(makeRequest(JSON.stringify({
+    ...command, type: 5, data: { custom_id: modal.data.custom_id, components: [
+      { type: 18, component: { type: 4, custom_id: 'confirmation', value: 'Prism' } },
+    ] },
+  })), options)
+  const confirmation = await submit.json()
+  assert.equal(confirmation.type, 4)
+  assert.match(confirmation.data.content, /สำเร็จ/)
+  assert.deepEqual(confirmation.data.allowed_mentions, { parse: [] })
+  assert.equal(scheduled.length, 0)
+})
+
+test('legacy status command and open modals survive the Prism rebrand', async () => {
+  const { options } = context()
+  const legacy = { ...command, data: { ...command.data, name: 'neon-status' } }
+  const reply = await handleInteraction(makeRequest(JSON.stringify(legacy)), options)
+  assert.equal((await reply.json()).type, 5)
+
+  const submit = await handleInteraction(makeRequest(JSON.stringify({
+    ...command, type: 5, data: { custom_id: 'neon:status:submit-modal', components: [
+      { type: 18, component: { type: 4, custom_id: 'confirmation', value: 'NEON' } },
+    ] },
+  })), options)
+  assert.match((await submit.json()).data.content, /Prism ได้รับ Modal สำเร็จ/)
+})

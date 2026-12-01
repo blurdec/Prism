@@ -1,0 +1,103 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.25rem, 4vw, 3.25rem);
+  border: 1px solid rgb(255 255 255 / .13);
+  border-radius: 18px;
+  background: linear-gradient(110deg, #111116 18%, #131321 64%, #111920 100%);
+}
+
+.hero::before,
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+}
+
+.hero::before {
+  inset: 0 0 0 30%;
+  background:
+    linear-gradient(rgb(165 180 252 / .13) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(165 180 252 / .13) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(90deg, transparent, #000 76%);
+}
+
+.hero::after {
+  inset: 0 0 0 34%;
+  background: radial-gradient(ellipse at 100% 0%, rgb(34 211 238 / .16), transparent 56%),
+    radial-gradient(ellipse at 66% 102%, rgb(99 102 241 / .19), transparent 62%);
+}
+
+.guildHero {
+  padding-block: clamp(1rem, 2.3vw, 2rem);
+}
+
+.serverMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgb(165 180 252 / .32);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgb(99 102 241 / .25), rgb(34 211 238 / .06));
+  color: #c7d2fe;
+}
+
+.serverCard {
+  display: flex;
+  min-height: 9rem;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .85rem;
+  padding: 1rem;
+  border: 1px solid rgb(255 255 255 / .11);
+  border-radius: 13px;
+  background: rgb(255 255 255 / .035);
+  transition: background .2s, border-color .2s, box-shadow .2s;
+}
+
+.serverCard:hover,
+.serverCard:focus-visible {
+  border-color: rgb(165 180 252 / .42);
+  background: rgb(99 102 241 / .09);
+  box-shadow: 0 12px 40px rgb(99 102 241 / .08);
+}
+
+.inviteResult {
+  border-color: rgb(103 232 249 / .3);
+  background: linear-gradient(105deg, rgb(34 211 238 / .10), rgb(99 102 241 / .09));
+}
+
+.consolePanel:global(.panel) {
+  border-color: rgb(255 255 255 / .1);
+  background: rgb(255 255 255 / .035);
+}
+
+.chart:global(.panel) {
+  padding: 0;
+}
+
+.plot {
+  background: repeating-linear-gradient(0deg, transparent 0 27px, rgb(255 255 255 / .08) 27px 28px), #0c0d12;
+}
+
+.bar {
+  width: min(100%, 3.2rem);
+  border: 1px solid color-mix(in srgb, var(--bar-color) 65%, transparent);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--bar-color), color-mix(in srgb, var(--bar-color) 20%, #11131c));
+  box-shadow: 0 -3px 14px color-mix(in srgb, var(--bar-color) 14%, transparent);
+}
+
+@media (min-width: 640px) {
+  .serverCard { padding: 1.35rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .serverCard { transition: none; }
+}

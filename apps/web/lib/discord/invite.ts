@@ -1,0 +1,74 @@
+import { timingSafeEqual } from 'node:crypto'
+import { isSnowflake } from '../../types/discord'
+import { preferredSiteUrl, siteUrl } from '../site-metadata'
+import { bitfield, type Permission } from './permissions'
+
+const baselinePermissions = [
+  'VIEW_CHANNEL', 'SEND_MESSAGES', 'EMBED_LINKS', 'ATTACH_FILES', 'READ_MESSAGE_HISTORY', 'ADD_REACTIONS',
+  'SEND_MESSAGES_IN_THREADS', 'CONNECT', 'SPEAK', 'USE_VAD', 'MANAGE_CHANNELS', 'MANAGE_ROLES',
+] as const satisfies readonly Permission[]
+
+export const INVITE_CALLBACK_PATH = '/api/auth/callback/discord'
+const oauthNonce = /^[A-Za-z0-9_-]{43}$/
+
+export function inviteOrigin(requestOrigin: string, dashboardRedirectUri = process.env.DISCORD_REDIRECT_URI): string | null {
+  try {
+    const url = new URL(requestOrigin)
+    if (url.origin !== requestOrigin) return null
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    if (local && ['http:', 'https:'].includes(url.protocol)) return url.origin
+    if (url.origin === preferredSiteUrl.origin || url.origin === siteUrl.origin) return url.origin
+    if (url.protocol !== 'https:' || !dashboardRedirectUri) return null
+
+    const redirect = new URL(dashboardRedirectUri)
+    return redirect.origin === url.origin && redirect.pathname === '/api/auth/callback'
+      && !redirect.search && !redirect.hash && !redirect.username && !redirect.password ? url.origin : null
+  } catch {
+    return null
+  }
+}
+
+type InviteOptions = { origin: string; state: string; challenge: string; guildId?: string }
+
+export function buildBotInviteUrl(applicationId: unknown, { origin, state, challenge, guildId }: InviteOptions): URL | null {
+  if (!isSnowflake(applicationId)) return null
+  const url = new URL('https://discord.com/oauth2/authorize')
+  url.search = new URLSearchParams({
+    client_id: applicationId,
+    scope: 'bot applications.commands identify guilds',
+    integration_type: '0',
+    permissions: bitfield(baselinePermissions),
+    response_type: 'code',
+    redirect_uri: `${origin}${INVITE_CALLBACK_PATH}`,
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+  }).toString()
+  if (guildId) {
+    url.searchParams.set('guild_id', guildId)
+    url.searchParams.set('disable_guild_select', 'true')
+  }
+  return url
+}
+
+export function inviteStateCookie(origin: string) {
+  return origin.startsWith('https://') ? '__Host-neon-invite-state' : 'neon-invite-state'
+}
+
+export function readInviteCallback(parameters: URLSearchParams, cookie: string | undefined) {
+  const state = parameters.get('state')
+  const code = parameters.get('code')
+  const guildId = parameters.get('guild_id')
+  const issuer = parameters.get('iss')
+  const [expectedState, verifier, expectedGuild = '', ...extra] = cookie?.split('.', 4) ?? []
+
+  if (parameters.has('error') || (issuer !== null && issuer !== 'https://discord.com') || parameters.getAll('iss').length > 1
+    || !state || !oauthNonce.test(state) || parameters.getAll('state').length !== 1
+    || !code || code.length > 2048 || parameters.getAll('code').length !== 1
+    || !isSnowflake(guildId) || parameters.getAll('guild_id').length !== 1
+    || !expectedState || !oauthNonce.test(expectedState) || !verifier || !oauthNonce.test(verifier) || extra.length
+    || (expectedGuild && expectedGuild !== guildId)
+    || !timingSafeEqual(Buffer.from(state), Buffer.from(expectedState))) return null
+
+  return { code, guildId, verifier }
+}
