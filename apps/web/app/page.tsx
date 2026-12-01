@@ -4,6 +4,8 @@ import { commands } from '@/components/commands/catalog'
 import { DemoTabs } from '@/components/demo/tabs'
 import { CardShowcase } from '@/components/home/card-showcase'
 import { DiscordPreview } from '@/components/home/discord-preview'
+import { PreviewBadge } from '@/components/home/preview-badge'
+import { Pricing } from '@/components/home/pricing'
 import { HomeFaq } from '@/components/home/faq'
 import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 import { readSupportInvite } from '@/lib/discord/support-invite'
@@ -36,7 +38,7 @@ export default function Home() {
         <div className="hero-copy">
           <span className="hero-tag"><Activity size={14} aria-hidden /> Prism</span>
           <h1 id="home-title">ยกระดับชุมชน Discord ของคุณ <em>ด้วยบอทเดียวที่ครบทั้งเพลง เกม และระบบจัดการ</em></h1>
-          <p>เปิดเพลงคุณภาพสูง สะสมการ์ดแรร์ประจำเซิร์ฟเวอร์ จัดห้องอัตโนมัติ และดูแลทิกเก็ตอย่างปลอดภัย โดยไม่ขอสิทธิ์ Administrator</p>
+          <p>จัดห้องอัตโนมัติ ดูแลระบบทิกเก็ต เปิดเสียงคุณภาพสูง และลองสุ่มการ์ดแรร์ประจำเซิร์ฟเวอร์อย่างปลอดภัย โดยไม่ขอสิทธิ์ Administrator</p>
           <div className="hero-actions">
             <Link href="/invite" prefetch={false} className="button button-primary"><UserPlus size={17} aria-hidden /> เชิญบอทเข้าเซิร์ฟเวอร์ <ArrowRight size={16} aria-hidden /></Link>
             <a href="#playground" className="button">ทดลองเล่นในเว็บ <ArrowDown size={16} aria-hidden /></a>
@@ -66,7 +68,7 @@ export default function Home() {
       <section id="playground" className="page-shell home-playground" aria-labelledby="playground-title">
         <header className="section-title">
           <span className="eyebrow"><FlaskConical size={15} aria-hidden /> INTERACTIVE DEMO</span>
-          <h2 id="playground-title">ทดลองเล่น Prism</h2>
+          <div className="flex flex-wrap items-center gap-x-3"><h2 id="playground-title">ทดลองเล่น Prism</h2><PreviewBadge /></div>
           <p>ลองควบคุมเพลง เล่นมินิเกม หรือจัดห้อง Discord ด้วยข้อมูลจำลองในเบราว์เซอร์</p>
         </header>
         <DemoTabs />
@@ -104,6 +106,7 @@ export default function Home() {
         </div>
         <Link href="/commands" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-cyan-100 underline-offset-4 hover:underline">ดูสิทธิ์ของแต่ละคำสั่ง <ArrowRight size={16} aria-hidden /></Link>
       </section>
+      <Pricing supportInvite={supportInvite} />
       <HomeFaq supportInvite={supportInvite} />
     </main>
   )

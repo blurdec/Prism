@@ -6,7 +6,7 @@ export function HomeFaq({ supportInvite }: { supportInvite: string | null }) {
   const items = [
     {
       question: 'บอท Prism ใช้งานฟรีทั้งหมดหรือไม่?',
-      answer: 'ทดลองเล่นเพลง มินิเกม กาชาการ์ด และตัวอย่างการจัดห้องบนเว็บได้ฟรีทั้งหมด ภายในเดโมมีเครดิตฟรีให้ใช้ ส่วนฟีเจอร์บอทจริงเปิดตามสถานะของแต่ละโมดูล',
+      answer: 'ฟีเจอร์หลักในแผน Free ใช้งานได้ฟรี 100% เมื่อเปิดให้บริการ ส่วนฟีเจอร์เสริมจะปลดล็อกผ่านการโหวตบอทฟรีหรือการอัปเกรดเป็น Prism Pro ในอนาคต ตอนนี้ทดลองฟีเจอร์ตัวอย่างบนเว็บได้ฟรี',
     },
     {
       question: 'สามารถปิดระบบกาชาหรือมินิเกม แล้วเปิดใช้เฉพาะระบบเพลงหรือทิกเก็ตได้ไหม?',
@@ -18,9 +18,11 @@ export function HomeFaq({ supportInvite }: { supportInvite: string | null }) {
     },
     {
       question: 'หากพบปัญหาการใช้งานหรืออยากเสนอฟีเจอร์ใหม่ ต้องติดต่อที่ไหน?',
-      answer: supportInvite
-        ? <>เข้าร่วม <DiscordSupportLink href={supportInvite} className="inline-flex items-center gap-1.5 text-cyan-200 underline underline-offset-4">Discord Support Server</DiscordSupportLink> เพื่อแจ้งบั๊ก สอบถามวิธีตั้งค่า หรือเสนอฟีเจอร์กับทีมพัฒนา</>
-        : <>ดู <Link href="/commands" className="text-cyan-200 underline underline-offset-4">คู่มือคำสั่งและสิทธิ์</Link> สำหรับวิธีตั้งค่า และตรวจ <Link href="/status" className="text-cyan-200 underline underline-offset-4">สถานะระบบ</Link> หากบริการตอบสนองผิดปกติ สำหรับปัญหาเฉพาะเซิร์ฟเวอร์ ให้ติดต่อผู้ดูแลเซิร์ฟเวอร์นั้น</>,
+      answer: <>
+        {supportInvite && <>เข้าร่วม <DiscordSupportLink href={supportInvite} className="inline-flex items-center gap-1.5 text-cyan-200 underline underline-offset-4">Discord Support Server</DiscordSupportLink> เพื่อแจ้งบั๊กหรือเสนอฟีเจอร์กับทีมพัฒนา {' '}</>}
+        ดู <Link href="/commands" className="text-cyan-200 underline underline-offset-4">คู่มือคำสั่งและสิทธิ์</Link> สำหรับวิธีตั้งค่า และตรวจ <Link href="/status" className="text-cyan-200 underline underline-offset-4">สถานะระบบ</Link> หากบริการตอบสนองผิดปกติ
+        {!supportInvite && ' สำหรับปัญหาเฉพาะเซิร์ฟเวอร์ ให้ติดต่อผู้ดูแลเซิร์ฟเวอร์นั้น'}
+      </>,
     },
   ]
 

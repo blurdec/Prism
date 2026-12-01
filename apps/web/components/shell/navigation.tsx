@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
-  Activity, ArrowRight, Boxes, ChevronRight, Coins, Command, FlaskConical, Headphones, House,
-  FileText, LogIn, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  Activity, ArrowRight, Boxes, ChevronRight, Coins, FlaskConical, Headphones, House,
+  FileText, Gem, LogIn, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 
@@ -23,7 +23,8 @@ const resources = [
   { href: '/privacy', title: 'นโยบายความเป็นส่วนตัว', keywords: 'privacy data ลบข้อมูล', icon: Shield },
 ] as const
 
-const navigationPages = [...destinations, ...resources.slice(0, 2)]
+const pricingShortcut = { href: '/#pricing', title: 'แพ็กเกจ / พรีเมียม', keywords: 'pricing premium prism pro vote โหวต', icon: Gem } as const
+const navigationPages = [...destinations, ...resources.slice(0, 2), pricingShortcut]
 
 const demoShortcut = { href: '/#playground', title: 'ทดลองเล่น Prism', keywords: 'music gacha sandbox decorator เพลง มินิเกม ห้อง', icon: FlaskConical }
 
@@ -55,6 +56,7 @@ export function Navigation({ supportInvite }: { supportInvite: string | null }) 
   const pages = [
     ...destinations,
     demoShortcut,
+    pricingShortcut,
     ...resources,
     ...(pathname.startsWith('/dashboard/') ? guildSections.map(({ hash, ...section }) => ({ ...section, href: `${pathname}#${hash}` })) : []),
   ]
@@ -109,8 +111,8 @@ export function Navigation({ supportInvite }: { supportInvite: string | null }) 
           {navigationPages.map((item) => <Link key={item.href} href={item.href} aria-current={active?.href === item.href ? 'page' : undefined}>{item.title}</Link>)}
         </nav>
         <div className="nav-actions">
-          <button className="search-trigger" type="button" aria-label="ค้นหาและไปยังหน้าอื่น" ref={trigger} onClick={openPalette}>
-            <Search size={17} /><kbd><Command size={12} /> K</kbd>
+          <button className="search-trigger" type="button" aria-label="ค้นหาและไปยังหน้าอื่น" aria-keyshortcuts="Control+K Meta+K" ref={trigger} onClick={openPalette}>
+            <Search size={17} aria-hidden /><span>ค้นหา...</span><kbd aria-hidden>Ctrl K</kbd>
           </button>
           <div className="desktop-actions">
             {supportInvite && <DiscordSupportLink href={supportInvite} className="button">Discord ซัพพอร์ต</DiscordSupportLink>}
@@ -169,6 +171,7 @@ export function Footer({ supportInvite }: { supportInvite: string | null }) {
       <nav aria-label="ลิงก์ส่วนท้าย" className="footer-links">
         <Link href="/cards">คลังการ์ดสะสม</Link>
         <Link href="/commands">คู่มือคำสั่ง</Link>
+        <Link href={pricingShortcut.href}>{pricingShortcut.title}</Link>
         {supportInvite && <DiscordSupportLink href={supportInvite} className="inline-flex gap-1.5">Discord ซัพพอร์ต</DiscordSupportLink>}
         {resources.map(({ href, title }) => <Link key={href} href={href}>{title}</Link>)}
         <a href="/invite" className="inline-flex items-center gap-1.5 text-cyan-200"><UserPlus size={15} aria-hidden />เชิญบอท</a>

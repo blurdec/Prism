@@ -20,6 +20,7 @@ npm run dev
 - ตั้ง `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI` และ `DASHBOARD_SESSION_SECRET` สำหรับ OAuth2 และ session ฝั่งเซิร์ฟเวอร์ ตัวแปรสุดท้ายต้องเป็นคีย์สุ่มรูปแบบ hex 64 อักขระ
 - ข้อมูลจริงใช้ Supabase ที่มี private schema `neon` ของ Prism อยู่แล้ว ระบุ `SUPABASE_DATABASE_URL` ของโครงการนั้น และอนุมัติกิลด์ที่จะเผยแพร่ใน `NEON_PUBLIC_LEADERBOARD_GUILDS`
 - ตั้ง `NEON_SUPPORT_DISCORD_URL` เป็นลิงก์เชิญ Discord ซัพพอร์ตจริงเพื่อแสดงปุ่มใน Navbar, Hero และ Footer จากนั้น deploy ใหม่
+- ตั้ง `NEON_TOP_GG_URL` เป็น `https://top.gg/bot/<id>/vote` เมื่อมีหน้าลงคะแนนจริง เพื่อเปิดลิงก์โหวตบนการ์ด Voter
 
 ใช้ `apps/web` เป็น Root Directory เมื่อเชื่อมรีโปกับ Vercel
 

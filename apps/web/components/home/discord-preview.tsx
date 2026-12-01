@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { PreviewBadge } from './preview-badge'
 import { Activity, AudioLines, Gem, Hash, LockKeyhole, Pause, Plus, SkipForward, Ticket } from 'lucide-react'
 
 const bars = [7, 13, 10, 18, 27, 15, 32, 23, 13, 25, 34, 18, 12, 24, 31, 19, 11, 16, 8]
@@ -14,6 +15,7 @@ function Embed({ command, children }: { command: string; children: ReactNode }) 
           <strong className="font-semibold text-zinc-100">Prism</strong>
           <span className="rounded bg-indigo-400/15 px-1.5 font-medium text-indigo-200">แอป</span>
           <code className="font-mono text-zinc-400">{command}</code>
+          <PreviewBadge />
         </p>
         {children}
       </div>
