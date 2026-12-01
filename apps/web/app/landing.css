@@ -55,3 +55,69 @@
     gap: 12px;
   }
 }
+
+.desktop-nav > a, .nav-group summary, .nav-submenu a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-group { position: relative; }
+.nav-group summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: #b1b2bf;
+}
+.nav-group summary::-webkit-details-marker { display: none; }
+.nav-group[open] summary, .nav-group summary:hover, .nav-group summary[data-active="true"] {
+  background: #818cf818;
+  color: #e0e7ff;
+}
+.nav-group[open] summary > svg { transform: rotate(180deg); }
+.desktop-nav .nav-submenu {
+  position: absolute;
+  inset: calc(100% + 6px) auto auto 0;
+  min-width: max-content;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #151520;
+  padding: 5px;
+  box-shadow: 0 15px 26px #0008;
+}
+.desktop-nav .nav-submenu a, .mobile-nav .nav-submenu a { padding: 9px 11px; }
+.nav-submenu a:hover, .nav-submenu a:focus-visible { background: #818cf818; }
+.mobile-nav { max-height: calc(100dvh - 68px); overflow-y: auto; }
+.mobile-nav summary { justify-content: space-between; padding: 9px 12px; }
+.mobile-nav .nav-submenu { margin: 3px 0 4px 9px; padding-left: 6px; border-left: 1px solid var(--border); }
+.nav-vote svg { color: #c4b5fd; }
+
+.home-feature {
+  display: grid;
+  align-items: center;
+  gap: 18px;
+  padding-block: 22px;
+}
+.home-feature + .home-feature { border-top: 1px solid var(--border); }
+@media (min-width: 1024px) {
+  .home-feature { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(26px, 4vw, 60px); padding-block: 26px; }
+}
+.home-feature-preview {
+  overflow: hidden;
+  border: 1px solid #ffffff1c;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at top right, #22265890, transparent 74%), #111119;
+  min-width: 0;
+}
+.home-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  color: #c7d2fe;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.home-preview-body { padding: 15px 16px; }
+.home-final-cta { background: radial-gradient(ellipse at top right, #35359155, transparent 74%), #101019; }

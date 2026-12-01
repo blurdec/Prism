@@ -4,29 +4,59 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
-  Activity, ArrowRight, Boxes, ChevronRight, Coins, FlaskConical, Headphones, House,
+  Activity, ArrowRight, Boxes, ChevronDown, ChevronRight, Coins, FlaskConical, Headphones, House,
   FileText, Gem, LogIn, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
+import { VoteLink } from './vote-link'
 
-const destinations = [
-  { href: '/', title: 'หน้าแรก', keywords: 'home prism', icon: House },
-  { href: '/cards', title: 'คลังการ์ดสะสม', keywords: 'cards codex dust กาชา', icon: Layers3 },
-  { href: '/commands', title: 'คู่มือคำสั่ง', keywords: 'slash commands permissions คูลดาวน์', icon: Terminal },
-  { href: '/dashboard', title: 'แดชบอร์ดแอดมิน', keywords: 'dashboard discord admin เซิร์ฟเวอร์ จัดการ เข้าสู่ระบบ', icon: Shield },
+const features = [
+  { href: '/features/music', title: 'ระบบเพลงและซาวด์แล็บ', keywords: 'music sound lab filters lavalink', icon: Headphones },
+  { href: '/cards', title: 'กาชาและคลังการ์ดสะสม', keywords: 'cards codex dust กาชา', icon: Layers3 },
+  { href: '/features/rooms', title: 'จัดห้องอัตโนมัติ', keywords: 'rooms decorator channels ห้อง', icon: Boxes },
+  { href: '/features/tickets', title: 'ระบบทิกเก็ตซัพพอร์ต', keywords: 'tickets support transcript', icon: Ticket },
 ] as const
 
 const resources = [
-  { href: '/leaderboard', title: 'กระดานอันดับ', keywords: 'leaderboard ranks levels guild เครดิต เลเวล', icon: Trophy },
+  { href: '/commands', title: 'คู่มือคำสั่ง', keywords: 'slash commands permissions คูลดาวน์', icon: Terminal },
+  { href: '/faq', title: 'สิทธิ์ที่บอทขอ & FAQ', keywords: 'permissions faq administrator ช่วยเหลือ', icon: Shield },
   { href: '/status', title: 'สถานะระบบ', keywords: 'status latency uptime สถานะ', icon: Activity },
+] as const
+
+const demo = { href: '/demo', title: 'ทดลองเล่น', keywords: 'music gacha sandbox decorator เพลง มินิเกม ห้อง', icon: FlaskConical } as const
+const pricing = { href: '/premium', title: 'แพ็กเกจ', keywords: 'pricing premium prism pro vote โหวต', icon: Gem } as const
+const dashboard = { href: '/dashboard', title: 'แดชบอร์ดแอดมิน', keywords: 'dashboard discord admin เซิร์ฟเวอร์ จัดการ เข้าสู่ระบบ', icon: Shield } as const
+const otherPages = [
+  dashboard,
+  { href: '/leaderboard', title: 'กระดานอันดับ', keywords: 'leaderboard ranks levels guild เครดิต เลเวล', icon: Trophy },
   { href: '/terms', title: 'ข้อกำหนดการใช้งาน', keywords: 'terms legal กฎหมาย', icon: FileText },
   { href: '/privacy', title: 'นโยบายความเป็นส่วนตัว', keywords: 'privacy data ลบข้อมูล', icon: Shield },
 ] as const
+const pages = [{ href: '/', title: 'หน้าแรก', keywords: 'home prism', icon: House }, ...features, demo, ...resources, pricing, ...otherPages]
 
-const pricingShortcut = { href: '/#pricing', title: 'แพ็กเกจ / พรีเมียม', keywords: 'pricing premium prism pro vote โหวต', icon: Gem } as const
-const navigationPages = [...destinations, ...resources.slice(0, 2), pricingShortcut]
+type Destination = (typeof pages)[number]
 
-const demoShortcut = { href: '/#playground', title: 'ทดลองเล่น Prism', keywords: 'music gacha sandbox decorator เพลง มินิเกม ห้อง', icon: FlaskConical }
+function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
+  function navLink({ href, title, icon: Icon }: Destination) {
+    return <Link key={href} href={href} onClick={onNavigate} aria-current={pathname === href ? 'page' : undefined}>
+      <Icon size={16} aria-hidden="true" />{title}
+    </Link>
+  }
+
+  return <>
+    <details className="nav-group" name="prism-navigation">
+      <summary data-active={features.some(({ href }) => href === pathname)}>ฟีเจอร์<ChevronDown size={15} aria-hidden="true" /></summary>
+      <div className="nav-submenu">{features.map(navLink)}</div>
+    </details>
+    {navLink(demo)}
+    <details className="nav-group" name="prism-navigation">
+      <summary data-active={resources.some(({ href }) => href === pathname)}>คู่มือ & ช่วยเหลือ<ChevronDown size={15} aria-hidden="true" /></summary>
+      <div className="nav-submenu">{resources.map(navLink)}</div>
+    </details>
+    {navLink(pricing)}
+    <VoteLink className="nav-vote">โหวต Top.gg</VoteLink>
+  </>
+}
 
 const guildSections = [
   { hash: 'overview', title: 'ภาพรวมสถิติเซิร์ฟเวอร์', keywords: 'overview analytics กราฟ', icon: Activity },
@@ -38,13 +68,15 @@ const guildSections = [
 ] as const
 
 function activeRoute(pathname: string) {
-  return [...destinations, ...resources].find((item) => item.href === pathname)
-    ?? destinations.find((item) => item.href !== '/' && pathname.startsWith(item.href + '/'))
+  return pages.find((item) => item.href === pathname)
+    ?? (pathname.startsWith('/dashboard/') ? dashboard : undefined)
 }
 
 export function Navigation({ supportInvite }: { supportInvite: string | null }) {
   const pathname = usePathname()
   const router = useRouter()
+  const header = useRef<HTMLElement>(null)
+  const mobileTrigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -53,17 +85,20 @@ export function Navigation({ supportInvite }: { supportInvite: string | null }) 
   const [selected, setSelected] = useState(0)
   const menuOpen = menuAt === pathname
   const active = activeRoute(pathname)
-  const pages = [
-    ...destinations,
-    demoShortcut,
-    pricingShortcut,
-    ...resources,
+  const palettePages = [
+    ...pages,
     ...(pathname.startsWith('/dashboard/') ? guildSections.map(({ hash, ...section }) => ({ ...section, href: `${pathname}#${hash}` })) : []),
   ]
-  const matches = pages.filter((item) => (item.title + ' ' + item.keywords).toLowerCase().includes(query.trim().toLowerCase()))
+  const matches = palettePages.filter((item) => (item.title + ' ' + item.keywords).toLowerCase().includes(query.trim().toLowerCase()))
+
+  function closeNavigation() {
+    header.current?.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((group) => { group.open = false })
+    setMenuAt(null)
+  }
 
   function openPalette() {
     if (!dialog.current || dialog.current.open) return
+    closeNavigation()
     setQuery('')
     setSelected(0)
     dialog.current.showModal()
@@ -77,13 +112,20 @@ export function Navigation({ supportInvite }: { supportInvite: string | null }) 
         openPalette()
       }
     }
+    function dismissOnOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) closeNavigation()
+    }
+    window.addEventListener('pointerdown', dismissOnOutsidePointer)
     window.addEventListener('keydown', shortcut)
-    return () => window.removeEventListener('keydown', shortcut)
+    return () => {
+      window.removeEventListener('pointerdown', dismissOnOutsidePointer)
+      window.removeEventListener('keydown', shortcut)
+    }
   }, [])
 
   function go(href: string) {
     dialog.current?.close()
-    setMenuAt(null)
+    closeNavigation()
     router.push(href)
   }
 
@@ -101,14 +143,25 @@ export function Navigation({ supportInvite }: { supportInvite: string | null }) 
   }
 
   return <>
-    <header className="site-header" data-support={supportInvite ? 'true' : undefined}>
+    <header ref={header} className="site-header" data-support={supportInvite ? 'true' : undefined}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        const group = event.target instanceof Element ? event.target.closest<HTMLDetailsElement>('details[open]') : null
+        if (group) {
+          group.open = false
+          group.querySelector('summary')?.focus()
+        } else if (menuOpen) {
+          closeNavigation()
+          mobileTrigger.current?.focus()
+        }
+      }}>
       <div className="site-nav">
         <Link href="/" className="wordmark" aria-label="Prism หน้าแรก">
           <span className="brand-icon"><Activity size={20} strokeWidth={2.6} /></span>
           <span>Prism<span className="brand-period">.</span></span>
         </Link>
         <nav className="desktop-nav" aria-label="เมนูหลัก">
-          {navigationPages.map((item) => <Link key={item.href} href={item.href} aria-current={active?.href === item.href ? 'page' : undefined}>{item.title}</Link>)}
+          <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />
         </nav>
         <div className="nav-actions">
           <button className="search-trigger" type="button" aria-label="ค้นหาและไปยังหน้าอื่น" aria-keyshortcuts="Control+K Meta+K" ref={trigger} onClick={openPalette}>
@@ -119,13 +172,13 @@ export function Navigation({ supportInvite }: { supportInvite: string | null }) 
             <a className="button nav-invite" href="/invite"><UserPlus size={16} />เชิญบอท</a>
             <a className="button button-primary nav-login" href="/api/auth/discord"><LogIn size={16} />เข้าสู่ระบบ</a>
           </div>
-          <button className="mobile-toggle" type="button" onClick={() => setMenuAt(menuOpen ? null : pathname)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? 'ปิดเมนู' : 'เปิดเมนู'}>
+          <button className="mobile-toggle" type="button" ref={mobileTrigger} onClick={() => menuOpen ? closeNavigation() : setMenuAt(pathname)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? 'ปิดเมนู' : 'เปิดเมนู'}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
       <nav id="mobile-navigation" className="mobile-nav" aria-label="เมนูบนมือถือ" hidden={!menuOpen}>
-        {navigationPages.map(({ href, title, icon: Icon }) => <Link key={href} href={href} onClick={() => setMenuAt(null)} aria-current={active?.href === href ? 'page' : undefined}><Icon size={17} />{title}</Link>)}
+        {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
         <div className="mobile-actions">
           {supportInvite && <DiscordSupportLink href={supportInvite} className="button">Discord ซัพพอร์ต</DiscordSupportLink>}
           <a className="button" href="/invite" onClick={() => setMenuAt(null)}><UserPlus size={16} />เชิญบอท</a>
@@ -169,12 +222,15 @@ export function Footer({ supportInvite }: { supportInvite: string | null }) {
         <p className="muted mt-2 text-sm">เครื่องมือสำหรับชุมชน Discord</p>
       </div>
       <nav aria-label="ลิงก์ส่วนท้าย" className="footer-links">
-        <Link href="/cards">คลังการ์ดสะสม</Link>
-        <Link href="/commands">คู่มือคำสั่ง</Link>
-        <Link href={pricingShortcut.href}>{pricingShortcut.title}</Link>
-        {supportInvite && <DiscordSupportLink href={supportInvite} className="inline-flex gap-1.5">Discord ซัพพอร์ต</DiscordSupportLink>}
-        {resources.map(({ href, title }) => <Link key={href} href={href}>{title}</Link>)}
-        <a href="/invite" className="inline-flex items-center gap-1.5 text-cyan-200"><UserPlus size={15} aria-hidden />เชิญบอท</a>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {[features[1], demo, ...resources, pricing, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title}</Link>)}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="font-semibold text-zinc-200">ชุมชน</span>
+          <VoteLink className="inline-flex gap-1.5">Top.gg</VoteLink>
+          {supportInvite && <DiscordSupportLink href={supportInvite} className="inline-flex gap-1.5">Discord ซัพพอร์ต</DiscordSupportLink>}
+          <a href="/invite" className="inline-flex items-center gap-1.5 text-cyan-200"><UserPlus size={15} aria-hidden />เชิญบอท</a>
+        </div>
       </nav>
     </div>
   </footer>

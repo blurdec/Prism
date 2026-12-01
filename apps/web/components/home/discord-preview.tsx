@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { PreviewBadge } from './preview-badge'
-import { Activity, AudioLines, Gem, Hash, LockKeyhole, Pause, Plus, SkipForward, Ticket } from 'lucide-react'
+import { Activity, AudioLines, Hash, Pause, SkipForward } from 'lucide-react'
 
 const bars = [7, 13, 10, 18, 27, 15, 32, 23, 13, 25, 34, 18, 12, 24, 31, 19, 11, 16, 8]
 
@@ -64,28 +64,6 @@ export function DiscordPreview() {
           </div>
         </Embed>
 
-        <Embed command="/gacha">
-          <div className="flex items-center justify-between gap-2 rounded-r-lg border border-white/10 border-l-2 border-l-fuchsia-300 bg-fuchsia-300/[0.05] px-2.5 py-2 sm:px-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-fuchsia-200">สุ่มได้ <span className="font-mono">Prism Mythic</span></p>
-              <p className="mt-0.5 text-sm font-bold leading-tight">Prism Heart</p>
-              <p className="text-xs leading-snug text-zinc-400">หัวใจปริซึม</p>
-            </div>
-            <span className="grid aspect-square w-10 shrink-0 place-items-center rounded-lg border border-fuchsia-300/40 bg-[radial-gradient(circle_at_50%_30%,#632171,#261333_78%)] text-fuchsia-200 shadow-[inset_0_0_12px_#f0abfc36]" aria-hidden="true">
-              <Gem size={21} strokeWidth={1.5} />
-            </span>
-          </div>
-        </Embed>
-
-        <Embed command="/ticket open">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-r-lg border border-white/10 border-l-2 border-l-indigo-300 bg-indigo-300/[0.035] px-2.5 py-2 sm:px-3">
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-sm font-bold leading-tight"><Ticket size={15} className="shrink-0 text-indigo-300" aria-hidden="true" /> Ticket Support</p>
-              <p className="mt-1 flex items-start gap-1 text-xs leading-snug text-zinc-400"><LockKeyhole size={12} className="shrink-0" aria-hidden="true" /> ห้องส่วนตัวสำหรับคุณและทีมดูแล</p>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-indigo-300/20 bg-indigo-400/15 px-1.5 py-0.5 text-[11px] text-indigo-100"><Plus size={12} aria-hidden="true" /> เปิดทิกเก็ต</span>
-          </div>
-        </Embed>
       </ul>
     </figure>
   )

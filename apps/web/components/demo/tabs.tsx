@@ -10,10 +10,12 @@ const tabs = [
   { id: "music", label: "เพลง", Icon: AudioLines, Content: MusicPlayer },
   { id: "economy", label: "มินิเกมและการ์ด", Icon: Coins, Content: Economy },
   { id: "rooms", label: "จัดห้อง", Icon: LayoutGrid, Content: Decorator },
-];
+] as const;
 
-export function DemoTabs() {
-  const [active, setActive] = useState(0);
+type DemoTabId = (typeof tabs)[number]["id"];
+
+export function DemoTabs({ initialTab = "music" }: { initialTab?: DemoTabId } = {}) {
+  const [active, setActive] = useState(() => tabs.findIndex((tab) => tab.id === initialTab));
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
