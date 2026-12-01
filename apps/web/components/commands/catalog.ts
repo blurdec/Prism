@@ -1,4 +1,5 @@
 import type { Permission } from '@/lib/discord/permissions'
+import { communityCommands } from '@/lib/discord/community-commands'
 export { bitfield, type Permission } from '@/lib/discord/permissions'
 
 export const categories = [
@@ -53,6 +54,16 @@ const ticketStaff = 'ต้องเป็นทีมดูแลที่ม�
 const aboveTarget = 'ลำดับบทบาทสูงสุดของผู้ใช้และบอทต้องสูงกว่าเป้าหมาย โดยเจ้าของเซิร์ฟเวอร์ได้รับข้อยกเว้นสำหรับลำดับบทบาทของผู้ใช้'
 
 export const commands: Command[] = [
+  {
+    category: 'admin', name: `/${communityCommands.help.name}`, description: communityCommands.help.description,
+    example: `/${communityCommands.help.name}`, status: 'handled', bot: [],
+    condition: 'ต้องลงทะเบียนคำสั่งในเซิร์ฟเวอร์ก่อนใช้งาน',
+  },
+  {
+    category: 'cards', name: `/${communityCommands.gacha.name}`, description: communityCommands.gacha.description,
+    example: `/${communityCommands.gacha.name}`, status: 'handled', bot: [],
+    condition: 'ต้องลงทะเบียนคำสั่งในเซิร์ฟเวอร์ ผลสุ่มแสดงเฉพาะผู้ใช้และไม่บันทึกลงคลัง',
+  },
   {
     category: 'admin', name: '/prism-status', description: 'ตรวจการรับ Interaction ของ Prism และเปิดปุ่มทดสอบการตอบกลับกับ Modal',
     example: '/prism-status', status: 'handled', bot: [],

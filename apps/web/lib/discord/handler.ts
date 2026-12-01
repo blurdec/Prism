@@ -1,4 +1,6 @@
 import { createPublicKey, verify } from 'node:crypto'
+import { cardOdds, drawCard, rarityDetails } from '../../components/cards/catalog'
+import { communityCommands } from './community-commands'
 import { isSnowflake, type Interaction, type InteractionTarget, type MessageBody } from '../../types/discord'
 
 const MAX_BODY = 256 * 1024
@@ -147,6 +149,29 @@ export async function handleInteraction(request: Request, options: Options): Pro
     const confirmed = interaction.components.length === 1 && label?.type === 18
       && input?.type === 4 && input.custom_id === 'confirmation' && typeof input.value === 'string' && ['prism', 'neon'].includes(input.value.toLowerCase())
     return privateReply(confirmed ? 'Prism ได้รับ Modal สำเร็จ' : 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism')
+  }
+
+  if (interaction.type === 2 && interaction.commandType === 1) {
+    if (interaction.command === communityCommands.help.name) {
+      return privateReply([
+        '💎 **คู่มือ Prism**',
+        `/${communityCommands.gacha.name} — ทดลองเปิดแพ็ก Holo ฟรี`,
+        '/prism-status — ตรวจการตอบกลับของบอท (หากลงทะเบียนไว้)',
+        'คู่มือคำสั่ง <https://prism-bot-community.vercel.app/commands>',
+      ].join('\n'))
+    }
+    if (interaction.command === communityCommands.gacha.name) {
+      const card = drawCard('holo')
+      const odds = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(cardOdds(card, 'holo'))
+      return privateReply([
+        '✨ **เปิดแพ็ก Holo · โหมดทดลอง**',
+        `**${card.name}** · ${card.thai}`,
+        `ระดับ **${rarityDetails[card.rarity].label}** · โอกาสได้การ์ดใบนี้ ${odds}%`,
+        card.description,
+        'เปิดฟรี ผลสุ่มจะไม่ถูกบันทึกลงคลัง',
+        'คลังการ์ดและอัตราสุ่ม <https://prism-bot-community.vercel.app/cards>',
+      ].join('\n'))
+    }
   }
 
   const statusCommand = interaction.type === 2 && interaction.commandType === 1 && ['prism-status', 'neon-status'].includes(interaction.command)

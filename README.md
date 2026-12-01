@@ -24,6 +24,15 @@ npm run dev
 
 ใช้ `apps/web` เป็น Root Directory เมื่อเชื่อมรีโปกับ Vercel
 
+## ทดสอบคำสั่ง Prism ใน Discord
+
+ตั้ง **Interactions Endpoint URL** ใน Discord Developer Portal ให้ชี้ไปที่ `/api/discord/interactions` ของ deployment ที่มีโค้ดชุดนี้ และติดตั้งแอปในเซิร์ฟเวอร์ทดสอบ
+
+จาก `apps/web` ใช้ `npm run discord:register-community` เพื่อดูรายการคำสั่งก่อนลงทะเบียน จากนั้นตั้ง `DISCORD_APPLICATION_ID`, `DISCORD_TEST_GUILD_ID` และ `DISCORD_BOT_TOKEN` ใน environment ของเครื่อง แล้วรัน `npm run discord:register-community -- --apply` เพื่อเพิ่มหรืออัปเดตเฉพาะสองคำสั่งในเซิร์ฟเวอร์ทดสอบ เก็บ Bot Token ไว้ในเครื่องที่รันสคริปต์
+
+- `/prism-help` แสดงคำสั่งแนะนำและลิงก์คู่มือ
+- `/gacha-preview` สุ่มการ์ด Holo ตามอัตราบนเว็บ แสดงผลเฉพาะคนที่เรียกคำสั่ง เปิดฟรีและไม่บันทึกการ์ดลงคลัง
+
 ## ตรวจสอบโค้ด
 
 ```sh

@@ -154,3 +154,40 @@ test('legacy status command and open modals survive the Prism rebrand', async ()
   })), options)
   assert.match((await submit.json()).data.content, /Prism ได้รับ Modal สำเร็จ/)
 })
+
+test('new slash commands reply privately without scheduling Discord API calls', async () => {
+  const c = context()
+  const help = await handleInteraction(makeRequest(JSON.stringify({
+    ...command, data: { type: 1, name: 'prism-help' },
+  })), c.options)
+  const gacha = await handleInteraction(makeRequest(JSON.stringify({
+    ...command, data: { type: 1, name: 'gacha-preview' },
+  })), c.options)
+
+  assert.equal(help.status, 200)
+  assert.equal(gacha.status, 200)
+  const helpBody = await help.json()
+  const gachaBody = await gacha.json()
+  for (const reply of [helpBody, gachaBody]) {
+    assert.equal(reply.type, 4)
+    assert.equal(reply.data.flags, 64)
+    assert.deepEqual(reply.data.allowed_mentions, { parse: [] })
+  }
+  assert.match(helpBody.data.content, /\/gacha-preview/)
+  assert.match(gachaBody.data.content, /Holo/)
+  assert.match(gachaBody.data.content, /\d+(?:\.\d+)?%/)
+  assert.match(gachaBody.data.content, /ไม่ถูกบันทึกลงคลัง/)
+  assert.equal(c.scheduled.length, 0)
+})
+
+test('community commands only accept signed chat-input interactions', async () => {
+  const c = context()
+  const body = JSON.stringify({ ...command, data: { type: 1, name: 'gacha-preview' } })
+  const unsigned = new Request('https://example.com/api/discord/interactions', { method: 'POST', body })
+  assert.equal((await handleInteraction(unsigned, c.options)).status, 401)
+
+  const contextMenu = makeRequest(JSON.stringify({ ...command, data: { type: 2, name: 'gacha-preview' } }))
+  const fallback = await handleInteraction(contextMenu, c.options)
+  assert.match((await fallback.json()).data.content, /ยังไม่รองรับ/)
+  assert.equal(c.scheduled.length, 0)
+})
