@@ -55,7 +55,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                 </div>
                 <h3 className="text-2xl font-bold sm:text-3xl">{title[locale]}</h3>
                 <p className="muted mt-2 max-w-[48ch] leading-relaxed">{description[locale]}</p>
-                <Link href={urlFor(href)} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-cyan-100 underline-offset-4 hover:underline" aria-label={localize(locale, `ดูฟีเจอร์ ${title.th}`, `View ${title.en}`)}>
+                <Link href={urlFor(href)} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-cyan-100 underline-offset-4 hover:underline" aria-label={localize(locale, `ดูรายละเอียดหมวดนี้: ${title.th}`, `View feature: ${title.en}`)}>
                   {localize(locale, 'ดูรายละเอียดหมวดนี้', 'View feature')}<ArrowRight size={16} aria-hidden />
                 </Link>
               </div>

@@ -96,7 +96,7 @@ export function Pricing({ supportInvite, voteUrl, locale }: { supportInvite: str
       </ul>
       <p className="muted mt-4 text-sm">
         {t('รายการข้างต้นแสดงสิทธิ์ตามแผน ฟีเจอร์ที่เปิดใช้บน Discord อาจแตกต่างตามโมดูล', 'These are the planned benefits. Availability on Discord may vary by module.')}
-        <Link href="/commands" className="ml-2 text-cyan-200 underline-offset-4 hover:underline">{t('ดูสถานะในคู่มือคำสั่ง', 'Check the command guide')}</Link>
+        <Link href="/commands" className="ml-2 text-cyan-200 underline underline-offset-4">{t('ดูสถานะในคู่มือคำสั่ง', 'Check the command guide')}</Link>
       </p>
     </section>
   )

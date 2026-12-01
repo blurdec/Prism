@@ -112,7 +112,7 @@ function LanguageSelector({ pathname }: { pathname: string }) {
   return <div className="language-selector" role="group" aria-label={shellCopy.language[locale]}>
     <Languages size={16} aria-hidden="true" />
     {options.map(({ locale: option, label, short }) => (
-      <a key={option} href={localizePath(pathname, option)} hrefLang={option} lang={option} aria-label={label}
+      <a key={option} href={localizePath(pathname, option)} hrefLang={option} lang={option} aria-label={`${short} ${label}`}
         aria-current={locale === option ? 'true' : undefined}
         onClick={(event) => {
           const { search, hash } = window.location
