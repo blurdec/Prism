@@ -60,10 +60,8 @@ export function EntranceSplash({ label }: { label: string }) {
         <span className="entrance-splash-star entrance-splash-star-two">✧</span>
         <div className="entrance-splash-content">
           <div className="entrance-splash-stage">
-            <span className="entrance-splash-orbit entrance-splash-orbit-back"><i /></span>
             <span className="entrance-splash-halo" />
             <img src="/brand/prism-original.png" alt="" width={1280} height={1004} className="entrance-splash-art" />
-            <span className="entrance-splash-orbit entrance-splash-orbit-front"><i /></span>
           </div>
           <p className="entrance-splash-name">Prism<span>.</span></p>
           <p className="entrance-splash-tagline">MUSIC FOR YOUR COMMUNITY</p>
