@@ -21,7 +21,7 @@
 
 .hero {
   display: grid;
-  grid-template-columns: 1fr minmax(0, .92fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--border);

@@ -2,13 +2,12 @@ import { ArrowRight, BookOpen, LayoutDashboard } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { localize, localizePath, type Locale } from '@/lib/i18n'
-import { PreviewBadge } from '@/components/home/preview-badge'
 import { features, type FeatureId } from './catalog'
 import styles from './feature-detail.module.css'
 
 const featureIds = Object.keys(features) as FeatureId[]
 
-export function FeatureDetail({ locale, feature, preview, children }: { locale: Locale; feature: FeatureId; preview: ReactNode; children?: ReactNode }) {
+export function FeatureDetail({ locale, feature, children }: { locale: Locale; feature: FeatureId; children?: ReactNode }) {
   const { label, title, description, previewDescription, icon: Icon, action, capabilities } = features[feature]
 
   return (
@@ -17,7 +16,6 @@ export function FeatureDetail({ locale, feature, preview, children }: { locale: 
         <div className={styles.intro}>
           <div className={styles.category}>
             <span><Icon size={17} aria-hidden="true" /> {label[locale]}</span>
-            <PreviewBadge locale={locale} />
           </div>
           <h1>{title[locale]}</h1>
           <p>{description[locale]}</p>
@@ -26,9 +24,6 @@ export function FeatureDetail({ locale, feature, preview, children }: { locale: 
             <Link href={localizePath("/dashboard", locale)} className="button"><LayoutDashboard size={16} aria-hidden="true" /> {localize(locale, "เปิดแดชบอร์ด", "Open dashboard")}</Link>
           </div>
           <p className={styles.availability}>{previewDescription[locale]}</p>
-        </div>
-        <div className={styles.stage}>
-          {preview}
         </div>
       </header>
 

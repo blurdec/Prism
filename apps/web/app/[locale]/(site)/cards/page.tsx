@@ -7,7 +7,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({
     locale, path: '/cards',
     title: localize(locale, 'คลังการ์ดสะสม', 'Card Codex'),
-    description: localize(locale, 'สำรวจการ์ด Prism ดูอัตราการออก และทดลองเปิดแพ็ก', 'Browse Prism cards, see drop rates, and open demo packs.'),
+    description: localize(locale, 'สำรวจการ์ด Prism ดูอัตราการออก และทดลองเปิดแพ็ก', 'Browse the Prism card catalog and reference drop rates.'),
   })
 }
 
