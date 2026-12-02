@@ -2,14 +2,14 @@ import 'server-only'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { localizePath, type Locale } from '../i18n'
-import { nowSeconds } from '../discord/oauth'
+import { nowSeconds, oauthReturnPath } from '../discord/oauth'
 import { DASHBOARD_PATH, isSnowflake, type DiscordOAuthConfig } from './config'
 
 export { nowSeconds, OAUTH_TTL } from '../discord/oauth'
 export const SESSION_TTL = 8 * 60 * 60
 
 type Session = { accessToken: string; expiresAt: number }
-type OAuthAttempt = { state: string; verifier: string; expiresAt: number; locale: Locale; popup?: boolean }
+type OAuthAttempt = { state: string; verifier: string; expiresAt: number; locale: Locale; popup?: boolean; returnTo?: string }
 type InviteResult = { guildId: string; expiresAt: number }
 type CookieKind = 'oauth' | 'session' | 'invite-result'
 export type SessionCookieConfig = Pick<DiscordOAuthConfig, 'clientId' | 'origin' | 'secure' | 'sessionSecret'>
@@ -54,7 +54,8 @@ export function readAttempt(config: SessionCookieConfig, cookie?: string): OAuth
   if (!unexpired(attempt) || !('state' in attempt) || typeof attempt.state !== 'string' || !/^[\w-]{43}$/.test(attempt.state)
     || !('verifier' in attempt) || typeof attempt.verifier !== 'string' || !/^[\w-]{43}$/.test(attempt.verifier)) return null
   const locale = 'locale' in attempt && attempt.locale === 'en' ? 'en' : 'th'
-  return { state: attempt.state, verifier: attempt.verifier, expiresAt: attempt.expiresAt, locale, ...('popup' in attempt && attempt.popup === true ? { popup: true } : {}) }
+  const returnTo = 'returnTo' in attempt ? oauthReturnPath(attempt.returnTo) : undefined
+  return { state: attempt.state, verifier: attempt.verifier, expiresAt: attempt.expiresAt, locale, ...('popup' in attempt && attempt.popup === true ? { popup: true } : {}), ...(returnTo ? { returnTo } : {}) }
 }
 
 export function readSession(config: SessionCookieConfig, cookie?: string): Session | null {

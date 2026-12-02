@@ -14,6 +14,12 @@ export function useDiscordPopup() {
   const [signedIn, setSignedIn] = useState(false)
 
   useEffect(() => {
+    const url = new URL(window.location.href)
+    const auth = url.searchParams.get('auth')
+    if (auth && !url.pathname.includes('/dashboard')) { url.searchParams.delete('auth'); window.history.replaceState(window.history.state, '', url.href) }
+    const sync = () => { void fetch('/api/auth/session', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(data => { if (data && typeof data.signedIn === 'boolean') { setSignedIn(data.signedIn); if (auth === 'success' && data.signedIn) setNotice('Signed in with Discord.'); else if (auth === 'failed' || auth === 'unavailable') setNotice('Discord authorization was not completed. You can try again.') } }).catch(() => {}) }
+    sync()
+    window.addEventListener('focus', sync)
     function receive(value: unknown) {
       const current = pending.current
       if (!current || typeof value !== 'object' || value === null || !('flow' in value) || value.flow !== current.flow
@@ -22,7 +28,7 @@ export function useDiscordPopup() {
       const result = value.result as Result
       pending.current = null
       if (result === 'success') {
-        setSignedIn(true)
+        sync()
         setNotice(current.flow === 'login' ? 'Signed in with Discord.' : 'Prism was invited successfully.')
         router.refresh()
       } else {
@@ -36,7 +42,7 @@ export function useDiscordPopup() {
     window.addEventListener('storage', onStorage)
     let channel: BroadcastChannel | undefined
     try { channel = new BroadcastChannel(channelKey); channel.onmessage = event => receive(event.data) } catch { /* Storage event remains available. */ }
-    return () => { window.removeEventListener('storage', onStorage); channel?.close() }
+    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('focus', sync); channel?.close() }
   }, [router])
 
   function open(event: MouseEvent<HTMLAnchorElement>, flow: Flow) {

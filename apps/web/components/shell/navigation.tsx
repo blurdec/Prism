@@ -6,7 +6,7 @@ import { localize, localizePath, pagePath, type Locale } from '@/lib/i18n'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
-  Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, FlaskConical, Headphones, House,
+  Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, Headphones, House,
   FileText, Gem, LogIn, Menu, MessageSquareText, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
@@ -27,7 +27,6 @@ const resources = [
   { href: '/status', title: { th: 'สถานะระบบ', en: 'System status' }, keywords: 'status latency uptime สถานะ', icon: Activity },
 ] as const
 
-const demo = { href: '/demo', title: { th: 'ทดลองเล่น', en: 'Demo' }, keywords: 'music gacha sandbox decorator เพลง มินิเกม ห้อง', icon: FlaskConical } as const
 const pricing = { href: '/premium', title: { th: 'แพ็กเกจ', en: 'Plans' }, keywords: 'pricing premium prism pro vote โหวต', icon: Gem } as const
 const dashboard = { href: '/dashboard', title: { th: 'แดชบอร์ดแอดมิน', en: 'Admin dashboard' }, keywords: 'dashboard discord admin เซิร์ฟเวอร์ จัดการ เข้าสู่ระบบ', icon: Shield } as const
 const otherPages = [
@@ -36,7 +35,7 @@ const otherPages = [
   { href: '/terms', title: { th: 'ข้อกำหนดการใช้งาน', en: 'Terms of service' }, keywords: 'terms legal กฎหมาย', icon: FileText },
   { href: '/privacy', title: { th: 'นโยบายความเป็นส่วนตัว', en: 'Privacy policy' }, keywords: 'privacy data ลบข้อมูล', icon: Shield },
 ] as const
-const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, ...features, demo, ...resources, pricing, ...otherPages]
+const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, ...features, ...resources, pricing, ...otherPages]
 
 function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const locale = useLocale()
@@ -103,7 +102,9 @@ const shellCopy = {
 export function Navigation({ supportInvite }: ExternalLinks) {
   const locale = useLocale()
   const t = (key: keyof typeof shellCopy) => shellCopy[key][locale]
-  const pathname = pagePath(usePathname())
+  const currentPath = usePathname()
+  const pathname = pagePath(currentPath)
+  const loginHref = localizePath(`/api/auth/discord?returnTo=${encodeURIComponent(currentPath)}`, locale)
   const router = useRouter()
   const discordPopup = useDiscordPopup()
   const header = useRef<HTMLElement>(null)
@@ -201,7 +202,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
             <Search size={17} aria-hidden /><span>{t('searchButton')}</span><kbd aria-hidden>Ctrl K</kbd>
           </button>
           <div className="desktop-actions">
-            <a className="button" href={localizePath(discordPopup.signedIn ? '/dashboard' : '/api/auth/discord', locale)} onClick={event => { if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
+            <a className="button" href={discordPopup.signedIn ? localizePath('/dashboard', locale) : loginHref} onClick={event => { if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
             {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
             <a className="button nav-invite" href={localizePath('/invite', locale)} onClick={event => discordPopup.open(event, 'invite')}><UserPlus size={16} />{t('invite')}</a>
             </div>
@@ -213,7 +214,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
       <nav id="mobile-navigation" className="mobile-nav" aria-label={t('mobile')} hidden={!menuOpen}>
         {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
         <div className="mobile-actions">
-          <a className="button" href={localizePath(discordPopup.signedIn ? '/dashboard' : '/api/auth/discord', locale)} onClick={event => { setMenuAt(null); if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
+          <a className="button" href={discordPopup.signedIn ? localizePath('/dashboard', locale) : loginHref} onClick={event => { setMenuAt(null); if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
           {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
           <a className="button" href={localizePath('/invite', locale)} onClick={event => { setMenuAt(null); discordPopup.open(event, 'invite') }}><UserPlus size={16} />{t('invite')}</a>
         </div>
@@ -259,7 +260,7 @@ export function Footer({ supportInvite, voteUrl }: ExternalLinks) {
       </div>
       <nav aria-label={t('footer')} className="footer-links">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {[features[1], demo, ...resources, pricing, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
+          {[features[1], ...resources, pricing, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="font-semibold text-zinc-200">{t('community')}</span>

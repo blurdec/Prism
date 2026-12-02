@@ -8,14 +8,6 @@ const states = new Set<unknown>(['up', 'degraded', 'down', 'unknown'])
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok', dateStyle: 'short' })
 let cached: { expires: number; sample: Promise<StatusHistory> } | undefined
 
-const demoIncidents: Partial<Record<ServiceId, Partial<Record<number, HistoryState>>>> = {
-  web: { 8: 'degraded' },
-  interactions: { 8: 'degraded', 15: 'degraded' },
-  'supabase-db': { 12: 'degraded' },
-  'supabase-auth': { 14: 'degraded' },
-  lavalink: { 7: 'degraded', 8: 'down', 9: 'degraded', 22: 'degraded' },
-}
-
 function dateWindow(now: Date) {
   const end = Date.parse(dateFormat.format(now))
   return Array.from({ length: dayCount }, (_, index) => new Date(end - (dayCount - 1 - index) * 86_400_000).toISOString().slice(0, 10))
@@ -57,7 +49,7 @@ async function fetchHistory(now: Date): Promise<StatusHistory> {
   const dates = dateWindow(now)
   const configuredUrl = process.env.STATUS_HISTORY_URL
   if (!configuredUrl) {
-    return { mode: 'demo', days: dates.map((date, index) => row(date, (id) => demoIncidents[id]?.[index] ?? 'up')) }
+    return { mode: 'unavailable', days: dates.map((date) => row(date, () => 'unknown')) }
   }
   const url = trustedUrl(configuredUrl)
   const token = process.env.STATUS_HISTORY_TOKEN

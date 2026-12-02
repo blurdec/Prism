@@ -8,6 +8,7 @@ const config: NextConfig = {
   experimental: { globalNotFound: true },
   async redirects() {
     return [
+      { source: '/demo', destination: '/en', permanent: true },
       { source: '/th', destination: '/en', permanent: true },
       { source: '/th/:path*', destination: '/en/:path*', permanent: true },
       ...unprefixedPages.map((source) => ({

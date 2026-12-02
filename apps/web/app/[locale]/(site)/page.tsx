@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { getLocale, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
 import { ArrowRight, AudioLines, Boxes, Layers3, ShieldCheck, Ticket, UserPlus } from 'lucide-react'
-import { DiscordPreview } from '@/components/home/discord-preview'
 
 const features = [
   { href: '/features/music', title: 'Music', description: 'Shared queues and sound controls.', icon: AudioLines },
@@ -53,16 +52,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             </Link>
           ))}
         </div>
-      </section>
-
-      <section className="page-shell prism-preview-section" aria-labelledby="preview-title">
-        <div className="prism-preview-copy">
-          <p className="prism-kicker">A LITTLE PREVIEW</p>
-          <h2 id="preview-title">Made to feel at home in Discord.</h2>
-          <p>Keep the tools close to where your community already spends time.</p>
-          <Link href={urlFor('/demo')} className="prism-text-link">See Prism in action <ArrowRight size={16} aria-hidden /></Link>
-        </div>
-        <div className="prism-discord-frame"><DiscordPreview locale={locale} /></div>
       </section>
 
       <section className="page-shell prism-final">

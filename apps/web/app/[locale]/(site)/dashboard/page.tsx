@@ -86,7 +86,7 @@ export default async function DashboardPage({ params, searchParams }: { params: 
         ) : null}
         {query.auth === 'unavailable' && (
           <DashboardNotice title={t('ยังไม่เปิดเข้าสู่ระบบ Discord', 'Discord sign-in is unavailable')} error>
-            <p>{t('Prism ยังไม่ได้เชื่อมแอป Discord ตอนนี้คุณทดลองตั้งค่าได้จากเซิร์ฟเวอร์ตัวอย่างด้านล่าง', 'Prism has not connected its Discord app yet. You can try the dashboard using a sample server below.')}</p>
+            <p>{t('Prism ยังไม่ได้เชื่อมแอป Discord ตอนนี้คุณทดลองตั้งค่าได้จากเซิร์ฟเวอร์ตัวอย่างด้านล่าง', 'Discord sign-in is currently unavailable. Please try again later.')}</p>
           </DashboardNotice>
         )}
         {query.auth === 'failed' && <DashboardNotice title={t('เข้าสู่ระบบ Discord ไม่สำเร็จ', 'Discord sign-in failed')} error><p>{t('ลองเชื่อมต่อ Discord อีกครั้ง', 'Try signing in with Discord again.')}</p></DashboardNotice>}

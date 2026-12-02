@@ -38,6 +38,6 @@ export function localizePath(path: string, locale: Locale): string {
 }
 
 export const publicPages = [
-  '/', '/cards', '/commands', '/demo', '/faq', '/features/music', '/features/rooms', '/features/tickets',
+  '/', '/cards', '/commands', '/faq', '/features/music', '/features/rooms', '/features/tickets',
   '/leaderboard', '/premium', '/privacy', '/status', '/terms',
 ] as const

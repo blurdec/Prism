@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { discordOAuthConfig } from '@/lib/dashboard/config'
 import { exchangeDiscordCode } from '@/lib/dashboard/discord'
-import { cookieName, dashboardRedirect, nowSeconds, readAttempt, seal, SESSION_TTL, setCookie } from '@/lib/dashboard/session'
+import { cookieName, dashboardRedirect, nowSeconds, privateRedirect, readAttempt, seal, SESSION_TTL, setCookie } from '@/lib/dashboard/session'
 import { inviteOrigin } from '@/lib/discord/invite'
 import { popupResult } from '@/lib/discord/popup-result'
 import { siteUrl } from '@/lib/site-metadata'
@@ -16,7 +16,11 @@ export async function GET(request: NextRequest) {
 
   const attempt = readAttempt(config, request.cookies.get(cookieName(config, 'oauth'))?.value)
   const makeResponse = (failed: boolean) => {
-    const response = attempt?.popup ? popupResult('login', failed ? 'failed' : 'success') : dashboardRedirect(config.origin, failed ? 'failed' : null, attempt?.locale)
+    const returnTo = attempt?.returnTo
+    const destination = returnTo ? new URL(returnTo, config.origin) : null
+    if (destination) destination.searchParams.set('auth', failed ? 'failed' : 'success')
+    const response = attempt?.popup ? popupResult('login', failed ? 'failed' : 'success', returnTo)
+      : destination ? privateRedirect(destination) : !attempt ? privateRedirect(new URL('/en?auth=failed', config.origin)) : dashboardRedirect(config.origin, failed ? 'failed' : null, attempt.locale)
     setCookie(response, config, 'oauth', '', 0)
     return response
   }

@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath, type Locale } from '@/lib/i18n'
-import { Activity, ArrowUpRight, BellRing, Coins, Crown, Headphones, LayoutGrid, LogIn, MessageSquareText, Ticket } from 'lucide-react'
+import { Activity, ArrowUpRight, BellRing, Coins, Crown, Headphones, LogIn, MessageSquareText, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
@@ -10,9 +10,6 @@ import { EmbedEditor } from '@/components/dashboard/embed-editor'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ServerMark } from '@/components/dashboard/server-mark'
-import { TranscriptDemo } from '@/components/dashboard/transcript-demo'
-import { Decorator } from '@/components/demo/decorator'
-import { MusicPlayer } from '@/components/demo/music-player'
 import { getDashboard } from '@/lib/dashboard'
 
 type GuildParams = Promise<{ locale: string; guildId: string }>
@@ -31,7 +28,6 @@ function getSections(locale: Locale) {
   const t = (th: string, en: string) => localize(locale, th, en)
   return [
     { id: 'overview', label: t('ภาพรวมกิจกรรม', 'Activity overview'), icon: Activity },
-    { id: 'decorator', label: t('จัดห้อง Discord', 'Organize Discord channels'), icon: LayoutGrid },
     { id: 'music', label: t('เพลงและ DJ Role', 'Music and DJ role'), icon: Headphones },
     { id: 'economy', label: t('เครดิต การ์ด และเลเวล', 'Credits, cards, and levels'), icon: Coins },
     { id: 'tickets', label: t('ทิกเก็ตและบันทึก', 'Tickets and activity log'), icon: Ticket },
@@ -111,21 +107,17 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
           </nav>
           <div className="min-w-0 space-y-5">
             <ActivityChart stats={stats} />
-            <GuildSection id="decorator" title={t('จัดห้อง Discord', 'Organize Discord channels')} description={t('ลองเทียบห้องเดิมกับเทมเพลตไทยหรืออังกฤษ แล้วจำลองการสร้างซ้ำและคิวเปลี่ยนชื่อทุก 10 นาที', 'Compare your existing channels with a Thai or English template and simulate repeat runs and the 10-minute rename queue.')} icon={LayoutGrid}>
-              <Decorator />
-            </GuildSection>
-            <GuildSection id="music" title={t('เพลงและ DJ Role', 'Music and DJ role')} description={t('กำหนดบทบาทผู้ควบคุมเพลง แล้วลองเล่น หยุด ข้าม และปรับระดับเสียงในเครื่องเล่นตัวอย่าง', 'Set the DJ role and try playback, skipping, and volume controls in the sample player.')} icon={Headphones}>
+
+            <GuildSection id="music" title={t('เพลงและ DJ Role', 'Music and DJ role')} description={t('กำหนดบทบาทผู้ควบคุมเพลง แล้วลองเล่น หยุด ข้าม และปรับระดับเสียงในเครื่องเล่นตัวอย่าง', 'Configure the music module and DJ role.')} icon={Headphones}>
               <GuildSettings key={`${selectedGuild.id}:music`} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
-              <MusicPlayer />
             </GuildSection>
-            <GuildSection id="economy" title={t('เครดิต การ์ด และเลเวล', 'Credits, cards, and levels')} description={t('ดูคูลดาวน์และรางวัล ปรับ XP จากแชต และกำหนดบทบาทเมื่อสมาชิกถึงเลเวลที่ตั้งไว้', 'Review rewards and cooldowns, configure chat XP, and preview automatic roles.')} icon={Coins}>
+            <GuildSection id="economy" title={t('เครดิต การ์ด และเลเวล', 'Credits, cards, and levels')} description={t('ดูคูลดาวน์และรางวัล ปรับ XP จากแชต และกำหนดบทบาทเมื่อสมาชิกถึงเลเวลที่ตั้งไว้', 'Configure chat XP and leveling settings.')} icon={Coins}>
               <GuildSettings key={`${selectedGuild.id}:economy`} guildId={selectedGuild.id} settings={settings} feature="economy" preview={preview} />
               <Link className="button min-h-11" href="/cards">{t('เปิดคลังการ์ด Prism', 'Open the Prism card codex')} <ArrowUpRight size={15} aria-hidden="true" /></Link>
             </GuildSection>
             <GuildSection id="tickets" title={t('ทิกเก็ตและบันทึก', 'Tickets and activity log')} description={t('ตั้งค่าบทบาททีมช่วยเหลือ ห้องบันทึกการดูแล และดูประวัติกิจกรรมของเซิร์ฟเวอร์', 'Review support role settings, configure the moderation log channel, and see recent server activity.')} icon={Ticket}>
               <GuildSettings key={`${selectedGuild.id}:tickets`} guildId={selectedGuild.id} settings={settings} feature="tickets" preview={preview} />
               <AuditList activity={stats.activity} locale={locale} />
-              <TranscriptDemo />
             </GuildSection>
             {embedSection}
             {notificationSection}

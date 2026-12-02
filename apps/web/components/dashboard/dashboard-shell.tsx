@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleAlert, LogOut, RadioTower, Server } from 'lucide-react'
+import { ArrowLeft, CircleAlert, LogOut, Server } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { localize, localizePath, type Locale } from '@/lib/i18n'
 import type { ReactNode } from 'react'
@@ -19,12 +19,6 @@ export function DashboardShell({ data, locale, guildPage, children }: { data: Da
           </form>
         )}
       </div>
-      {data.mode === 'preview' && (
-        <div className="mb-5 flex items-start gap-3 rounded-lg border border-cyan-300/20 bg-cyan-300/6 px-4 py-3 text-sm font-medium text-cyan-50">
-          <RadioTower aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-cyan-200" />
-          <p>{localize(locale, 'โหมดพรีวิว (รอเชื่อมต่อ Discord/Supabase)', 'Preview mode. Discord and Supabase aren’t connected.')}</p>
-        </div>
-      )}
       {children}
     </main>
   )

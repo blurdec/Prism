@@ -1,7 +1,6 @@
 import "server-only";
 import { databaseTls } from "../supabase/database-tls";
 import postgres from "postgres";
-import { previewLeaderboard } from "./preview";
 import { approvedGuildIds, resolveServer, type PublicServer } from "./selection";
 import type { Leaderboard, Standings } from "./types";
 
@@ -29,7 +28,7 @@ function database(url: string) {
 
 export async function readLeaderboard(requested: unknown): Promise<Leaderboard> {
   const url = process.env.SUPABASE_DATABASE_URL?.trim();
-  if (!url) return previewLeaderboard(requested);
+  if (!url) return { state: "closed" };
 
   const approved = approvedGuildIds(process.env.NEON_PUBLIC_LEADERBOARD_GUILDS);
   if (approved.length === 0) return { state: "closed" };

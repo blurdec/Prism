@@ -221,3 +221,16 @@ test('cancelled popup authorization does not grant a session', async () => {
   assert.equal(response.cookies.get(cookie.name)?.maxAge, 0)
   assert.match(await response.text(), /authorization could not be completed/)
 })
+
+test('same-tab OAuth returns to the originating page', async t => {
+  const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en&returnTo=%2Fen%2Fcommands'))
+  const cookie = start.cookies.get(cookieName(config, 'oauth'))!
+  const attempt = readAttempt(config, cookie.value)!
+  assert.equal(attempt.returnTo, '/en/commands')
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ access_token: 'test-return-access', token_type: 'Bearer', scope: 'identify guilds', expires_in: 600 }))
+  const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?' + new URLSearchParams({state: attempt.state, code: 'test-code'}), {headers:{Cookie:cookie.name+'='+cookie.value}}))
+  assert.equal(response.headers.get('location'), origin + '/en/commands?auth=success')
+  assert.ok(response.cookies.get(cookieName(config, 'session')))
+  const malicious = beginLogin(new NextRequest(origin + '/api/auth/discord?returnTo=https%3A%2F%2Fevil.example'))
+  assert.equal(readAttempt(config, malicious.cookies.get(cookieName(config, 'oauth'))?.value)?.returnTo, undefined)
+})

@@ -5,7 +5,6 @@ import type { DashboardData } from '@/types/dashboard'
 import { dashboardConfig, discordBotInviteUrl, discordOAuthConfig, DISCORD_AUTH_PATH } from './config'
 import { readGuildDashboard } from './database'
 import { DiscordRequestError, readDiscordIdentity } from './discord'
-import { previewDashboard } from './preview'
 import { cookieName, readSession } from './session'
 
 export type { DashboardData } from '@/types/dashboard'
@@ -13,12 +12,12 @@ export type { DashboardData } from '@/types/dashboard'
 export async function getDashboard(guildId?: string, locale: Locale = defaultLocale): Promise<DashboardData> {
   const auth = discordOAuthConfig()
   const inviteUrl = discordBotInviteUrl()
-  if (!auth) return previewDashboard(guildId, inviteUrl, locale)
 
   const data: DashboardData = {
     mode: 'live', status: 'signed-out', loginUrl: DISCORD_AUTH_PATH, inviteUrl,
     viewer: null, guilds: [], selectedGuild: null, settings: null, stats: null, error: null,
   }
+  if (!auth) return { ...data, status: 'error', loginUrl: null, error: 'Discord sign-in is currently unavailable.' }
   const session = readSession(auth, (await cookies()).get(cookieName(auth, 'session'))?.value)
   if (!session) return data
 
