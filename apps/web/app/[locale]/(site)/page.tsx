@@ -32,7 +32,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <div className="prism-trust"><ShieldCheck size={15} aria-hidden /> No Administrator permission required</div>
         </div>
         <div className="prism-hero-art" aria-hidden="true">
-          <img src="/brand/prism-crystal.svg" alt="Prism crystal logo" width="620" height="620" className="prism-hero-image" fetchPriority="high" decoding="async" />
+          <img src="/brand/prism-original.png" alt="Prism crystal logo" width="1280" height="1004" className="prism-hero-image" fetchPriority="high" decoding="async" />
         </div>
       </section>
 
