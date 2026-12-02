@@ -12,6 +12,7 @@ import {
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
 import { PrismMark } from './prism-mark'
+import { useDiscordPopup } from './use-discord-popup'
 
 const features = [
   { href: '/features/music', title: { th: 'ระบบเพลงและซาวด์แล็บ', en: 'Music & Sound Lab' }, keywords: 'music sound lab filters lavalink', icon: Headphones },
@@ -104,6 +105,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
   const t = (key: keyof typeof shellCopy) => shellCopy[key][locale]
   const pathname = pagePath(usePathname())
   const router = useRouter()
+  const discordPopup = useDiscordPopup()
   const header = useRef<HTMLElement>(null)
   const mobileTrigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -199,9 +201,9 @@ export function Navigation({ supportInvite }: ExternalLinks) {
             <Search size={17} aria-hidden /><span>{t('searchButton')}</span><kbd aria-hidden>Ctrl K</kbd>
           </button>
           <div className="desktop-actions">
-            <a className="button" href={localizePath('/dashboard', locale)}><LogIn size={16} aria-hidden="true" />{t('signIn')}</a>
+            <a className="button" href={localizePath(discordPopup.signedIn ? '/dashboard' : '/api/auth/discord', locale)} onClick={event => { if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
             {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
-            <a className="button nav-invite" href={localizePath('/invite', locale)}><UserPlus size={16} />{t('invite')}</a>
+            <a className="button nav-invite" href={localizePath('/invite', locale)} onClick={event => discordPopup.open(event, 'invite')}><UserPlus size={16} />{t('invite')}</a>
             </div>
           <button className="mobile-toggle" type="button" ref={mobileTrigger} onClick={() => menuOpen ? closeNavigation() : setMenuAt(pathname)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? t('closeMenu') : t('openMenu')}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -211,12 +213,13 @@ export function Navigation({ supportInvite }: ExternalLinks) {
       <nav id="mobile-navigation" className="mobile-nav" aria-label={t('mobile')} hidden={!menuOpen}>
         {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
         <div className="mobile-actions">
-          <a className="button" href={localizePath('/dashboard', locale)} onClick={() => setMenuAt(null)}><LogIn size={16} aria-hidden="true" />{t('signIn')}</a>
+          <a className="button" href={localizePath(discordPopup.signedIn ? '/dashboard' : '/api/auth/discord', locale)} onClick={event => { setMenuAt(null); if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
           {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
-          <a className="button" href={localizePath('/invite', locale)} onClick={() => setMenuAt(null)}><UserPlus size={16} />{t('invite')}</a>
+          <a className="button" href={localizePath('/invite', locale)} onClick={event => { setMenuAt(null); discordPopup.open(event, 'invite') }}><UserPlus size={16} />{t('invite')}</a>
         </div>
       </nav>
     </header>
+    {discordPopup.notice && <p role="status" className="mx-auto my-2 max-w-xl px-4 text-center text-sm text-cyan-100">{discordPopup.notice}</p>}
     {pathname !== '/' && <nav className="breadcrumbs" aria-label={t('breadcrumb')}>
       <Link href="/"><House size={14} />{localize(locale, 'หน้าแรก', 'Home')}</Link><ChevronRight size={13} />
       {active && active.href !== pathname

@@ -82,3 +82,11 @@ test('install attempts preserve Thai and keep Discord guild selection when no gu
   const parameters = new URLSearchParams({ state, code: 'abc', guild_id: guildId, locale: 'en' })
   assert.deepEqual(readInviteCallback(parameters, cookie, now), { code: 'abc', guildId, verifier, locale: 'th' })
 })
+
+test('popup flag is preserved in invite state without weakening validation', () => {
+  const now = 1_800_000_000
+  const cookie = createInviteAttempt({ state, verifier, guildId, locale: 'en', now, popup: true })
+  assert.equal(parseInviteAttempt(cookie, now)?.popup, true)
+  assert.equal(parseInviteAttempt(cookie + '.extra', now), null)
+  assert.equal(parseInviteAttempt(cookie.replace('.popup', '.bad'), now), null)
+})

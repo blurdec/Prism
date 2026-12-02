@@ -58,23 +58,23 @@ export function inviteStateCookie(origin: string) {
   return origin.startsWith('https://') ? '__Host-neon-invite-state' : 'neon-invite-state'
 }
 
-export function createInviteAttempt({ state, verifier, guildId, locale, now = nowSeconds() }: {
-  state: string; verifier: string; guildId?: string; locale: Locale; now?: number
+export function createInviteAttempt({ state, verifier, guildId, locale, popup = false, now = nowSeconds() }: {
+  state: string; verifier: string; guildId?: string; locale: Locale; popup?: boolean; now?: number
 }) {
-  return [state, verifier, guildId ?? '', locale, now + OAUTH_TTL].join('.')
+  return [state, verifier, guildId ?? '', locale, now + OAUTH_TTL, ...(popup ? ['popup'] : [])].join('.')
 }
 
 export function parseInviteAttempt(cookie: string | undefined, now = nowSeconds()): {
-  state: string; verifier: string; guildId: string; locale: Locale
+  state: string; verifier: string; guildId: string; locale: Locale; popup?: boolean
 } | null {
-  if (!cookie || cookie.length > 128) return null
+  if (!cookie || cookie.length > 136) return null
   const [state, verifier, guildId, locale, rawExpiry, ...extra] = cookie.split('.')
   const expiresAt = Number(rawExpiry)
   if (!state || !oauthNonce.test(state) || !verifier || !oauthNonce.test(verifier)
     || (guildId !== '' && !isSnowflake(guildId)) || (locale !== 'th' && locale !== 'en')
     || !rawExpiry || !/^\d{1,12}$/.test(rawExpiry) || expiresAt <= now || expiresAt > now + OAUTH_TTL + clockSkewSeconds
-    || extra.length) return null
-  return { state, verifier, guildId, locale }
+    || (extra.length > 0 && (extra.length !== 1 || extra[0] !== 'popup'))) return null
+  return { state, verifier, guildId, locale, ...(extra[0] === 'popup' ? { popup: true } : {}) }
 }
 
 export function readInviteCallback(parameters: URLSearchParams, cookie: string | undefined, now = nowSeconds()) {

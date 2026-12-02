@@ -189,3 +189,35 @@ test('settings rejects missing guild permissions and throttles before Discord ca
   assert.ok(Number(limited.headers.get('retry-after')) > 0)
   assert.equal(fetchStub.mock.callCount(), 40)
 })
+
+test('popup sign-in returns a private completion page and preserves the session', async t => {
+  const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en&popup=1'))
+  const cookie = start.cookies.get(cookieName(config, 'oauth'))!
+  const attempt = readAttempt(config, cookie.value)!
+  assert.equal(attempt.popup, true)
+  const params = new URLSearchParams({ state: attempt.state, code: 'test-code' })
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ access_token: 'test-popup-access', token_type: 'Bearer', scope: 'identify guilds', expires_in: 600 }))
+  const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?' + params, {
+    headers: { Cookie: cookie.name + '=' + cookie.value },
+  }))
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('location'), null)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.equal(readSession(config, response.cookies.get(cookieName(config, 'session'))?.value)?.accessToken, 'test-popup-access')
+  const html = await response.text()
+  assert.match(html, /window.close/)
+  assert.match(html, /prism-discord-result/)
+  assert.doesNotMatch(html, /test-popup-access/)
+})
+
+test('cancelled popup authorization does not grant a session', async () => {
+  const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en&popup=1'))
+  const cookie = start.cookies.get(cookieName(config, 'oauth'))!
+  const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?error=access_denied', {
+    headers: { Cookie: cookie.name + '=' + cookie.value },
+  }))
+  assert.equal(response.status, 200)
+  assert.equal(response.cookies.has(cookieName(config, 'session')), false)
+  assert.equal(response.cookies.get(cookie.name)?.maxAge, 0)
+  assert.match(await response.text(), /authorization could not be completed/)
+})

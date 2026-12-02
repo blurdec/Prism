@@ -6,6 +6,7 @@ import { buildBotInviteUrl, createInviteAttempt, inviteOrigin, inviteStateCookie
 import { inviteCookieConfig } from '@/lib/discord/invite-result'
 import { oauthLocale, OAUTH_TTL } from '@/lib/discord/oauth'
 import { localizePath } from '@/lib/i18n'
+import { popupResult } from '@/lib/discord/popup-result'
 import { isSnowflake } from '@/types/discord'
 
 export const runtime = 'nodejs'
@@ -13,8 +14,10 @@ export const dynamic = 'force-dynamic'
 
 export function GET(request: NextRequest) {
   const locale = oauthLocale(request.nextUrl.searchParams)
+  const popup = request.nextUrl.searchParams.get('popup') === '1'
   const applicationId = process.env.DISCORD_APPLICATION_ID
   if (!isSnowflake(applicationId)) {
+    if (popup) return popupResult('invite', 'unavailable')
     return new NextResponse(null, { status: 303, headers: {
       Location: localizePath('/invite/setup', locale), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
     } })
@@ -32,7 +35,7 @@ export function GET(request: NextRequest) {
   const challenge = createHash('sha256').update(verifier).digest('base64url')
   const destination = buildBotInviteUrl(applicationId, { origin, state, challenge, guildId: requestedGuild ?? undefined })!
   const response = privateRedirect(destination)
-  response.cookies.set(inviteStateCookie(origin), createInviteAttempt({ state, verifier, guildId: requestedGuild ?? undefined, locale }), {
+  response.cookies.set(inviteStateCookie(origin), createInviteAttempt({ state, verifier, guildId: requestedGuild ?? undefined, locale, popup }), {
     httpOnly: true, secure: origin.startsWith('https://'), sameSite: 'lax', path: '/', maxAge: OAUTH_TTL,
   })
   const config = inviteCookieConfig(origin)

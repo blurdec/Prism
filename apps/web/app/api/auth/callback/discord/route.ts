@@ -4,6 +4,7 @@ import { nowSeconds, OAUTH_TTL, privateRedirect, seal, SESSION_TTL, setCookie } 
 import { inviteOrigin, inviteStateCookie, INVITE_CALLBACK_PATH, parseInviteAttempt, readInviteCallback } from '@/lib/discord/invite'
 import { inviteCookieConfig } from '@/lib/discord/invite-result'
 import { localizePath } from '@/lib/i18n'
+import { popupResult } from '@/lib/discord/popup-result'
 import { isSnowflake } from '@/types/discord'
 
 export const runtime = 'nodejs'
@@ -14,7 +15,8 @@ export async function GET(request: NextRequest) {
 
   const stateCookie = inviteStateCookie(origin)
   const cookie = request.cookies.get(stateCookie)?.value
-  const locale = parseInviteAttempt(cookie)?.locale ?? 'th'
+  const originalAttempt = parseInviteAttempt(cookie)
+  const locale = originalAttempt?.locale ?? 'th'
   const makeResponse = (result: 'failed' | 'unverified' | 'verified' = 'failed', guildId?: string) => {
     const destination = new URL(localizePath('/dashboard', locale), origin)
     if (result === 'verified') {
@@ -23,7 +25,7 @@ export async function GET(request: NextRequest) {
       destination.searchParams.set('invite', result)
     }
     if (guildId) destination.searchParams.set('guild_id', guildId)
-    const response = privateRedirect(destination)
+    const response = originalAttempt?.popup ? popupResult('invite', result === 'verified' ? 'success' : result) : privateRedirect(destination)
     response.cookies.set(stateCookie, '', {
       httpOnly: true, secure: origin.startsWith('https://'), sameSite: 'lax', path: '/', maxAge: 0,
     })

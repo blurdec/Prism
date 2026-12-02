@@ -5,6 +5,7 @@ import { dashboardRedirect, nowSeconds, OAUTH_TTL, privateRedirect, seal, setCoo
 import { inviteOrigin } from '@/lib/discord/invite'
 import { oauthLocale } from '@/lib/discord/oauth'
 import { localizePath } from '@/lib/i18n'
+import { popupResult } from '@/lib/discord/popup-result'
 import { siteUrl } from '@/lib/site-metadata'
 
 export const runtime = 'nodejs'
@@ -12,13 +13,19 @@ export const runtime = 'nodejs'
 export function GET(request: NextRequest) {
   const config = discordOAuthConfig()
   const locale = oauthLocale(request.nextUrl.searchParams)
+  const popup = request.nextUrl.searchParams.get('popup') === '1'
+  if (!config && popup) return popupResult('login', 'unavailable')
   if (!config) return dashboardRedirect(inviteOrigin(request.nextUrl.origin) ?? siteUrl.origin, 'unavailable', locale)
-  if (request.nextUrl.origin !== config.origin) return privateRedirect(new URL(localizePath(DISCORD_AUTH_PATH, locale), config.origin))
+  if (request.nextUrl.origin !== config.origin) {
+    const url = new URL(localizePath(DISCORD_AUTH_PATH, locale), config.origin)
+    if (popup) url.searchParams.set('popup', '1')
+    return privateRedirect(url)
+  }
 
   const state = randomBytes(32).toString('base64url')
   const verifier = randomBytes(32).toString('base64url')
   const challenge = createHash('sha256').update(verifier).digest('base64url')
   const response = privateRedirect(discordAuthorizationUrl(config, state, challenge))
-  setCookie(response, config, 'oauth', seal(config, 'oauth', { state, verifier, expiresAt: nowSeconds() + OAUTH_TTL, locale }), OAUTH_TTL)
+  setCookie(response, config, 'oauth', seal(config, 'oauth', { state, verifier, expiresAt: nowSeconds() + OAUTH_TTL, locale, ...(popup ? { popup: true } : {}) }), OAUTH_TTL)
   return response
 }

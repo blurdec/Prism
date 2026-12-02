@@ -4,6 +4,7 @@ import { discordOAuthConfig } from '@/lib/dashboard/config'
 import { exchangeDiscordCode } from '@/lib/dashboard/discord'
 import { cookieName, dashboardRedirect, nowSeconds, readAttempt, seal, SESSION_TTL, setCookie } from '@/lib/dashboard/session'
 import { inviteOrigin } from '@/lib/discord/invite'
+import { popupResult } from '@/lib/discord/popup-result'
 import { siteUrl } from '@/lib/site-metadata'
 
 export const runtime = 'nodejs'
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
 
   const attempt = readAttempt(config, request.cookies.get(cookieName(config, 'oauth'))?.value)
   const makeResponse = (failed: boolean) => {
-    const response = dashboardRedirect(config.origin, failed ? 'failed' : null, attempt?.locale)
+    const response = attempt?.popup ? popupResult('login', failed ? 'failed' : 'success') : dashboardRedirect(config.origin, failed ? 'failed' : null, attempt?.locale)
     setCookie(response, config, 'oauth', '', 0)
     return response
   }
