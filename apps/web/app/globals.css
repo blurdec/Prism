@@ -196,3 +196,11 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
   .prism-hero-art { min-height:300px; margin-top:0; }
   .prism-hero-art > svg { width:min(88%,310px); }
 }
+
+/* Official Prism hero artwork — original text-free crystal asset */
+.prism-hero-art { display:grid; place-items:center; overflow:hidden; }
+.prism-hero-art > .prism-hero-image { display:block; width:min(100%,620px); height:auto; object-fit:contain; filter:drop-shadow(0 20px 54px #9b8cff30); }
+@media (max-width:650px) {
+  .prism-hero-art { min-height:0; padding:0; border:0; background:transparent; box-shadow:none; }
+  .prism-hero-art > .prism-hero-image { width:min(100%,520px); }
+}
