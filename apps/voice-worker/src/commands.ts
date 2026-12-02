@@ -1,6 +1,6 @@
 import { searchIdentifier } from './lavalink.js'
 
-type BasicCommand = { type: 'help' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'invalid' }
+type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'invalid' }
 export type Command = BasicCommand | { type: 'play'; query: string }
 
 export function parseCommand(content: string, prefix: string): Command | null {
@@ -17,6 +17,8 @@ export function parseCommand(content: string, prefix: string): Command | null {
     case '':
     case 'help':
       return { type: 'help' }
+    case 'ping':
+      return { type: 'ping' }
     case 'list':
     case 'queue':
     case 'skip':
