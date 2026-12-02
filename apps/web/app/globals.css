@@ -56,7 +56,7 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
 .site-nav { max-width: 1290px; margin-inline: auto; padding: 0 32px; height: 68px; display: flex; align-items: center; gap: 17px; justify-content: space-between; }
 .wordmark { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; letter-spacing: .045em; }
 .wordmark .brand-period { color: var(--cyan); }
-.brand-icon { display: grid; place-items: center; width: 33px; height: 33px; border: 1px solid #a7a9ff45; border-radius: 10px; background: #a7a9ff12; color: #b9e6ec; }
+.brand-icon { display: grid; place-items: center; width: 33px; height: 33px; flex: 0 0 33px; }
 .desktop-nav { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .9rem; font-weight: 600; }
 .desktop-nav a { padding: 7px 11px; border-radius: 999px; color: #b1b6c3; }
 .desktop-nav a:hover, .desktop-nav [aria-current=page] { color: #f1f2f7; background: #ffffff0a; }

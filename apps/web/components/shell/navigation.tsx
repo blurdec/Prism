@@ -188,7 +188,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
       }}>
       <div className="site-nav">
         <Link href="/" className="wordmark" aria-label={t('brand')}>
-          <span className="brand-icon"><PrismMark size={26} /></span>
+          <span className="brand-icon"><PrismMark size={33} /></span>
           <span>Prism<span className="brand-period">.</span></span>
         </Link>
         <nav className="desktop-nav" aria-label={t('primary')}>
@@ -251,7 +251,7 @@ export function Footer({ supportInvite, voteUrl }: ExternalLinks) {
   return <footer className="footer">
     <div className="page-shell footer-inner">
       <div>
-        <Link href="/" className="wordmark"><span className="brand-icon"><PrismMark size={26} /></span><span>Prism<span className="brand-period">.</span></span></Link>
+        <Link href="/" className="wordmark"><span className="brand-icon"><PrismMark size={33} /></span><span>Prism<span className="brand-period">.</span></span></Link>
         <p className="muted mt-2 text-sm">{t('tagline')}</p>
       </div>
       <nav aria-label={t('footer')} className="footer-links">

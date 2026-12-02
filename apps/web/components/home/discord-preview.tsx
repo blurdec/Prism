@@ -9,8 +9,8 @@ const bars = [7, 13, 10, 18, 27, 15, 32, 23, 13, 25, 34, 18, 12, 24, 31, 19, 11,
 function Embed({ command, children, locale }: { command: string; children: ReactNode; locale: Locale }) {
   return (
     <li className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-2.5 sm:grid-cols-[2rem_minmax(0,1fr)]">
-      <span className="grid aspect-square place-items-center rounded-full border border-indigo-300/30 bg-indigo-500/25 text-indigo-100">
-        <Image unoptimized src="/brand/prism-avatar.webp" alt="" className="size-full rounded-full object-cover" width={32} height={32} decoding="async" />
+      <span className="grid aspect-square place-items-center rounded-full overflow-hidden">
+        <Image unoptimized src="/brand/prism-avatar.webp" alt="" className="size-full object-cover" width={32} height={32} decoding="async" />
       </span>
       <div className="min-w-0">
         <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs">
