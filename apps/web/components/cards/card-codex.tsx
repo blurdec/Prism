@@ -12,15 +12,16 @@ import {
 } from "./catalog";
 import styles from "./card-codex.module.css";
 
-const storageKey = "neon-card-codex-v1";
-const packs = { holo: "Holo", neon: "Prism" } as const;
+const storageKey = "prism-card-codex-v1";
+const legacyStorageKey = "neon-card-codex-v1";
+const packs = { holo: "Holo", prism: "Prism" } as const;
 const percent = {
   th: new Intl.NumberFormat("th-TH", { style: "percent", maximumFractionDigits: 2 }),
   en: new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 2 }),
 };
 
 function loadCollection(): Collection {
-  const stored = localStorage.getItem(storageKey);
+  const stored = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey);
   if (!stored) return emptyCollection;
   const data: Partial<Collection> | null = JSON.parse(stored);
   if (!data || !Array.isArray(data.owned) || typeof data.opened !== "number" || typeof data.dust !== "number" || !Number.isFinite(data.opened) || !Number.isFinite(data.dust)) {
@@ -101,6 +102,7 @@ export function CardCodex() {
     if (!ready) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(collection));
+    localStorage.removeItem(legacyStorageKey);
     } catch {
       // The simulation remains usable for the current session.
     }
@@ -141,7 +143,7 @@ export function CardCodex() {
           <p>{t('เลือกแพ็กเพื่อสุ่มการ์ด 1 ใบ การ์ดซ้ำจะกลายเป็นฝุ่นการ์ดตามระดับความหายาก', 'Choose a pack to draw one card. Duplicates turn into card dust based on their rarity.')}</p>
           <div className={styles.switch} role="group" aria-label={t('เลือกประเภทแพ็ก', 'Choose pack type')}>
             <button type="button" aria-pressed={pack === "holo"} onClick={() => changePack("holo")}><Layers3 size={16} aria-hidden="true" /> Holo</button>
-            <button type="button" aria-pressed={pack === "neon"} onClick={() => changePack("neon")}><Sparkles size={16} aria-hidden="true" /> Prism</button>
+            <button type="button" aria-pressed={pack === "prism"} onClick={() => changePack("prism")}><Sparkles size={16} aria-hidden="true" /> Prism</button>
           </div>
           <div className={styles.heroActions}>
             <button disabled={!ready} type="button" className="button button-primary" onClick={openPack}>

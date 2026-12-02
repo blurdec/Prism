@@ -8,7 +8,7 @@ import type { Locale } from '@/lib/i18n'
 const emailPattern = /^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i
 
 function readContactEmail() {
-  const email = process.env.NEON_PRIVACY_CONTACT_EMAIL?.trim()
+  const email = process.env.PRISM_PRIVACY_CONTACT_EMAIL?.trim()
   if (!email || email.length > 254 || !emailPattern.test(email)) return null
   return email
 }

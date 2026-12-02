@@ -85,7 +85,7 @@ test('defer is available before I/O and retries use the same edit target', async
 test('refresh button defers update and edits the original response', async () => {
   const { options, scheduled, edits } = context()
   const response = await handleInteraction(makeRequest(JSON.stringify({
-    ...command, type: 3, data: { component_type: 2, custom_id: 'neon:status:refresh' },
+    ...command, type: 3, data: { component_type: 2, custom_id: 'prism:status:refresh' },
   })), options)
   assert.deepEqual(await response.json(), { type: 6 })
   assert.equal(edits.length, 0)
@@ -103,7 +103,7 @@ test('signed Discord interactions use the invoker language with safe mentions', 
   assert.deepEqual(message.allowed_mentions, { parse: [] })
 
   const form = await handleInteraction(makeRequest(JSON.stringify({
-    ...command, locale: 'en-GB', type: 3, data: { component_type: 2, custom_id: 'neon:status:open-modal' },
+    ...command, locale: 'en-GB', type: 3, data: { component_type: 2, custom_id: 'prism:status:open-modal' },
   })), options)
   assert.equal((await form.json()).data.title, 'Test the Prism form')
 })
@@ -140,7 +140,7 @@ test('does not retry permanent Discord errors', async () => {
 test('opens a modal as the initial response and validates the modal submission', async () => {
   const { options, scheduled } = context()
   const open = await handleInteraction(makeRequest(JSON.stringify({
-    ...command, type: 3, data: { component_type: 2, custom_id: 'neon:status:open-modal' },
+    ...command, type: 3, data: { component_type: 2, custom_id: 'prism:status:open-modal' },
   })), options)
   const modal = await open.json()
   assert.equal(modal.type, 9)

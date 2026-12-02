@@ -4,9 +4,12 @@ import { type Locale } from '../i18n'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
-const REFRESH_ID = 'neon:status:refresh'
-const OPEN_MODAL_ID = 'neon:status:open-modal'
-const SUBMIT_MODAL_ID = 'neon:status:submit-modal'
+const REFRESH_ID = 'prism:status:refresh'
+const LEGACY_REFRESH_ID = 'neon:status:refresh'
+const OPEN_MODAL_ID = 'prism:status:open-modal'
+const LEGACY_OPEN_MODAL_ID = 'neon:status:open-modal'
+const SUBMIT_MODAL_ID = 'prism:status:submit-modal'
+const LEGACY_SUBMIT_MODAL_ID = 'neon:status:submit-modal'
 const messages = {
   th: {
     status: 'Prism รับ Interaction และส่งคำตอบผ่าน Discord API สำเร็จ',
@@ -154,7 +157,7 @@ export async function handleInteraction(request: Request, options: Options): Pro
   const locale: Locale = typeof selected === 'string' && /^en(?:-[a-z]{2})?$/i.test(selected) ? 'en' : 'th'
   const copy = messages[locale]
 
-  if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId === OPEN_MODAL_ID) {
+  if (interaction.type === 3 && interaction.componentType === 2 && (OPEN_MODAL_ID === interaction.customId || LEGACY_OPEN_MODAL_ID === interaction.customId)) {
     return json({ type: 9, data: {
       custom_id: SUBMIT_MODAL_ID,
       title: copy.title,
@@ -163,7 +166,7 @@ export async function handleInteraction(request: Request, options: Options): Pro
       } }],
     } })
   }
-  if (interaction.type === 5 && interaction.customId === SUBMIT_MODAL_ID) {
+  if (interaction.type === 5 && (SUBMIT_MODAL_ID === interaction.customId || LEGACY_SUBMIT_MODAL_ID === interaction.customId)) {
     const label = record(interaction.components[0])
     const input = record(label?.component)
     const confirmed = interaction.components.length === 1 && label?.type === 18
@@ -172,7 +175,7 @@ export async function handleInteraction(request: Request, options: Options): Pro
   }
 
   const statusCommand = interaction.type === 2 && interaction.commandType === 1 && ['prism-status', 'neon-status'].includes(interaction.command)
-  const refreshButton = interaction.type === 3 && interaction.componentType === 2 && interaction.customId === REFRESH_ID
+  const refreshButton = interaction.type === 3 && interaction.componentType === 2 && (REFRESH_ID === interaction.customId || LEGACY_REFRESH_ID === interaction.customId)
   if (!statusCommand && !refreshButton) {
     return privateReply(copy.unsupported)
   }

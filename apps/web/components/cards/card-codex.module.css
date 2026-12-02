@@ -55,7 +55,7 @@
     linear-gradient(125deg, #13141c, #0c0c11 64%);
 }
 
-.hero[data-pack="neon"] {
+.hero[data-pack="prism"] {
   --foil: #a0effb;
   --foil-ink: #12404b;
   --foil-glow: #168fba;
