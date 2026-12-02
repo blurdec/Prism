@@ -42,7 +42,7 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
   const links = { supportInvite: readSupportInvite(), voteUrl: readVoteUrl() }
   return <html lang={locale}>
     <body>
-      <EntranceSplash label={localize(locale, 'กำลังโหลดเว็บไซต์', 'Loading website')} />
+      <EntranceSplash label="Initializing Prism..." />
       <LocaleProvider locale={locale}>
         <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
         <Navigation {...links} />

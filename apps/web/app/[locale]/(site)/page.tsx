@@ -1,88 +1,75 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { readVoteUrl } from '@/lib/discord/vote-url'
+import { getLocale, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
-import { ArrowRight, Boxes, FlaskConical, Headphones, Layers3, ShieldCheck, Ticket, UserPlus } from 'lucide-react'
-import { CardShowcase } from '@/components/home/card-showcase'
+import { ArrowRight, AudioLines, Boxes, Layers3, ShieldCheck, Ticket, UserPlus } from 'lucide-react'
 import { DiscordPreview } from '@/components/home/discord-preview'
-import { RoomPreview, TicketPreview, MusicPreview } from '@/components/home/feature-previews'
-import { PreviewBadge } from '@/components/home/preview-badge'
-import { VoteLink } from '@/components/shell/vote-link'
 
 const features = [
-  { href: '/features/music', title: { th: 'ระบบเพลงและซาวด์แล็บ', en: 'Music and Sound Lab' }, description: { th: 'จัดคิวเพลงสำหรับห้องเสียง แล้วลองปรับเสียงด้วย Bassboost, Nightcore และ 8D', en: 'Build a queue for your voice channel and try Bassboost, Nightcore, and 8D filters.' }, icon: Headphones, Preview: MusicPreview },
-  { href: '/cards', title: { th: 'กาชาและคลังการ์ดสะสม', en: 'Gacha and Card Codex' }, description: { th: 'สำรวจภาพการ์ดและอัตราการสุ่ม ตั้งแต่ Rare ไปจนถึง Prism Mythic แล้วลองเปิดแพ็กในเดโม', en: 'Explore card art and drop rates from Rare to Prism Mythic, then open a pack in the demo.' }, icon: Layers3, Preview: CardShowcase },
-  { href: '/features/rooms', title: { th: 'จัดห้องอัตโนมัติ', en: 'Room setup' }, description: { th: 'เทียบห้องเดิมกับธีมใหม่ก่อนยืนยัน ดูได้ว่าห้องไหนจะใช้ต่อและห้องไหนจะสร้างเพิ่ม', en: 'Compare your current channels with a template to see which channels it keeps and which it adds.' }, icon: Boxes, Preview: RoomPreview },
-  { href: '/features/tickets', title: { th: 'ระบบทิกเก็ตซัพพอร์ต', en: 'Support tickets' }, description: { th: 'แยกคำขอช่วยเหลือเป็นห้องส่วนตัว ให้สมาชิกคุยกับทีมดูแลและเก็บประวัติอย่างจำกัดสิทธิ์', en: 'Give members a private channel to talk to staff, with access-controlled transcripts.' }, icon: Ticket, Preview: TicketPreview },
+  { href: '/features/music', title: 'Music', description: 'Shared queues and sound controls.', icon: AudioLines },
+  { href: '/cards', title: 'Cards', description: 'Collect, explore, and trade cards.', icon: Layers3 },
+  { href: '/features/rooms', title: 'Server setup', description: 'Organize channels with templates.', icon: Boxes },
+  { href: '/features/tickets', title: 'Support', description: 'Handle requests in private channels.', icon: Ticket },
 ] as const
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await getLocale(params)
   const urlFor = (path: string) => localizePath(path, locale)
-  const voteUrl = readVoteUrl()
   const canonical = new URL(urlFor('/'), siteUrl).href
   const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: canonical, inLanguage: locale }
+
   return (
-    <main className="home">
+    <main className="home home-minimal">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
-      <section className="home-hero page-shell" aria-labelledby="home-title">
-        <div className="hero-copy">
-          <h1 id="home-title">{locale === 'th'
-            ? <>เพลง เกม และเครื่องมือดูแล <span>ชุมชน Discord</span> ในบอทเดียว</>
-            : <>Music, games, and tools for your <span>Discord community</span></>}</h1>
-          <p>{localize(locale, 'จัดห้องอัตโนมัติ ดูแลระบบทิกเก็ต เปิดเสียงคุณภาพสูง และลองสุ่มการ์ดแรร์ประจำเซิร์ฟเวอร์อย่างปลอดภัย โดยไม่ขอสิทธิ์ Administrator', 'Set up channels, manage support tickets, and try the music and trading card demos. The Prism invite requests no Administrator permission.')}</p>
-          <div className="hero-actions">
-            <a href={urlFor('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden />{localize(locale, 'เชิญบอทเข้าเซิร์ฟเวอร์', 'Invite Prism to your server')}</a>
-            <Link href={urlFor('/demo')} className="button"><FlaskConical size={16} aria-hidden />{localize(locale, 'ทดลองเล่นในหน้า Demo', 'Try the demo')}</Link>
-            <VoteLink href={voteUrl} locale={locale} className="button" />
+      <section className="prism-hero page-shell" aria-labelledby="home-title">
+        <div className="prism-hero-copy">
+          <p className="prism-kicker"><span className="prism-kicker-mark" aria-hidden /> DISCORD, IN A NEW LIGHT</p>
+          <h1 id="home-title">Make room for <span>better</span> communities.</h1>
+          <p className="prism-intro">Music, collections, and server tools — thoughtfully brought together.</p>
+          <div className="prism-actions">
+            <a href={urlFor('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden /> Add to Discord</a>
+            <Link href={urlFor('/commands')} className="prism-text-link">Explore commands <ArrowRight size={16} aria-hidden /></Link>
           </div>
+          <div className="prism-trust"><ShieldCheck size={15} aria-hidden /> No Administrator permission required</div>
         </div>
-        <DiscordPreview locale={locale} />
+        <div className="prism-hero-art" aria-hidden="true">
+          <Image unoptimized src="/brand/prism-original.png" alt="Prism crystal logo" width={1280} height={1004} className="prism-hero-image" fetchPriority="high" decoding="async" />
+        </div>
       </section>
 
-      <section className="page-shell border-t border-white/10 pt-10" aria-labelledby="features-title">
-        <div className="section-title">
-          <h2 id="features-title">{localize(locale, 'ฟีเจอร์ของ Prism', 'Prism features')}</h2>
-          <p>{localize(locale, 'สำรวจตัวอย่างของแต่ละระบบก่อนนำไปใช้กับเซิร์ฟเวอร์ของคุณ', 'Explore a preview of each feature before setting up your server.')}</p>
+      <section className="page-shell prism-features" aria-labelledby="features-title">
+        <div className="prism-section-heading">
+          <div><p className="prism-kicker">BUILT FOR YOUR SERVER</p><h2 id="features-title">The essentials, connected.</h2></div>
+          <Link href={urlFor('/features/music')} className="prism-text-link">All features <ArrowRight size={16} aria-hidden /></Link>
         </div>
-        <div className="mt-6">
-          {features.map(({ href, title, description, icon: Icon, Preview }, index) => (
-            <article className="home-feature" key={href}>
-              <div className={index % 2 === 1 ? 'lg:order-2' : undefined}>
-                <div className="mb-3 flex flex-wrap items-center gap-3">
-                  <span className="feature-icon"><Icon size={20} aria-hidden /></span>
-                  <PreviewBadge locale={locale} />
-                </div>
-                <h3 className="text-2xl font-bold sm:text-3xl">{title[locale]}</h3>
-                <p className="muted mt-2 max-w-[48ch] leading-relaxed">{description[locale]}</p>
-                <Link href={urlFor(href)} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-cyan-100 underline-offset-4 hover:underline" aria-label={localize(locale, `ดูรายละเอียดหมวดนี้: ${title.th}`, `View feature: ${title.en}`)}>
-                  {localize(locale, 'ดูรายละเอียดหมวดนี้', 'View feature')}<ArrowRight size={16} aria-hidden />
-                </Link>
-              </div>
-              <Preview locale={locale} />
-            </article>
+        <div className="prism-feature-grid">
+          {features.map(({ href, title, description, icon: Icon }, index) => (
+            <Link href={urlFor(href)} className="prism-feature" key={href}>
+              <span className="prism-feature-index">0{index + 1}</span>
+              <span className="prism-feature-icon"><Icon size={21} aria-hidden /></span>
+              <span className="prism-feature-title">{title}</span>
+              <span className="prism-feature-description">{description}</span>
+              <ArrowRight className="prism-feature-arrow" size={17} aria-hidden />
+            </Link>
           ))}
         </div>
       </section>
 
-      <section className="page-shell mt-5" aria-labelledby="security-title">
-        <div className="panel flex flex-wrap items-center justify-between gap-4 border-cyan-300/20">
-          <h2 id="security-title" className="flex items-center gap-3 font-semibold">
-            <ShieldCheck size={23} className="shrink-0 text-cyan-200" aria-hidden />
-            <span>{localize(locale, 'ไม่ขอสิทธิ์ Administrator', 'No Administrator permission requested')}<span className="text-cyan-300" aria-hidden> · </span><wbr />{localize(locale, 'ปรับสิทธิ์แยกตามโมดูลได้', 'Configure permissions per feature')}</span>
-          </h2>
-          <Link href={urlFor('/faq#bot-permissions')} className="button">{localize(locale, 'ดูสิทธิ์ที่บอทขอ', 'Review permissions')}<ArrowRight size={16} aria-hidden /></Link>
+      <section className="page-shell prism-preview-section" aria-labelledby="preview-title">
+        <div className="prism-preview-copy">
+          <p className="prism-kicker">A LITTLE PREVIEW</p>
+          <h2 id="preview-title">Made to feel at home in Discord.</h2>
+          <p>Keep the tools close to where your community already spends time.</p>
+          <Link href={urlFor('/demo')} className="prism-text-link">See Prism in action <ArrowRight size={16} aria-hidden /></Link>
         </div>
+        <div className="prism-discord-frame"><DiscordPreview locale={locale} /></div>
       </section>
 
-      <section className="page-shell mt-10" aria-labelledby="start-title">
-        <div className="panel home-final-cta flex flex-wrap items-center justify-between gap-4">
-          <h2 id="start-title" className="text-2xl font-bold">{localize(locale, 'เพิ่ม Prism ในเซิร์ฟเวอร์ของคุณ', 'Add Prism to your server')}</h2>
-          <div className="hero-actions">
-            <a className="button button-primary" href={urlFor('/invite')}><UserPlus size={17} aria-hidden />{localize(locale, 'เชิญบอทเข้าเซิร์ฟเวอร์', 'Invite Prism to your server')}</a>
-            <VoteLink href={voteUrl} locale={locale} className="button" />
-          </div>
-        </div>
+      <section className="page-shell prism-final">
+
+        <p className="prism-kicker">YOUR SERVER, YOUR SPACE</p>
+        <h2>Bring your community together.</h2>
+        <a href={urlFor('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden /> Add Prism to Discord</a>
       </section>
     </main>
   )
