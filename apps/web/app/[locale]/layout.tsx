@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Omit<LayoutProps, 'children'>
       locale,
     }),
     title: { default: 'Prism', template: '%s | Prism' },
-    icons: { icon: '/favicon.svg', shortcut: '/favicon.svg', apple: '/favicon.svg' },
+    icons: { icon: '/favicon-prism-v2.svg', shortcut: '/favicon-prism-v2.svg', apple: '/favicon-prism-v2.svg' },
   }
 }
 
