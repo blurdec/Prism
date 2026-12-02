@@ -8,7 +8,9 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/jetbrains-mono'
 import '../globals.css'
 import '../landing.css'
+import '../entrance-splash.css'
 import { LocaleProvider } from '@/components/i18n/locale-provider'
+import { EntranceSplash } from '@/components/shell/entrance-splash'
 import { Footer, Navigation } from '@/components/shell/navigation'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { readVoteUrl } from '@/lib/discord/vote-url'
@@ -40,6 +42,7 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
   const links = { supportInvite: readSupportInvite(), voteUrl: readVoteUrl() }
   return <html lang={locale}>
     <body>
+      <EntranceSplash label={localize(locale, 'กำลังโหลดเว็บไซต์', 'Loading website')} />
       <LocaleProvider locale={locale}>
         <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
         <Navigation {...links} />
