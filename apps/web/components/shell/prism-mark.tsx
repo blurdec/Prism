@@ -3,32 +3,40 @@ export function PrismMark({ size = 24 }: { size?: number } = {}) {
     <svg
       width={size}
       height={size}
-      viewBox="0 0 64 64"
+      viewBox="0 0 128 128"
       aria-hidden="true"
       focusable="false"
       fill="none"
     >
       <defs>
-        <linearGradient id="prism-mark-main" x1="13" y1="8" x2="49" y2="58" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#E8F5F2" />
-          <stop offset=".48" stopColor="#A9C8E8" />
-          <stop offset="1" stopColor="#B8A7F0" />
+        <linearGradient id="prism-crystal-left" x1="28" y1="18" x2="62" y2="111" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#F5FFFF" />
+          <stop offset=".48" stopColor="#BDEBF1" />
+          <stop offset="1" stopColor="#8298D0" />
         </linearGradient>
-        <linearGradient id="prism-mark-left" x1="17" y1="14" x2="31" y2="55" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#DDF5F0" />
-          <stop offset="1" stopColor="#76B8CC" />
+        <linearGradient id="prism-crystal-right" x1="62" y1="12" x2="105" y2="112" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#F8F4FF" />
+          <stop offset=".5" stopColor="#BDB3F3" />
+          <stop offset="1" stopColor="#7774C7" />
         </linearGradient>
-        <linearGradient id="prism-mark-right" x1="35" y1="12" x2="48" y2="55" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#D9D5FF" />
-          <stop offset="1" stopColor="#8D83D2" />
+        <linearGradient id="prism-orbit-gradient" x1="8" y1="86" x2="119" y2="37" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#C8B5FF" />
+          <stop offset=".48" stopColor="#F4F1FF" />
+          <stop offset="1" stopColor="#9DE7F0" />
+        </linearGradient>
+        <linearGradient id="prism-orbit-back" x1="17" y1="35" x2="111" y2="93" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#A9A0F2" />
+          <stop offset="1" stopColor="#B8F0F1" />
         </linearGradient>
       </defs>
-      <ellipse cx="32" cy="32" rx="27" ry="11.5" transform="rotate(-28 32 32)" stroke="#B8D9E8" strokeOpacity=".72" strokeWidth="2.2" />
-      <path d="M32 5.5 49.5 22 44 49 32 59 20 49 14.5 22 32 5.5Z" fill="url(#prism-mark-main)" />
-      <path d="M32 5.5 14.5 22 20 49 32 59V5.5Z" fill="url(#prism-mark-left)" />
-      <path d="M32 5.5 49.5 22 44 49 32 59V5.5Z" fill="url(#prism-mark-right)" fillOpacity=".82" />
-      <path d="m14.5 22 17.5 8 17.5-8M20 49l12-19 12 19M32 5.5V59" stroke="#F2F6FF" strokeOpacity=".78" strokeWidth="1.25" />
-      <circle cx="54" cy="13" r="2.2" fill="#DDF7F2" />
+      <path d="M64 8 100 49 64 119 28 49 64 8Z" fill="url(#prism-crystal-left)" fillOpacity=".96" />
+      <path d="M64 8 100 49 64 119V8Z" fill="url(#prism-crystal-right)" />
+      <path d="m28 49 36-9 36 9M64 8v32M28 49l36 70 36-70M64 40 47 61l17 58 17-58L64 40Z" stroke="#F9FCFF" strokeOpacity=".9" strokeWidth="1.6" />
+      <path d="M18 83C27 105 91 106 111 68 126 39 88 22 56 28 31 32 10 47 12 62" stroke="url(#prism-orbit-back)" strokeOpacity=".7" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M10 72C18 94 79 94 107 59 119 44 111 34 101 30" stroke="url(#prism-orbit-gradient)" strokeWidth="4.2" strokeLinecap="round" />
+      <path d="M101 9v18M92 18h18M19 32v10M14 37h10M111 91v12M105 97h12" stroke="#F5F2FF" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="101" cy="18" r="2.2" fill="#FFFFFF" />
+      <circle cx="20" cy="37" r="1.7" fill="#E9E2FF" />
     </svg>
   )
 }
