@@ -35,7 +35,7 @@ async function run() {
   let nodeConnection = 0
   let reconnectTimer: NodeJS.Timeout | null = null
   let shuttingDown = false
-  const usage = `**Prism Music** · \`${config.prefix} list\`, \`${config.prefix} play <track ID or search>\`, \`${config.prefix} queue\`, \`${config.prefix} pause\`, \`${config.prefix} resume\`, \`${config.prefix} skip\`, \`${config.prefix} stop\``
+  const usage = `**Prism Bot** · \`${config.prefix} help\`, \`${config.prefix} ping\`, \`${config.prefix} list\`, \`${config.prefix} play <track ID or search>\`, \`${config.prefix} queue\`, \`${config.prefix} pause\`, \`${config.prefix} resume\`, \`${config.prefix} skip\`, \`${config.prefix} stop\``
 
   function serialize(guildId: string, operation: () => Promise<void>) {
     const result = (operations.get(guildId) ?? Promise.resolve()).then(operation)
@@ -124,6 +124,10 @@ async function run() {
 
   async function handle(message: Message<true>, command: Command) {
     const send = (content: string) => message.reply({ content, allowedMentions: { parse: [], repliedUser: false } })
+    if (command.type === 'ping') {
+      await send('Pong! Prism is online and responding.')
+      return
+    }
     if (command.type === 'help' || command.type === 'invalid') {
       await send(usage)
       return
