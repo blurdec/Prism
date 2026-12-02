@@ -26,7 +26,10 @@ export function generateMetadata(): Metadata {
       locale,
     }),
     title: { default: 'Prism', template: '%s | Prism' },
-    icons: { apple: '/icon.png' },
+    icons: {
+      icon: { url: '/icon.png?v=framed', type: 'image/png', sizes: '96x96' },
+      apple: '/icon.png?v=framed',
+    },
   }
 }
 
