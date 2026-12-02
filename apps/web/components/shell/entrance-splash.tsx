@@ -49,7 +49,7 @@ export function EntranceSplash({ label }: { label: string }) {
     }
   }, [])
 
-  const currentStep = loadingSteps[step]
+  const currentStep = loadingSteps[step] ?? loadingSteps[0]
 
   return (
     <div ref={splash} className="entrance-splash" aria-hidden="true">
