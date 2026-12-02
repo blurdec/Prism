@@ -49,7 +49,7 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
   const storageKey = `prism-alert-draft:${guildId}`
   const [draft, setDraft] = useState(() => defaultRule(guildId, locale))
   const [field, setField] = useState<MessageField>('description')
-  const [state, setState] = useState<EditorState>(preview ? 'ready' : 'loading')
+  const [state, setState] = useState<EditorState>('loading')
   const [problem, setProblem] = useState<ErrorCode | null>(null)
   const [subscription, setSubscription] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
@@ -62,6 +62,7 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
       } catch {
         // Drafts may be unavailable when storage is disabled.
       }
+      setState('ready')
       return
     }
 
