@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Activity, Boxes, Headphones, LayoutDashboard, Ticket } from 'lucide-react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
+import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { TranscriptDemo } from '@/components/dashboard/transcript-demo'
 import { MusicPlayer } from '@/components/demo/music-player'
 import { Decorator } from '@/components/demo/decorator'
@@ -17,7 +18,11 @@ const panels = [
   { id: 'analytics', label: copy('สถิติ', 'Analytics'), icon: Activity },
 ] as const
 
-export function ProductShowcase({ stats }: { stats: NonNullable<DashboardData['stats']> }) {
+export function ProductShowcase({ stats, settings, guildId }: {
+  stats: NonNullable<DashboardData['stats']>
+  settings: NonNullable<DashboardData['settings']>
+  guildId: string
+}) {
   const locale = useLocale()
   const [active, setActive] = useState<(typeof panels)[number]['id']>('overview')
   const metrics = [
@@ -36,8 +41,8 @@ export function ProductShowcase({ stats }: { stats: NonNullable<DashboardData['s
         <p>{copy('ตัวเลขชุดนี้เป็นข้อมูลจำลองสำหรับทดลองใช้แดชบอร์ด', 'These sample figures illustrate the dashboard layout.')[locale]}</p>
         <dl>{metrics.map(({ label, value }) => <div key={label.en}><dt>{label[locale]}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
       </div>}
-      {active === 'music' && <MusicPlayer />}
-      {active === 'tickets' && <TranscriptDemo />}
+      {active === 'music' && <div className="product-preview-stack"><GuildSettings guildId={guildId} settings={settings} feature="music" preview /><MusicPlayer /></div>}
+      {active === 'tickets' && <div className="product-preview-stack"><GuildSettings guildId={guildId} settings={settings} feature="tickets" preview /><TranscriptDemo /></div>}
       {active === 'rooms' && <Decorator />}
       {active === 'analytics' && <ActivityChart stats={stats} />}
     </div>

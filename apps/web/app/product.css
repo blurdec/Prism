@@ -64,3 +64,5 @@
   .product-feature-grid { grid-template-columns: 1fr; }
   .product-metrics dt, .product-console-top { font-size: .72rem; }
 }
+
+.product-preview-stack { display: grid; gap: 14px; }

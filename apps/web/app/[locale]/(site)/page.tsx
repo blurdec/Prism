@@ -18,7 +18,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const t = (th: string, en: string) => localize(locale, th, en)
   const href = (path: string) => localizePath(path, locale)
   const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: new URL(href('/'), siteUrl).href, inLanguage: locale }
-  const { stats } = previewDashboard('1100000000000000001', null, locale)
+  const demoGuildId = '1100000000000000001'
+  const { stats, settings } = previewDashboard(demoGuildId, null, locale)
   const support = readSupportInvite()
   const invite = <a href={href('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden />{t('เพิ่มใน Discord', 'Add to Discord')}</a>
   return <main className="home home-minimal product-home">
@@ -39,7 +40,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     </section>
     <section className="page-shell product-section" aria-labelledby="dashboard-title">
       <div className="product-section-heading"><div><h2 id="dashboard-title">{t('ลองใช้แดชบอร์ด Prism', 'Explore the Prism dashboard')}</h2><p>{t('สลับมุมมองและลองปรับการตั้งค่าในตัวอย่างแบบโต้ตอบ', 'Switch views and try settings in an interactive preview.')}</p></div><a href={href('/dashboard')} className="prism-text-link">{t('เปิดแดชบอร์ด', 'Open Dashboard')} <ArrowRight size={16} aria-hidden /></a></div>
-      {stats && <ProductShowcase stats={stats} />}
+      {stats && settings && <ProductShowcase stats={stats} settings={settings} guildId={demoGuildId} />}
     </section>
     <section className="page-shell prism-preview-section" aria-labelledby="community-title">
       <div className="prism-preview-copy"><h2 id="community-title">{t('Prism ในชุมชน Discord', 'Prism in your community')}</h2>
