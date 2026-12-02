@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { getLocale, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
-import { ArrowRight, AudioLines, Boxes, Layers3, ShieldCheck, Ticket, UserPlus } from 'lucide-react'
+import { ArrowRight, AudioLines, Layers3, ShieldCheck, Ticket, UserPlus, Sparkles } from 'lucide-react'
 import { DiscordPreview } from '@/components/home/discord-preview'
 
 const features = [
   { href: '/features/music', title: 'Music', description: 'Shared queues and sound controls.', icon: AudioLines },
   { href: '/cards', title: 'Cards', description: 'Collect, explore, and trade cards.', icon: Layers3 },
-  { href: '/features/rooms', title: 'Server setup', description: 'Organize channels with templates.', icon: Boxes },
+  { href: '/features/rooms', title: 'Server setup', description: 'Organize channels with templates.', icon: Sparkles },
   { href: '/features/tickets', title: 'Support', description: 'Handle requests in private channels.', icon: Ticket },
 ] as const
 
@@ -22,21 +22,24 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
       <section className="prism-hero page-shell" aria-labelledby="home-title">
         <div className="prism-hero-copy">
-          <p className="prism-kicker"><span className="prism-kicker-mark" aria-hidden /> DISCORD, IN A NEW LIGHT</p>
-          <h1 id="home-title">Make room for <span>better</span> communities.</h1>
-          <p className="prism-intro">Music, collections, and server tools — thoughtfully brought together.</p>
+          <p className="prism-kicker"><span className="prism-kicker-mark" aria-hidden /> THE COMMUNITY SYSTEM</p>
+          <h1 id="home-title">Your server.<br /><span>In a better light.</span></h1>
+          <p className="prism-intro">One thoughtful space for music, collections, and the tools that bring your Discord community together.</p>
           <div className="prism-actions">
             <a href={urlFor('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden /> Add to Discord</a>
-            <Link href={urlFor('/commands')} className="prism-text-link">Explore commands <ArrowRight size={16} aria-hidden /></Link>
+            <Link href={urlFor('/commands')} className="prism-text-link">Explore features <ArrowRight size={16} aria-hidden /></Link>
           </div>
           <div className="prism-trust"><ShieldCheck size={15} aria-hidden /> No Administrator permission required</div>
         </div>
-        <div className="prism-hero-art" aria-hidden="true">
-          <div className="prism-orbit prism-orbit-one" />
-          <div className="prism-orbit prism-orbit-two" />
-          <div className="prism-core"><span /><i /><b /></div>
-          <div className="prism-glint prism-glint-one" />
-          <div className="prism-glint prism-glint-two" />
+        <div className="prism-hero-art" aria-label="Prism visual identity">
+          <div className="prism-art-grid" aria-hidden="true" />
+          <div className="prism-orbit prism-orbit-one" aria-hidden="true" />
+          <div className="prism-orbit prism-orbit-two" aria-hidden="true" />
+          <div className="prism-core" aria-hidden="true"><span /><i /><b /></div>
+          <div className="prism-glint prism-glint-one" aria-hidden="true" />
+          <div className="prism-glint prism-glint-two" aria-hidden="true" />
+          <div className="prism-float prism-float-top"><span className="prism-float-dot" /> <span><strong>COMMUNITY</strong><small>Everything in sync</small></span></div>
+          <div className="prism-float prism-float-bottom"><span className="prism-float-icon"><AudioLines size={17} /></span><span><strong>MADE FOR DISCORD</strong><small>Tools that feel at home</small></span></div>
           <div className="prism-art-caption">P R I S M <span>—</span> COMMUNITY SYSTEM</div>
         </div>
       </section>
