@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import { getLocale, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
 import { ArrowRight, AudioLines, Boxes, Layers3, ShieldCheck, Ticket, UserPlus } from 'lucide-react'
@@ -33,7 +32,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <div className="prism-trust"><ShieldCheck size={15} aria-hidden /> No Administrator permission required</div>
         </div>
         <div className="prism-hero-art" aria-hidden="true">
-          <Image src="/brand/prism-hero.png" alt="" width={706} height={556} priority className="prism-hero-image" />
+          <img src="/brand/prism-hero.png" alt="" width="706" height="556" className="prism-hero-image" fetchPriority="high" decoding="async" />
         </div>
       </section>
 
