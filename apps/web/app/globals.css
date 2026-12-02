@@ -231,9 +231,10 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
   object-position: center;
   opacity: 1;
   filter: none;
-  mask-image: none;
-  -webkit-mask-image: none;
-  mix-blend-mode: normal;
+  background: transparent;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 44%, #000d 66%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 44%, #000d 66%, transparent 100%);
+  mix-blend-mode: screen;
   transform: none;
 }
 
