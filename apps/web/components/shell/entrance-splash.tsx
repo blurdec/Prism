@@ -3,77 +3,111 @@
 import { useEffect, useRef, useState } from 'react'
 
 const loadingSteps = [
-  'Initializing systems...',
-  'Preparing community tools...',
-  'Establishing secure connections...',
-  'Almost ready...',
+  { name: 'SYSTEM', message: 'Initializing Prism systems...' },
+  { name: 'RESOURCES', message: 'Preparing community tools...' },
+  { name: 'COMMUNITY', message: 'Establishing secure connections...' },
 ]
 
 export function EntranceSplash({ label }: { label: string }) {
   const splash = useRef<HTMLDivElement>(null)
+  const [progress, setProgress] = useState(8)
   const [step, setStep] = useState(0)
 
   useEffect(() => {
     const startedAt = Date.now()
-    let ready = document.readyState === 'complete'
     let dismissed = false
     let minimumTimer: ReturnType<typeof setTimeout> | undefined
-    let fallbackTimer: ReturnType<typeof setTimeout> | undefined
+
+    const progressTimer = setInterval(() => {
+      const elapsed = Date.now() - startedAt
+      setProgress(Math.min(92, Math.round(8 + (elapsed / 5600) * 84)))
+      setStep(Math.min(2, Math.floor(elapsed / 1800)))
+    }, 100)
 
     const dismiss = () => {
       if (dismissed) return
-      const remaining = Math.max(0, 2300 - (Date.now() - startedAt))
+      const remaining = Math.max(0, 1800 - (Date.now() - startedAt))
       minimumTimer = setTimeout(() => {
         if (dismissed) return
         dismissed = true
+        setProgress(100)
         splash.current?.setAttribute('data-ready', '')
       }, remaining)
     }
 
-    const onLoad = () => {
-      ready = true
-      dismiss()
-    }
+    if (document.readyState === 'complete') dismiss()
+    else window.addEventListener('load', dismiss, { once: true })
 
-    const stepTimer = setInterval(() => {
-      setStep((current) => (current + 1) % loadingSteps.length)
-    }, 900)
-
-    if (ready) dismiss()
-    else window.addEventListener('load', onLoad, { once: true })
-
-    fallbackTimer = setTimeout(dismiss, 5200)
+    const fallbackTimer = setTimeout(dismiss, 5600)
 
     return () => {
       dismissed = true
-      clearInterval(stepTimer)
+      clearInterval(progressTimer)
+      clearTimeout(fallbackTimer)
       if (minimumTimer) clearTimeout(minimumTimer)
-      if (fallbackTimer) clearTimeout(fallbackTimer)
-      window.removeEventListener('load', onLoad)
+      window.removeEventListener('load', dismiss)
     }
   }, [])
 
+  const currentStep = loadingSteps[step]
+
   return (
     <div ref={splash} className="entrance-splash" aria-hidden="true">
+      <div className="entrance-splash-grid" />
+      <div className="entrance-splash-corner entrance-splash-corner-tl" />
+      <div className="entrance-splash-corner entrance-splash-corner-tr" />
+      <div className="entrance-splash-corner entrance-splash-corner-bl" />
+      <div className="entrance-splash-corner entrance-splash-corner-br" />
+
       <div className="entrance-splash-frame">
         <div className="entrance-splash-content">
           <div className="entrance-splash-assembly" aria-hidden="true">
-            <span className="entrance-splash-ribbon entrance-splash-ribbon-top" />
-            <span className="entrance-splash-ribbon entrance-splash-ribbon-bottom" />
-            <div className="entrance-splash-glass-stack">
-              <span className="entrance-splash-glass entrance-splash-glass-back" />
-              <span className="entrance-splash-glass entrance-splash-glass-mid" />
-              <span className="entrance-splash-glass entrance-splash-glass-front" />
-              <span className="entrance-splash-glint" />
+            <span className="entrance-splash-cross entrance-splash-cross-left" />
+            <span className="entrance-splash-cross entrance-splash-cross-right" />
+            <span className="entrance-splash-microdots" />
+            <span className="entrance-splash-bracket entrance-splash-bracket-one" />
+            <span className="entrance-splash-bracket entrance-splash-bracket-two" />
+            <div className="entrance-splash-panels">
+              <span className="entrance-splash-panel entrance-splash-panel-back" />
+              <span className="entrance-splash-panel entrance-splash-panel-mid" />
+              <span className="entrance-splash-panel entrance-splash-panel-front" />
+              <span className="entrance-splash-scanline" />
+              <span className="entrance-splash-scan-glow" />
             </div>
-            <span className="entrance-splash-light entrance-splash-light-one" />
-            <span className="entrance-splash-light entrance-splash-light-two" />
           </div>
-          <p className="entrance-splash-preparing">Preparing your world</p>
-          <p className="entrance-splash-label">{step === 0 ? label : loadingSteps[step]}</p>
-          <div className="entrance-splash-progress" role="presentation"><span /></div>
-          <div className="entrance-splash-indicators" aria-hidden="true">
-            <i /><i /><i />
+
+          <div className="entrance-splash-heading-wrap">
+            <span className="entrance-splash-heading-bracket entrance-splash-heading-bracket-left" />
+            <h1 className="entrance-splash-preparing">
+              <span>PREPARING</span>
+              <span>YOUR WORLD</span>
+            </h1>
+            <span className="entrance-splash-heading-bracket entrance-splash-heading-bracket-right" />
+          </div>
+
+          <p className="entrance-splash-label">
+            <span className="entrance-splash-label-line" />
+            {step === 0 && label ? label : currentStep.message}
+            <span className="entrance-splash-label-line" />
+          </p>
+
+          <div className="entrance-splash-progress-row">
+            <div className="entrance-splash-progress" role="presentation">
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <span className="entrance-splash-percent">{progress}%</span>
+          </div>
+
+          <div className="entrance-splash-stages">
+            {loadingSteps.map((item, index) => (
+              <span
+                className={index === step ? 'entrance-splash-stage is-active' : 'entrance-splash-stage'}
+                key={item.name}
+              >
+                <i />
+                {item.name}
+              </span>
+            ))}
           </div>
         </div>
       </div>
