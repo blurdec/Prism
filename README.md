@@ -24,7 +24,15 @@ npm run dev
 
 ใช้ `apps/web` เป็น Root Directory เมื่อเชื่อมรีโปกับ Vercel
 
-## แจ้งเตือน Twitch และตัวแก้ Embed
+## ตัวแก้ Embed หลังล็อกอิน Discord
+
+เข้าสู่ระบบด้วยบัญชี Discord ของคุณ เลือกเซิร์ฟเวอร์ที่จัดการได้ แล้วเปิดเมนู **ตัวแก้ Embed** เพื่อเลือกห้อง เขียนประกาศ ดูพรีวิว บันทึกแบบร่าง และส่งเข้า Discord
+
+- ใช้ Discord OAuth2 ของ Prism โดยลงทะเบียน `https://prism-bot-community.vercel.app/api/auth/callback` เป็น Redirect URL สำหรับ Production
+- บน Supabase โครงการของ Prism ให้รัน [migration สำหรับ Embed](supabase/migrations/20261202000200_prism_embeds.sql) แล้วตั้ง `SUPABASE_DATABASE_URL` ฝั่งเซิร์ฟเวอร์ ตัวแก้ Embed ใช้ schema ส่วนตัวของตัวเองและเปิดได้โดยยังไม่มีข้อมูลใน schema `neon`
+- ตั้ง `DISCORD_BOT_TOKEN` ให้ตรงกับแอปที่เชิญเข้าเซิร์ฟเวอร์ Prism จะแสดงห้องที่ทั้งบัญชีของผู้ดูแลและบอทมีสิทธิ์ใช้งาน การส่งปิดการ ping และใช้รหัสคำขอเพื่อกันข้อความซ้ำเมื่อกดส่งซ้ำจากหน้าที่เปิดอยู่
+
+## แจ้งเตือน Twitch
 
 แดชบอร์ดรายเซิร์ฟเวอร์มีตัวแก้ข้อความ สี และตัวแปร พร้อมพรีวิว Discord ในโหมดทดลอง แบบร่างจะอยู่ในเบราว์เซอร์ การเปิดใช้งานจริงรองรับช่อง Twitch หนึ่งช่องต่อเซิร์ฟเวอร์ Discord
 
@@ -38,7 +46,7 @@ npm run dev
 
 ## บอทเพลงในห้องเสียง
 
-ตัวเล่นเพลงรันบน worker แยกจาก Vercel และอ่านเพลง Ogg/Opus จากคลังที่ผู้ดูแลจัดเตรียม ดูการตั้งค่าและคำสั่งใน [คู่มือ Voice Worker](apps/voice-worker/README.md)
+ตัวเล่นเพลงใช้ Lavalink v4.2.2 รองรับ DAVE และรันคู่กับ Discord Gateway worker บนเครื่องที่เปิดต่อเนื่อง ค้นหาเพลงจาก SoundCloud หรือใช้คลังไฟล์ที่ผู้ดูแลเตรียมไว้ได้ ดูการตั้งค่าและคำสั่งใน [คู่มือ Voice Worker](apps/voice-worker/README.md)
 
 ## ตรวจสอบโค้ด
 
@@ -50,4 +58,4 @@ npm run test:integration
 npm run build
 ```
 
-ซอร์สเว็บชุดนี้ตรงกับ Prism Production พร้อมภาพการ์ดเวกเตอร์ ชุดทดสอบ และการปรับ Landing Page ล่าสุด ไฟล์ migration ของ Supabase อยู่ภายนอกชุดซอร์สที่ deploy ไปยัง Vercel
+ไฟล์ migration ของ Embed และการแจ้งเตือน Twitch อยู่ใน `supabase/migrations` ส่วน schema `neon` เดิมสำหรับสถิติและกระดานอันดับจัดการแยกจากรีโปนี้

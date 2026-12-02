@@ -1,106 +1,126 @@
-import { createReadStream, type ReadStream } from 'node:fs'
-import {
-  AudioPlayerStatus, createAudioPlayer, createAudioResource, entersState, joinVoiceChannel, NoSubscriberBehavior,
-  StreamType, VoiceConnectionStatus, type AudioPlayer, type VoiceConnection,
-} from '@discordjs/voice'
+import { randomUUID } from 'node:crypto'
 import { Client, Events, GatewayIntentBits, PermissionFlagsBits, ChannelType, type Message, type VoiceChannel } from 'discord.js'
-import { DAVE_PROTOCOL_VERSION } from '@snazzah/davey'
-import { readCatalog, trackByteLimit } from './catalog.js'
+import { Connectors, Shoukaku, type Player } from 'shoukaku'
+import { readCatalog, type Track as CatalogTrack } from './catalog.js'
 import { parseCommand, readWorkerConfig, type Command } from './commands.js'
+import { assertLavalinkVersion, resolveTrack, trackHasRequest } from './lavalink.js'
 import { MusicQueue } from './queue.js'
 
 type Session = {
   channelId: string
-  connection: VoiceConnection
-  player: AudioPlayer
+  player: Player
   queue: MusicQueue
-  input: ReadStream | null
   disconnectTimer: NodeJS.Timeout | null
 }
 
 const client = new Client({ intents: [
   GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent,
 ] })
-const sessions = new Map<string, Session>()
-const busyGuilds = new Set<string>()
-const lastCommand = new Map<string, number>()
-
-function disconnect(guildId: string) {
-  const session = sessions.get(guildId)
-  if (!session) return
-  sessions.delete(guildId)
-  if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
-  session.player.stop(true)
-  session.input?.destroy()
-  if (session.connection.state.status !== VoiceConnectionStatus.Destroyed) session.connection.destroy()
-}
-
-function playNext(guildId: string, session: Session) {
-  if (sessions.get(guildId) !== session) return
-  if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
-  session.disconnectTimer = null
-  session.input?.destroy()
-  session.input = null
-
-  const request = session.queue.next()
-  if (!request) {
-    session.disconnectTimer = setTimeout(() => disconnect(guildId), 30_000)
-    session.disconnectTimer.unref()
-    return
-  }
-
-  const input = createReadStream(request.track.path, { end: trackByteLimit - 1 })
-  session.input = input
-  input.once('error', () => {
-    console.error('Could not read a catalog track. Check the read-only media mount.')
-    if (session.input === input) session.player.stop(true)
-  })
-  session.player.play(createAudioResource(input, { inputType: StreamType.OggOpus }))
-}
-
-async function connect(channel: VoiceChannel) {
-  const { guild } = channel
-  const connection = joinVoiceChannel({
-    channelId: channel.id,
-    guildId: guild.id,
-    adapterCreator: guild.voiceAdapterCreator,
-    selfMute: false,
-    selfDeaf: true,
-    daveEncryption: true,
-  })
-  const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Stop } })
-  const session: Session = {
-    channelId: channel.id, connection, player, queue: new MusicQueue(), input: null, disconnectTimer: null,
-  }
-  sessions.set(guild.id, session)
-
-  player.on(AudioPlayerStatus.Idle, () => playNext(guild.id, session))
-  player.on('error', () => console.error('The voice player could not decode a catalog track.'))
-  connection.on('error', () => {
-    console.error('The Discord voice connection failed.')
-    disconnect(guild.id)
-  })
-  connection.once(VoiceConnectionStatus.Disconnected, (_, state) => {
-    console.info('Discord voice disconnected (code %s).', 'closeCode' in state ? state.closeCode : 'unknown')
-    disconnect(guild.id)
-  })
-  connection.once(VoiceConnectionStatus.Destroyed, () => disconnect(guild.id))
-
-  try {
-    await entersState(connection, VoiceConnectionStatus.Ready, 12_000)
-    if (!connection.subscribe(player)) throw new Error('Voice subscription could not be created.')
-    return session
-  } catch {
-    disconnect(guild.id)
-    return null
-  }
-}
 
 async function run() {
-  if (!Number.isInteger(DAVE_PROTOCOL_VERSION) || DAVE_PROTOCOL_VERSION < 1) throw new Error('DAVE encryption is unavailable.')
   const config = readWorkerConfig(process.env)
-  const catalog = await readCatalog(config.catalogPath)
-  const usage = `**Prism Music** · \`${config.prefix} list\`, \`${config.prefix} play <track-id>\`, \`${config.prefix} queue\`, \`${config.prefix} skip\`, \`${config.prefix} stop\``
+  const catalog = config.catalogPath ? await readCatalog(config.catalogPath) : new Map<string, CatalogTrack>()
+  await assertLavalinkVersion(config.origin, config.password)
+
+  const nodeOption = { name: 'prism', url: config.origin.host, auth: config.password, secure: config.origin.protocol === 'https:' }
+  const lavalink = new Shoukaku(new Connectors.DiscordJS(client), [nodeOption], {
+    resume: true, resumeTimeout: 60, resumeByLibrary: false, reconnectTries: 10, reconnectInterval: 5,
+    restTimeout: 10, voiceConnectionTimeout: 12, moveOnDisconnect: false,
+  })
+  const sessions = new Map<string, Session>()
+  const operations = new Map<string, Promise<void>>()
+  const busyGuilds = new Set<string>()
+  const lastCommand = new Map<string, number>()
+  let nodeVersionVerified = false
+  let nodeConnection = 0
+  let reconnectTimer: NodeJS.Timeout | null = null
+  let shuttingDown = false
+  const usage = `**Prism Music** · \`${config.prefix} list\`, \`${config.prefix} play <track ID or search>\`, \`${config.prefix} queue\`, \`${config.prefix} pause\`, \`${config.prefix} resume\`, \`${config.prefix} skip\`, \`${config.prefix} stop\``
+
+  function serialize(guildId: string, operation: () => Promise<void>) {
+    const result = (operations.get(guildId) ?? Promise.resolve()).then(operation)
+    const completion = result.catch(() => {})
+    operations.set(guildId, completion)
+    void completion.then(() => {
+      if (operations.get(guildId) === completion) operations.delete(guildId)
+    })
+    return result
+  }
+
+  async function disconnect(guildId: string, expected?: Session) {
+    const session = sessions.get(guildId)
+    if (!session || (expected && expected !== session)) return
+    sessions.delete(guildId)
+    if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
+    await lavalink.leaveVoiceChannel(guildId)
+  }
+
+  async function playNext(guildId: string, session: Session, stopWhenEmpty = false) {
+    if (sessions.get(guildId) !== session) return
+    if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
+    session.disconnectTimer = null
+
+    const request = session.queue.next()
+    if (!request) {
+      if (stopWhenEmpty) {
+        try {
+          await session.player.stopTrack()
+        } catch (error) {
+          await disconnect(guildId, session)
+          throw error
+        }
+      }
+      session.disconnectTimer = setTimeout(() => {
+        void serialize(guildId, async () => {
+          if (!session.queue.current) await disconnect(guildId, session)
+        }).catch(() => console.error('Prism could not close an idle Lavalink player.'))
+      }, 30_000)
+      session.disconnectTimer.unref()
+      return
+    }
+
+    try {
+      await session.player.playTrack({
+        track: { encoded: request.track.encoded, userData: { prismRequestId: request.id } },
+        paused: false,
+      })
+    } catch (error) {
+      // An uncertain REST result must not leave a phantom current track or start another one.
+      await disconnect(guildId, session)
+      throw error
+    }
+  }
+
+  function onTrackFinished(guildId: string, session: Session, track: object, stopWhenEmpty = false) {
+    void serialize(guildId, async () => {
+      const current = session.queue.current
+      if (sessions.get(guildId) === session && current && trackHasRequest(track, current.id)) {
+        await playNext(guildId, session, stopWhenEmpty)
+      }
+    }).catch(() => console.error('Prism could not advance a Lavalink queue.'))
+  }
+
+  async function connect(channel: VoiceChannel) {
+    const { guild } = channel
+    let player: Player
+    try {
+      player = await lavalink.joinVoiceChannel({ guildId: guild.id, channelId: channel.id, shardId: guild.shardId, deaf: true })
+    } catch {
+      return null
+    }
+
+    const session: Session = { channelId: channel.id, player, queue: new MusicQueue(), disconnectTimer: null }
+    sessions.set(guild.id, session)
+    player.on('end', ({ reason, track }) => {
+      if (reason === 'finished' || reason === 'loadFailed') onTrackFinished(guild.id, session, track)
+    })
+    player.on('stuck', ({ track }) => onTrackFinished(guild.id, session, track, true))
+    player.on('closed', ({ code }) => {
+      console.info('Prism Discord voice closed (code %s).', code)
+      void serialize(guild.id, () => disconnect(guild.id, session)).catch(() => {})
+    })
+    return session
+  }
 
   async function handle(message: Message<true>, command: Command) {
     const send = (content: string) => message.reply({ content, allowedMentions: { parse: [], repliedUser: false } })
@@ -111,7 +131,9 @@ async function run() {
     if (command.type === 'list') {
       const ids = [...catalog.keys()].slice(0, 25).map(id => `\`${id}\``).join(', ')
       const extra = catalog.size - 25
-      await send(`**Prism Music catalog**\n${ids}${extra > 0 ? `\nAnd ${extra} additional tracks. Ask a server admin for their IDs.` : ''}\nUse \`${config.prefix} play <track-id>\`.`)
+      await send(catalog.size
+        ? `**Prism Music catalog**\n${ids}${extra > 0 ? `\nAnd ${extra} additional tracks.` : ''}\n${usage}`
+        : `Use \`${config.prefix} play <track name>\` to search SoundCloud.`)
       return
     }
 
@@ -128,9 +150,14 @@ async function run() {
       return
     }
     if (command.type === 'play') {
-      const track = catalog.get(command.trackId)
+      const node = nodeVersionVerified ? lavalink.getIdealNode() : undefined
+      if (!node) {
+        await send('The music server is reconnecting. Try again shortly.')
+        return
+      }
+      const track = await resolveTrack(node, command.query, catalog.get(command.query))
       if (!track) {
-        await send(`Track not found. Use \`${config.prefix} list\` to browse the server catalog.`)
+        await send('No playable track found. Try a different title or use a catalog ID.')
         return
       }
       if (!session) {
@@ -139,50 +166,84 @@ async function run() {
           await send('Prism needs View Channel, Connect, and Speak permissions for that voice channel.')
           return
         }
+        if (member.voice.channelId !== channel.id) {
+          await send('You changed voice channels. Request the track again from your current channel.')
+          return
+        }
         session = await connect(channel) ?? undefined
         if (!session) {
           await send('Could not connect to Discord voice. Check the bot permissions and try again.')
           return
         }
       }
-      if (!session.queue.add({ track, requestedBy: member.id })) {
+      if (!session.queue.add({ id: randomUUID(), track, requestedBy: member.id })) {
         await send('The music queue is full. Try again after a few tracks play.')
         return
       }
       const alreadyPlaying = session.queue.current !== null
-      if (!alreadyPlaying) playNext(guildId, session)
+      if (!alreadyPlaying) await playNext(guildId, session)
       await send(`${alreadyPlaying ? 'Added to queue' : 'Now playing'}: ${track.title}`)
       return
     }
 
     if (!session?.queue.current) {
-      if (session && command.type === 'stop' && member.permissions.has(PermissionFlagsBits.ManageGuild)) disconnect(guildId)
+      if (session && command.type === 'stop' && member.permissions.has(PermissionFlagsBits.ManageGuild)) await disconnect(guildId)
       await send('There is no track playing.')
       return
     }
     if (command.type === 'queue') {
-      const waiting = session.queue.waiting
-        .slice(0, 10)
-        .map(({ track }, i) => `${i + 1}. ${track.title}`)
-        .join('\n')
+      const waiting = session.queue.waiting.slice(0, 10).map(({ track }, i) => `${i + 1}. ${track.title}`).join('\n')
       await send(`**Now playing**\n${session.queue.current.track.title}\n\n**Up next**\n${waiting || 'No tracks queued.'}`)
       return
     }
     if (member.id !== session.queue.current.requestedBy && !member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-      await send('Only the current requester or a server manager can skip or stop playback.')
+      await send('Only the current requester or a server manager can control playback.')
+      return
+    }
+    if (command.type === 'stop') {
+      await disconnect(guildId, session)
+      await send('Stopped playback and cleared the queue.')
+      return
+    }
+    if (!nodeVersionVerified) {
+      await send('The music server is reconnecting. Try again shortly.')
       return
     }
     if (command.type === 'skip') {
-      session.player.stop(true)
+      await playNext(guildId, session, true)
       await send(session.queue.current ? `Skipped. Now playing: ${session.queue.current.track.title}` : 'Skipped. The queue is empty.')
-      return
+    } else {
+      await session.player.setPaused(command.type === 'pause')
+      await send(command.type === 'pause' ? 'Paused playback.' : 'Resumed playback.')
     }
-    disconnect(guildId)
-    await send('Stopped playback and cleared the queue.')
   }
 
+  lavalink.on('close', () => {
+    nodeVersionVerified = false
+    nodeConnection++
+  })
+  lavalink.on('ready', (_, resumed) => {
+    const connection = ++nodeConnection
+    void (async () => {
+      await assertLavalinkVersion(config.origin, config.password)
+      if (connection !== nodeConnection || shuttingDown) return
+      if (!resumed) {
+        await Promise.allSettled([...sessions.keys()].map(guildId => serialize(guildId, () => disconnect(guildId))))
+      }
+      if (connection === nodeConnection) nodeVersionVerified = true
+    })().catch(() => console.error('The Lavalink node version could not be verified.'))
+  })
+  lavalink.on('error', name => {
+    console.error('A Lavalink connection or request failed.')
+    if (shuttingDown || reconnectTimer || lavalink.nodes.has(name)) return
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null
+      if (!shuttingDown && !lavalink.nodes.has(name)) lavalink.addNode(nodeOption)
+    }, 15_000)
+  })
+
   client.on(Events.MessageCreate, message => {
-    if (!message.inGuild() || message.author.bot || message.webhookId || !config.guildIds.has(message.guildId)) return
+    if (shuttingDown || !message.inGuild() || message.author.bot || message.webhookId || !config.guildIds.has(message.guildId)) return
     const command = parseCommand(message.content, config.prefix)
     if (!command) return
 
@@ -191,8 +252,8 @@ async function run() {
     if (busyGuilds.has(key) || now - (lastCommand.get(key) ?? 0) < 600) return
     busyGuilds.add(key)
     lastCommand.set(key, now)
-    void handle(message, command).catch(() => {
-      console.error('Could not complete a music command. Check the audio catalog and Discord permissions.')
+    void serialize(key, () => handle(message, command)).catch(() => {
+      console.error('A Prism music command failed.')
       void message.reply({ content: 'Could not complete the music command.', allowedMentions: { parse: [], repliedUser: false } }).catch(() => {})
     }).finally(() => busyGuilds.delete(key))
   })
@@ -200,14 +261,22 @@ async function run() {
   client.on(Events.VoiceStateUpdate, (_, state) => {
     if (state.id !== client.user?.id) return
     const session = sessions.get(state.guild.id)
-    if (session && state.channelId !== session.channelId) disconnect(state.guild.id)
+    if (session && state.channelId !== session.channelId) {
+      void serialize(state.guild.id, () => disconnect(state.guild.id, session)).catch(() => {})
+    }
   })
-  client.once(Events.ClientReady, () => console.info('Prism Music ready. DAVE protocol version %s.', DAVE_PROTOCOL_VERSION))
+  client.once(Events.ClientReady, () => console.info('Prism Music connected to the Discord Gateway.'))
   client.on(Events.Error, () => console.error('Discord Gateway connection error.'))
 
   function stop() {
-    for (const guildId of sessions.keys()) disconnect(guildId)
-    client.destroy()
+    if (shuttingDown) return
+    shuttingDown = true
+    if (reconnectTimer) clearTimeout(reconnectTimer)
+    const activeGuilds = new Set([...sessions.keys(), ...operations.keys()])
+    void Promise.allSettled([...activeGuilds].map(guildId => serialize(guildId, () => disconnect(guildId)))).finally(() => {
+      for (const name of lavalink.nodes.keys()) lavalink.removeNode(name)
+      client.destroy()
+    })
   }
 
   process.once('SIGINT', stop)

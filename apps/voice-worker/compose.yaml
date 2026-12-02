@@ -1,0 +1,22 @@
+services:
+  worker:
+    build: .
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    env_file: .env
+    depends_on:
+      - lavalink
+    volumes:
+      - ./media:/media:ro
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4.2.2
+    init: true
+    restart: unless-stopped
+    environment:
+      LAVALINK_SERVER_PASSWORD: ${LAVALINK_PASSWORD:?Set LAVALINK_PASSWORD in .env}
+    volumes:
+      - ./lavalink.yml:/opt/Lavalink/application.yml:ro
+      - ./media:/media:ro

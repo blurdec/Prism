@@ -1,6 +1,6 @@
-import type { Track } from './catalog.js'
+import type { PlaybackTrack } from './lavalink.js'
 
-export type Request = { track: Track; requestedBy: string }
+export type Request = { track: PlaybackTrack; requestedBy: string; id: string }
 const queueLimit = 20
 
 export class MusicQueue {

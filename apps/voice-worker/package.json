@@ -13,9 +13,8 @@
     "start": "node dist/src/index.js"
   },
   "dependencies": {
-    "@discordjs/voice": "0.19.2",
-    "@snazzah/davey": "0.1.12",
-    "discord.js": "14.28.1"
+    "discord.js": "14.28.1",
+    "shoukaku": "4.3.0"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

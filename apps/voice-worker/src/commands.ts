@@ -1,16 +1,18 @@
-import { trackIdPattern } from './catalog.js'
+import { searchIdentifier } from './lavalink.js'
 
-type BasicCommand = { type: 'help' | 'list' | 'queue' | 'skip' | 'stop' | 'invalid' }
-export type Command = BasicCommand | { type: 'play'; trackId: string }
+type BasicCommand = { type: 'help' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'invalid' }
+export type Command = BasicCommand | { type: 'play'; query: string }
 
 export function parseCommand(content: string, prefix: string): Command | null {
   const message = content.trim()
   if (message !== prefix && !message.startsWith(prefix + ' ')) return null
 
-  const [verb, argument, ...rest] = message.slice(prefix.length).trim().split(/\s+/)
-  if (rest.length) return { type: 'invalid' }
-  if (verb === 'play') return argument && trackIdPattern.test(argument) ? { type: 'play', trackId: argument } : { type: 'invalid' }
-  if (argument) return { type: 'invalid' }
+  const [verb = '', ...arguments_] = message.slice(prefix.length).trim().split(/\s+/)
+  if (verb === 'play') {
+    const query = arguments_.join(' ')
+    return searchIdentifier(query) ? { type: 'play', query } : { type: 'invalid' }
+  }
+  if (arguments_.length) return { type: 'invalid' }
   switch (verb) {
     case '':
     case 'help':
@@ -19,10 +21,24 @@ export function parseCommand(content: string, prefix: string): Command | null {
     case 'queue':
     case 'skip':
     case 'stop':
+    case 'pause':
+    case 'resume':
       return { type: verb }
     default:
       return { type: 'invalid' }
   }
+}
+
+function readLavalinkOrigin(value: string | undefined) {
+  try {
+    const url = new URL(value ?? '')
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash) {
+      return url
+    }
+  } catch {
+    // Report the identical validation error for malformed or unsupported values.
+  }
+  throw new Error('Set LAVALINK_URL to the HTTP(S) origin of the Lavalink node.')
 }
 
 export function readWorkerConfig(env: NodeJS.ProcessEnv) {
@@ -37,6 +53,8 @@ export function readWorkerConfig(env: NodeJS.ProcessEnv) {
     throw new Error('Use a prefix such as !prism, with punctuation followed by 1–15 letters, digits, or hyphens.')
   }
   const catalogPath = env.PRISM_MUSIC_CATALOG?.trim()
-  if (!catalogPath) throw new Error('Set PRISM_MUSIC_CATALOG to the path to the audio catalog JSON.')
-  return { token, guildIds, prefix, catalogPath }
+  const origin = readLavalinkOrigin(env.LAVALINK_URL?.trim())
+  const password = env.LAVALINK_PASSWORD
+  if (!password || !/^[!-~]{16,128}$/.test(password)) throw new Error('Set LAVALINK_PASSWORD to a private password of at least 16 characters.')
+  return { token, guildIds, prefix, catalogPath, origin, password }
 }

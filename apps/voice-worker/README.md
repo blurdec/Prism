@@ -1,44 +1,39 @@
 # Prism Music Worker
 
-This Node.js service keeps a Discord Gateway connection and joins voice channels. Run one instance on a persistent Linux host with outbound HTTPS, WebSocket, and Discord voice UDP access. The Vercel website continues to own HTTP slash interactions. This worker uses prefix messages, so the two services can use the same Discord application without trying to acknowledge the same interaction.
+The worker keeps a Discord Gateway connection on a persistent host and hands voice playback to **Lavalink 4.2.2**. Lavalink negotiates Discord voice encryption with DAVE. The worker relays the Discord voice session ID, endpoint, token, and channel ID through Shoukaku. Vercel continues to own slash interactions. This service uses prefix commands to avoid acknowledging the same command twice.
 
-## Setup
+## Start with Docker Compose
 
-1. In Discord Developer Portal → Bot, enable **Message Content Intent**. The worker listens to guild messages and voice states. Install the bot into the permitted servers with **View Channel**, **Send Messages**, **Read Message History**, **Connect**, and **Speak** in the relevant channels. Administrator is unnecessary.
-2. Prepare a catalog directory containing a JSON array named `catalog.json` and the corresponding audio files. Use audio that the server has permission to stream. Track IDs accept lowercase letters, numbers, and hyphens.
+1. Enable **Message Content Intent** in Discord Developer Portal → Bot. Add Prism to the servers you want to use, with **View Channel**, **Send Messages**, **Read Message History**, **Connect**, and **Speak** in the relevant channels.
+2. In `apps/voice-worker`, copy `.env.example` to `.env`. Set the worker's `DISCORD_BOT_TOKEN`, the permitted guild IDs in `PRISM_MUSIC_GUILD_IDS`, and one strong `LAVALINK_PASSWORD` shared by both containers. You can generate a URL-safe password with `openssl rand -hex 24`. For Compose, keep `LAVALINK_URL=http://lavalink:2333`.
+3. Run `docker compose up -d --build`. Run one Gateway worker for this bot token on a host with outbound HTTPS, WebSocket, and voice UDP access. The worker checks the Lavalink version before starting and allows stable v4 releases from 4.2.2 onward.
+4. Join a Discord voice channel and type `!prism play <song title>` to search and play a SoundCloud match. Use `docker compose logs worker lavalink` to check startup failures.
 
-   ```json
-   [
-     { "id": "community-intro", "title": "Community Intro", "file": "community-intro.ogg" }
-   ]
-   ```
+The Compose service keeps Lavalink on the project network and publishes no host port. Keep port 2333 private. For a separately hosted node, set `LAVALINK_URL` to its HTTP(S) origin and use TLS for access outside a trusted network. The supplied Lavalink configuration enables SoundCloud search and local files. Arbitrary HTTP media and user-supplied URLs are excluded by the configuration and command parser.
 
-   Files must be stereo Ogg Opus at 48 kHz. Convert an existing audio file with FFmpeg, then add the result to the catalog directory.
+## Optional audio catalog
 
-   ```sh
-   ffmpeg -i input.wav -vn -c:a libopus -ar 48000 -ac 2 community-intro.ogg
-   ```
+Mount only audio that the server has permission to stream. Place your catalog under `apps/voice-worker/media` and set `PRISM_MUSIC_CATALOG=/media/catalog.json` to enable it.
 
-3. Copy `.env.example` to an ignored `.env` file. Set `DISCORD_BOT_TOKEN` and the comma-separated allowed server IDs in `PRISM_MUSIC_GUILD_IDS`. Keep the token in the worker environment. It is different from the Discord OAuth client secret and must stay private.
-4. From the repository root, build and run the container with the catalog mounted read-only. Put `.env` in `apps/voice-worker/` and use your catalog directory. The container runs as the Node user (UID 1000), which needs read access to the catalog and audio files.
+```json
+[
+  { "id": "community-intro", "title": "Community Intro", "file": "community-intro.ogg" }
+]
+```
 
-   ```sh
-   docker build -t prism-music apps/voice-worker
-   docker run --rm --init --read-only --env-file apps/voice-worker/.env \
-     --mount "type=bind,source=/absolute/path/to/catalog,target=/media,readonly" \
-     prism-music
-   ```
-
-For local development with Node.js 24.17 or newer, run `npm ci` and `npm test` in this directory, then launch with `node --env-file=.env dist/src/index.js`. Set `PRISM_MUSIC_CATALOG` to the local catalog path. The worker exits at startup if DAVE cannot load, configuration is missing, or the catalog is invalid.
+Files must be stereo Ogg Opus at 48 kHz. Convert audio you have approval to stream with `ffmpeg -i input.wav -vn -c:a libopus -ar 48000 -ac 2 community-intro.ogg`. The worker and Lavalink mounts are read-only. Ensure the worker (UID 1000) and Lavalink (UID 322) can read the files. Catalog changes take effect after restarting the worker.
 
 ## Commands
 
-- `!prism list` shows catalog IDs.
-- `!prism play community-intro` joins your voice channel and starts or queues a track.
-- `!prism queue` shows the current and upcoming tracks.
-- `!prism skip` advances playback.
-- `!prism stop` clears the queue and disconnects.
+| Command | Action |
+| --- | --- |
+| `!prism list` | List catalog IDs or show search help |
+| `!prism play <title or catalog-id>` | Start or queue a track |
+| `!prism queue` | Show the current track and the next tracks |
+| `!prism pause` / `!prism resume` | Pause or resume the current track |
+| `!prism skip` | Advance to the next track |
+| `!prism stop` | Clear the queue and disconnect |
 
-Playback controls apply in the bot’s current voice channel. The track requester or a member with Manage Server can skip or stop. The bot disconnects after 30 seconds of inactivity. Catalog tracks are local files, and queue state is in memory. Catalog changes take effect on restart. Use one Gateway worker per bot token for this deployment.
+Playback controls apply in the bot's voice channel. The track requester or a member with **Manage Server** can pause, resume, skip, or stop. Prism leaves after 30 seconds of inactivity. Queues live in process memory. A brief WebSocket interruption can resume the same Lavalink session. A node restart loses active queues, and users can start a new playback session once Lavalink reconnects.
 
-The npm package versions pin `@discordjs/voice` and `@snazzah/davey` and enable DAVE in voice connections. For out-of-band setup and reference, see the [discord.js voice documentation](https://discord.js.org/docs/packages/voice/0.19.2) and the [Discord Gateway intent documentation](https://docs.discord.com/developers/events/gateway#privileged-intents).
+For development with Node.js 24.17 or newer, run `npm ci && npm test`, then `node --env-file=.env dist/src/index.js` against a configured node. Use the same absolute catalog path in the worker and Lavalink when running separately. See the [Lavalink 4.2.2 release](https://github.com/lavalink-devs/Lavalink/releases/tag/4.2.2) and [Discord privileged intent documentation](https://docs.discord.com/developers/events/gateway#privileged-intents).

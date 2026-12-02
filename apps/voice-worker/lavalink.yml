@@ -1,0 +1,19 @@
+server:
+  port: 2333
+  address: 0.0.0.0
+lavalink:
+  server:
+    sources:
+      soundcloud: true
+      local: true
+      youtube: false
+      bandcamp: false
+      twitch: false
+      vimeo: false
+      nico: false
+      http: false
+    soundcloudSearchEnabled: true
+    soundcloudFilterOutPreviewTracks: true
+logging:
+  request:
+    enabled: false
