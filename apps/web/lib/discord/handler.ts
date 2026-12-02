@@ -4,21 +4,30 @@ import { type Locale } from '../i18n'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
-const REFRESH_ID = 'neon:status:refresh'
-const OPEN_MODAL_ID = 'neon:status:open-modal'
-const SUBMIT_MODAL_ID = 'neon:status:submit-modal'
+const REFRESH_ID = 'prism:status:refresh'
+const OPEN_MODAL_ID = 'prism:status:open-modal'
+const SUBMIT_MODAL_ID = 'prism:status:submit-modal'
+const LEGACY_REFRESH_ID = 'neon:status:refresh'
+const LEGACY_OPEN_MODAL_ID = 'neon:status:open-modal'
+const LEGACY_SUBMIT_MODAL_ID = 'neon:status:submit-modal'
 const messages = {
   th: {
     status: 'Prism รับ Interaction และส่งคำตอบผ่าน Discord API สำเร็จ',
     refresh: 'ตรวจอีกครั้ง', open: 'ตรวจ Modal', title: 'ทดสอบ Modal ของ Prism',
     prompt: 'พิมพ์ Prism เพื่อยืนยัน', confirmed: 'Prism ได้รับ Modal สำเร็จ',
-    invalid: 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism', unsupported: 'Prism ยังไม่รองรับคำสั่งหรือการดำเนินการนี้',
+    invalid: 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism',
+    unsupported: 'Prism ยังไม่รองรับคำสั่งหรือการดำเนินการนี้',
+    help: 'คำสั่งของ Prism\n/help — แสดงรายการคำสั่ง\n/ping — ตรวจสอบว่าบอทออนไลน์และตอบสนอง\n/prism-status — ตรวจสอบการเชื่อมต่อ Discord Interactions\n\nคำสั่งเพลง: !prism play <ชื่อเพลง>, !prism queue, !prism pause, !prism resume, !prism skip และ !prism stop',
+    pong: 'Pong! Prism ออนไลน์และพร้อมตอบสนอง',
   },
   en: {
     status: 'Prism received the interaction and replied through the Discord API.',
     refresh: 'Check again', open: 'Test the form', title: 'Test the Prism form',
     prompt: 'Type Prism to confirm', confirmed: 'Prism received your form.',
-    invalid: 'Open the form again and type Prism.', unsupported: 'Prism does not support this command or action yet.',
+    invalid: 'Open the form again and type Prism.',
+    unsupported: 'Prism does not support this command or action yet.',
+    help: 'Prism commands\n/help — Show the command list\n/ping — Check whether the bot is online and responding\n/prism-status — Check the Discord interactions connection\n\nMusic: !prism play <song>, !prism queue, !prism pause, !prism resume, !prism skip and !prism stop',
+    pong: 'Pong! Prism is online and responding.',
   },
 } as const
 
@@ -106,6 +115,10 @@ function privateReply(content: string): Response {
   return json({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] } } })
 }
 
+function publicReply(content: string): Response {
+  return json({ type: 4, data: { content, allowed_mentions: { parse: [] } } })
+}
+
 export async function handleInteraction(request: Request, options: Options): Promise<Response> {
   const signature = request.headers.get('x-signature-ed25519')
   const timestamp = request.headers.get('x-signature-timestamp')
@@ -154,7 +167,13 @@ export async function handleInteraction(request: Request, options: Options): Pro
   const locale: Locale = typeof selected === 'string' && /^en(?:-[a-z]{2})?$/i.test(selected) ? 'en' : 'th'
   const copy = messages[locale]
 
-  if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId === OPEN_MODAL_ID) {
+  if (interaction.type === 2 && interaction.commandType === 1) {
+    if (interaction.command === 'ping') return publicReply(copy.pong)
+    if (interaction.command === 'help') return privateReply(copy.help)
+  }
+
+  if (interaction.type === 3 && interaction.componentType === 2
+    && [OPEN_MODAL_ID, LEGACY_OPEN_MODAL_ID].includes(interaction.customId)) {
     return json({ type: 9, data: {
       custom_id: SUBMIT_MODAL_ID,
       title: copy.title,
@@ -163,16 +182,18 @@ export async function handleInteraction(request: Request, options: Options): Pro
       } }],
     } })
   }
-  if (interaction.type === 5 && interaction.customId === SUBMIT_MODAL_ID) {
+  if (interaction.type === 5 && [SUBMIT_MODAL_ID, LEGACY_SUBMIT_MODAL_ID].includes(interaction.customId)) {
     const label = record(interaction.components[0])
     const input = record(label?.component)
     const confirmed = interaction.components.length === 1 && label?.type === 18
-      && input?.type === 4 && input.custom_id === 'confirmation' && typeof input.value === 'string' && ['prism', 'neon'].includes(input.value.toLowerCase())
+      && input?.type === 4 && input.custom_id === 'confirmation'
+      && typeof input.value === 'string' && input.value.toLowerCase() === 'prism'
     return privateReply(confirmed ? copy.confirmed : copy.invalid)
   }
 
-  const statusCommand = interaction.type === 2 && interaction.commandType === 1 && ['prism-status', 'neon-status'].includes(interaction.command)
-  const refreshButton = interaction.type === 3 && interaction.componentType === 2 && interaction.customId === REFRESH_ID
+  const statusCommand = interaction.type === 2 && interaction.commandType === 1 && interaction.command === 'prism-status'
+  const refreshButton = interaction.type === 3 && interaction.componentType === 2
+    && [REFRESH_ID, LEGACY_REFRESH_ID].includes(interaction.customId)
   if (!statusCommand && !refreshButton) {
     return privateReply(copy.unsupported)
   }
