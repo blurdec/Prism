@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { EmbedStudio } from '@/components/embed-studio'
 import { pageMetadata } from '@/lib/site-metadata'
 
@@ -11,5 +12,6 @@ export async function generateMetadata() {
 }
 
 export default function MessageStudioPage() {
+  if (process.env.PRISM_MESSAGE_STUDIO_ENABLED !== 'true') notFound()
   return <EmbedStudio />
 }
