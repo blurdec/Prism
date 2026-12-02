@@ -57,20 +57,24 @@ export function EntranceSplash({ label }: { label: string }) {
     <div ref={splash} className="entrance-splash" aria-hidden="true">
       <div className="entrance-splash-frame">
         <div className="entrance-splash-content">
-          <div className="entrance-splash-system" aria-hidden="true">
-            <span className="entrance-splash-grid" />
-            <span className="entrance-splash-ring entrance-splash-ring-outer"><i /></span>
-            <span className="entrance-splash-ring entrance-splash-ring-middle"><i /></span>
-            <span className="entrance-splash-ring entrance-splash-ring-inner"><i /></span>
-            <span className="entrance-splash-core"><i /></span>
-            <span className="entrance-splash-scan" />
-            <span className="entrance-splash-node entrance-splash-node-one" />
-            <span className="entrance-splash-node entrance-splash-node-two" />
-            <span className="entrance-splash-node entrance-splash-node-three" />
+          <div className="entrance-splash-assembly" aria-hidden="true">
+            <span className="entrance-splash-ribbon entrance-splash-ribbon-top" />
+            <span className="entrance-splash-ribbon entrance-splash-ribbon-bottom" />
+            <div className="entrance-splash-glass-stack">
+              <span className="entrance-splash-glass entrance-splash-glass-back" />
+              <span className="entrance-splash-glass entrance-splash-glass-mid" />
+              <span className="entrance-splash-glass entrance-splash-glass-front" />
+              <span className="entrance-splash-glint" />
+            </div>
+            <span className="entrance-splash-light entrance-splash-light-one" />
+            <span className="entrance-splash-light entrance-splash-light-two" />
           </div>
           <p className="entrance-splash-preparing">Preparing your world</p>
           <p className="entrance-splash-label">{step === 0 ? label : loadingSteps[step]}</p>
           <div className="entrance-splash-progress" role="presentation"><span /></div>
+          <div className="entrance-splash-indicators" aria-hidden="true">
+            <i /><i /><i />
+          </div>
         </div>
       </div>
     </div>
