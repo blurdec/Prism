@@ -32,8 +32,8 @@ const failures = {
   upstream_failed: { status: 503, th: 'เชื่อมต่อบริการแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง', en: 'Could not connect to the notification services. Try again.' },
 } as const
 
-function handleFailure(request: NextRequest) {
-  const locale = /^en(?:[-,;]|$)/i.test(request.headers.get('accept-language')?.trim() ?? '') ? 'en' : 'th'
+function handleFailure() {
+  const locale = 'en'
   return (code: keyof typeof failures, retryAfter?: number) => {
     const issue = failures[code]
     return NextResponse.json({ code, error: issue[locale] }, {
@@ -47,7 +47,7 @@ function handleFailure(request: NextRequest) {
 }
 
 async function handle(request: NextRequest, write: boolean) {
-  const fail = handleFailure(request)
+  const fail = handleFailure()
   const dashboard = dashboardConfig()
   const config = notificationConfig()
   if (!dashboard || !config) return fail('unavailable')

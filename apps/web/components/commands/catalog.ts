@@ -1,3 +1,4 @@
+import type { Availability } from '@/lib/product'
 import type { Localized } from '@/lib/i18n'
 import type { Permission } from '@/lib/discord/permissions'
 export { bitfield, type Permission } from '@/lib/discord/permissions'
@@ -33,7 +34,9 @@ export type Command = {
   name: string
   description: Localized
   example: string | Localized
-  status: PlannedStatus | 'handled'
+  status: Availability
+  syntax?: string
+  transport?: 'prefix'
 } & Rules
 
 function planned(
@@ -41,10 +44,10 @@ function planned(
   name: string,
   description: Localized,
   example: string | Localized,
-  status: PlannedStatus,
+  _status: PlannedStatus,
   rules: Rules = {},
 ): Command {
-  return { category, name, description, example, status, ...rules }
+  return { category, name, description, example, status: 'coming-soon', ...rules }
 }
 
 const copy = (th: string, en: string): Localized => ({ th, en })
@@ -55,10 +58,46 @@ const credits = copy('ใช้เครดิตเสมือน Prism', 'Thi
 const ticketStaff = copy('ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้', 'You must be a member of the support team with access to this ticket.')
 const aboveTarget = copy('ลำดับบทบาทสูงสุดของผู้ใช้และบอทต้องสูงกว่าเป้าหมาย โดยเจ้าของเซิร์ฟเวอร์ได้รับข้อยกเว้นสำหรับลำดับบทบาทของผู้ใช้', 'Your highest role and the bot’s highest role must both outrank the target’s. The server owner is exempt from the user-side role check.')
 
+const prefixBot = ['VIEW_CHANNEL', 'SEND_MESSAGES', 'READ_MESSAGE_HISTORY'] as const
+const workerRequired = 'Requires a configured Voice Worker. Use the prefix configured by your server.'
+const connectedVoice = 'Join a voice channel. If Prism is connected, use that same channel.'
+const playbackControl = 'You must be the current requester or have Manage Server.'
+const queueManagement = 'Requires Manage Server.'
+const prefixCommands = [
+  ['help', 'ดูรายการคำสั่งบอท', 'Show the worker command list.'],
+  ['ping', 'ตรวจการตอบสนอง', 'Check whether the worker is responding.'],
+  ['list', 'ดูรายการเพลง', 'List configured catalog tracks.'],
+  ['play', 'เปิดเพลงหรือเพิ่มเข้าคิว', 'Find a track by title or catalog ID, then play or queue it.', connectedVoice, '<song or catalog ID>', 'lofi study'],
+  ['queue', 'ดูเพลงและคิวปัจจุบัน', 'View the current track and pending queue.', connectedVoice],
+  ['remove', 'นำเพลงออกจากคิว', 'Remove a pending track by its queue position.', 'You can remove your own requests. A server manager can remove any request.', '<position>', '2'],
+  ['shuffle', 'สลับเพลงในคิว', 'Shuffle the pending tracks.', queueManagement],
+  ['clear', 'ล้างคิวเพลง', 'Clear pending tracks while the current track keeps playing.', queueManagement],
+  ['pause', 'พักเพลง', 'Pause the current track.', playbackControl],
+  ['resume', 'เล่นเพลงต่อ', 'Resume the current track.', playbackControl],
+  ['skip', 'ข้ามเพลง', 'Skip the current track.', playbackControl],
+  ['stop', 'หยุดและออกจากห้อง', 'Stop playback and disconnect.', playbackControl],
+] as const
+
 export const commands: Command[] = [
+  ...prefixCommands.map(([verb, th, en, requirement, usage, example]): Command => ({
+    category: ['help', 'ping'].includes(verb) ? 'admin' : 'music',
+    status: 'beta', transport: 'prefix', name: `!prism ${verb}`,
+    description: copy(th, en), syntax: usage ? `!prism ${verb} ${usage}` : `!prism ${verb}`,
+    example: example ? `!prism ${verb} ${example}` : `!prism ${verb}`,
+    bot: verb === 'play' ? [...prefixBot, 'CONNECT', 'SPEAK'] : prefixBot,
+    actor: requirement === queueManagement ? ['MANAGE_GUILD'] : undefined,
+    condition: copy('ต้องตั้งค่า Voice Worker', [workerRequired, requirement !== undefined && connectedVoice, requirement !== connectedVoice && requirement].filter(Boolean).join(' ')),
+    cooldown: copy('ไม่มีคูลดาวน์เฉพาะคำสั่งใน Voice Worker', 'No command-specific cooldown in the Voice Worker.'),
+  })),
+  ...(['help', 'ping'] as const).map((name): Command => ({
+    category: 'admin', name: `/${name}`, example: `/${name}`, status: 'beta', bot: [],
+    description: name === 'help' ? copy('ดูรายการคำสั่งบอท', 'Show the Prism command list.') : copy('ตรวจการตอบสนอง', 'Check whether Prism is responding.'),
+    condition: copy('ต้องลงทะเบียนคำสั่ง', 'The application must register this slash command.'),
+    cooldown: copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง', 'No command-specific cooldown.'),
+  })),
   {
     category: 'admin', name: '/prism-status', description: copy('ตรวจการรับ Interaction ของ Prism และเปิดปุ่มทดสอบการตอบกลับกับ Modal', 'Check whether Prism receives interactions and open controls to test replies and modals.'),
-    example: '/prism-status', status: 'handled', bot: [],
+    example: '/prism-status', status: 'beta', bot: [],
     condition: copy('ผู้ดูแลแอปต้องลงทะเบียนคำสั่งในเซิร์ฟเวอร์ที่ใช้ทดสอบ', 'The app administrator must register the command in the test server.'),
     cooldown: copy('ตัวจัดการปัจจุบันไม่มีคูลดาวน์ระดับแอป', 'The current handler has no application-level cooldown.'),
   },

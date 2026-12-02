@@ -1,33 +1,30 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { configuredVoteUrl } from '../lib/discord/vote-config'
-import { getLocale, localize, localizePath, locales, publicPages } from '../lib/i18n'
+import { getLocale, localize, localizePath, publicPages } from '../lib/i18n'
 import { pageMetadata } from '../lib/site-metadata'
 import sitemap from '../app/sitemap'
 
-test('language-aware links preserve filters, anchors, and authentication endpoints', async () => {
-  assert.equal(await getLocale(Promise.resolve({ locale: 'en' })), 'en')
-  assert.equal(await getLocale(Promise.resolve({ locale: 'fr' })), 'en')
-  assert.equal(localize('en', 'ไทย', 'English'), 'English')
-  assert.equal(localizePath('/demo?tab=rooms#preview', 'en'), '/en/demo?tab=rooms#preview')
-  assert.equal(localizePath('/en/demo?tab=rooms#preview', 'th'), '/en/demo?tab=rooms#preview')
-  assert.equal(localizePath('/', 'en'), '/en')
-  assert.equal(localizePath('/invite', 'en'), '/invite?locale=en')
-  assert.equal(localizePath('/invite?locale=en', 'th'), '/invite?locale=en')
-  assert.equal(localizePath('/api/auth/discord', 'en'), '/api/auth/discord?locale=en')
+test('English is the only public language and links use canonical paths', () => {
+  assert.equal(getLocale(), 'en')
+  assert.equal(localize('th', 'Thai', 'English'), 'English')
+  assert.equal(localizePath('/en/demo?tab=rooms#preview', 'en'), '/demo?tab=rooms#preview')
+  assert.equal(localizePath('/th/premium', 'th'), '/plans')
+  assert.equal(localizePath('/', 'en'), '/')
+  assert.equal(localizePath('/invite?guild_id=123&locale=th', 'en'), '/invite?guild_id=123')
+  assert.equal(localizePath('/api/auth/discord?locale=en', 'en'), '/api/auth/discord')
   assert.equal(localizePath('/api/status', 'en'), '/api/status')
-  assert.equal(localizePath('https://discord.com', 'en'), 'https://discord.com')
+  assert.equal(localizePath('https://discord.com/en', 'en'), 'https://discord.com/en')
   assert.equal(localizePath('#preview', 'en'), '#preview')
 })
 
-test('sitemap advertises the canonical locale and excludes private pages', () => {
+test('sitemap and metadata advertise only clean public URLs', () => {
   const entries = sitemap()
-  assert.equal(entries.length, publicPages.length * locales.length)
+  assert.equal(entries.length, publicPages.length)
   assert.equal(new Set(entries.map(({ url }) => url)).size, entries.length)
-  assert.ok(entries.every(({ url, alternates }) => !url.includes('/dashboard') && alternates?.languages?.['x-default']))
-  const metadata = pageMetadata({ title: 'Demo', description: 'Try it', path: '/demo', locale: 'en' })
-  assert.equal(metadata.alternates?.canonical, '/en/demo')
-  assert.deepEqual(metadata.alternates?.languages, { en: '/en/demo', 'x-default': '/en/demo' })
+  assert.ok(entries.every(({ url }) => !/^\/(?:en|th|dashboard)(?:\/|$)/.test(new URL(url).pathname)))
+  const metadata = pageMetadata({ title: 'Demo', description: 'Try it', path: '/demo' })
+  assert.deepEqual(metadata.alternates, { canonical: '/demo' })
   assert.equal(metadata.openGraph?.locale, 'en_US')
 })
 

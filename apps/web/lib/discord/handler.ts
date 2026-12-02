@@ -187,11 +187,12 @@ export async function handleInteraction(request: Request, options: Options): Pro
     const input = record(label?.component)
     const confirmed = interaction.components.length === 1 && label?.type === 18
       && input?.type === 4 && input.custom_id === 'confirmation'
-      && typeof input.value === 'string' && input.value.toLowerCase() === 'prism'
+      && typeof input.value === 'string' && (input.value.toLowerCase() === 'prism'
+        || (interaction.customId === LEGACY_SUBMIT_MODAL_ID && input.value.toLowerCase() === 'neon'))
     return privateReply(confirmed ? copy.confirmed : copy.invalid)
   }
 
-  const statusCommand = interaction.type === 2 && interaction.commandType === 1 && interaction.command === 'prism-status'
+  const statusCommand = interaction.type === 2 && interaction.commandType === 1 && ['prism-status', 'neon-status'].includes(interaction.command)
   const refreshButton = interaction.type === 3 && interaction.componentType === 2
     && [REFRESH_ID, LEGACY_REFRESH_ID].includes(interaction.customId)
   if (!statusCommand && !refreshButton) {

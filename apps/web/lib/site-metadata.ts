@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { defaultLocale, localize, localizePath, type Locale } from './i18n'
+import { localizePath, type Locale } from './i18n'
 
 export const preferredSiteUrl = new URL('https://prism-bot-community.vercel.app')
 
@@ -16,7 +16,7 @@ function resolveSiteUrl() {
 
 export const siteUrl = resolveSiteUrl()
 
-export function pageMetadata({ title, description, path, locale = defaultLocale, index = true }: {
+export function pageMetadata({ title, description, path, locale = 'en', index = true }: {
   title: string
   description: string
   path: `/${string}`
@@ -30,21 +30,18 @@ export function pageMetadata({ title, description, path, locale = defaultLocale,
     width: 1200,
     height: 630,
     type: 'image/png',
-    alt: localize(locale, 'Prism เครื่องมือสำหรับชุมชน Discord', 'Prism community tools for Discord'),
+    alt: 'Prism community tools for Discord',
   }
 
   return {
     metadataBase: siteUrl,
     title,
     description,
-    alternates: {
-      canonical,
-      languages: { en: canonical, 'x-default': canonical },
-    },
+    alternates: { canonical },
     robots: index ? undefined : { index: false, follow: true },
     openGraph: {
       type: 'website',
-      locale: localize(locale, 'th_TH', 'en_US'),
+      locale: 'en_US',
       siteName: 'Prism',
       title: socialTitle,
       description,

@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const destination = returnTo ? new URL(returnTo, config.origin) : null
     if (destination) destination.searchParams.set('auth', failed ? 'failed' : 'success')
     const response = attempt?.popup ? popupResult('login', failed ? 'failed' : 'success', returnTo)
-      : destination ? privateRedirect(destination) : !attempt ? privateRedirect(new URL('/en?auth=failed', config.origin)) : dashboardRedirect(config.origin, failed ? 'failed' : null, attempt.locale)
+      : destination ? privateRedirect(destination) : !attempt ? privateRedirect(new URL('/?auth=failed', config.origin)) : dashboardRedirect(config.origin, failed ? 'failed' : null, attempt.locale)
     setCookie(response, config, 'oauth', '', 0)
     return response
   }

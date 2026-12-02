@@ -1,21 +1,19 @@
 import type { NextConfig } from 'next'
-import { publicPages } from './lib/i18n'
-
-const unprefixedPages = [...publicPages, '/dashboard', '/dashboard/:guildId', '/invite/setup']
 
 const config: NextConfig = {
   poweredByHeader: false,
+  skipTrailingSlashRedirect: true,
   experimental: { globalNotFound: true },
   async redirects() {
     return [
-      { source: '/demo', destination: '/en', permanent: true },
-      { source: '/th', destination: '/en', permanent: true },
-      { source: '/th/:path*', destination: '/en/:path*', permanent: true },
-      ...unprefixedPages.map((source) => ({
-        source,
-        destination: source === '/' ? '/en' : '/en' + source,
-        permanent: true,
-      })),
+      { source: '/demo', destination: '/', statusCode: 301 },
+      { source: '/premium', destination: '/plans', statusCode: 301 },
+      ...['en', 'th'].flatMap(locale => [
+        { source: `/${locale}/demo`, destination: '/', statusCode: 301 },
+        { source: `/${locale}/premium`, destination: '/plans', statusCode: 301 },
+        { source: `/${locale}`, destination: '/', statusCode: 301 },
+        { source: `/${locale}/:path+`, destination: '/:path*', statusCode: 301 },
+      ]),
     ]
   },
   async headers() {

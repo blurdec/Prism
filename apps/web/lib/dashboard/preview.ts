@@ -51,7 +51,7 @@ export function previewDashboard(guildId: string | undefined, inviteUrl: string 
     mode: 'preview', status: guildId && !selectedGuild ? 'forbidden' : 'ready',
     viewer: { id: '1100000000000000101', name: localize(locale, 'ปริซึมเดโม', 'Prism Demo'), avatarUrl: null },
     guilds, selectedGuild, loginUrl: null, inviteUrl, error: null,
-    settings: selectedGuild ? { locale: 'th', prefix: '!', xpEnabled: true, levelNotifications: true, ticketEnabled: true,
+    settings: selectedGuild ? { locale: 'en', prefix: '!', xpEnabled: true, levelNotifications: true, ticketEnabled: true,
       musicEnabled: true, djRoleId: null, moderationLogChannelId: null } : null,
     stats: selectedGuild ? previewStats(selectedGuild, locale) : null,
   }

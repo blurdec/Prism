@@ -26,7 +26,7 @@ Object.assign(process.env, {
 const config = dashboardConfig()
 assert.ok(config)
 
-test('OAuth uses S256 and preserves the locale when redirecting after denial', async () => {
+test('OAuth uses S256 and returns to the English dashboard when redirecting after denial', async () => {
   const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en'))
   assert.equal(start.status, 303)
   const redirect = new URL(start.headers.get('location')!)
@@ -38,7 +38,7 @@ test('OAuth uses S256 and preserves the locale when redirecting after denial', a
   const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?error=access_denied', {
     headers: { Cookie: `${attemptCookie.name}=${attemptCookie.value}` },
   }))
-  assert.equal(response.headers.get('location'), origin + '/en/dashboard?auth=failed')
+  assert.equal(response.headers.get('location'), origin + '/dashboard?auth=failed')
   assert.equal(response.headers.get('cache-control'), 'no-store')
   assert.equal(response.cookies.get(attemptCookie.name)?.maxAge, 0)
   assert.equal(response.cookies.has(cookieName(config, 'session')), false)
@@ -93,7 +93,7 @@ test('OAuth exchanges the authorization code with the matching verifier and sets
     headers: { Cookie: `${attemptCookie.name}=${attemptCookie.value}` },
   }))
   assert.equal(fetchStub.mock.callCount(), 1)
-  assert.equal(response.headers.get('location'), origin + '/en/dashboard')
+  assert.equal(response.headers.get('location'), origin + '/dashboard')
   const session = response.cookies.get(cookieName(auth, 'session'))
   assert.ok(session?.httpOnly && session.secure && session.sameSite === 'lax')
   assert.equal(session.maxAge, 8 * 60 * 60)
@@ -119,7 +119,7 @@ test('unconfigured Discord OAuth returns an explicit localized failure', t => {
   t.after(() => { if (secret !== undefined) process.env.DISCORD_CLIENT_SECRET = secret })
   const response = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en'))
   assert.equal(response.status, 303)
-  assert.equal(response.headers.get('location'), origin + '/en/dashboard?auth=unavailable')
+  assert.equal(response.headers.get('location'), origin + '/dashboard?auth=unavailable')
   assert.equal(response.headers.get('cache-control'), 'no-store')
   assert.equal(response.cookies.getAll().length, 0)
 })
@@ -135,7 +135,7 @@ test('an unverified Discord invitation never generates a confirmed result', asyn
     headers: { Cookie: `${name}=${cookie}` },
   }))
   const redirect = new URL(response.headers.get('location')!)
-  assert.equal(redirect.pathname, '/en/dashboard')
+  assert.equal(redirect.pathname, '/dashboard')
   assert.equal(redirect.searchParams.get('invite'), 'unverified')
   assert.equal(redirect.searchParams.has('invited'), false)
   assert.equal(response.cookies.has(cookieName(config, 'invite-result')), false)
@@ -163,7 +163,7 @@ test('settings guards reject invalid origins, unauthorized users and invalid aut
   const invalidLogout = logout(new NextRequest(origin + '/api/auth/logout?locale=en', { method: 'POST', headers: { Origin: 'https://example.test' } }))
   assert.equal(invalidLogout.status, 403)
   const validLogout = logout(new NextRequest(origin + '/api/auth/logout?locale=en', { method: 'POST', headers: { Origin: origin } }))
-  assert.equal(validLogout.headers.get('location'), origin + '/en/dashboard')
+  assert.equal(validLogout.headers.get('location'), origin + '/dashboard')
   assert.equal(validLogout.cookies.get(cookieName(config, 'session'))?.maxAge, 0)
 })
 
@@ -222,14 +222,14 @@ test('cancelled popup authorization does not grant a session', async () => {
   assert.match(await response.text(), /authorization could not be completed/)
 })
 
-test('same-tab OAuth returns to the originating page', async t => {
+test('same-tab OAuth returns to the clean URL for a legacy originating page', async t => {
   const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en&returnTo=%2Fen%2Fcommands'))
   const cookie = start.cookies.get(cookieName(config, 'oauth'))!
   const attempt = readAttempt(config, cookie.value)!
-  assert.equal(attempt.returnTo, '/en/commands')
+  assert.equal(attempt.returnTo, '/commands')
   t.mock.method(globalThis, 'fetch', async () => Response.json({ access_token: 'test-return-access', token_type: 'Bearer', scope: 'identify guilds', expires_in: 600 }))
   const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?' + new URLSearchParams({state: attempt.state, code: 'test-code'}), {headers:{Cookie:cookie.name+'='+cookie.value}}))
-  assert.equal(response.headers.get('location'), origin + '/en/commands?auth=success')
+  assert.equal(response.headers.get('location'), origin + '/commands?auth=success')
   assert.ok(response.cookies.get(cookieName(config, 'session')))
   const malicious = beginLogin(new NextRequest(origin + '/api/auth/discord?returnTo=https%3A%2F%2Fevil.example'))
   assert.equal(readAttempt(config, malicious.cookies.get(cookieName(config, 'oauth'))?.value)?.returnTo, undefined)

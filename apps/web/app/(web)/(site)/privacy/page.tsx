@@ -1,0 +1,98 @@
+import Link from '@/components/i18n/link'
+import { getLocale, localize } from '@/lib/i18n'
+import { pageMetadata } from '@/lib/site-metadata'
+import { PrivacyContact } from './privacy-contact'
+
+const copy = {
+  th: {
+    title: 'นโยบายความเป็นส่วนตัว',
+    description: 'ข้อมูลที่ Prism ใช้เมื่อเข้าระบบด้วย Discord จัดการเซิร์ฟเวอร์ และขอเข้าถึง แก้ไข หรือลบข้อมูล',
+    intro: 'นโยบายนี้อธิบายการใช้ข้อมูลส่วนบุคคลเมื่อผู้ใช้เรียกคำสั่งบอท เข้าสู่ระบบ หรือจัดการเซิร์ฟเวอร์ผ่านเว็บไซต์ รวมถึงวิธีขอเข้าถึง แก้ไข หรือลบข้อมูลที่ Prism จัดเก็บ',
+    discordTitle: 'ข้อมูลจาก Discord',
+    discordBefore: 'เมื่อผู้ใช้ลงชื่อเข้าใช้ Prism จะขอสิทธิ์ OAuth2',
+    discordAnd: 'และ',
+    discordAfter: 'เพื่ออ่านรหัสผู้ใช้ Discord (User ID) ชื่อบัญชี รูปโปรไฟล์ (Avatar) รหัสเซิร์ฟเวอร์ (Guild ID) ชื่อเซิร์ฟเวอร์ และสิทธิ์ของผู้ใช้ แดชบอร์ดแสดงเฉพาะเซิร์ฟเวอร์ที่ผู้ใช้มีสิทธิ์จัดการ เมื่อผู้ใช้ส่งคำสั่ง กดปุ่ม หรือส่งแบบฟอร์ม Discord จะส่งข้อมูลการโต้ตอบ เช่น รหัสผู้ใช้ รหัสเซิร์ฟเวอร์ รหัสช่อง และค่าที่กรอกเพื่อให้ Prism ดำเนินการตามคำขอ',
+    cookieTitle: 'คุกกี้และภาษาที่เลือก',
+    cookie: 'Prism ใช้คุกกี้เข้ารหัสแบบ HttpOnly ชั่วคราวไม่เกิน 10 นาทีเพื่อเก็บค่า OAuth state และ PKCE verifier เว็บตรวจ state เมื่อ Discord ส่งคุณกลับมาและแลกรหัสเป็นโทเค็นบนเซิร์ฟเวอร์ คุกกี้เซสชันที่เข้ารหัสเก็บโทเค็นเข้าถึงได้นานไม่เกิน 8 ชั่วโมง หรือตามอายุโทเค็นหากสั้นกว่า ระบบใช้ Secure บน HTTPS และล้างคุกกี้ทั้งสองเมื่อคุณออกจากระบบ',
+    serverTitle: 'ข้อมูลเซิร์ฟเวอร์และโหมดทดลอง',
+    server: 'แดชบอร์ดที่เชื่อมต่อจริงอ่านการตั้งค่าและสถิติจาก Supabase เช่น ยอดเครดิต จำนวนสมาชิกที่ได้รับ XP จำนวนการ์ด และจำนวนทิกเก็ต เมื่อผู้ดูแลเปลี่ยนการตั้งค่า ระบบบันทึกรหัสผู้ดำเนินการ ประเภทเหตุการณ์ และชื่อรายการที่แก้ไขเพื่อให้ตรวจสอบย้อนหลังได้ เว็บให้บริการผ่าน Vercel',
+    demo: 'ห้องทดลอง คลังสะสม และการตั้งค่าในโหมดพรีวิวอาจบันทึกข้อมูลตัวอย่างในพื้นที่จัดเก็บของเบราว์เซอร์ คุณล้างข้อมูลตัวอย่างได้จากการตั้งค่าข้อมูลเว็บไซต์ของเบราว์เซอร์',
+    ticketTitle: 'ประวัติการสนทนาในทิกเก็ต',
+    ticket: 'แดชบอร์ดเวอร์ชันนี้ให้ทดลองดาวน์โหลด Transcript จากข้อมูลตัวอย่าง เมื่อเปิดใช้ Transcript จริง ไฟล์ที่บันทึกข้อความในทิกเก็ตจะอยู่ในพื้นที่จัดเก็บแบบส่วนตัวของ Supabase โดยตรวจสิทธิ์ฝั่งเซิร์ฟเวอร์ก่อนออกลิงก์ดาวน์โหลดชั่วคราว การเข้าถึงจำกัดเฉพาะผู้เปิดทิกเก็ตและผู้ดูแลหรือเจ้าหน้าที่ที่ได้รับบทบาทสำหรับทิกเก็ตนั้น ผู้ใช้ควรส่งเฉพาะข้อมูลที่จำเป็นต่อการช่วยเหลือและจำกัดการเผยแพร่ลิงก์ดาวน์โหลดไว้กับผู้มีสิทธิ์',
+    discordPolicyBefore: 'การใช้บัญชี Discord และข้อมูลที่ Discord ประมวลผลอยู่ภายใต้',
+    discordPolicy: 'นโยบายความเป็นส่วนตัวของ Discord',
+    termsBefore: 'อ่านข้อกำหนดเพิ่มเติมใน',
+    terms: 'ข้อกำหนดการใช้บริการ Prism',
+  },
+  en: {
+    title: 'Privacy Policy',
+    description: 'How Prism handles data when you sign in with Discord, manage servers, or request access, correction, or deletion.',
+    intro: 'This policy explains how Prism uses personal data when you run bot commands, sign in, or manage servers through the website. It also explains how to request access to, correction of, or deletion of data Prism stores.',
+    discordTitle: 'Discord data',
+    discordBefore: 'When you sign in, Prism requests the OAuth2 scopes',
+    discordAnd: 'and',
+    discordAfter: 'to read your Discord user ID, account name, avatar, guild ID, server name, and permissions. The dashboard lists servers you can manage. When you run a command, press a button, or submit a form, Discord sends interaction data such as your user, server, and channel IDs and submitted values so Prism can handle your request.',
+    cookieTitle: 'Cookies and language selection',
+    cookie: 'Prism stores the OAuth state and PKCE verifier in an encrypted HttpOnly cookie for up to 10 minutes. Prism checks the state when Discord returns you to the site and exchanges the code for a token on the server. The encrypted session cookie holds the access token for up to 8 hours, or until the token expires if sooner. Cookies use Secure on HTTPS, and signing out clears both cookies.',
+    serverTitle: 'Server data and demos',
+    server: 'The connected dashboard reads settings and statistics from Supabase, including credit balances, members who earned XP, cards, and tickets. When a moderator updates settings, Prism records the actor ID, event type, and names of the fields changed for auditing. Vercel hosts the website.',
+    demo: 'The demo, card collection, and preview settings may keep sample data in your browser’s storage. You can clear it through your browser’s site data settings.',
+    ticketTitle: 'Ticket transcripts',
+    ticket: 'The dashboard currently lets you try downloading a sample transcript. When live transcripts are enabled, files containing ticket messages will use private Supabase storage. Prism will check permissions on the server before creating a temporary download link. Access is limited to the ticket opener and administrators or staff with the designated role. Share only the information needed for support, and keep download links within the authorized group.',
+    discordPolicyBefore: 'Your Discord account and data processed by Discord are subject to the',
+    discordPolicy: 'Discord Privacy Policy',
+    termsBefore: 'For additional terms, see the',
+    terms: 'Prism Terms of Service',
+  },
+}
+
+export function generateMetadata() {
+  const locale = getLocale()
+  const { title, description } = copy[locale]
+  return pageMetadata({ title, description, path: '/privacy', locale })
+}
+
+const linkStyle = 'font-medium text-indigo-200 underline underline-offset-4'
+
+export default function PrivacyPage() {
+  const locale = getLocale()
+  const t = copy[locale]
+  return (
+    <main className="page-shell max-w-[860px] py-8 sm:py-12">
+      <header className="mb-8 border-b border-white/10 pb-6 sm:mb-10">
+        <h1 className="text-3xl font-bold sm:text-5xl">{t.title}</h1>
+        <p className="muted mt-3 max-w-[65ch] leading-relaxed">{t.intro}</p>
+      </header>
+      <div className="space-y-7">
+        <section aria-labelledby="discord-data-title">
+          <h2 id="discord-data-title" className="text-xl font-semibold sm:text-2xl">{t.discordTitle}</h2>
+          <p className="muted mt-2 leading-relaxed">
+            {t.discordBefore}{' '}<code>identify</code>{' '}{t.discordAnd}{' '}<code>guilds</code>{' '}{t.discordAfter}
+          </p>
+        </section>
+        <section aria-labelledby="cookie-title">
+          <h2 id="cookie-title" className="text-xl font-semibold sm:text-2xl">{t.cookieTitle}</h2>
+          <p className="muted mt-2 leading-relaxed">{t.cookie}</p>
+          <p className="muted mt-2 leading-relaxed">{localize(locale,
+            'เว็บไซต์ใช้ URL เพื่อเปิดหน้าในภาษาที่คุณเลือก',
+            'The site uses page URLs to open content in the language you choose.',
+          )}</p>
+        </section>
+        <section aria-labelledby="server-data-title">
+          <h2 id="server-data-title" className="text-xl font-semibold sm:text-2xl">{t.serverTitle}</h2>
+          <p className="muted mt-2 leading-relaxed">{t.server}</p>
+          <p className="muted mt-2 leading-relaxed">{t.demo}</p>
+        </section>
+        <section aria-labelledby="tickets-title">
+          <h2 id="tickets-title" className="text-xl font-semibold sm:text-2xl">{t.ticketTitle}</h2>
+          <p className="muted mt-2 leading-relaxed">{t.ticket}</p>
+        </section>
+        <PrivacyContact locale={locale} />
+        <div className="muted space-y-1 text-sm leading-relaxed">
+          <p>{t.discordPolicyBefore}{' '}<a href="https://discord.com/privacy" className={linkStyle}>{t.discordPolicy}</a>{localize(locale, '', '.')}</p>
+          <p>{t.termsBefore}{' '}<Link href="/terms" className={linkStyle}>{t.terms}</Link>{localize(locale, '', '.')}</p>
+        </div>
+      </div>
+    </main>
+  )
+}

@@ -13,7 +13,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export function GET(request: NextRequest) {
-  const locale = oauthLocale(request.nextUrl.searchParams)
+  const locale = oauthLocale()
   const popup = request.nextUrl.searchParams.get('popup') === '1'
   const applicationId = process.env.DISCORD_APPLICATION_ID
   if (!isSnowflake(applicationId)) {
@@ -26,7 +26,7 @@ export function GET(request: NextRequest) {
   const origin = inviteOrigin(request.nextUrl.origin)
   const requestedGuild = request.nextUrl.searchParams.get('guild_id')
   if (!origin || (requestedGuild !== null && !isSnowflake(requestedGuild)) || request.nextUrl.searchParams.getAll('guild_id').length > 1) {
-    return new NextResponse(locale === 'en' ? 'The Prism invite link is invalid.' : 'ลิงก์เชิญ Prism ไม่ถูกต้อง',
+    return new NextResponse('The Prism invite link is invalid.',
       { status: 400, headers: { 'Cache-Control': 'no-store' } })
   }
 

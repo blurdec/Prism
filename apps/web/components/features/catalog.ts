@@ -30,7 +30,7 @@ export const features = {
     action: { label: { th: 'ลองเครื่องเล่นเพลง', en: 'View music commands' }, href: '/commands' },
     capabilities: [
       { label: { th: 'คิวเพลงร่วมกัน', en: 'Shared queue' }, explanation: { th: 'ดูเพลงที่กำลังเล่นและเพลงถัดไปจากคิวเดียวกัน', en: 'See what is playing and what is next in a single queue.' }, icon: ListMusic },
-      { label: { th: 'ควบคุมการเล่น', en: 'Playback controls' }, explanation: { th: 'เล่น หยุด ข้าม ปรับเสียง หรือสลับเอฟเฟกต์เสียงในเครื่องเล่นตัวอย่าง', en: 'Planned playback controls include play, pause, skip, volume, and sound effects.' }, icon: Headphones },
+      { label: { th: 'ควบคุมการเล่น', en: 'Playback controls' }, explanation: { th: 'เล่น หยุด ข้าม ปรับเสียง หรือสลับเอฟเฟกต์เสียงในเครื่องเล่นตัวอย่าง', en: 'The Voice Worker supports playing, pausing, resuming, and skipping tracks. Server managers can shuffle or clear the pending queue.' }, icon: Headphones },
       { label: { th: 'กำหนดบทบาท DJ', en: 'DJ role' }, explanation: { th: 'ตั้งบทบาทที่ใช้ควบคุมเพลง แล้วตรวจสิทธิ์เชื่อมต่อและพูดของบอทในห้องเสียง', en: 'Set a role for playback controls and check the bot’s Connect and Speak permissions in the voice channel.' }, icon: ShieldCheck },
     ],
   },

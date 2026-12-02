@@ -28,8 +28,7 @@ const failures = {
 } as const
 
 export async function PATCH(request: NextRequest) {
-  const language = request.headers.get('accept-language')?.split(/[,;]/, 1)[0]?.trim()
-  const locale = language && /^en(?:-|$)/i.test(language) ? 'en' : 'th'
+  const locale = 'en'
   const failure = (code: keyof typeof failures, extraHeaders?: Record<string, string>) => {
     const issue = failures[code]
     return NextResponse.json({ code, error: issue[locale] }, {

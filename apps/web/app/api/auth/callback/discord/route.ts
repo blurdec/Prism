@@ -11,12 +11,12 @@ export const runtime = 'nodejs'
 
 export async function GET(request: NextRequest) {
   const origin = inviteOrigin(request.nextUrl.origin)
-  if (!origin) return new NextResponse('ลิงก์ตอบกลับจาก Discord ไม่ถูกต้อง', { status: 400, headers: { 'Cache-Control': 'no-store' } })
+  if (!origin) return new NextResponse('The Discord callback URL is invalid.', { status: 400, headers: { 'Cache-Control': 'no-store' } })
 
   const stateCookie = inviteStateCookie(origin)
   const cookie = request.cookies.get(stateCookie)?.value
   const originalAttempt = parseInviteAttempt(cookie)
-  const locale = originalAttempt?.locale ?? 'th'
+  const locale = 'en' as const
   const makeResponse = (result: 'failed' | 'unverified' | 'verified' = 'failed', guildId?: string) => {
     const destination = new URL(localizePath('/dashboard', locale), origin)
     if (result === 'verified') {

@@ -4,13 +4,8 @@ import { useLocale } from '@/components/i18n/locale-provider'
 import { localize } from '@/lib/i18n'
 import { useState } from 'react'
 import { Check, ChevronDown, Clock3, Copy, ShieldCheck } from 'lucide-react'
+import { AvailabilityBadge } from '@/components/product/availability'
 import { actorBase, bitfield, type Command, type Permission } from './catalog'
-
-const statusLabels = {
-  handled: { th: 'มีตัวจัดการแล้ว', en: 'Handler implemented' },
-  spec: { th: 'ระบุในพิมพ์เขียว', en: 'Specified' },
-  proposal: { th: 'รูปแบบที่เสนอ', en: 'Proposed' },
-}
 
 function PermissionRow({ label, permissions, empty }: { label: string; permissions: readonly Permission[]; empty: string }) {
   return (
@@ -36,12 +31,6 @@ export function CommandCard({ command }: { command: Command }) {
   const example = typeof command.example === 'string' ? command.example : command.example[locale]
   const noPermissions = t('ไม่มีสิทธิ์เฉพาะคำสั่ง', 'No command-specific permissions')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
-  const statusStyle = {
-    handled: 'border-cyan-400/25 bg-cyan-400/10 text-cyan-200',
-    spec: 'border-indigo-400/25 bg-indigo-400/10 text-indigo-200',
-    proposal: 'border-white/10 bg-white/5 text-zinc-300',
-  }
-
   async function copyExample() {
     try {
       await navigator.clipboard.writeText(example)
@@ -57,16 +46,15 @@ export function CommandCard({ command }: { command: Command }) {
         <span className="block min-w-0">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <code className="wrap-anywhere font-mono text-base font-semibold leading-snug text-indigo-200">{command.name}</code>
-            <span className={`rounded-md border px-2 py-0.5 text-xs ${statusStyle[command.status]}`}>
-              {statusLabels[command.status][locale]}
-            </span>
+            <AvailabilityBadge status={command.status} locale={locale} />
           </span>
           <span className="muted mt-1.5 block text-sm leading-relaxed">{command.description[locale]}</span>
         </span>
         <ChevronDown size={19} className="mt-1 shrink-0 text-zinc-400 transition-transform group-open:rotate-180 group-open:text-cyan-200 motion-reduce:transition-none sm:mt-0" aria-hidden="true" />
       </summary>
       <div className="border-t border-white/10 px-4 pb-5 pt-4 sm:px-5">
-        <p className="text-sm font-semibold">{t('ตัวอย่าง', 'Example')}</p>
+        <p className="text-sm font-semibold">{t('รูปแบบคำสั่ง', 'Syntax')} <code className="font-mono text-indigo-200">{command.syntax ?? command.name}</code></p>
+        <p className="mt-3 text-sm font-semibold">{t('ตัวอย่าง', 'Example')}</p>
         <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/40 py-2 pl-3 pr-2">
           <code className="min-w-0 flex-1 wrap-anywhere font-mono text-sm leading-relaxed text-cyan-100">{example}</code>
           <button type="button" className="button shrink-0 border-white/10! bg-white/5! px-3! py-1.5! text-sm hover:bg-indigo-400/15! focus-visible:outline-cyan-300" onClick={copyExample} aria-label={t(`คัดลอกตัวอย่าง ${command.name}`, `Copy ${command.name} example`)}>
@@ -79,12 +67,13 @@ export function CommandCard({ command }: { command: Command }) {
         </p>
 
         <p className="mt-4 flex items-center gap-2 text-sm font-semibold">
-          <ShieldCheck size={17} className="text-cyan-300" aria-hidden="true" /> {command.status === 'handled' ? t('สิทธิ์ Discord', 'Discord permissions') : t('สิทธิ์ Discord ตามแบบที่เสนอ', 'Proposed Discord permissions')}
+          <ShieldCheck size={17} className="text-cyan-300" aria-hidden="true" /> {command.status !== 'coming-soon' ? t('สิทธิ์ Discord', 'Discord permissions') : t('สิทธิ์ Discord ตามแบบที่เสนอ', 'Proposed Discord permissions')}
         </p>
         <dl className="mt-3 grid gap-2.5 sm:grid-cols-2">
-          <PermissionRow label={t('ผู้ใช้', 'User')} empty={noPermissions} permissions={[...actorBase, ...(command.actor ?? [])]} />
+          <PermissionRow label={t('ผู้ใช้', 'User')} empty={noPermissions} permissions={[...(command.transport === 'prefix' ? ['VIEW_CHANNEL', 'SEND_MESSAGES'] as const : actorBase), ...(command.actor ?? [])]} />
           <PermissionRow label={t('บอท', 'Bot')} empty={noPermissions} permissions={command.bot ?? []} />
         </dl>
+        <p className="muted mt-3 text-sm">{t('หากถูกปฏิเสธ ให้ผู้ดูแลตรวจสิทธิ์ของคุณและของบอทในห้องนั้น พร้อมตรวจว่าเปิดใช้งานคำสั่งแล้ว', 'If access is denied, ask a server manager to check your channel permissions, the bot’s permissions, and whether the command is enabled.')}</p>
         {command.condition && <p className="muted mt-3 text-sm leading-relaxed">{command.condition[locale]}</p>}
         <p className="muted mt-4 flex items-start gap-2 text-sm leading-relaxed">
           <Clock3 size={16} className="mt-0.5 shrink-0 text-indigo-300" aria-hidden="true" />

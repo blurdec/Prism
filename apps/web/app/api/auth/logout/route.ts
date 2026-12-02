@@ -13,7 +13,7 @@ export function POST(request: NextRequest) {
     return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } })
   }
 
-  const response = dashboardRedirect(origin, null, oauthLocale(request.nextUrl.searchParams))
+  const response = dashboardRedirect(origin, null, oauthLocale())
   const secure = origin.startsWith('https:')
   for (const kind of ['session', 'oauth', 'invite-result'] as const) setCookie(response, { secure }, kind, '', 0)
   response.cookies.set(inviteStateCookie(origin), '', { httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge: 0 })

@@ -12,7 +12,7 @@ export const runtime = 'nodejs'
 
 export function GET(request: NextRequest) {
   const config = discordOAuthConfig()
-  const locale = oauthLocale(request.nextUrl.searchParams)
+  const locale = oauthLocale()
   const popup = request.nextUrl.searchParams.get('popup') === '1'
   const returnTo = oauthReturnPath(request.nextUrl.searchParams.get('returnTo'))
   if (!config && popup) return popupResult('login', 'unavailable', returnTo)

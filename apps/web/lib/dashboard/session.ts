@@ -79,7 +79,7 @@ export function privateRedirect(url: URL) {
   return NextResponse.redirect(url, { status: 303, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
 }
 
-export function dashboardRedirect(origin: string, auth: 'failed' | 'unavailable' | null = null, locale: Locale = 'th') {
+export function dashboardRedirect(origin: string, auth: 'failed' | 'unavailable' | null = null, locale: Locale = 'en') {
   const url = new URL(localizePath(DASHBOARD_PATH, locale), origin)
   if (auth) url.searchParams.set('auth', auth)
   return privateRedirect(url)

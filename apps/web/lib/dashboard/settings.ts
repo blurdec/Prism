@@ -3,7 +3,7 @@ import type { DashboardSettings } from '@/types/dashboard'
 import { isSnowflake } from './config'
 
 const defaultSettings: DashboardSettings = {
-  locale: 'th',
+  locale: 'en',
   prefix: '!',
   xpEnabled: false,
   levelNotifications: false,

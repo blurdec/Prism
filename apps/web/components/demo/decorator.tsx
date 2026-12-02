@@ -65,7 +65,7 @@ const cooldownMs = 10 * 60_000;
 export function Decorator({ active = true }: { active?: boolean } = {}) {
   const locale = useLocale();
   const t = (th: string, en: string) => localize(locale, th, en);
-  const [language, setLanguage] = useState<Locale>(locale);
+  const language = "en";
   const [themeIndex, setThemeIndex] = useState(0);
   const [allowed, setAllowed] = useState(false);
   const [rooms, setRooms] = useState(() => ({
@@ -149,13 +149,6 @@ export function Decorator({ active = true }: { active?: boolean } = {}) {
               setMessage("");
             }}>{themes[language].map((item, index) => <option key={item.name} value={index} lang={language}>{item.name}</option>)}</select>
           </div>
-          <fieldset className="flex gap-1 rounded-lg border border-white/10 p-1">
-            <legend className="muted px-1 text-xs">{t("ภาษาเทมเพลต", "Channel names language")}</legend>
-            {(["th", "en"] as const).map((option) => <button type="button" key={option} aria-pressed={option === language} onClick={() => {
-              setLanguage(option);
-              setMessage("");
-            }} className={`min-h-10 rounded-md px-3 text-xs font-semibold ${option === language ? "bg-cyan-400/20 text-cyan-100" : "text-indigo-200 hover:bg-white/5"}`}>{option === "th" ? <span lang="th">ไทย</span> : <span lang="en">English</span>}</button>)}
-          </fieldset>
         </div>
         <ul className="mt-5 space-y-1 rounded-xl border border-white/10 bg-black/10 p-2 sm:p-3">
           {diff.map((room) => {

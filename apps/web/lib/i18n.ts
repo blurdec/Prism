@@ -1,16 +1,11 @@
-export const locales = ['en'] as const
+// Legacy localized records remain readable while all public surfaces use English.
 export type Locale = 'en' | 'th'
 export type Localized<T = string> = Record<Locale, T>
 
 export const defaultLocale: Locale = 'en'
 
-export function isLocale(value: unknown): value is Locale {
-  return value === 'en'
-}
-
-export async function getLocale(params: Promise<{ locale: string }>): Promise<Locale> {
-  const { locale } = await params
-  return isLocale(locale) ? locale : defaultLocale
+export function getLocale(): Locale {
+  return defaultLocale
 }
 
 export function localize<T>(_locale: Locale, _th: T, en: T): T {
@@ -18,26 +13,23 @@ export function localize<T>(_locale: Locale, _th: T, en: T): T {
 }
 
 export function pagePath(path: string): string {
-  return path.replace(/^\/(th|en)(?=\/|[?#]|$)/, '') || '/'
+  const clean = path.replace(/^\/(?:th|en)(?=\/|[?#]|$)/, '')
+  return clean.startsWith('/') ? clean : '/' + clean
 }
 
-export function localizePath(path: string, locale: Locale): string {
+export function localizePath(path: string, _locale: Locale): string {
+  void _locale
   if (!path.startsWith('/') || path.startsWith('//')) return path
 
-  const activeLocale = isLocale(locale) ? locale : defaultLocale
   const url = new URL(path, 'https://prism.invalid')
-  if (url.pathname === '/invite' || /^\/api\/auth\/(discord|logout)$/.test(url.pathname)) {
-    url.searchParams.set('locale', activeLocale)
-    return url.pathname + url.search + url.hash
-  }
-  if (url.pathname.startsWith('/api/')) return path
-
   const pathname = pagePath(url.pathname)
-  const prefix = `/${activeLocale}`
-  return (pathname === '/' ? prefix : prefix + pathname) + url.search + url.hash
+  if (pathname === '/invite' || /^\/api\/auth\/(discord|logout)$/.test(pathname)) {
+    url.searchParams.delete('locale')
+  }
+  return (pathname === '/premium' ? '/plans' : pathname) + url.search + url.hash
 }
 
 export const publicPages = [
-  '/', '/cards', '/commands', '/faq', '/features/music', '/features/rooms', '/features/tickets',
-  '/leaderboard', '/premium', '/privacy', '/status', '/terms',
+  '/', '/cards', '/commands', '/docs', '/faq', '/features', '/features/music', '/features/rooms', '/features/tickets',
+  '/leaderboard', '/plans', '/privacy', '/status', '/terms',
 ] as const
