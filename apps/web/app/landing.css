@@ -3,14 +3,6 @@
 @media (max-width: 730px) {
   .home .hero-copy h1 { font-size: clamp(2rem, 7.2vw, 3.55rem); }
 }
-@media (min-width: 1291px) and (max-width: 1380px) {
-  .site-header[data-support] .desktop-nav, .site-header[data-support] .desktop-actions,
-  .site-header[data-support] .search-trigger kbd { display: none; }
-  .site-header[data-support] .mobile-toggle { display: inline-flex; }
-  .site-header[data-support] .mobile-nav:not([hidden]) { padding: 7px 24px 16px; display: grid; gap: 3px; }
-  .site-header[data-support] .mobile-nav a { padding: 9px 12px; display: flex; align-items: center; gap: 8px; border-radius: 8px; }
-  .site-header[data-support] .mobile-nav a[aria-current], .site-header[data-support] .mobile-nav a:hover { background: #818cf81e; }
-}
 .prism-showcase-card {
   min-width: 0;
   overflow: hidden;
@@ -46,14 +38,6 @@
   border-color: #818cf8a0;
   background: radial-gradient(ellipse at top right, #35359155, transparent 58%), #101019;
   box-shadow: 0 0 28px #6366f126;
-}
-
-@media (min-width: 1381px) {
-  .site-header[data-support] .site-nav {
-    max-width: 1450px;
-    padding-inline: 18px;
-    gap: 12px;
-  }
 }
 
 .desktop-nav > a, .nav-group summary, .nav-submenu a {
@@ -148,7 +132,6 @@
 @media (max-width: 430px) {
   .site-nav { gap: 9px; }
   .site-nav .nav-actions { gap: 6px; }
-  .search-trigger span, .language-selector > svg { display: none; }
   .mobile-toggle, .search-trigger { min-width: 44px; min-height: 44px; }
   .language-selector a { min-height: 36px; }
 }

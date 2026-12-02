@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, Headphones, House,
-  FileText, Gem, LogIn, Menu, MessageSquareText, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  FileText, Gem, LayoutDashboard, LogIn, Menu, MessageSquareText, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
@@ -25,7 +25,7 @@ const allFeatures = { href: '/features', title: { th: 'ฟีเจอร์', e
 const docs = { href: '/docs', title: { th: 'คู่มือ', en: 'Docs' }, keywords: 'setup support roadmap changelog คู่มือ', icon: FileText } as const
 
 const resources = [
-  { href: '/commands', title: { th: 'คู่มือคำสั่ง', en: 'Command guide' }, keywords: 'slash commands permissions คูลดาวน์', icon: Terminal },
+  { href: '/commands', title: { th: 'คำสั่ง', en: 'Commands' }, keywords: 'slash commands permissions คูลดาวน์', icon: Terminal },
   { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' }, keywords: 'permissions faq administrator ช่วยเหลือ', icon: Shield },
   { href: '/status', title: { th: 'สถานะระบบ', en: 'System status' }, keywords: 'status latency uptime สถานะ', icon: Activity },
 ] as const
@@ -42,13 +42,7 @@ const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, 
 
 function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const locale = useLocale()
-  const links = [
-    allFeatures,
-    resources[0],
-    pricing,
-    docs,
-  ]
-  return <>{links.map(({ href, title, icon: Icon }) => (
+  return <>{[allFeatures, resources[0], docs].map(({ href, title, icon: Icon }) => (
     <Link key={href} href={href} onClick={onNavigate} aria-current={(pathname === href || (href === '/features' && pathname.startsWith('/features/'))) ? 'page' : undefined}>
       <Icon size={16} aria-hidden="true" />{title[locale]}
     </Link>
@@ -82,15 +76,14 @@ const shellCopy = {
   mobile: { th: 'เมนูบนมือถือ', en: 'Mobile navigation' },
   breadcrumb: { th: 'เส้นทางหน้า', en: 'Breadcrumb' },
   support: { th: 'Discord ซัพพอร์ต', en: 'Discord support' },
-  invite: { th: 'เชิญบอท', en: 'Invite bot' },
-  signIn: { th: 'แดชบอร์ด', en: 'Dashboard' },
-  login: { th: 'เข้าสู่ระบบ Discord', en: 'Discord sign-in' },
+  invite: { th: 'เพิ่มใน Discord', en: 'Add to Discord' },
+  signIn: { th: 'เข้าสู่ระบบ', en: 'Log in' },
+  dashboard: { th: 'แดชบอร์ด', en: 'Dashboard' },
   openMenu: { th: 'เปิดเมนู', en: 'Open menu' },
   closeMenu: { th: 'ปิดเมนู', en: 'Close menu' },
   guild: { th: 'จัดการเซิร์ฟเวอร์', en: 'Manage server' },
   unknown: { th: 'หน้าเว็บ', en: 'Page' },
   searchTitle: { th: 'ค้นหาและไปยังหน้าอื่น', en: 'Search and navigate' },
-  searchButton: { th: 'ค้นหา...', en: 'Search...' },
   searchLabel: { th: 'ค้นหาหน้า', en: 'Search pages' },
   searchPlaceholder: { th: 'ค้นหาหน้า เพลง การ์ด หรือคำสั่ง', en: 'Search pages, music, cards, or commands' },
   searchClose: { th: 'ปิดการค้นหา', en: 'Close search' },
@@ -101,7 +94,7 @@ const shellCopy = {
   community: { th: 'ชุมชน', en: 'Community' },
 } satisfies Record<string, Record<Locale, string>>
 
-export function Navigation({ supportInvite }: Pick<ExternalLinks, 'supportInvite'>) {
+export function Navigation() {
   const locale = useLocale()
   const t = (key: keyof typeof shellCopy) => shellCopy[key][locale]
   const currentPath = usePathname()
@@ -126,7 +119,6 @@ export function Navigation({ supportInvite }: Pick<ExternalLinks, 'supportInvite
   const matches = palettePages.filter((item) => (item.title[locale] + ' ' + item.keywords).toLowerCase().includes(query.trim().toLowerCase()))
 
   const closeNavigation = useCallback(() => {
-    header.current?.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((group) => { group.open = false })
     setMenuAt(null)
   }, [])
 
@@ -178,18 +170,26 @@ export function Navigation({ supportInvite }: Pick<ExternalLinks, 'supportInvite
     }
   }
 
+  const actions = <>
+    <a className="button" href={discordPopup.signedIn ? dashboard.href : loginHref} onClick={event => {
+      closeNavigation()
+      if (!discordPopup.signedIn) discordPopup.open(event, 'login')
+    }}>
+      {discordPopup.signedIn ? <LayoutDashboard size={16} aria-hidden /> : <LogIn size={16} aria-hidden />}
+      {t(discordPopup.signedIn ? 'dashboard' : 'signIn')}
+    </a>
+    <a className="button button-primary" href="/invite" onClick={event => {
+      closeNavigation()
+      discordPopup.open(event, 'invite')
+    }}><UserPlus size={16} aria-hidden />{t('invite')}</a>
+  </>
+
   return <>
     <header ref={header} className="site-header"
       onKeyDown={(event) => {
-        if (event.key !== 'Escape') return
-        const group = event.target instanceof Element ? event.target.closest<HTMLDetailsElement>('details[open]') : null
-        if (group) {
-          group.open = false
-          group.querySelector('summary')?.focus()
-        } else if (menuOpen) {
-          closeNavigation()
-          mobileTrigger.current?.focus()
-        }
+        if (event.key !== 'Escape' || !menuOpen) return
+        closeNavigation()
+        mobileTrigger.current?.focus()
       }}>
       <div className="site-nav">
         <Link href="/" className="wordmark" aria-label={t('brand')}>
@@ -201,13 +201,9 @@ export function Navigation({ supportInvite }: Pick<ExternalLinks, 'supportInvite
         </nav>
         <div className="nav-actions">
           <button className="search-trigger" type="button" aria-label={t('searchTitle')} aria-keyshortcuts="Control+K Meta+K" ref={trigger} onClick={openPalette}>
-            <Search size={17} aria-hidden /><span>{t('searchButton')}</span><kbd aria-hidden>Ctrl K</kbd>
+            <Search size={18} aria-hidden />
           </button>
-          <div className="desktop-actions">
-            <a className="button" href={discordPopup.signedIn ? localizePath('/dashboard', locale) : loginHref} onClick={event => { if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
-            {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
-            <a className="button nav-invite" href={localizePath('/invite', locale)} onClick={event => discordPopup.open(event, 'invite')}><UserPlus size={16} />{t('invite')}</a>
-            </div>
+          <div className="desktop-actions">{actions}</div>
           <button className="mobile-toggle" type="button" ref={mobileTrigger} onClick={() => menuOpen ? closeNavigation() : setMenuAt(pathname)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? t('closeMenu') : t('openMenu')}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -215,11 +211,7 @@ export function Navigation({ supportInvite }: Pick<ExternalLinks, 'supportInvite
       </div>
       <nav id="mobile-navigation" className="mobile-nav" aria-label={t('mobile')} hidden={!menuOpen}>
         {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
-        <div className="mobile-actions">
-          <a className="button" href={discordPopup.signedIn ? localizePath('/dashboard', locale) : loginHref} onClick={event => { setMenuAt(null); if (!discordPopup.signedIn) discordPopup.open(event, 'login') }}><LogIn size={16} aria-hidden="true" />{discordPopup.signedIn ? 'Dashboard' : t('signIn')}</a>
-          {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
-          <a className="button button-primary" href={localizePath('/invite', locale)} onClick={event => { setMenuAt(null); discordPopup.open(event, 'invite') }}><UserPlus size={16} />{t('invite')}</a>
-        </div>
+        <div className="mobile-actions">{actions}</div>
       </nav>
     </header>
     {discordPopup.notice && <p role="status" className="mx-auto my-2 max-w-xl px-4 text-center text-sm text-cyan-100">{discordPopup.notice}</p>}

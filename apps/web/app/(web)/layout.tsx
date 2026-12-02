@@ -42,7 +42,7 @@ export default async function SiteLayout({ children }: LayoutProps) {
       <EntranceSplash label="Initializing Prism..." />
       <LocaleProvider locale={locale}>
         <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
-        <Navigation supportInvite={links.supportInvite} />
+        <Navigation />
         <div className="site-body" id="main-content" tabIndex={-1}>{children}</div>
         <Footer {...links} />
       </LocaleProvider>
