@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Activity, ArrowRight, BellRing, Boxes, ChevronDown, ChevronRight, Coins, FlaskConical, Headphones, House,
-  FileText, Gem, Languages, LogIn, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  FileText, Gem, Languages, LogIn, Menu, MessageSquareText, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
@@ -68,6 +68,7 @@ const guildSections = [
   { hash: 'music', title: { th: 'เพลงและบทบาทดีเจ', en: 'Music & DJ roles' }, keywords: 'music dj player คิว', icon: Headphones },
   { hash: 'economy', title: { th: 'เครดิต การ์ด และเลเวล', en: 'Credits, cards & leveling' }, keywords: 'economy cards leveling xp', icon: Coins },
   { hash: 'tickets', title: { th: 'Ticket และบันทึกเหตุการณ์', en: 'Tickets & logs' }, keywords: 'transcript logs ซัพพอร์ต', icon: Ticket },
+  { hash: 'embeds', title: { th: 'ตัวแก้ Embed', en: 'Embed editor' }, keywords: 'announcements discord ประกาศ ข้อความ embed', icon: MessageSquareText },
   { hash: 'notifications', title: { th: 'แจ้งเตือนไลฟ์', en: 'Live alerts' }, keywords: 'twitch embeds notifications ไลฟ์', icon: BellRing },
   { hash: 'club', title: { th: 'สิทธิ์ Prism Club', en: 'Prism Club benefits' }, keywords: 'free premium entitlement subscription', icon: Shield },
 ] as const

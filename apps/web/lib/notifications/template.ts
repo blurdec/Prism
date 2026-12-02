@@ -26,20 +26,26 @@ function validText(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max && !/[\x00\uD800-\uDFFF]/u.test(value)
 }
 
-export function parseNotificationRuleInput(value: unknown): NotificationRuleInput | null {
-  if (!isRecord(value) || Object.keys(value).length !== 5) return null
-  const { guildId, twitchLogin, channelId, enabled, template } = value
-  if (!isSnowflake(guildId) || !isSnowflake(channelId) || !isTwitchLogin(twitchLogin)
-    || typeof enabled !== 'boolean' || !isRecord(template) || Object.keys(template).length !== 4) return null
-
-  const { content, title, description, color } = template
+export function parseDiscordMessageTemplate(value: unknown): NotificationTemplate | null {
+  if (!isRecord(value) || Object.keys(value).length !== 4) return null
+  const { content, title, description, color } = value
   if (!validText(content, notificationTemplateLimits.content)
     || !validText(title, notificationTemplateLimits.title)
     || !validText(description, notificationTemplateLimits.description)
     || ![content, title, description].some(text => text.trim())
     || typeof color !== 'string' || !/^#[a-f\d]{6}$/i.test(color)) return null
 
-  return { guildId, twitchLogin: twitchLogin.toLowerCase(), channelId, enabled, template: { content, title, description, color } }
+  return { content, title, description, color }
+}
+
+export function parseNotificationRuleInput(value: unknown): NotificationRuleInput | null {
+  if (!isRecord(value) || Object.keys(value).length !== 5) return null
+  const { guildId, twitchLogin, channelId, enabled } = value
+  const template = parseDiscordMessageTemplate(value.template)
+  if (!isSnowflake(guildId) || !isSnowflake(channelId) || !isTwitchLogin(twitchLogin)
+    || typeof enabled !== 'boolean' || !template) return null
+
+  return { guildId, twitchLogin: twitchLogin.toLowerCase(), channelId, enabled, template }
 }
 
 export function renderNotificationTemplate(template: NotificationTemplate, variables: NotificationVariables): NotificationTemplate {

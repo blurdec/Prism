@@ -1,6 +1,7 @@
 'use client'
 
-import { BellRing, Radio, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
+import { EmbedPreview } from './embed-preview'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
@@ -219,19 +220,7 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
             ? t('กำลังรอ Twitch ยืนยันการสมัคร', 'Waiting for Twitch to confirm the subscription.')
             : t('การสมัคร Twitch หยุดทำงาน ลองบันทึกการตั้งค่าอีกครั้ง', 'The Twitch subscription is inactive. Try saving the alert again.')}</p>}
       </form>
-      <section className="panel min-w-0 self-start" aria-labelledby={`${id}-preview`}>
-        <h3 id={`${id}-preview`} className="flex items-center gap-2 font-semibold"><Radio size={17} className="text-cyan-200" aria-hidden="true" />{t('ตัวอย่างข้อความใน Discord', 'Discord message preview')}</h3>
-        <div className="mt-4 rounded-xl border border-white/10 bg-[#1c1c27] p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold"><BellRing size={15} className="text-indigo-200" aria-hidden="true" />Prism</p>
-          {sample.content && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm text-zinc-100">{sample.content}</p>}
-          {(sample.title || sample.description) && (
-            <div className="mt-3 rounded-md border-l-4 bg-[#13131b] p-3" style={{ borderLeftColor: sample.color }}>
-              <p className="whitespace-pre-wrap wrap-anywhere font-semibold">{sample.title}</p>
-              <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm text-zinc-200">{sample.description}</p>
-            </div>
-          )}
-        </div>
-      </section>
+      <EmbedPreview id={`${id}-preview`} label={t('ตัวอย่างข้อความใน Discord', 'Discord message preview')} template={sample} />
     </div>
   )
 }

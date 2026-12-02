@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { NextRequest } from 'next/server.js'
+import { GET, PUT } from '../app/api/embeds/route'
+import { GET as channels } from '../app/api/embeds/channels/route'
+import { POST } from '../app/api/embeds/send/route'
+import { discordOAuthConfig } from '../lib/dashboard/config'
+import { cookieName, seal } from '../lib/dashboard/session'
+import { embedMessagePayload, parseEmbedInput, parseEmbedSendInput } from '../lib/embeds/template'
+
+const origin = 'https://prism-bot-community.vercel.app'
+const guildId = '1100000000000000001'
+const actorId = '1100000000000000002'
+const channelId = '1100000000000000003'
+const hiddenChannel = '1100000000000000004'
+const botId = '1100000000000000005'
+const requestId = '53db761c-0757-45e9-988f-9fb2869ee372'
+const input = { guildId, channelId, template: { content: '@everyone', title: 'ทดสอบ', description: '', color: '#818cf8' } }
+Object.assign(process.env, {
+  DISCORD_APPLICATION_ID: botId,
+  DISCORD_CLIENT_SECRET: 'fixture-embeds-secret',
+  DISCORD_REDIRECT_URI: origin + '/api/auth/callback',
+  DASHBOARD_SESSION_SECRET: 'd4'.repeat(32),
+  DISCORD_BOT_TOKEN: 'fixture-embeds-bot',
+  SUPABASE_DATABASE_URL: 'postgresql://fixture:test@localhost:5432/fixture',
+})
+const auth = discordOAuthConfig()
+assert.ok(auth)
+const session = seal(auth, 'session', { accessToken: 'fixture-embeds-account', expiresAt: Math.floor(Date.now() / 1000) + 3_600 })
+const sessionHeader = `${cookieName(auth, 'session')}=${session}`
+const api = origin + '/api/embeds'
+
+test('accepts only the embed fields and a v4 request ID with safe Discord mentions', () => {
+  assert.deepEqual(parseEmbedInput(input), input)
+  assert.deepEqual(parseEmbedSendInput({ ...input, requestId }), { ...input, requestId })
+  assert.equal(parseEmbedSendInput({ ...input, requestId: 'skip-idempotency' }), null)
+  assert.equal(parseEmbedInput({ ...input, webhookUrl: 'https://example.invalid' }), null)
+  assert.equal(parseEmbedInput({ ...input, template: { ...input.template, title: '\0' } }), null)
+  const payload = embedMessagePayload(input.template, 'unique')
+  assert.deepEqual(payload.allowed_mentions, { parse: [] })
+  assert.equal(payload.nonce, 'unique')
+  assert.equal(payload.enforce_nonce, true)
+  assert.equal(payload.embeds?.[0]?.color, 0x818cf8)
+})
+
+test('requires a signed Discord session and same-origin mutations before outbound calls', async t => {
+  t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected outbound request') })
+  assert.equal((await GET(new NextRequest(`${api}?guildId=${guildId}`))).status, 401)
+  assert.equal((await channels(new NextRequest(`${api}/channels?guildId=${guildId}`))).status, 401)
+  assert.equal((await POST(new NextRequest(api + '/send', { method: 'POST', headers: { Cookie: sessionHeader } }))).status, 403)
+  assert.equal((await PUT(new NextRequest(api, { method: 'PUT', headers: { Cookie: sessionHeader, Origin: origin } }))).status, 415)
+  assert.equal((await POST(new NextRequest(api + '/send', {
+    method: 'POST', headers: { Cookie: sessionHeader, Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, requestId: 'bad' }),
+  }))).status, 400)
+  assert.equal((await GET(new NextRequest(`${api}?guildId=${guildId}&guildId=${guildId}`, { headers: { Cookie: sessionHeader } }))).status, 400)
+})
+
+test('limits the channel selector to channels the signed-in manager and bot can use', async t => {
+  const viewSendEmbed = (1n << 10n) | (1n << 11n) | (1n << 14n)
+  const discordFixture: Record<string, unknown> = {
+    '/api/v10/users/@me': { id: actorId, username: 'fixture' },
+    '/api/v10/users/@me/guilds': [{ id: guildId, name: 'Fixture', permissions: '32' }],
+    [`/api/v10/guilds/${guildId}`]: { owner_id: hiddenChannel },
+    [`/api/v10/guilds/${guildId}/roles`]: [{ id: guildId, permissions: String(viewSendEmbed) }],
+    [`/api/v10/guilds/${guildId}/members/${actorId}`]: { roles: [] },
+    [`/api/v10/guilds/${guildId}/members/${botId}`]: { roles: [] },
+    [`/api/v10/guilds/${guildId}/channels`]: [
+      { id: channelId, name: 'public', type: 0, permission_overwrites: [] },
+      { id: hiddenChannel, name: 'restricted', type: 0, permission_overwrites: [{ id: actorId, type: 1, deny: '16384', allow: '0' }] },
+      { id: '1100000000000000006', name: 'voice', type: 2, permission_overwrites: [] },
+    ],
+    [`/api/v10/channels/${hiddenChannel}`]: { guild_id: '1100000000000000007', type: 0, permission_overwrites: [] },
+  }
+  t.mock.method(globalThis, 'fetch', async (url: string | URL | Request) => {
+    const path = new URL(String(url)).pathname
+    if (Object.hasOwn(discordFixture, path)) return Response.json(discordFixture[path])
+    throw new Error('Unexpected mocked Discord path: ' + path)
+  })
+  const selected = await channels(new NextRequest(`${api}/channels?guildId=${guildId}`, { headers: { Cookie: sessionHeader } }))
+  assert.equal(selected.status, 200)
+  assert.deepEqual(await selected.json(), { channels: [{ id: channelId, name: 'public' }] })
+  const wrongGuild = await GET(new NextRequest(`${api}?guildId=${hiddenChannel}`, { headers: { Cookie: sessionHeader } }))
+  assert.equal(wrongGuild.status, 403)
+  const wrongChannel = await POST(new NextRequest(api + '/send', {
+    method: 'POST', headers: { Cookie: sessionHeader, Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, channelId: hiddenChannel, requestId }),
+  }))
+  assert.equal(wrongChannel.status, 400)
+  assert.deepEqual(await wrongChannel.json(), { code: 'invalid_channel' })
+})

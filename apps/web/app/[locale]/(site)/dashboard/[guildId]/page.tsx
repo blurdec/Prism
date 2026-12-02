@@ -1,11 +1,12 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath, type Locale } from '@/lib/i18n'
-import { Activity, ArrowUpRight, BellRing, Coins, Crown, Headphones, LayoutGrid, LogIn, Ticket } from 'lucide-react'
+import { Activity, ArrowUpRight, BellRing, Coins, Crown, Headphones, LayoutGrid, LogIn, MessageSquareText, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { AuditList, ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
+import { EmbedEditor } from '@/components/dashboard/embed-editor'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ServerMark } from '@/components/dashboard/server-mark'
@@ -34,6 +35,7 @@ function getSections(locale: Locale) {
     { id: 'music', label: t('เพลงและ DJ Role', 'Music and DJ role'), icon: Headphones },
     { id: 'economy', label: t('เครดิต การ์ด และเลเวล', 'Credits, cards, and levels'), icon: Coins },
     { id: 'tickets', label: t('ทิกเก็ตและบันทึก', 'Tickets and activity log'), icon: Ticket },
+    { id: 'embeds', label: t('ตัวแก้ Embed', 'Embed editor'), icon: MessageSquareText },
     { id: 'notifications', label: t('แจ้งเตือนไลฟ์', 'Live alerts'), icon: BellRing },
     { id: 'club', label: 'Prism Club', icon: Crown },
   ] as const
@@ -51,6 +53,16 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
   const inviteUrl = selectedGuild && localizePath(preview ? inviteBase : `${inviteBase}?guild_id=${encodeURIComponent(selectedGuild.id)}`, locale)
 
   const dashboardReady = status === 'ready' && selectedGuild && stats && settings
+  const embedSection = selectedGuild && data.viewer && (
+    <GuildSection id="embeds" title={t('ตัวแก้ Embed', 'Embed editor')} description={t('สร้างข้อความประกาศ บันทึกแบบร่าง และส่งผ่าน Prism ไปยังห้อง Discord ที่คุณเลือก', 'Compose an announcement, save a draft, and send it through Prism to a Discord channel you select.')} icon={MessageSquareText}>
+      {preview ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="muted max-w-md text-sm">{t('เข้าสู่ระบบด้วยบัญชี Discord ของคุณ แล้วเลือกเซิร์ฟเวอร์ที่คุณมีสิทธิ์จัดการเพื่อใช้ตัวแก้ Embed', 'Sign in with your Discord account and choose a server you can manage to use the Embed editor.')}</p>
+          <a href={localizePath('/api/auth/discord', locale)} className="button button-primary"><LogIn size={16} aria-hidden="true" />{t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>
+        </div>
+      ) : <EmbedEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
+    </GuildSection>
+  )
   const notificationSection = selectedGuild && data.viewer && (
     <GuildSection id="notifications" title={t('แจ้งเตือน Twitch ไลฟ์สด', 'Twitch live alerts')} description={t('ปรับข้อความ หัวข้อ รายละเอียด และสีของ Embed ด้วยพรีวิวสด', 'Customize the message, title, description and accent color with a live preview.')} icon={BellRing}>
       <NotificationEditor key={selectedGuild.id} guildId={selectedGuild.id} preview={preview} />
@@ -84,7 +96,9 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
         </DashboardNotice>
       )}
 
-      {!dashboardReady && !preview && notificationSection && <div className="mt-5">{notificationSection}</div>}
+      {!dashboardReady && !preview && (embedSection || notificationSection) && (
+        <div className="mt-5 space-y-5">{embedSection}{notificationSection}</div>
+      )}
 
       {dashboardReady && (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[205px_minmax(0,1fr)] lg:gap-5">
@@ -113,6 +127,7 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
               <AuditList activity={stats.activity} locale={locale} />
               <TranscriptDemo />
             </GuildSection>
+            {embedSection}
             {notificationSection}
             <ClubComparison locale={locale} />
           </div>

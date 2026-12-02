@@ -5,13 +5,15 @@ import type { NotificationConfig } from './config'
 import type { TwitchDelivery, TwitchDeliveryResult } from './database'
 import { isRecord, renderNotificationTemplate, type NotificationTemplate, type NotificationVariables } from './template'
 
+export type DiscordBotConfig = Pick<NotificationConfig, 'discordBotToken' | 'discordBotId'>
+
 const discord = 'https://discord.com/api/v10'
 const viewChannel = 1n << 10n
 const sendMessages = 1n << 11n
 const embedLinks = 1n << 14n
 const administrator = 1n << 3n
 
-function discordFetch(config: NotificationConfig, path: string, init?: RequestInit) {
+export function discordFetch(config: DiscordBotConfig, path: string, init?: RequestInit) {
   return fetch(discord + path, {
     ...init,
     headers: { Authorization: `Bot ${config.discordBotToken}`, ...init?.headers },
@@ -21,7 +23,7 @@ function discordFetch(config: NotificationConfig, path: string, init?: RequestIn
   })
 }
 
-async function discordRead(config: NotificationConfig, path: string): Promise<unknown> {
+async function discordRead(config: DiscordBotConfig, path: string): Promise<unknown> {
   const response = await discordFetch(config, path)
   if (response.status === 403 || response.status === 404) return null
   if (!response.ok) throw new Error('Discord read request failed')
@@ -57,13 +59,7 @@ function channelPermissions(guildId: string, memberId: string, memberRoles: unkn
   return member ? (permissions & ~bits(member.deny)) | bits(member.allow) : permissions
 }
 
-export async function canUseNotificationChannel(
-  config: NotificationConfig, guildId: string, channelId: string, viewerId: string, requiresEmbed: boolean,
-) {
-  const channel = await discordRead(config, `/channels/${channelId}`)
-  if (!isRecord(channel) || channel.guild_id !== guildId || (channel.type !== 0 && channel.type !== 5)
-    || !Array.isArray(channel.permission_overwrites)) return false
-
+async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string) {
   const [guild, roles, viewer, bot] = await Promise.all([
     discordRead(config, `/guilds/${guildId}`),
     discordRead(config, `/guilds/${guildId}/roles`),
@@ -71,14 +67,54 @@ export async function canUseNotificationChannel(
     discordRead(config, `/guilds/${guildId}/members/${config.discordBotId}`),
   ])
   if (!isRecord(guild) || !Array.isArray(roles) || !isRecord(viewer) || !Array.isArray(viewer.roles)
-    || !isRecord(bot) || !Array.isArray(bot.roles)) return false
+    || !isRecord(bot) || !Array.isArray(bot.roles)) return null
 
+  return { ownerId: guild.owner_id, roles, viewerRoles: viewer.roles, botRoles: bot.roles }
+}
+
+function supportsTextMessages(channel: unknown, guildId: string, guildScoped: boolean) {
+  return isRecord(channel) && (channel.guild_id === guildId || (guildScoped && channel.guild_id === undefined))
+    && (channel.type === 0 || channel.type === 5) && Array.isArray(channel.permission_overwrites)
+    ? { id: channel.id, name: channel.name, overwrites: channel.permission_overwrites as unknown[] } : null
+}
+
+function hasChannelAccess(
+  config: DiscordBotConfig, guildId: string, viewerId: string, overwrites: unknown[],
+  context: NonNullable<Awaited<ReturnType<typeof readChannelPermissionContext>>>,
+  requiresEmbed: boolean, requireViewerEmbed: boolean,
+) {
   const required = viewChannel | sendMessages | (requiresEmbed ? embedLinks : 0n)
-  const viewerRequired = viewChannel | sendMessages
-  const viewerPermissions = channelPermissions(guildId, viewerId, viewer.roles, roles, channel.permission_overwrites)
-  const botPermissions = channelPermissions(guildId, config.discordBotId, bot.roles, roles, channel.permission_overwrites)
-  return (guild.owner_id === viewerId || (viewerPermissions & viewerRequired) === viewerRequired)
-    && (guild.owner_id === config.discordBotId || (botPermissions & required) === required)
+  const viewerRequired = viewChannel | sendMessages | (requiresEmbed && requireViewerEmbed ? embedLinks : 0n)
+  const viewerPermissions = channelPermissions(guildId, viewerId, context.viewerRoles, context.roles, overwrites)
+  const botPermissions = channelPermissions(guildId, config.discordBotId, context.botRoles, context.roles, overwrites)
+  return (context.ownerId === viewerId || (viewerPermissions & viewerRequired) === viewerRequired)
+    && (context.ownerId === config.discordBotId || (botPermissions & required) === required)
+}
+
+export async function canUseNotificationChannel(
+  config: DiscordBotConfig, guildId: string, channelId: string, viewerId: string, requiresEmbed: boolean,
+  requireViewerEmbed = false,
+) {
+  const channel = supportsTextMessages(await discordRead(config, `/channels/${channelId}`), guildId, false)
+  if (!channel) return false
+
+  const context = await readChannelPermissionContext(config, guildId, viewerId)
+  return !!context && hasChannelAccess(config, guildId, viewerId, channel.overwrites, context, requiresEmbed, requireViewerEmbed)
+}
+
+export async function listEmbedChannels(config: DiscordBotConfig, guildId: string, viewerId: string) {
+  const [channels, context] = await Promise.all([
+    discordRead(config, `/guilds/${guildId}/channels`),
+    readChannelPermissionContext(config, guildId, viewerId),
+  ])
+  if (!Array.isArray(channels) || !context) return []
+
+  return channels.flatMap(entry => {
+    const channel = supportsTextMessages(entry, guildId, true)
+    if (!channel || !isSnowflake(channel.id) || typeof channel.name !== 'string' || !channel.name
+      || !hasChannelAccess(config, guildId, viewerId, channel.overwrites, context, true, true)) return []
+    return [{ id: channel.id, name: channel.name }]
+  })
 }
 
 function escapeDiscordText(value: string) {
