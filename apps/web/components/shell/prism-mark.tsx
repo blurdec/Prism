@@ -2,7 +2,7 @@ export function PrismMark({ size = 24 }: { size?: number } = {}) {
   return (
     <img
       className="prism-brand-mark"
-      src="/brand/prism-original.png"
+      src="/brand/prism-avatar.webp"
       alt=""
       aria-hidden="true"
       width={size}
