@@ -1,5 +1,6 @@
 import 'server-only'
 import postgres from 'postgres'
+import { defaultLocale, localizePath } from '@/lib/i18n'
 import { isSnowflake } from '@/types/discord'
 import { isLoopback, readJson, timeoutMs, trustedUrl } from './config'
 import type { Probe, StatusSample } from './types'
@@ -45,7 +46,7 @@ function probe(url: URL, init: RequestInit, passes: (response: Response) => bool
 
 function webChecks(origin: URL | null) {
   if (!origin) return [unconfigured, unconfigured] as const
-  const web = probe(new URL('/', origin), { method: 'HEAD' }, (response) => response.ok)
+  const web = probe(new URL(localizePath('/', defaultLocale), origin), { method: 'HEAD' }, (response) => response.ok)
   const interactions = probe(new URL('/api/discord/interactions', origin), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
   }, async (response) => {

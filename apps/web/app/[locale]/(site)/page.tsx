@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { ArrowRight, BookOpen, LayoutDashboard, UserPlus } from 'lucide-react'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
 import { questions } from '@/lib/product'
+import { siteUrl } from '@/lib/site-metadata'
 import { previewDashboard } from '@/lib/dashboard/preview'
 import { DiscordPreview } from '@/components/home/discord-preview'
 import { FeatureGrid } from '@/components/product/feature-grid'
@@ -16,10 +17,12 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const locale = await getLocale(params)
   const t = (th: string, en: string) => localize(locale, th, en)
   const href = (path: string) => localizePath(path, locale)
+  const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: new URL(href('/'), siteUrl).href, inLanguage: locale }
   const { stats } = previewDashboard('1100000000000000001', null, locale)
   const support = readSupportInvite()
   const invite = <a href={href('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden />{t('เพิ่มใน Discord', 'Add to Discord')}</a>
   return <main className="home home-minimal product-home">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
     <section className="prism-hero page-shell" aria-labelledby="home-title">
       <div className="prism-hero-copy">
         <p className="prism-kicker"><span className="prism-kicker-mark" aria-hidden />{t('บอทสำหรับชุมชน DISCORD', 'A BOT FOR DISCORD COMMUNITIES')}</p>
