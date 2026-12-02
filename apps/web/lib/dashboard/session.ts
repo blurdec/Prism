@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { localizePath, type Locale } from '../i18n'
 import { nowSeconds } from '../discord/oauth'
-import { DASHBOARD_PATH, isSnowflake, type DashboardConfig } from './config'
+import { DASHBOARD_PATH, isSnowflake, type DiscordOAuthConfig } from './config'
 
 export { nowSeconds, OAUTH_TTL } from '../discord/oauth'
 export const SESSION_TTL = 8 * 60 * 60
@@ -12,7 +12,7 @@ type Session = { accessToken: string; expiresAt: number }
 type OAuthAttempt = { state: string; verifier: string; expiresAt: number; locale: Locale }
 type InviteResult = { guildId: string; expiresAt: number }
 type CookieKind = 'oauth' | 'session' | 'invite-result'
-export type SessionCookieConfig = Pick<DashboardConfig, 'clientId' | 'origin' | 'secure' | 'sessionSecret'>
+export type SessionCookieConfig = Pick<DiscordOAuthConfig, 'clientId' | 'origin' | 'secure' | 'sessionSecret'>
 
 export function cookieName(config: Pick<SessionCookieConfig, 'secure'>, kind: CookieKind) {
   return `${config.secure ? '__Host-' : ''}neon-${kind}`
@@ -49,7 +49,7 @@ function unexpired(value: unknown): value is { expiresAt: number } {
     && typeof value.expiresAt === 'number' && Number.isSafeInteger(value.expiresAt) && value.expiresAt > nowSeconds())
 }
 
-export function readAttempt(config: DashboardConfig, cookie?: string): OAuthAttempt | null {
+export function readAttempt(config: SessionCookieConfig, cookie?: string): OAuthAttempt | null {
   const attempt = open(config, 'oauth', cookie)
   if (!unexpired(attempt) || !('state' in attempt) || typeof attempt.state !== 'string' || !/^[\w-]{43}$/.test(attempt.state)
     || !('verifier' in attempt) || typeof attempt.verifier !== 'string' || !/^[\w-]{43}$/.test(attempt.verifier)) return null
@@ -57,7 +57,7 @@ export function readAttempt(config: DashboardConfig, cookie?: string): OAuthAtte
   return { state: attempt.state, verifier: attempt.verifier, expiresAt: attempt.expiresAt, locale }
 }
 
-export function readSession(config: DashboardConfig, cookie?: string): Session | null {
+export function readSession(config: SessionCookieConfig, cookie?: string): Session | null {
   const session = open(config, 'session', cookie)
   if (!unexpired(session) || !('accessToken' in session) || typeof session.accessToken !== 'string'
     || !/^[a-z\d._~-]{1,1024}$/i.test(session.accessToken)) return null
@@ -78,8 +78,8 @@ export function privateRedirect(url: URL) {
   return NextResponse.redirect(url, { status: 303, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
 }
 
-export function dashboardRedirect(origin: string, authFailed = false, locale: Locale = 'th') {
+export function dashboardRedirect(origin: string, auth: 'failed' | 'unavailable' | null = null, locale: Locale = 'th') {
   const url = new URL(localizePath(DASHBOARD_PATH, locale), origin)
-  if (authFailed) url.searchParams.set('auth', 'failed')
+  if (auth) url.searchParams.set('auth', auth)
   return privateRedirect(url)
 }

@@ -6,7 +6,7 @@ import { localize, localizePath, pagePath, type Locale } from '@/lib/i18n'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
-  Activity, ArrowRight, Boxes, ChevronDown, ChevronRight, Coins, FlaskConical, Headphones, House,
+  Activity, ArrowRight, BellRing, Boxes, ChevronDown, ChevronRight, Coins, FlaskConical, Headphones, House,
   FileText, Gem, Languages, LogIn, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
@@ -68,6 +68,7 @@ const guildSections = [
   { hash: 'music', title: { th: 'เพลงและบทบาทดีเจ', en: 'Music & DJ roles' }, keywords: 'music dj player คิว', icon: Headphones },
   { hash: 'economy', title: { th: 'เครดิต การ์ด และเลเวล', en: 'Credits, cards & leveling' }, keywords: 'economy cards leveling xp', icon: Coins },
   { hash: 'tickets', title: { th: 'Ticket และบันทึกเหตุการณ์', en: 'Tickets & logs' }, keywords: 'transcript logs ซัพพอร์ต', icon: Ticket },
+  { hash: 'notifications', title: { th: 'แจ้งเตือนไลฟ์', en: 'Live alerts' }, keywords: 'twitch embeds notifications ไลฟ์', icon: BellRing },
   { hash: 'club', title: { th: 'สิทธิ์ Prism Club', en: 'Prism Club benefits' }, keywords: 'free premium entitlement subscription', icon: Shield },
 ] as const
 
@@ -88,7 +89,7 @@ const shellCopy = {
   breadcrumb: { th: 'เส้นทางหน้า', en: 'Breadcrumb' },
   support: { th: 'Discord ซัพพอร์ต', en: 'Discord support' },
   invite: { th: 'เชิญบอท', en: 'Invite bot' },
-  login: { th: 'เข้าสู่ระบบ', en: 'Sign in' },
+  login: { th: 'เข้าสู่ระบบ Discord', en: 'Discord sign-in' },
   openMenu: { th: 'เปิดเมนู', en: 'Open menu' },
   closeMenu: { th: 'ปิดเมนู', en: 'Close menu' },
   guild: { th: 'จัดการเซิร์ฟเวอร์', en: 'Manage server' },

@@ -2,7 +2,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { defaultLocale, localize, type Locale } from '@/lib/i18n'
 import type { DashboardData } from '@/types/dashboard'
-import { dashboardConfig, discordBotInviteUrl, DISCORD_AUTH_PATH } from './config'
+import { dashboardConfig, discordBotInviteUrl, discordOAuthConfig, DISCORD_AUTH_PATH } from './config'
 import { readGuildDashboard } from './database'
 import { DiscordRequestError, readDiscordIdentity } from './discord'
 import { previewDashboard } from './preview'
@@ -11,15 +11,15 @@ import { cookieName, readSession } from './session'
 export type { DashboardData } from '@/types/dashboard'
 
 export async function getDashboard(guildId?: string, locale: Locale = defaultLocale): Promise<DashboardData> {
-  const config = dashboardConfig()
+  const auth = discordOAuthConfig()
   const inviteUrl = discordBotInviteUrl()
-  if (!config) return previewDashboard(guildId, inviteUrl, locale)
+  if (!auth) return previewDashboard(guildId, inviteUrl, locale)
 
   const data: DashboardData = {
     mode: 'live', status: 'signed-out', loginUrl: DISCORD_AUTH_PATH, inviteUrl,
     viewer: null, guilds: [], selectedGuild: null, settings: null, stats: null, error: null,
   }
-  const session = readSession(config, (await cookies()).get(cookieName(config, 'session'))?.value)
+  const session = readSession(auth, (await cookies()).get(cookieName(auth, 'session'))?.value)
   if (!session) return data
 
   try {
@@ -34,6 +34,8 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
 
   if (guildId === undefined) return { ...data, status: data.guilds.length > 0 ? 'ready' : 'empty' }
   if (!data.selectedGuild) return { ...data, status: 'forbidden' }
+  const config = dashboardConfig(auth)
+  if (!config) return { ...data, status: 'empty' }
 
   try {
     const live = await readGuildDashboard(config, data.selectedGuild.id)

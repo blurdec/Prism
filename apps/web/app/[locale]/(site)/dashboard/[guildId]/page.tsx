@@ -1,12 +1,13 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath, type Locale } from '@/lib/i18n'
-import { Activity, ArrowUpRight, Coins, Crown, Headphones, LayoutGrid, LogIn, Ticket } from 'lucide-react'
+import { Activity, ArrowUpRight, BellRing, Coins, Crown, Headphones, LayoutGrid, LogIn, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { AuditList, ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
+import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ServerMark } from '@/components/dashboard/server-mark'
 import { TranscriptDemo } from '@/components/dashboard/transcript-demo'
 import { Decorator } from '@/components/demo/decorator'
@@ -33,6 +34,7 @@ function getSections(locale: Locale) {
     { id: 'music', label: t('เพลงและ DJ Role', 'Music and DJ role'), icon: Headphones },
     { id: 'economy', label: t('เครดิต การ์ด และเลเวล', 'Credits, cards, and levels'), icon: Coins },
     { id: 'tickets', label: t('ทิกเก็ตและบันทึก', 'Tickets and activity log'), icon: Ticket },
+    { id: 'notifications', label: t('แจ้งเตือนไลฟ์', 'Live alerts'), icon: BellRing },
     { id: 'club', label: 'Prism Club', icon: Crown },
   ] as const
 }
@@ -47,6 +49,13 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
   const preview = data.mode === 'preview'
   const inviteBase = data.inviteUrl ?? '/invite'
   const inviteUrl = selectedGuild && localizePath(preview ? inviteBase : `${inviteBase}?guild_id=${encodeURIComponent(selectedGuild.id)}`, locale)
+
+  const dashboardReady = status === 'ready' && selectedGuild && stats && settings
+  const notificationSection = selectedGuild && data.viewer && (
+    <GuildSection id="notifications" title={t('แจ้งเตือน Twitch ไลฟ์สด', 'Twitch live alerts')} description={t('ปรับข้อความ หัวข้อ รายละเอียด และสีของ Embed ด้วยพรีวิวสด', 'Customize the message, title, description and accent color with a live preview.')} icon={BellRing}>
+      <NotificationEditor key={selectedGuild.id} guildId={selectedGuild.id} preview={preview} />
+    </GuildSection>
+  )
 
   return (
     <DashboardShell data={data} locale={locale} guildPage>
@@ -75,7 +84,9 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
         </DashboardNotice>
       )}
 
-      {status === 'ready' && selectedGuild && stats && settings && (
+      {!dashboardReady && !preview && notificationSection && <div className="mt-5">{notificationSection}</div>}
+
+      {dashboardReady && (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[205px_minmax(0,1fr)] lg:gap-5">
           <nav aria-label={t('ส่วนต่าง ๆ ของแดชบอร์ด', 'Dashboard sections')} className={`panel ${styles.consolePanel} self-start p-2! lg:sticky lg:top-24 lg:p-3!`}>
             <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:block lg:space-y-1">
@@ -102,6 +113,7 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
               <AuditList activity={stats.activity} locale={locale} />
               <TranscriptDemo />
             </GuildSection>
+            {notificationSection}
             <ClubComparison locale={locale} />
           </div>
         </div>

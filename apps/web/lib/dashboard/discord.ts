@@ -1,6 +1,6 @@
 import 'server-only'
 import type { DashboardGuild, DashboardIdentity } from '@/types/dashboard'
-import { isSnowflake, type DashboardConfig } from './config'
+import { isSnowflake, type DiscordOAuthConfig } from './config'
 
 const api = 'https://discord.com/api/v10'
 const ADMINISTRATOR = 1n << 3n
@@ -23,7 +23,7 @@ async function discordJson<T>(path: string, options: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
-type DiscordGrantConfig = Pick<DashboardConfig, 'clientId' | 'clientSecret' | 'redirectUri'>
+type DiscordGrantConfig = Pick<DiscordOAuthConfig, 'clientId' | 'clientSecret' | 'redirectUri'>
 
 export async function exchangeDiscordCode(config: DiscordGrantConfig, code: string, verifier: string) {
   const result = await discordJson<{ access_token?: unknown; expires_in?: unknown; scope?: unknown; token_type?: unknown; guild?: unknown }>('/oauth2/token', {

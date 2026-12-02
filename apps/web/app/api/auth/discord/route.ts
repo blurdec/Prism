@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { NextRequest } from 'next/server'
-import { dashboardConfig, discordAuthorizationUrl, DISCORD_AUTH_PATH } from '@/lib/dashboard/config'
+import { discordAuthorizationUrl, discordOAuthConfig, DISCORD_AUTH_PATH } from '@/lib/dashboard/config'
 import { dashboardRedirect, nowSeconds, OAUTH_TTL, privateRedirect, seal, setCookie } from '@/lib/dashboard/session'
 import { inviteOrigin } from '@/lib/discord/invite'
 import { oauthLocale } from '@/lib/discord/oauth'
@@ -10,9 +10,9 @@ import { siteUrl } from '@/lib/site-metadata'
 export const runtime = 'nodejs'
 
 export function GET(request: NextRequest) {
-  const config = dashboardConfig()
+  const config = discordOAuthConfig()
   const locale = oauthLocale(request.nextUrl.searchParams)
-  if (!config) return dashboardRedirect(inviteOrigin(request.nextUrl.origin) ?? siteUrl.origin, false, locale)
+  if (!config) return dashboardRedirect(inviteOrigin(request.nextUrl.origin) ?? siteUrl.origin, 'unavailable', locale)
   if (request.nextUrl.origin !== config.origin) return privateRedirect(new URL(localizePath(DISCORD_AUTH_PATH, locale), config.origin))
 
   const state = randomBytes(32).toString('base64url')

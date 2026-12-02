@@ -7,7 +7,8 @@ import { GET as completeLogin } from '../app/api/auth/callback/route'
 import { GET as completeInvite } from '../app/api/auth/callback/discord/route'
 import { POST as logout } from '../app/api/auth/logout/route'
 import { PATCH as settings } from '../app/api/dashboard/settings/route'
-import { dashboardConfig } from '../lib/dashboard/config'
+import { dashboardConfig, discordOAuthConfig } from '../lib/dashboard/config'
+import { readDiscordIdentity } from '../lib/dashboard/discord'
 import { cookieName, nowSeconds, readAttempt, readSession, seal } from '../lib/dashboard/session'
 import { createInviteAttempt, inviteStateCookie } from '../lib/discord/invite'
 
@@ -54,18 +55,37 @@ test('session verification rejects expired, malformed, or cross-origin and cross
 })
 
 test('OAuth exchanges the authorization code with the matching verifier and sets a protected session', async t => {
+  const databaseUrl = process.env.SUPABASE_DATABASE_URL
+  delete process.env.SUPABASE_DATABASE_URL
+  t.after(() => { if (databaseUrl !== undefined) process.env.SUPABASE_DATABASE_URL = databaseUrl })
+  assert.equal(dashboardConfig(), null)
+  const auth = discordOAuthConfig()
+  assert.ok(auth)
+
   const start = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en'))
-  const attemptCookie = start.cookies.get(cookieName(config, 'oauth'))!
-  const attempt = readAttempt(config, attemptCookie.value)!
+  const attemptCookie = start.cookies.get(cookieName(auth, 'oauth'))!
+  const attempt = readAttempt(auth, attemptCookie.value)!
   const authorize = new URL(start.headers.get('location')!)
+  assert.equal(authorize.origin, 'https://discord.com')
+  assert.equal(authorize.searchParams.get('scope'), 'identify guilds')
   assert.equal(authorize.searchParams.get('code_challenge'), createHash('sha256').update(attempt.verifier).digest('base64url'))
   const fetchStub = t.mock.method(globalThis, 'fetch', async (url: URL | string, request?: RequestInit) => {
+    if (String(url) === 'https://discord.com/api/v10/users/@me') {
+      assert.deepEqual(request?.headers, { Authorization: 'Bearer test-discord-access' })
+      return Response.json({ id: '1100000000000000003', username: 'fixture' })
+    }
+    if (String(url) === 'https://discord.com/api/v10/users/@me/guilds?limit=200') {
+      return Response.json([
+        { id: guildId, name: 'Manageable server', permissions: '32' },
+        { id: '1100000000000000004', name: 'Member-only server', permissions: '0' },
+      ])
+    }
     assert.equal(String(url), 'https://discord.com/api/v10/oauth2/token')
     assert.equal(request?.method, 'POST')
     assert.equal(request?.redirect, 'error')
     assert.ok(request?.body instanceof URLSearchParams)
     assert.equal(request.body.get('code_verifier'), attempt.verifier)
-    assert.equal(request.body.get('redirect_uri'), config.redirectUri)
+    assert.equal(request.body.get('redirect_uri'), auth.redirectUri)
     return Response.json({ access_token: 'test-discord-access', token_type: 'Bearer', scope: 'identify guilds', expires_in: 100_000 })
   })
   const parameters = new URLSearchParams({ state: attempt.state, code: 'test-code' })
@@ -74,10 +94,34 @@ test('OAuth exchanges the authorization code with the matching verifier and sets
   }))
   assert.equal(fetchStub.mock.callCount(), 1)
   assert.equal(response.headers.get('location'), origin + '/en/dashboard')
-  const session = response.cookies.get(cookieName(config, 'session'))
+  const session = response.cookies.get(cookieName(auth, 'session'))
   assert.ok(session?.httpOnly && session.secure && session.sameSite === 'lax')
   assert.equal(session.maxAge, 8 * 60 * 60)
-  assert.equal(readSession(config, session.value)?.accessToken, 'test-discord-access')
+  const signedIn = readSession(auth, session.value)
+  assert.ok(signedIn)
+  const { viewer, guilds } = await readDiscordIdentity(signedIn.accessToken)
+  assert.equal(viewer.name, 'fixture')
+  assert.deepEqual(guilds.map(entry => entry.id), [guildId])
+  assert.equal(fetchStub.mock.callCount(), 3)
+
+  const unconfiguredSettings = await settings(new NextRequest(origin + '/api/dashboard/settings', {
+    method: 'PATCH',
+    headers: { Origin: origin, Cookie: `${session.name}=${session.value}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ guildId, changes: { musicEnabled: true } }),
+  }))
+  assert.equal(unconfiguredSettings.status, 503)
+  assert.equal((await unconfiguredSettings.json()).code, 'unavailable')
+})
+
+test('unconfigured Discord OAuth returns an explicit localized failure', t => {
+  const secret = process.env.DISCORD_CLIENT_SECRET
+  delete process.env.DISCORD_CLIENT_SECRET
+  t.after(() => { if (secret !== undefined) process.env.DISCORD_CLIENT_SECRET = secret })
+  const response = beginLogin(new NextRequest(origin + '/api/auth/discord?locale=en'))
+  assert.equal(response.status, 303)
+  assert.equal(response.headers.get('location'), origin + '/en/dashboard?auth=unavailable')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.equal(response.cookies.getAll().length, 0)
 })
 
 test('an unverified Discord invitation never generates a confirmed result', async t => {

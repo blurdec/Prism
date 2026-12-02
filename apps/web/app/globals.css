@@ -199,6 +199,6 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.22; }
   .hero-copy h1 { font-size: clamp(2.5rem, 9vw, 4.1rem); }
 }
 
-[id="overview"], [id="decorator"], [id="music"], [id="economy"], [id="tickets"], [id="club"], [id="invite-bot"] {
+[id="overview"], [id="decorator"], [id="music"], [id="economy"], [id="tickets"], [id="notifications"], [id="club"], [id="invite-bot"] {
   scroll-margin-top: 86px;
 }

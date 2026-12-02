@@ -24,6 +24,22 @@ npm run dev
 
 ใช้ `apps/web` เป็น Root Directory เมื่อเชื่อมรีโปกับ Vercel
 
+## แจ้งเตือน Twitch และตัวแก้ Embed
+
+แดชบอร์ดรายเซิร์ฟเวอร์มีตัวแก้ข้อความ สี และตัวแปร พร้อมพรีวิว Discord ในโหมดทดลอง แบบร่างจะอยู่ในเบราว์เซอร์ การเปิดใช้งานจริงรองรับช่อง Twitch หนึ่งช่องต่อเซิร์ฟเวอร์ Discord
+
+1. เชื่อม Discord OAuth2 ให้ผู้ดูแลเข้าสู่ระบบด้วยบัญชี Discord ของตัวเอง คุณสามารถใช้ OAuth2 เพื่อดูเซิร์ฟเวอร์ที่จัดการได้ก่อนเชื่อมฐานข้อมูล
+2. รัน migration [Prism Twitch notifications](supabase/migrations/20261202000100_prism_twitch_notifications.sql) บน Supabase โครงการที่ใช้กับ Prism แล้วตรวจว่า `SUPABASE_DATABASE_URL` เชื่อมโครงการนั้นสำเร็จ
+3. ตั้ง `DISCORD_BOT_TOKEN`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` และ `TWITCH_EVENTSUB_SECRET` ฝั่งเซิร์ฟเวอร์ ใช้ secret ที่สุ่มและมีความยาว 10–100 ตัวอักษร ASCII สำหรับ EventSub
+4. เชิญ Prism เข้าเซิร์ฟเวอร์และมอบสิทธิ์ดูห้อง ส่งข้อความ และฝังลิงก์ให้ห้องรับแจ้งเตือน เมื่อแอดมินบันทึกกฎที่เปิดใช้งาน Prism จะสมัคร Twitch EventSub ที่ `/api/webhooks/twitch`
+5. ตั้ง `CRON_SECRET` และตั้ง scheduler เรียก `GET /api/notifications/drain` พร้อม `Authorization: Bearer <CRON_SECRET>` เป็นระยะเพื่อระบายงานและลองส่งซ้ำกรณี Discord ตอบ 429 ใช้ scheduler ที่รองรับความถี่ที่ต้องการ
+
+ตัวแปรที่ใช้ในข้อความ ได้แก่ `{streamer}`, `{twitchLogin}`, `{url}`, `{title}` และ `{game}` Discord จะไม่ส่ง ping จากข้อความในเทมเพลต ระบบจัดเก็บสถานะงานไว้ในฐานข้อมูลและหลีกเลี่ยงการส่งซ้ำเมื่อไม่สามารถยืนยันผลของคำขอ Discord ได้
+
+## บอทเพลงในห้องเสียง
+
+ตัวเล่นเพลงรันบน worker แยกจาก Vercel และอ่านเพลง Ogg/Opus จากคลังที่ผู้ดูแลจัดเตรียม ดูการตั้งค่าและคำสั่งใน [คู่มือ Voice Worker](apps/voice-worker/README.md)
+
 ## ตรวจสอบโค้ด
 
 ```sh

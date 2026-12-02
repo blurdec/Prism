@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { NextRequest } from 'next/server'
-import { dashboardConfig } from '@/lib/dashboard/config'
+import { discordOAuthConfig } from '@/lib/dashboard/config'
 import { exchangeDiscordCode } from '@/lib/dashboard/discord'
 import { cookieName, dashboardRedirect, nowSeconds, readAttempt, seal, SESSION_TTL, setCookie } from '@/lib/dashboard/session'
 import { inviteOrigin } from '@/lib/discord/invite'
@@ -9,13 +9,13 @@ import { siteUrl } from '@/lib/site-metadata'
 export const runtime = 'nodejs'
 
 export async function GET(request: NextRequest) {
-  const config = dashboardConfig()
-  if (!config) return dashboardRedirect(inviteOrigin(request.nextUrl.origin) ?? siteUrl.origin)
-  if (request.nextUrl.origin !== config.origin) return dashboardRedirect(config.origin, true)
+  const config = discordOAuthConfig()
+  if (!config) return dashboardRedirect(inviteOrigin(request.nextUrl.origin) ?? siteUrl.origin, 'unavailable')
+  if (request.nextUrl.origin !== config.origin) return dashboardRedirect(config.origin, 'failed')
 
   const attempt = readAttempt(config, request.cookies.get(cookieName(config, 'oauth'))?.value)
   const makeResponse = (failed: boolean) => {
-    const response = dashboardRedirect(config.origin, failed, attempt?.locale)
+    const response = dashboardRedirect(config.origin, failed ? 'failed' : null, attempt?.locale)
     setCookie(response, config, 'oauth', '', 0)
     return response
   }
