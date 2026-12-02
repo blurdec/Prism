@@ -1,5 +1,7 @@
 .entrance-splash {
-  --splash-cyan: #8de5ee;
+  --splash-cyan: #83e8ed;
+  --splash-blue: #78a9ff;
+  --splash-violet: #9a83ff;
   position: fixed;
   z-index: 80;
   inset: 0;
@@ -10,13 +12,31 @@
   pointer-events: none;
   color: #f2f2ff;
   background:
-    radial-gradient(ellipse 48% 38% at 50% 43%, #171b2b 0%, #0d1019 52%, transparent 100%),
+    radial-gradient(ellipse 52% 38% at 50% 47%, #151a2a 0%, #0c1019 55%, transparent 100%),
+    radial-gradient(ellipse 80% 55% at 50% 100%, #11172555, transparent 70%),
     #080a10;
   opacity: 1;
   visibility: visible;
   transition: opacity 480ms ease, visibility 0s linear 480ms;
 }
 
+.entrance-splash::before,
+.entrance-splash::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -30%;
+  opacity: .22;
+  background: linear-gradient(112deg, transparent 35%, #7d8fff08 44%, #a5aaff18 49%, #7de8f012 53%, transparent 62%);
+  transform: translateX(-38%) rotate(-8deg);
+  animation: entrance-background-sweep 8s ease-in-out infinite;
+}
+.entrance-splash::after {
+  opacity: .12;
+  transform: translateX(42%) rotate(12deg);
+  animation-delay: -4s;
+  animation-duration: 11s;
+}
 .entrance-splash[data-ready] { opacity: 0; visibility: hidden; }
 
 .entrance-splash-frame {
@@ -30,9 +50,8 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  animation: entrance-frame-in 650ms ease-out both;
+  animation: entrance-frame-in 700ms cubic-bezier(.2,.7,.2,1) both;
 }
-
 .entrance-splash-content {
   position: relative;
   z-index: 1;
@@ -42,48 +61,98 @@
   text-align: center;
 }
 
-.entrance-splash-stage {
-  position: relative;
+.entrance-splash-visual {
   isolation: isolate;
+  position: relative;
   display: grid;
   place-items: center;
-  width: clamp(270px, 84vw, 430px);
-  aspect-ratio: 1280 / 1004;
-  margin: 0 0 8px;
-  animation: entrance-crystal 850ms cubic-bezier(.2,.7,.2,1) both;
+  width: min(88vw, 390px);
+  height: clamp(130px, 25vh, 205px);
+  margin: 0 auto clamp(18px, 3vh, 28px);
 }
-
-.entrance-splash-stage::before {
-  content: "";
+.entrance-splash-aura {
+  position: absolute;
+  z-index: -2;
+  width: 74%;
+  height: 90%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #8d91ff24 0%, #78dff015 43%, transparent 72%);
+  filter: blur(28px);
+  animation: entrance-aura-pulse 3.6s ease-in-out infinite alternate;
+}
+.entrance-splash-beam {
   position: absolute;
   z-index: -1;
-  inset: 12% 10%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, #8b91bd18 0%, #6d74a00c 42%, transparent 74%);
-  filter: blur(30px);
-  animation: entrance-halo 6s ease-in-out infinite alternate;
+  left: 5%;
+  right: 5%;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #8992ff33 20%, #9b9cffaa 48%, #8de9ee88 60%, transparent);
+  box-shadow: 0 0 24px 5px #8295ff18, 0 0 55px 12px #83e8ed0d;
+  animation: entrance-beam 2.8s ease-in-out infinite;
 }
-
-.entrance-splash-art {
-  display: block;
-  width: 112%;
-  height: auto;
-  object-fit: contain;
-  opacity: .96;
-  mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse 67% 64% at 50% 49%, #000 30%, rgb(0 0 0 / 96%) 47%, rgb(0 0 0 / 72%) 62%, rgb(0 0 0 / 32%) 79%, transparent 100%);
-  mask-image: radial-gradient(ellipse 67% 64% at 50% 49%, #000 30%, rgb(0 0 0 / 96%) 47%, rgb(0 0 0 / 72%) 62%, rgb(0 0 0 / 32%) 79%, transparent 100%);
-  filter: saturate(.88) brightness(.94) drop-shadow(0 14px 34px #171b2d55);
-  animation: entrance-art-float 8s ease-in-out infinite;
+.entrance-splash-equalizer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, .9vw, 6px);
+  width: 90%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent);
+}
+.entrance-splash-equalizer span {
+  flex: 0 1 5px;
+  width: 5px;
+  min-height: 7px;
+  height: 25%;
+  border-radius: 99px;
+  transform-origin: center;
+  background: linear-gradient(180deg, #d9faff 0%, #8de5ee 28%, #9b8cff 78%, #6d79d9 100%);
+  box-shadow: 0 0 9px #8de5ee55, 0 0 20px #8b83ff28;
+  animation: entrance-equalize 920ms ease-in-out infinite alternate;
+}
+.entrance-splash-equalizer span:nth-child(7n + 1) { height: 18%; }
+.entrance-splash-equalizer span:nth-child(7n + 2) { height: 34%; }
+.entrance-splash-equalizer span:nth-child(7n + 3) { height: 56%; }
+.entrance-splash-equalizer span:nth-child(7n + 4) { height: 78%; }
+.entrance-splash-equalizer span:nth-child(7n + 5) { height: 48%; }
+.entrance-splash-equalizer span:nth-child(7n + 6) { height: 29%; }
+.entrance-splash-equalizer span:nth-child(7n) { height: 63%; }
+.entrance-splash-equalizer span:nth-child(odd) { animation-duration: 760ms; }
+.entrance-splash-wave {
+  position: absolute;
+  z-index: 1;
+  left: 13%;
+  right: 13%;
+  height: 38%;
+  border: 1px solid transparent;
+  border-top-color: #9e9aff20;
+  border-radius: 50%;
+  filter: blur(.3px);
+  pointer-events: none;
+}
+.entrance-splash-wave-one {
+  top: 18%;
+  transform: rotate(-5deg);
+  animation: entrance-wave-one 5s ease-in-out infinite;
+}
+.entrance-splash-wave-two {
+  bottom: 13%;
+  border-top-color: transparent;
+  border-bottom-color: #8de5ee24;
+  transform: rotate(5deg);
+  animation: entrance-wave-two 5.8s ease-in-out infinite;
 }
 
 .entrance-splash-preparing {
-  margin: clamp(12px, 2.5vh, 22px) 0 0;
+  margin: 0;
   color: #f2f2ff;
   font: 600 clamp(1.08rem, 3.5vw, 1.3rem)/1.35 var(--font-display);
   letter-spacing: -.03em;
 }
-
 .entrance-splash-label {
   min-height: 22px;
   margin: 10px 0 0;
@@ -92,18 +161,16 @@
   letter-spacing: .025em;
   animation: entrance-copy 360ms ease both;
 }
-
 .entrance-splash-progress {
   position: relative;
   width: min(76%, 290px);
   height: 3px;
-  margin-top: 24px;
+  margin-top: 26px;
   overflow: hidden;
   border: 0;
   border-radius: 99px;
   background: #ffffff18;
 }
-
 .entrance-splash-progress span {
   position: absolute;
   inset: 0 auto 0 -38%;
@@ -118,17 +185,30 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes entrance-crystal {
-  from { opacity: 0; transform: translateY(10px) scale(.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes entrance-background-sweep {
+  0%, 100% { translate: -8% 0; opacity: .08; }
+  50% { translate: 8% 0; opacity: .28; }
 }
-@keyframes entrance-halo {
-  from { opacity: .55; transform: scale(.94); }
-  to { opacity: .9; transform: scale(1.08); }
+@keyframes entrance-aura-pulse {
+  from { opacity: .55; transform: scale(.88); }
+  to { opacity: 1; transform: scale(1.14); }
 }
-@keyframes entrance-art-float {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-5px) scale(1.008); }
+@keyframes entrance-beam {
+  0%, 100% { opacity: .45; transform: scaleX(.78); }
+  50% { opacity: 1; transform: scaleX(1.08); }
+}
+@keyframes entrance-equalize {
+  0% { transform: scaleY(.28); opacity: .62; }
+  45% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(.42); opacity: .78; }
+}
+@keyframes entrance-wave-one {
+  0%, 100% { transform: translateY(5px) rotate(-5deg) scaleX(.9); opacity: .35; }
+  50% { transform: translateY(-5px) rotate(3deg) scaleX(1.06); opacity: .9; }
+}
+@keyframes entrance-wave-two {
+  0%, 100% { transform: translateY(-4px) rotate(5deg) scaleX(1.04); opacity: .3; }
+  50% { transform: translateY(5px) rotate(-3deg) scaleX(.92); opacity: .8; }
 }
 @keyframes entrance-copy {
   from { opacity: .35; transform: translateY(2px); }
@@ -141,15 +221,13 @@
 
 @media (max-width: 520px) {
   .entrance-splash { padding: 12px; }
-  .entrance-splash-frame {
-    min-height: 100svh;
-    padding: 26px 12px;
+  .entrance-splash-frame { min-height: 100svh; padding: 26px 12px; }
+  .entrance-splash-visual {
+    width: min(94vw, 370px);
+    height: clamp(125px, 23vh, 180px);
   }
-  .entrance-splash-stage {
-    width: min(94vw, 420px);
-    margin-bottom: 2px;
-  }
-  .entrance-splash-art { width: 116%; }
+  .entrance-splash-equalizer { gap: 3px; }
+  .entrance-splash-equalizer span { flex-basis: 4px; width: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
