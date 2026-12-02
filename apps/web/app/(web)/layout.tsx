@@ -26,7 +26,7 @@ export function generateMetadata(): Metadata {
       locale,
     }),
     title: { default: 'Prism', template: '%s | Prism' },
-    icons: { icon: '/favicon-prism-v2.svg', shortcut: '/favicon-prism-v2.svg', apple: '/favicon-prism-v2.svg' },
+    icons: { apple: '/icon.png' },
   }
 }
 
