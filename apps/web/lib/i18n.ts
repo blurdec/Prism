@@ -1,5 +1,5 @@
 export const locales = ['en'] as const
-export type Locale = (typeof locales)[number]
+export type Locale = 'en' | 'th'
 export type Localized<T = string> = Record<Locale, T>
 
 export const defaultLocale: Locale = 'en'
