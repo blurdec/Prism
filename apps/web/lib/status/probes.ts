@@ -2,7 +2,8 @@ import 'server-only'
 import postgres from 'postgres'
 import { defaultLocale, localizePath } from '@/lib/i18n'
 import { isSnowflake } from '@/types/discord'
-import { isLoopback, readJson, timeoutMs, trustedUrl } from './config'
+import { databaseTls } from '../supabase/database-tls'
+import { readJson, timeoutMs, trustedUrl } from './config'
 import type { Probe, StatusSample } from './types'
 
 const sampleTtl = 30_000
@@ -73,7 +74,7 @@ function supabaseDatabase() {
     const connection = db ??= postgres(value, {
       prepare: false, fetch_types: false, max: 1, idle_timeout: 5,
       connect_timeout: 2, queue_timeout: 2, query_timeout: 2, cancel_timeout: 1,
-      ...(!isLoopback(url.hostname) && { ssl: { rejectUnauthorized: true } }),
+      ssl: databaseTls(url.hostname),
     })
     return timedCheck(async (signal) => {
       try {

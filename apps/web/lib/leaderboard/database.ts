@@ -1,4 +1,5 @@
 import "server-only";
+import { databaseTls } from "../supabase/database-tls";
 import postgres from "postgres";
 import { previewLeaderboard } from "./preview";
 import { approvedGuildIds, resolveServer, type PublicServer } from "./selection";
@@ -12,7 +13,6 @@ function database(url: string) {
   if (!["postgres:", "postgresql:"].includes(parsed.protocol) || !parsed.hostname) {
     throw new Error("Invalid leaderboard database configuration");
   }
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
   connection = postgres(url, {
     prepare: false,
     fetch_types: false,
@@ -22,7 +22,7 @@ function database(url: string) {
     connect_timeout: 5,
     queue_timeout: 5,
     query_timeout: 5,
-    ...(!local && { ssl: { rejectUnauthorized: true } }),
+    ssl: databaseTls(parsed.hostname),
   });
   return connection;
 }

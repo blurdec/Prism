@@ -1,4 +1,5 @@
 import 'server-only'
+import { databaseTls } from '../supabase/database-tls'
 import postgres from 'postgres'
 import type { DashboardActivity, DashboardDay, DashboardSettings, DashboardStats } from '@/types/dashboard'
 import type { DashboardConfig } from './config'
@@ -7,7 +8,6 @@ import { readSettings } from './settings'
 let connection: ReturnType<typeof postgres> | undefined
 
 function database(config: DashboardConfig) {
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(config.databaseUrl).hostname)
   connection ??= postgres(config.databaseUrl, {
     prepare: false,
     fetch_types: false,
@@ -17,7 +17,7 @@ function database(config: DashboardConfig) {
     connect_timeout: 5,
     queue_timeout: 5,
     query_timeout: 5,
-    ...(!local && { ssl: { rejectUnauthorized: true } }),
+    ssl: databaseTls(new URL(config.databaseUrl).hostname),
   })
   return connection
 }

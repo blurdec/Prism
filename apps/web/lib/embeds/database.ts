@@ -1,11 +1,11 @@
 import 'server-only'
+import { databaseTls } from '../supabase/database-tls'
 import postgres from 'postgres'
 import type { EmbedInput, EmbedSendInput } from './template'
 
 let connection: ReturnType<typeof postgres> | undefined
 
 function database(databaseUrl: string) {
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(databaseUrl).hostname)
   connection ??= postgres(databaseUrl, {
     prepare: false,
     fetch_types: false,
@@ -15,7 +15,7 @@ function database(databaseUrl: string) {
     connect_timeout: 2,
     queue_timeout: 2,
     query_timeout: 2,
-    ...(!local && { ssl: { rejectUnauthorized: true } }),
+    ssl: databaseTls(new URL(databaseUrl).hostname),
   })
   return connection
 }

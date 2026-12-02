@@ -1,4 +1,5 @@
 import 'server-only'
+import { databaseTls } from '../supabase/database-tls'
 import postgres from 'postgres'
 import type { NotificationConfig } from './config'
 import type { NotificationRule, NotificationRuleInput, NotificationTemplate } from './template'
@@ -6,7 +7,6 @@ import type { NotificationRule, NotificationRuleInput, NotificationTemplate } fr
 let connection: ReturnType<typeof postgres> | undefined
 
 function database(config: NotificationConfig) {
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(config.databaseUrl).hostname)
   connection ??= postgres(config.databaseUrl, {
     prepare: false,
     fetch_types: false,
@@ -16,7 +16,7 @@ function database(config: NotificationConfig) {
     connect_timeout: 2,
     queue_timeout: 2,
     query_timeout: 2,
-    ...(!local && { ssl: { rejectUnauthorized: true } }),
+    ssl: databaseTls(new URL(config.databaseUrl).hostname),
   })
   return connection
 }
