@@ -208,7 +208,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
         </div>
       </div>
       <nav id="mobile-navigation" className="mobile-nav" aria-label={t('mobile')} hidden={!menuOpen}>
-        {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} voteUrl={voteUrl} />}
+        {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
         <div className="mobile-actions">
           {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
           <a className="button" href={localizePath('/invite', locale)} onClick={() => setMenuAt(null)}><UserPlus size={16} />{t('invite')}</a>
