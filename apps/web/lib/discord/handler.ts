@@ -17,7 +17,7 @@ const messages = {
     prompt: 'พิมพ์ Prism เพื่อยืนยัน', confirmed: 'Prism ได้รับ Modal สำเร็จ',
     invalid: 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism',
     unsupported: 'Prism ยังไม่รองรับคำสั่งหรือการดำเนินการนี้',
-    help: 'คำสั่งของ Prism\n/help — แสดงรายการคำสั่ง\n/ping — ตรวจสอบว่าบอทออนไลน์และตอบสนอง\n/prism-status — ตรวจสอบการเชื่อมต่อ Discord Interactions\n\nคำสั่งเพลง: !prism play <ชื่อเพลง>, !prism queue, !prism pause, !prism resume, !prism skip และ !prism stop',
+    help: 'คำสั่งของ Prism\n/help — แสดงรายการคำสั่ง\n/ping — ตรวจสอบว่าบอทออนไลน์และตอบสนอง\n/prism-status — ตรวจสอบการเชื่อมต่อ Discord Interactions\n\nคำสั่งเพลง: !prism play <ชื่อเพลง>, !prism queue, !prism remove <ลำดับ>, !prism shuffle, !prism clear, !prism pause, !prism resume, !prism skip และ !prism stop',
     pong: 'Pong! Prism ออนไลน์และพร้อมตอบสนอง',
   },
   en: {
@@ -26,7 +26,7 @@ const messages = {
     prompt: 'Type Prism to confirm', confirmed: 'Prism received your form.',
     invalid: 'Open the form again and type Prism.',
     unsupported: 'Prism does not support this command or action yet.',
-    help: 'Prism commands\n/help — Show the command list\n/ping — Check whether the bot is online and responding\n/prism-status — Check the Discord interactions connection\n\nMusic: !prism play <song>, !prism queue, !prism pause, !prism resume, !prism skip and !prism stop',
+    help: 'Prism commands\n/help — Show the command list\n/ping — Check whether the bot is online and responding\n/prism-status — Check the Discord interactions connection\n\nMusic: !prism play <song>, !prism queue, !prism remove <position>, !prism shuffle, !prism clear, !prism pause, !prism resume, !prism skip and !prism stop',
     pong: 'Pong! Prism is online and responding.',
   },
 } as const
