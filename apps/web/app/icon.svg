@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#13142a"/>
-  <g fill="none" stroke-width="6" stroke-linecap="round">
-    <path d="M10 37l7-7" stroke="#a78bfa"/>
-    <path d="M22 45l7-25" stroke="#c4b5fd"/>
-    <path d="M35 48l7-32" stroke="#a5f3fc"/>
-    <path d="M48 38l6-11" stroke="#67e8f9"/>
-  </g>
+  <defs>
+    <linearGradient id="left" x1="15" y1="7" x2="35" y2="57" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".45" stop-color="#c9f2fa"/><stop offset="1" stop-color="#8298d0"/></linearGradient>
+    <linearGradient id="right" x1="32" y1="5" x2="53" y2="57" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".48" stop-color="#c6b9fa"/><stop offset="1" stop-color="#746cbd"/></linearGradient>
+    <linearGradient id="orbit" x1="5" y1="45" x2="59" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#b7a1ff"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#9cecf5"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#0b0d19"/>
+  <path d="M32 6 49 25 32 58 15 25 32 6Z" fill="url(#left)"/>
+  <path d="M32 6 49 25 32 58V6Z" fill="url(#right)"/>
+  <path d="m15 25 17-5 17 5M32 6v14M15 25l17 33 17-33" fill="none" stroke="#fff" stroke-width="1"/>
+  <path d="M7 41C3 31 22 19 39 21c16 2 22 11 12 20C39 51 14 52 7 41Z" fill="none" stroke="url(#orbit)" stroke-width="2.5"/>
+  <path d="M48 8v8M44 12h8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
 </svg>
