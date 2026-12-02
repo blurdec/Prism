@@ -11,8 +11,9 @@
   pointer-events: none;
   color: #f2f2ff;
   background:
-    radial-gradient(ellipse 55% 50% at 50% 43%, #24204780, transparent 74%),
-    radial-gradient(ellipse at 15% 15%, #243a5330, transparent 48%),
+    radial-gradient(ellipse 62% 58% at 50% 44%, #24204778, transparent 72%),
+    radial-gradient(ellipse 42% 38% at 18% 24%, #243a5340, transparent 76%),
+    radial-gradient(ellipse 38% 40% at 84% 76%, #30254d30, transparent 78%),
     #080a10;
   opacity: 1;
   visibility: visible;
@@ -39,23 +40,16 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: min(100%, 570px);
-  min-height: min(690px, calc(100svh - 44px));
-  padding: clamp(28px, 6vw, 54px) clamp(22px, 6vw, 52px);
-  border: 1px solid #c8c9ed38;
-  border-radius: 28px;
-  background: linear-gradient(145deg, #151727d9, #0b0e19ed 72%);
-  box-shadow: 0 24px 100px #0008, inset 0 1px #ffffff0b, 0 0 55px #8b78ff0d;
+  width: min(100%, 700px);
+  min-height: 100svh;
+  padding: clamp(34px, 7vh, 70px) clamp(22px, 6vw, 52px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   animation: entrance-frame-in 700ms cubic-bezier(.2,.7,.2,1) both;
 }
-.entrance-splash-frame::before {
-  content: "";
-  position: absolute;
-  inset: 9px;
-  border: 1px solid #ffffff0b;
-  border-radius: 21px;
-  pointer-events: none;
-}
+.entrance-splash-frame::before { content: none; }
 .entrance-splash-star {
   position: absolute;
   color: #e5e2ff;
@@ -205,7 +199,7 @@
 
 @media (max-width: 520px) {
   .entrance-splash { padding: 15px; }
-  .entrance-splash-frame { min-height: min(620px, calc(100svh - 30px)); border-radius: 23px; padding: 28px 20px; }
+  .entrance-splash-frame { min-height: 100svh; border-radius: 0; padding: 30px 20px; }
   .entrance-splash-stage { width: clamp(175px, 58vw, 225px); }
   .entrance-splash-star-one { left: 12%; }
   .entrance-splash-star-two { right: 12%; }
