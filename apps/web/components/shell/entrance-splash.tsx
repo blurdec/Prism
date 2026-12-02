@@ -22,7 +22,7 @@ export function EntranceSplash({ label }: { label: string }) {
 
     const dismiss = () => {
       if (dismissed) return
-      const remaining = Math.max(0, 1900 - (Date.now() - startedAt))
+      const remaining = Math.max(0, 2300 - (Date.now() - startedAt))
       minimumTimer = setTimeout(() => {
         if (dismissed) return
         dismissed = true
@@ -65,9 +65,6 @@ export function EntranceSplash({ label }: { label: string }) {
           <p className="entrance-splash-label">{step === 0 ? label : loadingSteps[step]}</p>
           <div className="entrance-splash-progress" role="presentation">
             <span />
-          </div>
-          <div className="entrance-splash-footer">
-            <span>MUSIC</span><i /> <span>COMMUNITY</span><i /> <span>TOOLS</span>
           </div>
         </div>
       </div>
