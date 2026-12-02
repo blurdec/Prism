@@ -1,7 +1,7 @@
 import { searchIdentifier } from './lavalink.js'
 
-type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'invalid' }
-export type Command = BasicCommand | { type: 'play'; query: string }
+type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'shuffle' | 'clear' | 'invalid' }
+export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number }
 
 export function parseCommand(content: string, prefix: string): Command | null {
   const message = content.trim()
@@ -11,6 +11,10 @@ export function parseCommand(content: string, prefix: string): Command | null {
   if (verb === 'play') {
     const query = arguments_.join(' ')
     return searchIdentifier(query) ? { type: 'play', query } : { type: 'invalid' }
+  }
+  if (verb === 'remove') {
+    if (arguments_.length !== 1 || !/^(?:[1-9]|1\d|20)$/.test(arguments_[0])) return { type: 'invalid' }
+    return { type: 'remove', position: Number(arguments_[0]) }
   }
   if (arguments_.length) return { type: 'invalid' }
   switch (verb) {
@@ -25,6 +29,8 @@ export function parseCommand(content: string, prefix: string): Command | null {
     case 'stop':
     case 'pause':
     case 'resume':
+    case 'shuffle':
+    case 'clear':
       return { type: verb }
     default:
       return { type: 'invalid' }
