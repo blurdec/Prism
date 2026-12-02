@@ -35,7 +35,7 @@ async function run() {
   let nodeConnection = 0
   let reconnectTimer: NodeJS.Timeout | null = null
   let shuttingDown = false
-  const usage = `**Prism Bot** · \`${config.prefix} help\`, \`${config.prefix} ping\`, \`${config.prefix} list\`, \`${config.prefix} play <track ID or search>\`, \`${config.prefix} queue\`, \`${config.prefix} pause\`, \`${config.prefix} resume\`, \`${config.prefix} skip\`, \`${config.prefix} stop\``
+  const usage = `**Prism Bot** · \`${config.prefix} help\`, \`${config.prefix} ping\`, \`${config.prefix} list\`, \`${config.prefix} play <song>\`, \`${config.prefix} queue\`, \`${config.prefix} remove <number>\`, \`${config.prefix} shuffle\`, \`${config.prefix} clear\`, \`${config.prefix} pause\`, \`${config.prefix} resume\`, \`${config.prefix} skip\`, \`${config.prefix} stop\``
 
   function serialize(guildId: string, operation: () => Promise<void>) {
     const result = (operations.get(guildId) ?? Promise.resolve()).then(operation)
@@ -203,6 +203,34 @@ async function run() {
     if (command.type === 'queue') {
       const waiting = session.queue.waiting.slice(0, 10).map(({ track }, i) => `${i + 1}. ${track.title}`).join('\n')
       await send(`**Now playing**\n${session.queue.current.track.title}\n\n**Up next**\n${waiting || 'No tracks queued.'}`)
+      return
+    }
+    if (command.type === 'remove') {
+      const target = session.queue.waiting[command.position - 1]
+      if (!target) {
+        await send(`There is no queued track at position ${command.position}.`)
+        return
+      }
+      if (target.requestedBy !== member.id && !member.permissions.has(PermissionFlagsBits.ManageGuild)) {
+        await send('You can remove your own requests. A server manager can remove any request.')
+        return
+      }
+      const removed = session.queue.remove(command.position)
+      await send(removed ? `Removed from queue: ${removed.track.title}` : 'That queue position is no longer available.')
+      return
+    }
+    if (command.type === 'shuffle' || command.type === 'clear') {
+      if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
+        await send('Only a server manager can shuffle or clear the shared queue.')
+        return
+      }
+      if (command.type === 'shuffle') {
+        const count = session.queue.shuffle()
+        await send(count > 1 ? `Shuffled ${count} queued tracks.` : 'Add at least two tracks before shuffling.')
+      } else {
+        const count = session.queue.clear()
+        await send(count ? `Cleared ${count} queued tracks. The current track will continue playing.` : 'The queue is already empty.')
+      }
       return
     }
     if (member.id !== session.queue.current.requestedBy && !member.permissions.has(PermissionFlagsBits.ManageGuild)) {
