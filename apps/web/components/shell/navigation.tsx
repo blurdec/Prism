@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, FlaskConical, Headphones, House,
-  FileText, Gem, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  FileText, Gem, LogIn, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
@@ -81,6 +81,7 @@ const shellCopy = {
   breadcrumb: { th: 'เส้นทางหน้า', en: 'Breadcrumb' },
   support: { th: 'Discord ซัพพอร์ต', en: 'Discord support' },
   invite: { th: 'เชิญบอท', en: 'Invite bot' },
+  signIn: { th: 'เข้าสู่ระบบ', en: 'Sign in' },
   login: { th: 'เข้าสู่ระบบ Discord', en: 'Discord sign-in' },
   openMenu: { th: 'เปิดเมนู', en: 'Open menu' },
   closeMenu: { th: 'ปิดเมนู', en: 'Close menu' },
@@ -199,6 +200,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
             <Search size={17} aria-hidden /><span>{t('searchButton')}</span><kbd aria-hidden>Ctrl K</kbd>
           </button>
           <div className="desktop-actions">
+            <a className="button" href={localizePath('/dashboard', locale)}><LogIn size={16} aria-hidden="true" />{t('signIn')}</a>
             {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
             <a className="button nav-invite" href={localizePath('/invite', locale)}><UserPlus size={16} />{t('invite')}</a>
             </div>
@@ -210,6 +212,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
       <nav id="mobile-navigation" className="mobile-nav" aria-label={t('mobile')} hidden={!menuOpen}>
         {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
         <div className="mobile-actions">
+          <a className="button" href={localizePath('/dashboard', locale)} onClick={() => setMenuAt(null)}><LogIn size={16} aria-hidden="true" />{t('signIn')}</a>
           {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
           <a className="button" href={localizePath('/invite', locale)} onClick={() => setMenuAt(null)}><UserPlus size={16} />{t('invite')}</a>
         </div>
