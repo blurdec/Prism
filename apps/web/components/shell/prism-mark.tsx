@@ -1,6 +1,7 @@
 export function PrismMark({ size = 24 }: { size?: number } = {}) {
   return (
     <img
+      className="prism-brand-mark"
       src="/brand/prism-original.png"
       alt=""
       aria-hidden="true"

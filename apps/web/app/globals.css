@@ -197,18 +197,39 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
   .prism-hero-art > svg { width:min(88%,310px); }
 }
 
-/* Official Prism hero artwork — original text-free crystal asset */
-.prism-hero-art { display:grid; place-items:center; overflow:hidden; }
-.prism-hero-art > .prism-hero-image { display:block; width:min(100%,620px); height:auto; object-fit:contain; filter:drop-shadow(0 20px 54px #9b8cff30); }
-@media (max-width:650px) {
-  .prism-hero-art { min-height:0; padding:0; border:0; background:transparent; box-shadow:none; }
-  .prism-hero-art > .prism-hero-image { width:min(100%,520px); }
+/* Blend the original artwork into the landing background. */
+.prism-hero-art {
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
-/* Reliable static hero artwork sizing */
-.prism-hero-art { width:100%; min-width:0; min-height:0; display:grid; place-items:center; overflow:visible; }
-.prism-hero-art .prism-hero-image { display:block; width:100%; max-width:620px; height:auto; object-fit:contain; border:0; outline:0; background:transparent; }
-@media (max-width:650px) {
-  .prism-hero-art { width:100%; min-height:0; margin:0; padding:0; }
-  .prism-hero-art .prism-hero-image { width:100%; max-width:520px; height:auto; }
+.prism-hero-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -17% -12% -12%;
+  background: radial-gradient(ellipse at 51% 45%, #29264e90, #1b254a35 42%, transparent 71%);
+  pointer-events: none;
+}
+
+.prism-hero-art > .prism-hero-image {
+  display: block;
+  width: min(100%, 620px);
+  height: auto;
+  object-fit: contain;
+  mask-image: radial-gradient(ellipse 66% 68% at 50% 48%, #000 47%, #000a 57%, transparent 70%);
+  mix-blend-mode: screen;
+}
+
+.prism-brand-mark {
+  mask-image: radial-gradient(ellipse 56% 52% at 50% 44%, #000 40%, transparent 93%);
+  mix-blend-mode: screen;
+  transform: scale(1.18);
+}
+
+@media (max-width: 650px) {
+  .prism-hero-art { margin-top: 8px; }
+  .prism-hero-art > .prism-hero-image { max-width: 510px; }
 }
