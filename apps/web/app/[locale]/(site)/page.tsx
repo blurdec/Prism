@@ -3,6 +3,7 @@ import { getLocale, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
 import { ArrowRight, AudioLines, Boxes, Layers3, ShieldCheck, Ticket, UserPlus } from 'lucide-react'
 import { DiscordPreview } from '@/components/home/discord-preview'
+import { PrismMark } from '@/components/shell/prism-mark'
 
 const features = [
   { href: '/features/music', title: 'Music', description: 'Shared queues and sound controls.', icon: AudioLines },
@@ -32,12 +33,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <div className="prism-trust"><ShieldCheck size={15} aria-hidden /> No Administrator permission required</div>
         </div>
         <div className="prism-hero-art" aria-hidden="true">
-          <div className="prism-orbit prism-orbit-one" />
-          <div className="prism-orbit prism-orbit-two" />
-          <div className="prism-core"><span /><i /><b /></div>
-          <div className="prism-glint prism-glint-one" />
-          <div className="prism-glint prism-glint-two" />
-          <div className="prism-art-caption">P R I S M <span>—</span> COMMUNITY SYSTEM</div>
+          <PrismMark size={390} />
         </div>
       </section>
 
@@ -70,7 +66,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       </section>
 
       <section className="page-shell prism-final">
-        <div className="prism-final-mark" aria-hidden><span /><i /><b /></div>
+        <div className="prism-final-mark" aria-hidden><PrismMark size={52} /></div>
         <p className="prism-kicker">YOUR SERVER, YOUR SPACE</p>
         <h2>Bring your community together.</h2>
         <a href={urlFor('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden /> Add Prism to Discord</a>
