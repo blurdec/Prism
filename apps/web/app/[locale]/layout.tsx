@@ -9,6 +9,7 @@ import '@fontsource-variable/jetbrains-mono'
 import '../globals.css'
 import '../landing.css'
 import '../entrance-splash.css'
+import { Analytics } from '@vercel/analytics/next'
 import { LocaleProvider } from '@/components/i18n/locale-provider'
 import { EntranceSplash } from '@/components/shell/entrance-splash'
 import { Footer, Navigation } from '@/components/shell/navigation'
@@ -49,6 +50,7 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
         <div className="site-body" id="main-content" tabIndex={-1}>{children}</div>
         <Footer {...links} />
       </LocaleProvider>
+      <Analytics />
     </body>
   </html>
 }
