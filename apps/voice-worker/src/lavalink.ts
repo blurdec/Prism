@@ -1,4 +1,4 @@
-import { LoadType, type Node, type Track as LavalinkTrack } from 'shoukaku'
+import { LoadType, type Node, type Shoukaku, type Track as LavalinkTrack } from 'shoukaku'
 import type { Track as CatalogTrack } from './catalog.js'
 
 export const minimumLavalinkVersion = '4.2.2'
@@ -52,4 +52,13 @@ export function trackHasRequest(track: object, id: string) {
   if (!('userData' in track)) return false
   const { userData } = track
   return typeof userData === 'object' && userData !== null && 'prismRequestId' in userData && userData.prismRequestId === id
+}
+
+export function closeLavalink(manager: Shoukaku) {
+  manager.options.reconnectTries = 0
+  for (const [name, node] of manager.nodes) {
+    // Shoukaku 4.3 treats an intentional socket close like a dropped connection.
+    node.ws?.removeAllListeners('close')
+    manager.removeNode(name)
+  }
 }

@@ -1,5 +1,6 @@
 import 'server-only'
 import postgres from 'postgres'
+import { defaultLocale, localizePath } from '@/lib/i18n'
 import { isSnowflake } from '@/types/discord'
 import { isLoopback, readJson, timeoutMs, trustedUrl } from './config'
 import type { Probe, StatusSample } from './types'
@@ -8,6 +9,7 @@ const sampleTtl = 30_000
 const degradedAfterMs = 1_200
 const unconfigured: Probe = { state: 'unconfigured', latencyMs: null }
 let db: ReturnType<typeof postgres> | undefined
+let lastDatabaseError: string | undefined
 let cached: { expires: number; sample: Promise<StatusSample> } | undefined
 
 async function timedCheck(check: (signal: AbortSignal) => Promise<boolean>): Promise<Probe> {
@@ -45,7 +47,7 @@ function probe(url: URL, init: RequestInit, passes: (response: Response) => bool
 
 function webChecks(origin: URL | null) {
   if (!origin) return [unconfigured, unconfigured] as const
-  const web = probe(new URL('/', origin), { method: 'HEAD' }, (response) => response.ok)
+  const web = probe(new URL(localizePath('/', defaultLocale), origin), { method: 'HEAD' }, (response) => response.ok)
   const interactions = probe(new URL('/api/discord/interactions', origin), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
   }, async (response) => {
@@ -74,8 +76,19 @@ function supabaseDatabase() {
       ...(!isLoopback(url.hostname) && { ssl: { rejectUnauthorized: true } }),
     })
     return timedCheck(async (signal) => {
-      const [row] = await connection<{ ok: number }[]>`select 1 as ok`.signal(signal)
-      return row?.ok === 1
+      try {
+        const [row] = await connection<{ ok: number }[]>`select 1 as ok`.signal(signal)
+        lastDatabaseError = undefined
+        return row?.ok === 1
+      } catch (error) {
+        const rawCode = error && typeof error === 'object' && 'code' in error ? error.code : null
+        const code = typeof rawCode === 'string' && /^[A-Z0-9_]{3,60}$/.test(rawCode) ? rawCode : 'UNKNOWN'
+        if (code !== lastDatabaseError) {
+          console.warn('[prism] Database health check failed (%s)', code)
+          lastDatabaseError = code
+        }
+        throw error
+      }
     })
   } catch {
     return unconfigured

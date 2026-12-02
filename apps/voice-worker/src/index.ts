@@ -3,7 +3,7 @@ import { Client, Events, GatewayIntentBits, PermissionFlagsBits, ChannelType, ty
 import { Connectors, Shoukaku, type Player } from 'shoukaku'
 import { readCatalog, type Track as CatalogTrack } from './catalog.js'
 import { parseCommand, readWorkerConfig, type Command } from './commands.js'
-import { assertLavalinkVersion, resolveTrack, trackHasRequest } from './lavalink.js'
+import { assertLavalinkVersion, closeLavalink, resolveTrack, trackHasRequest } from './lavalink.js'
 import { MusicQueue } from './queue.js'
 
 type Session = {
@@ -176,6 +176,11 @@ async function run() {
           return
         }
       }
+      if (member.voice.channelId !== channel.id) {
+        if (!session.queue.current) await disconnect(guildId, session)
+        await send('You changed voice channels. Request the track again from your current channel.')
+        return
+      }
       if (!session.queue.add({ id: randomUUID(), track, requestedBy: member.id })) {
         await send('The music queue is full. Try again after a few tracks play.')
         return
@@ -274,7 +279,7 @@ async function run() {
     if (reconnectTimer) clearTimeout(reconnectTimer)
     const activeGuilds = new Set([...sessions.keys(), ...operations.keys()])
     void Promise.allSettled([...activeGuilds].map(guildId => serialize(guildId, () => disconnect(guildId)))).finally(() => {
-      for (const name of lavalink.nodes.keys()) lavalink.removeNode(name)
+      closeLavalink(lavalink)
       client.destroy()
     })
   }
