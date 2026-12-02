@@ -26,6 +26,8 @@ Files must be stereo Ogg Opus at 48 kHz. Convert audio you have approval to stre
 ## Commands
 
 | Command | Action |
+| `!prism help` | Show Prism bot and music commands |
+| `!prism ping` | Check whether Prism is online and responding |
 | --- | --- |
 | `!prism list` | List catalog IDs or show search help |
 | `!prism play <title or catalog-id>` | Start or queue a track |
