@@ -1,15 +1,16 @@
 export function PrismMark({ size = 24 }: { size?: number } = {}) {
+  const logo = 'data:image/jpeg;base64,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'
   return (
     <img
       className="prism-brand-mark"
-      src="/brand/prism-avatar.webp"
+      src={logo}
       alt=""
       aria-hidden="true"
       width={size}
       height={size}
       decoding="async"
       loading="eager"
-      style={{ width: size, height: size, objectFit: 'contain', objectPosition: 'center', display: 'block' }}
+      style={{ width: size, height: size, objectFit: 'cover', objectPosition: 'center', display: 'block', borderRadius: 9 }}
     />
   )
 }
