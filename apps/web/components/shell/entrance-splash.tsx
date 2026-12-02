@@ -57,9 +57,16 @@ export function EntranceSplash({ label }: { label: string }) {
     <div ref={splash} className="entrance-splash" aria-hidden="true">
       <div className="entrance-splash-frame">
         <div className="entrance-splash-content">
-          <div className="entrance-splash-stage">
-            <span className="entrance-splash-halo" />
-            <img src="/brand/prism-original.png" alt="" width={1280} height={1004} className="entrance-splash-art" />
+          <div className="entrance-splash-visual" aria-hidden="true">
+            <span className="entrance-splash-beam" />
+            <span className="entrance-splash-aura" />
+            <div className="entrance-splash-equalizer">
+              {Array.from({ length: 35 }, (_, index) => (
+                <span key={index} style={{ animationDelay: `${index * 38}ms` }} />
+              ))}
+            </div>
+            <span className="entrance-splash-wave entrance-splash-wave-one" />
+            <span className="entrance-splash-wave entrance-splash-wave-two" />
           </div>
           <p className="entrance-splash-preparing">Preparing your world</p>
           <p className="entrance-splash-label">{step === 0 ? label : loadingSteps[step]}</p>
