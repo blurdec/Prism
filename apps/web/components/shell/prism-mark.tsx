@@ -1,6 +1,7 @@
+import Image from 'next/image'
 export function PrismMark({ size = 24 }: { size?: number } = {}) {
   return (
-    <img
+    <Image unoptimized
       className="prism-brand-mark"
       src="/brand/prism-avatar.webp"
       alt=""

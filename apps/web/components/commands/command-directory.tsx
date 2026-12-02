@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale } from '@/components/i18n/locale-provider'
+import { availabilityLabels, type Availability } from '@/lib/product'
 import { localize } from '@/lib/i18n'
 import { useRef, useState } from 'react'
 import { Bell, Coins, Grid2X2, LayoutTemplate, Layers3, ListFilter, Music2, Search, Ticket, X } from 'lucide-react'
@@ -20,17 +21,15 @@ const filters = [
 ] as const
 
 type CategoryFilter = CategoryId | 'all'
-type StatusFilter = 'all' | 'handled' | 'planned'
+type StatusFilter = 'all' | Availability
 
 const statusFilters = [
   { id: 'all', th: 'ทุกสถานะ', en: 'All statuses' },
-  { id: 'handled', th: 'มีตัวจัดการแล้ว', en: 'Handler implemented' },
-  { id: 'planned', th: 'ตามแผนและข้อเสนอ', en: 'Planned or proposed' },
+  ...(['available', 'beta', 'coming-soon'] as const).map(id => ({ id, ...availabilityLabels[id] })),
 ] as const
 
 function matchesStatus(command: Command, status: StatusFilter) {
-  if (status === 'all') return true
-  return status === 'handled' ? command.status === 'handled' : command.status !== 'handled'
+  return status === 'all' || command.status === status
 }
 
 export function CommandDirectory() {
@@ -44,7 +43,7 @@ export function CommandDirectory() {
   const results = commands.filter(command => {
     if (!matchesStatus(command, status)) return false
     const group = categories.find(group => group.id === command.category)
-    const searchable = [command.name, command.description.th, command.description.en, typeof command.example === 'string' ? command.example : command.example[locale], group?.label, group?.en, command.condition?.th, command.condition?.en, command.cooldown?.th, command.cooldown?.en].join(' ').normalize('NFC').toLowerCase()
+    const searchable = [command.name, command.syntax, command.description.th, command.description.en, typeof command.example === 'string' ? command.example : command.example[locale], group?.label, group?.en, command.condition?.th, command.condition?.en, command.cooldown?.th, command.cooldown?.en].join(' ').normalize('NFC').toLowerCase()
     return terms.every(term => searchable.includes(term))
   })
   const count = results.filter(command => category === 'all' || command.category === category).length
@@ -135,7 +134,7 @@ export function CommandDirectory() {
           </div>
         )}
 
-        {(category === 'all' || category === 'admin') && !terms.length && status !== 'handled' && (
+        {(category === 'all' || category === 'admin') && !terms.length && (status === 'all' || status === 'coming-soon') && (
           <section className="panel mt-7 flex gap-3 rounded-xl! border-white/10! bg-white/[0.035]! p-4! sm:p-5!">
             <Bell size={19} className="mt-0.5 shrink-0 text-indigo-300" aria-hidden="true" />
             <div>

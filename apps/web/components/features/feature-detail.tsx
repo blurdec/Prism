@@ -2,7 +2,8 @@ import { ArrowRight, BookOpen, LayoutDashboard } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { localize, localizePath, type Locale } from '@/lib/i18n'
-import { PreviewBadge } from '@/components/home/preview-badge'
+import { AvailabilityBadge } from '@/components/product/availability'
+import { features as productFeatures } from '@/lib/product'
 import { features, type FeatureId } from './catalog'
 import styles from './feature-detail.module.css'
 
@@ -11,13 +12,15 @@ const featureIds = Object.keys(features) as FeatureId[]
 export function FeatureDetail({ locale, feature, preview, children }: { locale: Locale; feature: FeatureId; preview: ReactNode; children?: ReactNode }) {
   const { label, title, description, previewDescription, icon: Icon, action, capabilities } = features[feature]
 
+  const status = productFeatures.find(item => item.id === feature)?.status ?? 'coming-soon'
+
   return (
     <main className={`page-shell ${styles.page}`} data-feature={feature}>
       <header className={styles.hero}>
         <div className={styles.intro}>
           <div className={styles.category}>
             <span><Icon size={17} aria-hidden="true" /> {label[locale]}</span>
-            <PreviewBadge locale={locale} />
+            <AvailabilityBadge locale={locale} status={status} />
           </div>
           <h1>{title[locale]}</h1>
           <p>{description[locale]}</p>

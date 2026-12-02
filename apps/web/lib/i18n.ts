@@ -1,11 +1,11 @@
-export const locales = ['en'] as const
-export type Locale = 'en' | 'th'
+export const locales = ['en', 'th'] as const
+export type Locale = (typeof locales)[number]
 export type Localized<T = string> = Record<Locale, T>
 
 export const defaultLocale: Locale = 'en'
 
 export function isLocale(value: unknown): value is Locale {
-  return value === 'en'
+  return value === 'en' || value === 'th'
 }
 
 export async function getLocale(params: Promise<{ locale: string }>): Promise<Locale> {
@@ -13,8 +13,8 @@ export async function getLocale(params: Promise<{ locale: string }>): Promise<Lo
   return isLocale(locale) ? locale : defaultLocale
 }
 
-export function localize<T>(_locale: Locale, _th: T, en: T): T {
-  return en
+export function localize<T>(locale: Locale, th: T, en: T): T {
+  return locale === 'th' ? th : en
 }
 
 export function pagePath(path: string): string {
@@ -26,17 +26,17 @@ export function localizePath(path: string, locale: Locale): string {
 
   const url = new URL(path, 'https://prism.invalid')
   if (url.pathname === '/invite' || /^\/api\/auth\/(discord|logout)$/.test(url.pathname)) {
-    url.searchParams.set('locale', 'en')
+    url.searchParams.set('locale', locale)
     return url.pathname + url.search + url.hash
   }
   if (url.pathname.startsWith('/api/')) return path
 
   const pathname = pagePath(url.pathname)
-  const prefix = '/en'
+  const prefix = '/' + locale
   return (pathname === '/' ? prefix : prefix + pathname) + url.search + url.hash
 }
 
 export const publicPages = [
-  '/', '/cards', '/commands', '/demo', '/faq', '/features/music', '/features/rooms', '/features/tickets',
+  '/', '/cards', '/commands', '/demo', '/docs', '/faq', '/features', '/features/music', '/features/rooms', '/features/tickets',
   '/leaderboard', '/premium', '/privacy', '/status', '/terms',
 ] as const

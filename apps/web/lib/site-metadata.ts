@@ -41,7 +41,7 @@ export function pageMetadata({ title, description, path, locale = 'th', index = 
     description,
     alternates: {
       canonical,
-      languages: { th, en, 'x-default': th },
+      languages: { th, en, 'x-default': en },
     },
     robots: index ? undefined : { index: false, follow: true },
     openGraph: {

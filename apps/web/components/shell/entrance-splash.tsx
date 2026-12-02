@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect, useRef } from 'react'
 
 export function EntranceSplash({ label }: { label: string }) {
@@ -24,7 +26,7 @@ export function EntranceSplash({ label }: { label: string }) {
       <div className="entrance-splash-content">
         <div className="entrance-splash-stage">
           <span className="entrance-splash-orbit entrance-splash-orbit-back"><i /></span>
-          <img src="/brand/prism-original.png" alt="" width={1280} height={1004} className="entrance-splash-art" />
+          <Image unoptimized src="/brand/prism-original.png" alt="" width={1280} height={1004} className="entrance-splash-art" />
           <span className="entrance-splash-orbit entrance-splash-orbit-front"><i /></span>
         </div>
         <p className="entrance-splash-name">Prism<span>.</span></p>

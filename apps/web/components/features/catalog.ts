@@ -25,7 +25,7 @@ export const features = {
     label: { th: 'ระบบเพลง', en: 'Music' },
     title: { th: 'ฟังเพลงด้วยกันในห้องเสียง', en: 'Listen together in voice channels' },
     description: { th: 'ให้สมาชิกเพิ่มเพลงลงคิวเดียวกัน แล้วจัดการการเล่นจาก Discord ด้วยบทบาท DJ', en: 'Let members add tracks to a shared queue and use a DJ role to manage playback in Discord.' },
-    previewDescription: { th: 'เครื่องเล่นบนเว็บใช้เสียงสังเคราะห์และคิวตัวอย่าง การเล่นผ่านบอทในห้องเสียงจริงยังไม่เปิดใช้', en: 'The web player uses synthesized audio and a sample queue. Bot playback in Discord voice channels is still in preview.' },
+    previewDescription: { th: 'เครื่องเล่นบนเว็บใช้เสียงสังเคราะห์และคิวตัวอย่าง การเล่นไฟล์เสียงบน Discord รองรับใน Worker ที่ตั้งค่าแล้ว', en: 'The web player uses synthesized audio and a sample queue. Local audio playback in Discord is in beta and requires a configured Voice Worker.' },
     icon: AudioLines,
     action: { label: { th: 'ลองเครื่องเล่นเพลง', en: 'Try the music player' }, href: '/demo?tab=music' },
     capabilities: [

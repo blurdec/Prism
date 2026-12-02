@@ -20,6 +20,9 @@ const features = [
   { href: '/features/tickets', title: { th: 'ระบบทิกเก็ตซัพพอร์ต', en: 'Support tickets' }, keywords: 'tickets support transcript', icon: Ticket },
 ] as const
 
+const allFeatures = { href: '/features', title: { th: 'ฟีเจอร์', en: 'Features' }, keywords: 'feature availability beta ฟีเจอร์', icon: Layers3 } as const
+const docs = { href: '/docs', title: { th: 'คู่มือ', en: 'Docs' }, keywords: 'setup support roadmap changelog คู่มือ', icon: FileText } as const
+
 const resources = [
   { href: '/commands', title: { th: 'คู่มือคำสั่ง', en: 'Command guide' }, keywords: 'slash commands permissions คูลดาวน์', icon: Terminal },
   { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' }, keywords: 'permissions faq administrator ช่วยเหลือ', icon: Shield },
@@ -35,20 +38,18 @@ const otherPages = [
   { href: '/terms', title: { th: 'ข้อกำหนดการใช้งาน', en: 'Terms of service' }, keywords: 'terms legal กฎหมาย', icon: FileText },
   { href: '/privacy', title: { th: 'นโยบายความเป็นส่วนตัว', en: 'Privacy policy' }, keywords: 'privacy data ลบข้อมูล', icon: Shield },
 ] as const
-const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, ...features, demo, ...resources, pricing, ...otherPages]
-
-type Destination = (typeof pages)[number]
+const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, allFeatures, ...features, demo, docs, ...resources, pricing, ...otherPages]
 
 function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const locale = useLocale()
   const links = [
-    { href: '/features/music', title: { th: 'ฟีเจอร์', en: 'Features' }, icon: Layers3 },
+    allFeatures,
     resources[0],
-    dashboard,
-    resources[2],
+    pricing,
+    docs,
   ]
   return <>{links.map(({ href, title, icon: Icon }) => (
-    <Link key={href} href={href} onClick={onNavigate} aria-current={pathname === href ? 'page' : undefined}>
+    <Link key={href} href={href} onClick={onNavigate} aria-current={(pathname === href || (href === '/features' && pathname.startsWith('/features/'))) ? 'page' : undefined}>
       <Icon size={16} aria-hidden="true" />{title[locale]}
     </Link>
   ))}</>
@@ -81,7 +82,7 @@ const shellCopy = {
   breadcrumb: { th: 'เส้นทางหน้า', en: 'Breadcrumb' },
   support: { th: 'Discord ซัพพอร์ต', en: 'Discord support' },
   invite: { th: 'เชิญบอท', en: 'Invite bot' },
-  signIn: { th: 'เข้าสู่ระบบ', en: 'Sign in' },
+  signIn: { th: 'แดชบอร์ด', en: 'Dashboard' },
   login: { th: 'เข้าสู่ระบบ Discord', en: 'Discord sign-in' },
   openMenu: { th: 'เปิดเมนู', en: 'Open menu' },
   closeMenu: { th: 'ปิดเมนู', en: 'Close menu' },
@@ -100,10 +101,12 @@ const shellCopy = {
   community: { th: 'ชุมชน', en: 'Community' },
 } satisfies Record<string, Record<Locale, string>>
 
-export function Navigation({ supportInvite }: ExternalLinks) {
+export function Navigation() {
   const locale = useLocale()
   const t = (key: keyof typeof shellCopy) => shellCopy[key][locale]
   const pathname = pagePath(usePathname())
+  const otherLocale = locale === 'en' ? 'th' : 'en'
+  const localeLink = <a className="button locale-switch" href={localizePath(pathname, otherLocale)} lang={otherLocale} aria-label={otherLocale === 'th' ? 'ภาษาไทย' : 'English'}>{otherLocale.toUpperCase()}</a>
   const router = useRouter()
   const header = useRef<HTMLElement>(null)
   const mobileTrigger = useRef<HTMLButtonElement>(null)
@@ -175,7 +178,7 @@ export function Navigation({ supportInvite }: ExternalLinks) {
   }
 
   return <>
-    <header ref={header} className="site-header" data-support={supportInvite ? 'true' : undefined}
+    <header ref={header} className="site-header"
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return
         const group = event.target instanceof Element ? event.target.closest<HTMLDetailsElement>('details[open]') : null
@@ -201,9 +204,9 @@ export function Navigation({ supportInvite }: ExternalLinks) {
           </button>
           <div className="desktop-actions">
             <a className="button" href={localizePath('/dashboard', locale)}><LogIn size={16} aria-hidden="true" />{t('signIn')}</a>
-            {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
             <a className="button nav-invite" href={localizePath('/invite', locale)}><UserPlus size={16} />{t('invite')}</a>
-            </div>
+            {localeLink}
+          </div>
           <button className="mobile-toggle" type="button" ref={mobileTrigger} onClick={() => menuOpen ? closeNavigation() : setMenuAt(pathname)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? t('closeMenu') : t('openMenu')}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -213,8 +216,8 @@ export function Navigation({ supportInvite }: ExternalLinks) {
         {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
         <div className="mobile-actions">
           <a className="button" href={localizePath('/dashboard', locale)} onClick={() => setMenuAt(null)}><LogIn size={16} aria-hidden="true" />{t('signIn')}</a>
-          {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
-          <a className="button" href={localizePath('/invite', locale)} onClick={() => setMenuAt(null)}><UserPlus size={16} />{t('invite')}</a>
+          <a className="button button-primary" href={localizePath('/invite', locale)} onClick={() => setMenuAt(null)}><UserPlus size={16} />{t('invite')}</a>
+          {localeLink}
         </div>
       </nav>
     </header>
@@ -257,7 +260,7 @@ export function Footer({ supportInvite, voteUrl }: ExternalLinks) {
       </div>
       <nav aria-label={t('footer')} className="footer-links">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {[features[1], demo, ...resources, pricing, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
+          {[allFeatures, demo, docs, ...resources, pricing, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="font-semibold text-zinc-200">{t('community')}</span>

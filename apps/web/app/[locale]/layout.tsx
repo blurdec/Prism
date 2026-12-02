@@ -8,6 +8,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/jetbrains-mono'
 import '../globals.css'
 import '../landing.css'
+import '../product.css'
 import '../entrance-splash.css'
 import { LocaleProvider } from '@/components/i18n/locale-provider'
 import { EntranceSplash } from '@/components/shell/entrance-splash'
@@ -45,7 +46,7 @@ export default async function SiteLayout({ children, params }: LayoutProps) {
       <EntranceSplash label={localize(locale, 'กำลังโหลดเว็บไซต์', 'Loading website')} />
       <LocaleProvider locale={locale}>
         <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
-        <Navigation {...links} />
+        <Navigation />
         <div className="site-body" id="main-content" tabIndex={-1}>{children}</div>
         <Footer {...links} />
       </LocaleProvider>
