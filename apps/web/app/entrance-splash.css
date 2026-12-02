@@ -6,8 +6,8 @@
   place-items: center;
   pointer-events: none;
   background: radial-gradient(ellipse at center, #151731 0, var(--bg) 62%);
-  animation: entrance-fallback 1400ms step-end forwards;
-  transition: opacity 180ms ease-out;
+  animation: entrance-fallback 1600ms step-end forwards;
+  transition: opacity 220ms ease-out 850ms;
 }
 
 .entrance-splash[data-ready] { opacity: 0; }
@@ -23,14 +23,13 @@
 .entrance-splash-mark {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 7px;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 9px;
   border: 1px solid #a5b4fc99;
-  border-radius: 19px;
-  color: #a5f3fc;
+  border-radius: 28px;
   background: linear-gradient(135deg, #222547, #101220);
-  box-shadow: inset 0 1px 0 #ffffff23, 0 0 32px #818cf835;
+  box-shadow: inset 0 1px 0 #ffffff23, 0 0 48px #818cf83c;
 }
 
 .entrance-splash-name {
@@ -57,12 +56,7 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #818cf8, #67e8f9);
-  animation: entrance-scan 680ms ease-in-out 2;
-}
-
-.entrance-splash[data-ready] .entrance-splash-track::before,
-body:has(:focus-visible) .entrance-splash-track::before {
-  animation: none;
+  animation: entrance-scan 720ms ease-in-out 2;
 }
 
 body:has(:focus-visible) .entrance-splash {
