@@ -6,8 +6,8 @@ import { localize, localizePath, pagePath, type Locale } from '@/lib/i18n'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
-  Activity, ArrowRight, BellRing, Boxes, ChevronDown, ChevronRight, Coins, FlaskConical, Headphones, House,
-  FileText, Gem, Languages, LogIn, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, FlaskConical, Headphones, House,
+  FileText, Gem, Menu, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
@@ -39,27 +39,19 @@ const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, 
 
 type Destination = (typeof pages)[number]
 
-function PrimaryLinks({ pathname, onNavigate, voteUrl }: { pathname: string; onNavigate: () => void; voteUrl: string | null }) {
+function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const locale = useLocale()
-  function navLink({ href, title, icon: Icon }: Destination) {
-    return <Link key={href} href={href} onClick={onNavigate} aria-current={pathname === href ? 'page' : undefined}>
+  const links = [
+    { href: '/features/music', title: { th: 'ฟีเจอร์', en: 'Features' }, icon: Layers3 },
+    resources[0],
+    dashboard,
+    resources[2],
+  ]
+  return <>{links.map(({ href, title, icon: Icon }) => (
+    <Link key={href} href={href} onClick={onNavigate} aria-current={pathname === href ? 'page' : undefined}>
       <Icon size={16} aria-hidden="true" />{title[locale]}
     </Link>
-  }
-
-  return <>
-    <details className="nav-group" name="prism-navigation">
-      <summary data-active={features.some(({ href }) => href === pathname)}>{localize(locale, 'ฟีเจอร์', 'Features')}<ChevronDown size={15} aria-hidden="true" /></summary>
-      <div className="nav-submenu">{features.map(navLink)}</div>
-    </details>
-    {navLink(demo)}
-    <details className="nav-group" name="prism-navigation">
-      <summary data-active={resources.some(({ href }) => href === pathname)}>{localize(locale, 'คู่มือ & ช่วยเหลือ', 'Resources')}<ChevronDown size={15} aria-hidden="true" /></summary>
-      <div className="nav-submenu">{resources.map(navLink)}</div>
-    </details>
-    {navLink(pricing)}
-    <VoteLink href={voteUrl} locale={locale} className="nav-vote" />
-  </>
+  ))}</>
 }
 
 const guildSections = [
@@ -106,26 +98,6 @@ const shellCopy = {
   tagline: { th: 'เครื่องมือสำหรับชุมชน Discord', en: 'Community tools for Discord' },
   community: { th: 'ชุมชน', en: 'Community' },
 } satisfies Record<string, Record<Locale, string>>
-
-function LanguageSelector({ pathname }: { pathname: string }) {
-  const locale = useLocale()
-  const options = [{ locale: 'th', label: 'ไทย', short: 'TH' }, { locale: 'en', label: 'English', short: 'EN' }] as const
-
-  return <div className="language-selector" role="group" aria-label={shellCopy.language[locale]}>
-    <Languages size={16} aria-hidden="true" />
-    {options.map(({ locale: option, label, short }) => (
-      <a key={option} href={localizePath(pathname, option)} hrefLang={option} lang={option} aria-label={`${short} ${label}`}
-        aria-current={locale === option ? 'true' : undefined}
-        onClick={(event) => {
-          const { search, hash } = window.location
-          event.currentTarget.href = localizePath(pathname + search + hash, option)
-          if (locale === option) event.preventDefault()
-        }}>
-        {short}
-      </a>
-    ))}
-  </div>
-}
 
 export function Navigation({ supportInvite, voteUrl }: ExternalLinks) {
   const locale = useLocale()
@@ -220,18 +192,16 @@ export function Navigation({ supportInvite, voteUrl }: ExternalLinks) {
           <span>Prism<span className="brand-period">.</span></span>
         </Link>
         <nav className="desktop-nav" aria-label={t('primary')}>
-          <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} voteUrl={voteUrl} />
+          <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />
         </nav>
         <div className="nav-actions">
-          <LanguageSelector pathname={pathname} />
           <button className="search-trigger" type="button" aria-label={t('searchTitle')} aria-keyshortcuts="Control+K Meta+K" ref={trigger} onClick={openPalette}>
             <Search size={17} aria-hidden /><span>{t('searchButton')}</span><kbd aria-hidden>Ctrl K</kbd>
           </button>
           <div className="desktop-actions">
             {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
             <a className="button nav-invite" href={localizePath('/invite', locale)}><UserPlus size={16} />{t('invite')}</a>
-            <a className="button button-primary nav-login" href={localizePath('/api/auth/discord', locale)}><LogIn size={16} />{t('login')}</a>
-          </div>
+            </div>
           <button className="mobile-toggle" type="button" ref={mobileTrigger} onClick={() => menuOpen ? closeNavigation() : setMenuAt(pathname)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? t('closeMenu') : t('openMenu')}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -242,7 +212,6 @@ export function Navigation({ supportInvite, voteUrl }: ExternalLinks) {
         <div className="mobile-actions">
           {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
           <a className="button" href={localizePath('/invite', locale)} onClick={() => setMenuAt(null)}><UserPlus size={16} />{t('invite')}</a>
-          <a className="button button-primary" href={localizePath('/api/auth/discord', locale)} onClick={() => setMenuAt(null)}><LogIn size={16} />{t('login')}</a>
         </div>
       </nav>
     </header>
