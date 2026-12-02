@@ -99,7 +99,7 @@ const shellCopy = {
   community: { th: 'ชุมชน', en: 'Community' },
 } satisfies Record<string, Record<Locale, string>>
 
-export function Navigation({ supportInvite, voteUrl }: ExternalLinks) {
+export function Navigation({ supportInvite }: ExternalLinks) {
   const locale = useLocale()
   const t = (key: keyof typeof shellCopy) => shellCopy[key][locale]
   const pathname = pagePath(usePathname())
