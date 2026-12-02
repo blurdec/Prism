@@ -11,28 +11,12 @@
   pointer-events: none;
   color: #f2f2ff;
   background:
-    radial-gradient(ellipse 48% 42% at 50% 43%, #29214b55, transparent 76%),
-    radial-gradient(ellipse 35% 30% at 18% 25%, #243a5322, transparent 82%),
-    radial-gradient(ellipse 36% 34% at 84% 72%, #30254d1c, transparent 84%),
-    #080a10;
+    radial-gradient(ellipse 58% 42% at 50% 40%, #20223870 0%, #11152238 48%, transparent 78%),
+    linear-gradient(180deg, #090b12 0%, #080a10 58%, #090b12 100%);
   opacity: 1;
   visibility: visible;
   transition: opacity 480ms ease, visibility 0s linear 480ms;
 }
-
-.entrance-splash::before,
-.entrance-splash::after {
-  content: "";
-  position: absolute;
-  width: min(88vw, 760px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, #8c7bff0c 0%, #8c7bff05 38%, transparent 70%);
-  filter: blur(20px);
-  pointer-events: none;
-}
-.entrance-splash::before { transform: translate(-25%, -18%) scale(.85); }
-.entrance-splash::after { transform: translate(28%, 28%) scale(.7); background: radial-gradient(circle, #8de5ee09, transparent 68%); }
 
 .entrance-splash[data-ready] { opacity: 0; visibility: hidden; }
 
@@ -50,15 +34,6 @@
   animation: entrance-frame-in 700ms cubic-bezier(.2,.7,.2,1) both;
 }
 .entrance-splash-frame::before { content: none; }
-.entrance-splash-star {
-  position: absolute;
-  color: #e5e2ff;
-  text-shadow: 0 0 18px #b7a2ff;
-  animation: entrance-twinkle 2.4s ease-in-out infinite;
-}
-.entrance-splash-star-one { top: 11%; left: 17%; font-size: 19px; }
-.entrance-splash-star-two { top: 14%; right: 18%; color: var(--splash-cyan); font-size: 23px; animation-delay: .7s; }
-
 .entrance-splash-content {
   position: relative;
   z-index: 1;
@@ -70,11 +45,11 @@
 .entrance-splash-stage {
   isolation: isolate;
   position: relative;
-  width: clamp(250px, 68vw, 390px);
+  width: clamp(280px, 76vw, 450px);
   aspect-ratio: 1280 / 1004;
   display: grid;
   place-items: center;
-  margin-bottom: -12px;
+  margin-bottom: 2px;
   animation: entrance-crystal 900ms cubic-bezier(.18,.72,.25,1) both;
 }
 .entrance-splash-halo {
@@ -83,9 +58,9 @@
   width: 78%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, #8d7cff2b, #5dd9ed12 44%, transparent 72%);
-  filter: blur(9px);
-  animation: entrance-halo 2.8s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse, #a4a9d51c 0%, #7e86b20d 42%, transparent 72%);
+  filter: blur(24px);
+  animation: entrance-halo 5s ease-in-out infinite alternate;
 }
 .entrance-splash-art {
   width: 100%;
@@ -93,39 +68,13 @@
   display: block;
   object-fit: contain;
   mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse 70% 68% at 50% 49%, #000 38%, rgb(0 0 0 / 94%) 55%, rgb(0 0 0 / 55%) 70%, transparent 86%);
-  mask-image: radial-gradient(ellipse 70% 68% at 50% 49%, #000 38%, rgb(0 0 0 / 94%) 55%, rgb(0 0 0 / 55%) 70%, transparent 86%);
-  filter: drop-shadow(0 12px 38px #8b78ff28);
-  animation: entrance-art-float 6s ease-in-out infinite;
-}
-.entrance-splash-stage::after {
-  content: "";
-  position: absolute;
-  inset: 12% 4%;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(112deg, transparent 34%, #d8faff10 48%, #c9baff18 51%, transparent 64%);
-  transform: translateX(-120%);
-  mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse, #000 35%, transparent 76%);
-  mask-image: radial-gradient(ellipse, #000 35%, transparent 76%);
-  animation: entrance-art-glint 7s ease-in-out 1.2s infinite;
-}
-
-.entrance-splash-name {
-  margin: 3px 0 0;
-  font: 750 clamp(2.1rem, 6vw, 2.8rem)/1.05 var(--font-display);
-  letter-spacing: -.055em;
-}
-.entrance-splash-name > span { color: var(--splash-cyan); }
-.entrance-splash-tagline {
-  margin: 12px 0 0;
-  color: #b9c7df;
-  font: 600 .66rem/1.5 var(--font-mono);
-  letter-spacing: .22em;
+  -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 49%, #000 24%, rgb(0 0 0 / 96%) 48%, rgb(0 0 0 / 66%) 67%, rgb(0 0 0 / 22%) 83%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 76% at 50% 49%, #000 24%, rgb(0 0 0 / 96%) 48%, rgb(0 0 0 / 66%) 67%, rgb(0 0 0 / 22%) 83%, transparent 100%);
+  filter: drop-shadow(0 16px 34px #171b2d66);
+  animation: entrance-art-float 8s ease-in-out infinite;
 }
 .entrance-splash-preparing {
-  margin: clamp(25px, 5vh, 38px) 0 0;
+  margin: clamp(16px, 3vh, 26px) 0 0;
   color: #f2f2ff;
   font: 600 clamp(1.1rem, 3.7vw, 1.35rem)/1.35 var(--font-display);
   letter-spacing: -.025em;
@@ -179,17 +128,13 @@
 @keyframes entrance-crystal { from { opacity: 0; transform: translateY(12px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes entrance-halo { from { opacity: .55; transform: scale(.92); } to { opacity: 1; transform: scale(1.12); } }
 @keyframes entrance-art-float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.012); } }
-@keyframes entrance-art-glint { 0%, 62%, 100% { transform: translateX(-120%); opacity: 0; } 70% { opacity: .7; } 88% { transform: translateX(120%); opacity: 0; } }
-@keyframes entrance-twinkle { 0%,100% { opacity: .45; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.12); } }
 @keyframes entrance-copy { from { opacity: .3; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes entrance-progress { 0% { left: -42%; } 100% { left: 100%; } }
 
 @media (max-width: 520px) {
   .entrance-splash { padding: 15px; }
   .entrance-splash-frame { min-height: 100svh; border-radius: 0; padding: 30px 20px; }
-  .entrance-splash-stage { width: min(88vw, 390px); margin-bottom: -8px; }
-  .entrance-splash-star-one { left: 12%; }
-  .entrance-splash-star-two { right: 12%; }
+  .entrance-splash-stage { width: min(94vw, 440px); margin-bottom: 0; }
   .entrance-splash-footer { gap: 9px; font-size: .58rem; }
 }
 @media (prefers-reduced-motion: reduce) {
