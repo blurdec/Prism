@@ -18,7 +18,20 @@
 | Auto Reply | มี Rays · Autoresponders การตอบข้อความจริงต้องตั้ง Member Worker และ Message Content Intent |
 | Profile Bot, Shop Status และ Verification | ภาพแสดงเมนูเท่านั้น ต้องตรวจขอบเขต การตั้งค่า และสิทธิ์ของแต่ละเมนูจากเว็บก่อนเพิ่ม |
 
-Cloud Browser ไม่พร้อมใช้งานในเซสชัน และเว็บค้นหาเปิด Blockd ไม่ได้ งานถัดไปคือเปิดหน้าอ้างอิงผ่าน Cloud Browser ที่เข้าถึงเซิร์ฟเวอร์ได้ แล้วตรวจทุกเมนูและการตั้งค่าเทียบกับ Prism ก่อนออกแบบฟีเจอร์ใหม่ในธีม Prism [Blockd Dashboard](https://blockd.online/dashboard/948612446829027389)
+### ตรวจจาก Chrome ที่เข้าถึง Dashboard แล้ว
+
+ตรวจเมนูหลัก 33 รายการและเปิดดู 29 หน้า ขอบเขตเป็นการอ่านหน้าจอ การบันทึก การส่งข้อความ และการเปิดใช้โมดูลยังไม่ได้ทดสอบ จากข้อผิดพลาดของการควบคุมแท็บยังเปิดยืนยัน Moderation Settings, Ticket Settings, Premium Ticket Analytics และ Documentation ไม่ได้ [Blockd Dashboard](https://blockd.online/dashboard/948612446829027389)
+
+| กลุ่ม | สิ่งที่เห็นและแนวทางสำหรับ Prism |
+| --- | --- |
+| Server | Overview มีตรวจสิทธิ์ กราฟ สมาชิก บอท กิจกรรม ผลของแต่ละระบบ และจำนวนวันที่สังเกตได้ Audit Logs แยกการแก้ไขในเว็บกับเหตุการณ์ Discord พร้อมช่วงวันที่ ต่อจาก Overview และ Activity log เดิม |
+| Customization และ Shop | Profile Bot มีพรีวิวแบนเนอร์ รูปแบบชื่อและการตั้งค่าห้องเสียง Custom Panel รวมเทมเพลตของหลายโมดูล Shop Status มีเวลาเปิดปิด ประกาศแยกสถานะ และเลือกเปลี่ยนชื่อห้อง Auto Reply มีรูปแบบ Plain Text กับ Embed ใช้ Embed editor และ Rays เดิมเมื่อขยาย |
+| Security | Verification มีแผงกดปุ่ม แจกยศ และตั้งค่าการบันทึกเหตุการณ์ AutoMod มีตัวกรองและข้อยกเว้นรายช่อง/ยศ Secure Protection มีการเตือนการเข้าเซิร์ฟเวอร์จำนวนมากและการเปลี่ยนแปลงใน Discord Honeypot มีห้องตรวจจับ ข้อยกเว้น และประวัติ ให้ประเมิน AutoMod และ Raid Protection เดิมก่อนเพิ่มกฎ |
+| Growth และ Roles | Invite Tracking แสดงอันดับกับประวัติเข้า Levels & EXP แยก XP จากข้อความกับเสียงและตั้งข้อยกเว้นได้ Server Statistics มี Discord Counters เปิดหน้า Pick Role และ Reaction Roles แล้ว Prism มี Button Roles และ Light XP จากข้อความ |
+| Messages | เปิด Welcome & Leave, Auto Responder, FAQ, Sticky Messages และ Auto Reacts แล้ว ใช้ Greetings และ Rays เดิมต่อ FAQ แบบกำหนดคำตอบ และแยก Sticky / Auto Reacts เป็นตัวเลือกเฉพาะเมื่อมี Worker พร้อม |
+| Tickets / Engagement | เปิด Panels, History, Giveaways, Events, Polls & Suggestions และ Announcements แล้ว Prism มีทิกเก็ตและ Transcript, Giveaways, Events, Polls และ Announcement embeds อยู่แล้ว พิจารณาคิวทีมและประวัติในระบบเดิม |
+
+ลำดับที่เสนอ (1) ต่อยอด Button Roles เป็น Verification Panel เพื่อให้สมาชิกกดรับกฎและรับยศที่ตรวจลำดับแล้ว (2) ประเมิน Sticky Messages ในห้องที่เลือกพร้อม cooldown และเงื่อนไขส่งซ้ำ (3) ประเมิน Invite Tracking พร้อมสถานะไม่ทราบแหล่งเชิญ กรณีเหตุการณ์ระบุลิงก์ไม่ได้ งานหลังบ้านทั้งสามรายการยังอยู่ในแผน
 
 <a id="member-worker-health"></a>
 
