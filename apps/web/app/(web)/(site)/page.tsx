@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import { ArrowRight, BookOpen, LayoutDashboard, UserPlus } from 'lucide-react'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
 import { questions } from '@/lib/product'
@@ -40,7 +41,7 @@ export default function Home() {
       <FeatureGrid locale={locale} />
     </section>
     <section className="page-shell product-section" id="music-player" aria-labelledby="home-music-title">
-      <div className="product-section-heading"><div><h2 id="home-music-title">Prism Sound Lab</h2><p>Play three original tracks right here.</p></div><a className="prism-text-link" href="/docs/music">Discord music guide <ArrowRight size={16} aria-hidden /></a></div>
+      <div className="product-section-heading"><div><h2 id="home-music-title">Prism Sound Lab</h2><p>Play three original tracks right here.</p></div><Link className="prism-text-link" href="/docs/music">Discord music guide <ArrowRight size={16} aria-hidden /></Link></div>
       <HomeMusicPlayer />
     </section>
     <section className="page-shell product-section" aria-labelledby="dashboard-title">
