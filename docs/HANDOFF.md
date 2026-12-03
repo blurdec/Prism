@@ -6,7 +6,7 @@
 
 ## สถานะ Production ที่ยืนยันล่าสุด
 
-- เวอร์ชันโค้ดล่าสุดที่ตรวจบน Production คือ [`57c0a3c`](https://github.com/blurdec/Prism/commit/57c0a3c28d3a4681156ece364238e925f5a7d517) ในโครงการ `prism-bot` โดยใช้ Root Directory `apps/web` [Deployment](https://vercel.com/blurdecs-projects/prism-bot/CAvokLYgfKKgeohEHice2VZzycqa)
+- เวอร์ชันโค้ดล่าสุดที่ตรวจบน Production คือ [`28e41e4`](https://github.com/blurdec/Prism/commit/28e41e4df48457c2e4b183b9a6d18a32226050d9) ในโครงการ `prism-bot` โดยใช้ Root Directory `apps/web` [Deployment](https://vercel.com/blurdecs-projects/prism-bot/BRGKK2peBrZAuJXFeySjdZjx1E6B)
 - Navbar คืนเมนู **Features, Commands, Docs** แล้ว ตรวจเมนูเดสก์ท็อป 1024px เมนูมือถือ 390px และทางลัดค้นหาบนเว็บจริง ฉบับนี้เป็นฐานสำหรับแก้ Navbar ครั้งถัดไป
 - หน้าแรกและ `/demo` ตอบ HTTP 200 ส่วน `/message-studio` ตอบ 307 ไป `/dashboard?view=embeds` การบันทึกและส่ง Embed ด้วยบัญชีแอดมินจริงยังรอทดสอบ
 - เมื่อ 03:41 UTC ตัวตรวจรายงาน Web และ Interactions ทำงาน ฐานข้อมูลตอบช้าประมาณ 1.26 วินาที สถานะ Lavalink และ Supabase Auth ยังไม่ได้ตั้งค่าตัวตรวจ ประวัติ Uptime ยังไม่พร้อม และ `/api/notifications` ตอบ HTTP 503 (ผลตรวจก่อนเปลี่ยน API แจ้งเตือน) [สถานะเว็บ](https://prism-bot-community.vercel.app/status)
@@ -41,7 +41,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
-| 2026-12-03 | ติดตามหลายบัญชีต่อแพลตฟอร์ม | เพิ่มบัญชี แก้ห้อง/ข้อความ พัก และนำออกได้ รวมสูงสุด 5 บัญชีต่อแพลตฟอร์มต่อเซิร์ฟเวอร์ Apply migration Supabase แล้ว PGlite ตรวจว่ากฎเดิมอยู่ครบ กันรายการซ้ำ จำกัดจำนวนแยกแพลตฟอร์ม และรักษาประวัติส่งหลังลบได้ Chromium 390px ตรวจเพิ่มสองบัญชี สลับและนำออก Build, lint, unit 43 และ integration 20 ผ่าน งานต่อคือเปิดค่าตั้งและทดสอบ LIVE จริงตามตาราง |
+| 2026-12-03 | ติดตามหลายบัญชีต่อแพลตฟอร์ม | เพิ่มบัญชี แก้ห้อง/ข้อความ พัก และนำออกได้ รวมสูงสุด 5 บัญชีต่อแพลตฟอร์มต่อเซิร์ฟเวอร์ Apply migration Supabase แล้ว PGlite ตรวจว่ากฎเดิมอยู่ครบ กันรายการซ้ำ จำกัดจำนวนแยกแพลตฟอร์ม และรักษาประวัติส่งหลังลบได้ Chromium 390px ตรวจเพิ่มสองบัญชี สลับและนำออก Build, lint, unit 43 และ integration 20 ผ่าน Vercel Ready ตรวจ Docs/แดชบอร์ดจริงและยืนยัน API อ่าน/ลบตอบ 401 เมื่อไม่มี session งานต่อคือเปิดค่าตั้งและทดสอบ LIVE จริงตามตาราง |
 | 2026-12-03 | เพิ่มแพลตฟอร์มแจ้งเตือน Twitch, YouTube และ TikTok | Build, lint, unit 43 และ integration 20 ผ่าน ตรวจ PostgreSQL ด้วย PGlite ว่ากฎแยกแพลตฟอร์ม ส่งคนละห้อง จำกัดโควตา และกันส่งซ้ำได้ ใช้ upstream จำลองสำหรับเทสต์ ตรวจ Chromium 390px ด้วยข้อมูลทดสอบและตรวจ Production ว่า API ปฏิเสธคำขอที่ไม่มี session (401) และ TikTok relay ที่ยังไม่มีค่าตั้งตอบ 503 ตรวจสิทธิ์ตารางหลัง apply migration แล้ว การรับ LIVE จริงรอคีย์ YouTube, scheduler และตัวเชื่อม TikTok จากผู้ดูแล |
 | 2026-12-03 | ตั้งกติกาการส่งต่องานใน GitHub | เพิ่ม `AGENTS.md` และไฟล์นี้ ตรวจสถานะ HTTP และตัวตรวจบริการเพื่อเริ่มต้นรายการงานค้าง ทุกงานถัดไปอัปเดตตารางและเพิ่มบันทึกที่นี่ |
 | 2026-12-03 | คืน Navbar และ breakpoint เดิม | [`be15c8f`](https://github.com/blurdec/Prism/commit/be15c8fab9da0dc9f8d5fa2524ab91d214df16bf) · Build, lint และ Chromium บน Production ผ่าน |
