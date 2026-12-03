@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight, BellRing, CircleCheck, History, ShieldCheck, ShieldQuestion } from 'lucide-react'
 import Link from '@/components/i18n/link'
-import { liveAlertProviders, memberRelayConfigured } from '@/lib/dashboard/integration-status'
+import { getMemberWorkerState } from '@/lib/dashboard/member-worker-health'
+import { liveAlertProviders } from '@/lib/dashboard/integration-status'
 import { collectAttention, permissionIssueCount, type AttentionItem, type CheckResult } from '@/lib/dashboard/needs-attention'
 import { getAutoModState, getLiveOverview, getMemberNames, getPermissionAudit } from '@/lib/dashboard/overview-health'
 import { dashboardConfig } from '@/lib/dashboard/config'
@@ -26,11 +27,11 @@ export function permissionSummaryText(result: CheckResult<PermissionIssue[]>) {
 }
 
 export async function NeedsAttention({ guildId, viewerId, serverPath }: { guildId: string; viewerId: string; serverPath: string }) {
-  const [live, automod, permissions] = await Promise.all([
-    getLiveOverview(guildId, viewerId), getAutoModState(guildId), getPermissionAudit(guildId, viewerId),
+  const [live, automod, permissions, memberWorker] = await Promise.all([
+    getLiveOverview(guildId, viewerId), getAutoModState(guildId), getPermissionAudit(guildId, viewerId), getMemberWorkerState(),
   ])
   const items = collectAttention({
-    serverPath, gateway: live.gateway.state, memberRelayConfigured: memberRelayConfigured(),
+    serverPath, gateway: live.gateway.state, memberWorker,
     automod, liveProviders: liveAlertProviders(), permissions,
   })
   const summary = permissionSummaryText(permissions)

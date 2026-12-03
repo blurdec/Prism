@@ -1,6 +1,7 @@
 import { Activity, ArrowRight, Database, Hash, Radio, ShieldCheck, Tags, UsersRound } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { getLiveOverview, getMemberActivity } from '@/lib/dashboard/overview-health'
+import { getMemberWorkerState } from '@/lib/dashboard/member-worker-health'
 import { memberRelayConfigured } from '@/lib/dashboard/integration-status'
 import { memberTrend, type MemberTrend } from '@/lib/dashboard/member-trend'
 import { GuildSection } from './guild-details'
@@ -19,7 +20,7 @@ function trendNote(trend: MemberTrend) {
   switch (trend.state) {
     case 'needs-setup': return 'Joins/leaves: Needs setup (Member Worker relay)'
     case 'cant-check': return 'Joins/leaves: Can’t check'
-    case 'no-events': return 'Joins/leaves: no events in 7 days'
+    case 'no-events': return 'Joins/leaves: no events recorded in 7 days'
     case 'ready': return `Last 7 days: +${formatCount(trend.joined)} joined · −${formatCount(trend.left)} left`
   }
 }
@@ -28,7 +29,11 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
   guildId: string; viewerId: string; serverPath: string; analytics?: boolean
 }) {
   const relay = memberRelayConfigured()
-  const [live, history] = await Promise.all([getLiveOverview(guildId, viewerId), relay ? getMemberActivity(guildId) : null])
+  const [live, history, worker] = await Promise.all([
+    getLiveOverview(guildId, viewerId), relay ? getMemberActivity(guildId) : null, analytics ? null : getMemberWorkerState(),
+  ])
+  const workerLabels = { unconfigured: 'Needs setup', waiting: 'Awaiting first report', stale: 'Report expired',
+    disconnected: 'Disconnected', online: 'Connected', unavailable: 'Unavailable' } as const
   const trend = memberTrend(relay, history)
   const setup = `${serverPath}?view=setup`
   const metrics = [
@@ -51,6 +56,10 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
           <dt className="flex items-center gap-2 text-sm font-semibold"><Database size={16} aria-hidden /> Discord API</dt>
           <dd className={live.connection === 'connected' ? 'text-emerald-200' : 'text-zinc-200'}>{connections[live.connection]}</dd>
         </div>
+        {worker && <div className={styles.integrationPanel}>
+          <dt className="flex items-center gap-2 text-sm font-semibold"><UsersRound size={16} aria-hidden /> Member Worker</dt>
+          <dd className={worker === 'online' ? 'text-emerald-200' : 'text-zinc-200'}>{workerLabels[worker]}</dd>
+        </div>}
       </dl>}
       <dl className={`${styles.setupGrid} ${analytics ? '' : styles.metricRow}`}>
         {metrics.map(({ label, value, note, extra, Icon }) => <div key={label} className={styles.setupCard}>

@@ -4,6 +4,15 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="member-worker-health"></a>
+
+## 3 ธันวาคม 2026 · รายงานสถานะ Member Worker
+
+- ตรวจฐาน `94f4715` ตรงกับ Vercel Production และพบตาราง Wave 2 แล้ว มีโค้ด Tickets, Events/Polls, Giveaways, Auto Roles และ XP อยู่บน main ผลตรวจนี้ครอบคลุมโค้ดและ schema การทดสอบในกิลด์จริงยังค้าง
+- ใช้คำขอ community-tick เดิมที่ยืนยันตัวตนด้วย relay token รายงาน Discord client readiness ทุกนาที แยกจาก Voice Worker รุ่นเก่ายังเรียก tick ได้ เก็บเฉพาะเวลาฝั่งเซิร์ฟเวอร์และ boolean ในตารางแถวเดียว รายงานหมดอายุหลัง 3 นาที Overview มีสถานะ Needs setup, Awaiting first report, Connected, Disconnected, Report expired และ Unavailable
+- เว็บ build, lint, TypeScript, unit 87 และ integration 49 ผ่าน Worker typecheck, build และ 18 tests ผ่านบน Node 24.23 ใช้ TMPDIR ที่เป็น canonical path สำหรับเทสต์ catalog บน macOS ตรวจ query ด้วย PGlite ครอบคลุมตารางว่าง, upsert, สถานะ disconnected และหมดอายุ Apply migration บน Supabase แล้ว ยืนยัน RLS และไม่มีสิทธิ์ SELECT สำหรับ anon/authenticated ฐานจริงมี 0 รายงาน
+- **NOT CONFIGURED** Vercel ไม่มีชื่อคีย์ PRISM_MEMBER_EVENTS_TOKEN ตอนตรวจ ตรวจเฉพาะชื่อ ไม่สามารถยืนยัน process บนโฮสต์หรือ intent จากภายนอกได้ ขั้นแรกตั้งค่าตาม [คู่มือ Worker](../apps/voice-worker/README.md) รัน Member Worker รุ่นนี้หนึ่งตัว แล้วตรวจรายงานสดและการส่ง Welcome, Goodbye และ DM กับกิลด์ทดสอบจริง อย่าใช้ heartbeat อย่างเดียวเป็นหลักฐานส่งข้อความสำเร็จ
+
 ## สถานะ Production ที่ยืนยันล่าสุด
 
 - 3 ธันวาคม 2026 14:14 UTC: Production รุ่น `0396678` (PR #11) สถานะ Ready ตรงกับ `main` `/api/status` ตอบ 200 Web และ Interactions up ฐานข้อมูล degraded (1,340 ms) Shards, Lavalink และ Supabase Auth ยังไม่ได้ตั้งค่า

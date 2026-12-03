@@ -40,7 +40,7 @@ test('administrator on Prism covers all required permissions; admin roles at the
 })
 
 const healthy: AttentionInput = {
-  serverPath: '/dashboard/' + ids.guild, gateway: 'online', memberRelayConfigured: true,
+  serverPath: '/dashboard/' + ids.guild, gateway: 'online', memberWorker: 'online',
   automod: { state: 'ready', value: [{ kind: 'content', enabled: true }, { kind: 'mentions', enabled: true }] },
   liveProviders: [{ name: 'Twitch', configured: true }], permissions: { state: 'ready', value: [] },
 }
@@ -51,7 +51,7 @@ test('needs attention is empty when every source is healthy', () => {
 
 test('needs attention lists each problem with a direct fix link', () => {
   const items = collectAttention({
-    ...healthy, gateway: 'unknown', memberRelayConfigured: false,
+    ...healthy, gateway: 'unknown', memberWorker: 'unconfigured',
     automod: { state: 'ready', value: [{ kind: 'content', enabled: false }, { kind: 'mentions', enabled: true }] },
     liveProviders: [{ name: 'Twitch', configured: false }, { name: 'YouTube', configured: false }],
     permissions: { state: 'ready', value: [{ kind: 'missing-permission', permissions: ['Manage Roles'] }] },
@@ -70,6 +70,12 @@ test('needs attention lists each problem with a direct fix link', () => {
 test('needs attention says Can’t check when Discord reads fail instead of inventing a result', () => {
   const items = collectAttention({ ...healthy, automod: { state: 'unavailable' }, permissions: { state: 'unconfigured' } })
   assert.deepEqual(items.map(i => [i.id, i.status]), [['automod', 'cant-check'], ['permissions', 'cant-check']])
+})
+
+test('a configured token alone cannot mark the Member Worker healthy', () => {
+  for (const [state, expected] of [['waiting', 'not-reported'], ['stale', 'not-reported'], ['disconnected', 'issue'], ['unavailable', 'cant-check']] as const) {
+    assert.deepEqual(collectAttention({ ...healthy, memberWorker: state }).map(item => [item.id, item.status]), [['member-relay', expected]])
+  }
 })
 
 test('member trend needs setup without a relay, cannot check on read failure and never invents counts', () => {
