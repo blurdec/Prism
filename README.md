@@ -10,7 +10,7 @@
 
 | ส่วนงาน | ทำแล้ว | งานค้างและขั้นตอนถัดไป |
 | --- | --- | --- |
-| Dashboard | แยก 18 มุมมองตามหมวด ใช้ลิงก์ตรงและกลับไปเลือกเซิร์ฟเวอร์ได้ เพิ่มรายการห้องและบทบาทที่อ่านจาก Discord รวมกับ Embed, Live alerts และ Activity | ล็อกอินด้วยบัญชีที่มีสิทธิ์ Manage Server เพื่อทดสอบข้อมูลและการบันทึกบนเซิร์ฟเวอร์จริง |
+| Dashboard | แยก 18 มุมมองตามหมวด ใช้ลิงก์ตรงและกลับไปเลือกเซิร์ฟเวอร์ได้ เพิ่มรายการห้องและบทบาทที่อ่านจาก Discord รวมกับ Embed, Live alerts และ Activity มี Switch server และบัญชี Discord ในแถบข้าง | ล็อกอินด้วยบัญชีที่มีสิทธิ์ Manage Server เพื่อทดสอบข้อมูลและการบันทึกบนเซิร์ฟเวอร์จริง |
 | Docs | เพิ่ม 14 หัวข้อแยกหน้า ค้นหัวข้อได้ มีสารบัญในหน้าและลิงก์ย้อนกลับ/ถัดไป | อัปเดตหัวข้อเมื่อมีโมดูลหรือขั้นตอนตั้งค่าใหม่ |
 | เพลงหน้าแรก | เครื่องเล่นและคิวเล่นไฟล์บรรเลงต้นฉบับของ Prism สามเพลง มี Play, Pause, Previous, Next และแถบเลื่อนเวลา | Discord voice และข้อมูล Shard สดรอตั้ง Voice Worker และ Lavalink ดู [คู่มือ Worker](apps/voice-worker/README.md) |
 | ระบบจัดการชุมชน | ตัวแก้ Embed และตัวตั้งกฎ Live alerts ใช้ระบบเดิม รายการห้องและบทบาทอ่านข้อมูลจริง เพิ่ม Button Roles สำหรับรับและถอดบทบาทด้วยปุ่ม | Emoji Reaction Roles, Autorole, Invite Tracking, Ticket และห้องเสียงส่วนตัวอัตโนมัติยังต้องทำส่วนบอทและทดสอบจริง |
@@ -23,6 +23,8 @@
 **3 ธันวาคม 2026 UTC · Dashboard และ Anti-spam** เพิ่มหมวด Moderation, รักษาหมวดเดิมหลัง Discord OAuth และอ่านฐานข้อมูลสถิติเฉพาะ Overview, Activity, Music, Credits และ Tickets ตรวจในเครื่องด้วย production build, typecheck, lint, unit 45 และ integration 31 ผ่าน ตรวจ Production รุ่น [56ab1b2](https://vercel.com/blurdecs-projects/prism-bot/GxUasHJ96MAN2bCvueDvhNRg8gcT) แล้ว คู่มือและ Status ตอบ 200, API ตอบ 401 เมื่อยังไม่ล็อกอิน และปุ่มเข้าสู่ระบบในหน้าหมวดส่งลิงก์กลับถูกต้อง ปรับ Navbar ให้ค้น Anti-spam ได้และรักษาหมวดตอนใช้ Discord popup ด้วย การทดสอบ AutoMod ใช้การตอบกลับ Discord จำลอง ยังรอทดสอบด้วยบัญชีแอดมินและสมาชิกในเซิร์ฟเวอร์จริง ดูขั้นตอนใน [คู่มือ Anti-spam](https://prism-bot-community.vercel.app/docs/anti-spam) และตรวจรุ่นที่ให้บริการล่าสุดใน [Vercel](https://vercel.com/blurdecs-projects/prism-bot)
 
 **3 ธันวาคม 2026 UTC · Welcome & Goodbye และ Live** เพิ่มหมวดข้อความสมาชิกสามหน้า รวมตัวแก้ Embed ไว้ในหมวด Live พร้อมทางแก้ข้อความแยกตามบัญชีผู้ไลฟ์ Apply migration บน Supabase แล้ว ตรวจ RLS และยืนยันว่าบทบาท anon และ authenticated อ่านตารางไม่ได้ ตรวจเว็บ build, lint, unit 48, integration 33 และ Worker 9 ผ่านในเครื่อง ตรวจ [Production db368b9](https://vercel.com/blurdecs-projects/prism-bot/93nP8rYymngLmX5apCbFYiKEmJJR) แล้ว คู่มือและลิงก์เข้าหมวดตอบ 200, API ตั้งค่าตอบ 401 เมื่อยังไม่ล็อกอิน และ relay ตอบ 503 ขณะยังไม่ได้ตั้งค่า การส่งอัตโนมัติรอ Member Worker บนโฮสต์และการเปิด Server Members Intent แล้วทดสอบ join, leave และ DM ในเซิร์ฟเวอร์ทดสอบแยกกัน
+
+**3 ธันวาคม 2026 UTC · หน้าจัดการเซิร์ฟเวอร์แบบกะทัดรัด** เอาแบนเนอร์ในหน้าเซิร์ฟเวอร์ออก ย้ายปุ่มสลับเซิร์ฟเวอร์ขึ้นบนแถบข้าง และย้ายบัญชีพร้อมปุ่ม Sign out ลงท้ายแถบ ลดขนาดหัวหน้าเลือกเซิร์ฟเวอร์ ตรวจ build, lint, unit 48 และ integration 33 ผ่าน และทดสอบเบราว์เซอร์ด้วยบัญชี Discord จำลองที่ 1280 และ 390 พิกเซล ครอบคลุมสลับเซิร์ฟเวอร์ เปลี่ยนหมวด และออกจากระบบจริงบนเครื่องพัฒนา
 
 ## เริ่มใช้งาน
 

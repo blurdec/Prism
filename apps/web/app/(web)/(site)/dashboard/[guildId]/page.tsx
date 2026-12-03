@@ -1,9 +1,9 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Mail, Radio, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Mail, Radio, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
-import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
+import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { AuditList, ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
 import { EmbedEditor } from '@/components/dashboard/embed-editor'
@@ -78,9 +78,6 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   const data = await getDashboard(guildId, locale, needsDatabase)
   const { selectedGuild, stats, settings, status } = data
   const preview = data.mode === 'preview'
-  const inviteBase = data.inviteUrl ?? '/invite'
-  const inviteUrl = selectedGuild && localizePath(preview ? inviteBase : `${inviteBase}?guild_id=${encodeURIComponent(selectedGuild.id)}`, locale)
-
   const serverPath = `/dashboard/${guildId}`
   const viewLink = (id: string) => `${serverPath}?view=${id}`
   const embedSection = selectedGuild && data.viewer && (
@@ -101,16 +98,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
 
   return (
     <DashboardShell data={data} locale={locale} guildPage>
-      <header className={`${styles.hero} ${styles.guildHero} mb-6 flex flex-wrap items-center justify-between gap-4`}>
-        <div className="flex min-w-0 items-center gap-4">
-          <ServerMark iconUrl={selectedGuild?.iconUrl} large />
-          <div className="min-w-0">
-            <p className="mb-1 text-sm font-medium text-indigo-200">{t('จัดการเซิร์ฟเวอร์', 'Manage server')}</p>
-            <h1 className="break-words text-2xl font-bold tracking-tight sm:text-4xl">{selectedGuild?.name ?? t('แดชบอร์ด Prism', 'Prism dashboard')}</h1>
-          </div>
-        </div>
-        {inviteUrl && <a href={inviteUrl} className="button min-h-11 text-sm">{t('เชิญ Prism เข้า Discord', 'Invite Prism to Discord')} <ArrowUpRight size={15} aria-hidden="true" /></a>}
-      </header>
+      <h1 className="sr-only">{selectedGuild?.name ?? t('แดชบอร์ด Prism', 'Prism dashboard')}</h1>
 
       {status === 'signed-out' && (
         <DashboardNotice title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}><p>{t('เข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', 'Sign in with a Discord account that can manage this server.')}</p>
@@ -127,30 +115,39 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       )}
 
       {selectedGuild && data.viewer && (
-        <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[228px_minmax(0,1fr)] lg:items-start">
           <LegacyDashboardLink path={serverPath} views={sections.map(item => item.id)} />
-          <DashboardSectionPicker path={serverPath} active={active.id} groups={groups.map(group => ({
-            title: group.title, items: group.items.map(({ id, label }) => ({ id, label })),
-          }))} />
-          <nav className="hidden min-w-0 self-start lg:sticky lg:top-24 lg:block" aria-label="Dashboard sections">
-              <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                <Link href="/dashboard" className="mb-4 flex items-center gap-2 rounded-lg border border-white/10 p-2 text-sm hover:bg-white/5">
-                  <ServerMark iconUrl={selectedGuild.iconUrl} />
-                  <span className="min-w-0"><span className="block truncate font-semibold">{selectedGuild.name}</span><span className="muted block text-xs">Switch server</span></span>
-                </Link>
-                {groups.map(group => <div key={group.title} className="mb-4 last:mb-0">
-                  <p className="muted mb-1 px-2 text-xs font-semibold">{group.title}</p>
-                  <ul className="grid grid-cols-2 gap-1 lg:grid-cols-1">
-                    {group.items.map(({ id, label, icon: Icon }) => <li key={id}>
-                      <Link href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
-                        className="flex min-h-10 items-center gap-2 rounded-lg border border-transparent px-2 text-sm hover:bg-indigo-400/10 aria-[current=page]:border-indigo-300/25 aria-[current=page]:bg-indigo-400/15 aria-[current=page]:text-white">
-                        <Icon size={16} aria-hidden className="shrink-0 text-indigo-300" />{label}
-                      </Link>
-                    </li>)}
-                  </ul>
-                </div>)}
-              </div>
-          </nav>
+          <aside className={styles.guildSidebar} aria-label="Server controls">
+            <Link href="/dashboard" className={styles.serverSwitch} title={selectedGuild.name}>
+              <ServerMark iconUrl={selectedGuild.iconUrl} compact />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{selectedGuild.name}</span>
+                <span className="muted mt-0.5 block text-xs">Switch server</span>
+              </span>
+              <ArrowLeftRight size={16} aria-hidden className="shrink-0 text-indigo-200" />
+            </Link>
+            <div className="px-2 pb-2 lg:hidden">
+              <DashboardSectionPicker path={serverPath} active={active.id} groups={groups.map(group => ({
+                title: group.title, items: group.items.map(({ id, label }) => ({ id, label })),
+              }))} />
+            </div>
+            <nav className={styles.guildNav} aria-label="Dashboard sections">
+              {groups.map(group => <div key={group.title} className="mb-3 last:mb-0">
+                <p className="muted mb-1 px-2 text-xs font-semibold">{group.title}</p>
+                <ul className="space-y-0.5">
+                  {group.items.map(({ id, label, icon: Icon }) => <li key={id}>
+                    <Link href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
+                      className="flex min-h-9 items-center gap-2 rounded-lg border border-transparent px-2 py-1 text-sm hover:bg-indigo-400/10 aria-[current=page]:border-indigo-300/25 aria-[current=page]:bg-indigo-400/15 aria-[current=page]:text-white">
+                      <Icon size={15} aria-hidden className="shrink-0 text-indigo-300" />{label}
+                    </Link>
+                  </li>)}
+                </ul>
+              </div>)}
+            </nav>
+            {!preview && <div className={styles.sidebarAccount}>
+              <DashboardAccount viewer={data.viewer} locale={locale} />
+            </div>}
+          </aside>
           <div key={active.id} className="min-w-0 space-y-5">
             {(active.id === 'channels' || active.id === 'roles') && (
               <GuildSection id={active.id} title={active.label}
@@ -209,6 +206,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
               </DashboardNotice>
             )}
           </div>
+          {!preview && <div className="rounded-xl border border-white/10 bg-white/5 px-3 lg:hidden">
+            <DashboardAccount viewer={data.viewer} locale={locale} />
+          </div>}
         </div>
       )}
     </DashboardShell>

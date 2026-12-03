@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BadgeCheck, LogIn, Plus, Settings2 } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BadgeCheck, LogIn, Plus } from 'lucide-react'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
@@ -44,12 +44,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <DashboardShell data={data} locale={locale}>
-      <header className={styles.hero}>
+      <header className={styles.chooserHeader}>
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <p className="mb-3 flex items-center gap-2 text-sm font-medium text-indigo-200"><Settings2 size={16} aria-hidden="true" /> {t('แดชบอร์ด Prism', 'Prism dashboard')}</p>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{embedView ? t('ตัวแก้ไข Embed', 'Embed editor') : t('จัดการเซิร์ฟเวอร์', 'Manage your servers')}</h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">{embedView
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{embedView ? t('ตัวแก้ไข Embed', 'Embed editor') : t('จัดการเซิร์ฟเวอร์', 'Manage your servers')}</h1>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed text-zinc-300">{embedView
                 ? t('เลือกเซิร์ฟเวอร์เพื่อสร้าง บันทึก หรือส่ง Embed ผ่าน Prism', 'Choose a server to compose, save, or send an embed with Prism.')
                 : t('เลือกเซิร์ฟเวอร์ Discord ที่คุณมีสิทธิ์จัดการ เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server you manage to view activity and configure Prism.')}</p>
           </div>
@@ -59,7 +58,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </header>
 
-      <div className="mt-8 space-y-4 sm:mt-10">
+      <div className="mt-5 space-y-4 sm:mt-6">
         {invitationFailed && (
           <DashboardNotice title={t('ยืนยันการเชิญบอทไม่สำเร็จ', 'We couldn’t verify the invite')} error>
             <p>{t('เปิดหน้าการเชิญใน Discord อีกครั้ง', 'Reopen the invite in Discord and try again.')}</p>
