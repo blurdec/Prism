@@ -30,6 +30,8 @@
 
 **3 ธันวาคม 2026 UTC · Dashboard บนมือถือ** คุมขนาดโลโก้ Prism และย้ายเมนูหมวดกับบัญชี Discord ลงแผงข้าง เปิดเนื้อหาต่อจากแถบสลับเซิร์ฟเวอร์แถวเดียว รองรับแป้น Escape การคืนโฟกัส และลดแอนิเมชัน Build, lint, unit 48 และ integration 33 ผ่าน ตรวจ Chromium ด้วยบัญชี Discord จำลองที่ 320–844px และเดสก์ท็อป 1280px ขึ้น [Vercel](https://vercel.com/blurdecs-projects/prism-bot/DKpxj6BnLbaLzvMT7AVFZvQMHSSR) แล้ว ตรวจหน้า Dashboard และลิงก์ตรง Activity log บนเว็บจริงก่อนล็อกอิน ยังต้องยืนยันบน iPhone ที่ล็อกอินจริง
 
+**3 ธันวาคม 2026 UTC · รีเสิร์ช Dashboard** เทียบเอกสาร Carl-bot, ProBot, Dyno, Streamcord, Ticket Tool และ Discord กับซอร์สปัจจุบัน ตรวจ `/dashboard` และ `/docs/dashboard` แบบไม่ล็อกอินแล้วได้ HTTP 200 ทั้งคู่ แนะนำให้เริ่ม Quick Setup แบบอ่านสถานะ แล้วปรับ Live alerts ให้เห็นผลส่งรายบัญชี ดู [ผลรีเสิร์ชและเกณฑ์ทดสอบ](docs/DASHBOARD-ROADMAP.md)
+
 ## เริ่มใช้งาน
 
 ใช้ Node.js 24 แล้วรันจาก `apps/web`
