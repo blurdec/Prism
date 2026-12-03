@@ -8,6 +8,8 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**3 ธันวาคม 2026 · เมนู Dashboard และ Blockd** เปลี่ยนไอคอน Overview เป็นรูปบ้านและ Analytics & insights เป็นกราฟ เทียบเมนูจากภาพอ้างอิงแล้ว ตรวจ build, TypeScript, lint, unit 87 และ integration 49 ผ่าน ตรวจ Blockd ทุกเมนูยังค้างเพราะ Cloud Browser ไม่พร้อมใช้งานและการค้นหาเปิดลิงก์ไม่ได้ เปิดลิงก์อ้างอิงใน Cloud Browser ที่เข้าถึง Dashboard ได้เพื่อยืนยันพฤติกรรมของเมนูที่ขาดก่อนพัฒนา [ผลเทียบ](docs/HANDOFF.md#blockd-dashboard-review)
+
 **3 ธันวาคม 2026 · สถานะ Member Worker** Overview แสดงการเชื่อม Discord ตามรายงานจาก Worker ทุกนาทีและเตือนเมื่อรายงานเก่ากว่า 3 นาที ใช้ relay และฐานข้อมูลเดิม ผลตรวจเว็บ build, lint, TypeScript, unit 87, integration 49 และ Worker 18 ผ่าน เพิ่มตารางสถานะบน Supabase แล้ว ขณะตรวจ Production ยังขาด relay token และไม่มีรายงานจากโฮสต์ ขั้นต่อไปคือตั้งค่าทั้งสองฝั่ง เปิด Worker รุ่นนี้และทดสอบ Welcome/Goodbye/DM ในกิลด์ทดสอบ [รายละเอียด](docs/HANDOFF.md#member-worker-health)
 
 [PR #15](https://github.com/blurdec/Prism/pull/15) ขึ้น [Production รุ่น 9f98c81](https://vercel.com/blurdecs-projects/prism-bot/Bzc2gjtv7uruWGXHLLKYcKTFHrZU) แล้ว ตรวจหลัง deploy ว่า Dashboard และ Status ตอบ 200 และ API Greetings ตอบ 401 เมื่อยังไม่ล็อกอิน
