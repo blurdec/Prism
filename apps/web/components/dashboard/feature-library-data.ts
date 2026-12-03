@@ -23,7 +23,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Role directory', description: 'Inspect roles and manage names, colors, selected permissions, ordering, and assignments when permitted.', state: 'setup', view: 'roles' },
     { title: 'Activity log', description: 'Review recent Prism events when server activity is available.', state: 'setup', view: 'activity' },
     { title: 'Audit filters', description: 'Find configuration changes by date, module, and administrator.', state: 'planned' },
-    { title: 'Module access for staff', description: 'Delegate selected tools to a Discord role using module-level permissions.', state: 'planned' },
+    { title: 'Staff & managers', description: 'Give a Discord role access to chosen dashboard modules without Manage Server. Each action still checks the member’s own Discord permissions.', state: 'setup', view: 'staff' },
     { title: 'Settings export', description: 'Export Prism settings for a backup, with credentials and private content excluded.', state: 'planned' },
   ] },
   { title: 'Moderation & safety', features: [
@@ -33,6 +33,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Protected roles', description: 'Exempt staff roles from dashboard moderation, raid protection, and Prism AutoMod rules.', state: 'setup', view: 'immunity' },
     { title: 'Server logs', description: 'Post message edits and deletions, joins and leaves, role changes, and channel changes to a log channel. Requires the Member Worker.', state: 'setup', view: 'server-logs' },
     { title: 'Moderation alerts', description: 'Route configured rule alerts to a staff channel.', state: 'planned' },
+    { title: 'Anti-nuke', description: 'Alert your team when one account makes many destructive changes quickly, and optionally remove its dangerous roles. Requires the Member Worker.', state: 'setup', view: 'anti-nuke' },
     { title: 'Raid protection', description: 'Score joins by account age, avatar, and join bursts, act on high-risk joins, and pause invites in an emergency. Requires the Member Worker.', state: 'setup', view: 'raid' },
     { title: 'Command permissions', description: 'Limit Prism commands by Discord roles or channels from one place.', state: 'planned' },
   ] },
@@ -53,7 +54,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Announcement embeds', description: 'Compose, preview, and post an embed to an eligible Discord channel.', state: 'setup', view: 'embeds' },
     { title: 'Alert delivery history', description: 'Show the last successful post or an actionable error for each tracked account.', state: 'planned' },
     { title: 'Test a live alert', description: 'Send a clearly labeled test message to a selected channel without a live event.', state: 'planned' },
-    { title: 'Scheduled announcements', description: 'Queue announcements with a time zone and a send confirmation.', state: 'planned' },
+    { title: 'Scheduled messages & reminders', description: 'Post a message once, daily or weekly, and let members set reminders with /remind. Requires the Member Worker tick.', state: 'setup', view: 'scheduled' },
     { title: 'YouTube uploads', description: 'Opt into notifications for new uploads separately from LIVE streams.', state: 'planned' },
   ] },
   { title: 'Music & server tools', features: [
@@ -63,7 +64,9 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Live queue controls', description: 'Manage the Discord voice queue from the dashboard with DJ permissions.', state: 'planned' },
     { title: 'Saved playlists', description: 'Save and replay a collection of tracks in the server.', state: 'planned' },
     { title: 'Apply room templates', description: 'Review proposed Discord channel changes and apply only changes that are needed.', state: 'planned' },
-    { title: 'Temporary voice rooms', description: 'Create a member-managed voice room from a join-to-create channel.', state: 'planned' },
+    { title: 'Chambers', description: 'Joining a lobby voice channel creates a private voice room for that member, removed when empty. Requires the Member Worker.', state: 'setup', view: 'chambers' },
+    { title: 'Starboard', description: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.', state: 'setup', view: 'starboard' },
+    { title: 'Auto delete & slowmode', description: 'Delete messages after a set time in chosen channels and set slowmode. Auto delete requires the Member Worker tick.', state: 'setup', view: 'auto-delete' },
   ] },
   { title: 'Support & progression', features: [
     { title: 'Ticket preferences', description: 'Choose the ticket category, staff role, log channel, and transcript retention.', state: 'setup', view: 'tickets' },
@@ -78,7 +81,8 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Rays · Custom commands', description: 'Add up to ten server slash commands that reply with your text and can give a role.', state: 'setup', view: 'custom-commands' },
     { title: 'Rays · Autoresponders', description: 'Reply to messages that match a trigger or give a role. Requires the Member Worker and the Message Content intent.', state: 'setup', view: 'autoresponders' },
     { title: 'Persistent card packs', description: 'Draw cards in Discord with credits and keep the result in a member inventory.', state: 'planned' },
-    { title: 'Virtual credit ledger', description: 'Record daily claims and transfers with a transaction history and duplicate protection.', state: 'planned' },
+    { title: 'Shards', description: 'Daily and work rewards, coin flip and dice, staff adjustments and a full transaction history with duplicate protection.', state: 'setup', view: 'shards' },
+    { title: 'Profiles & Facets', description: 'Members show a profile with /profile. Award Facets (badges) or unlock them at a Light level.', state: 'setup', view: 'profiles' },
     { title: 'Prism Club overview', description: 'See the comparison between standard features and planned Club benefits.', state: 'available', view: 'club' },
   ] },
 ]
