@@ -151,7 +151,7 @@ client.on(Events.MessageCreate, message => {
 // Ends giveaways whose time is up, about once a minute.
 const tickEndpoint = new URL('/api/webhooks/community-tick', origin)
 const tick = setInterval(() => {
-  void fetch(tickEndpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { Authorization: 'Bearer ' + relaySecret } })
+  void fetch(tickEndpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { Authorization: 'Bearer ' + relaySecret, 'X-Prism-Member-Gateway': client.isReady() ? 'connected' : 'disconnected' } })
     .then(response => { if (!response.ok && response.status !== 503) console.warn('Prism giveaway check failed.') })
     .catch(() => console.warn('Prism could not reach the giveaway check.'))
 }, 60_000)

@@ -83,7 +83,7 @@ Run exactly one member worker for the bot. Two copies would forward every join t
 ### Verify the connection
 
 1. The worker log shows `Prism member worker connected.` A missing variable stops it at start with `Configure the Discord bot and member events relay.`, and a non-HTTPS origin with `Member events relay requires HTTPS.`
-2. Dashboard → Overview no longer lists **Member Worker not connected** once Vercel has the token. This card checks only the Vercel setting; it cannot tell whether the worker process is running.
+2. Open Dashboard → Overview → Server status. **Member Worker** shows **Needs setup** until Vercel has the relay token. The current worker reports its Discord connection on the existing authenticated giveaway check every minute. After starting it, allow one minute and reload the page. **Awaiting first report** means a configured relay has received no health sample. **Disconnected** means the worker reported a lost Discord connection. **Report expired** means its last sample is over three minutes old. **Unavailable** means the dashboard could not read the report. Older worker builds can continue to send events but must be updated to report their health. The report covers the worker process. Verify delivery in the target guild separately.
 3. Save and enable a Welcome rule and a Goodbye rule pointing at a test channel, then join and leave the test server with an ordinary account. Check the welcome DM with a separate rule and an account that allows DMs from server members.
 4. Overview → Members should show the join and the leave for the last 7 days.
 
