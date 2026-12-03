@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { oauthReturnPath } from '@/lib/discord/oauth'
 
 const channelKey = 'prism-discord-result'
 type Flow = 'login' | 'invite'
@@ -53,14 +54,22 @@ export function useDiscordPopup() {
       existing.window.focus()
       return
     }
+    const url = new URL(event.currentTarget.href)
+    const current = new URL(window.location.href)
+    const view = current.searchParams.get('view')
+    const returnTo = flow === 'login' && view ? oauthReturnPath(current.pathname + '?view=' + view) : undefined
+    if (returnTo) url.searchParams.set('returnTo', returnTo)
     const width = 520
     const height = 760
     const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2))
     const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2))
     const popup = window.open('about:blank', '_blank', `popup=yes,width=${width},height=${height},left=${left},top=${top}`)
-    if (!popup) return // Let the direct OAuth link work when popups are blocked.
     event.preventDefault()
-    const url = new URL(event.currentTarget.href)
+    if (!popup) {
+      window.location.assign(url.href)
+      return
+    }
+    const fallback = url.href
     url.searchParams.set('popup', '1')
     pending.current = { flow, started: Date.now(), window: popup }
     setNotice('Complete authorization in the Discord window.')
@@ -70,7 +79,7 @@ export function useDiscordPopup() {
     } catch {
       popup.close()
       pending.current = null
-      window.location.assign(event.currentTarget.href)
+      window.location.assign(fallback)
     }
   }
 

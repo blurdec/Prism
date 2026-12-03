@@ -164,3 +164,16 @@ test('Discord OAuth callback keeps a direct server module link', async t => {
   assert.equal(response.headers.get('location'), origin + returnTo + '&auth=success')
   assert.ok(response.cookies.has(cookieName(auth, 'session')))
 })
+
+test('Discord OAuth popup fallback keeps the module and appends the result to its query', async () => {
+  const returnTo = '/dashboard/' + guildId + '?view=anti-spam'
+  const start = beginLogin(new NextRequest(origin + '/api/auth/discord?' + new URLSearchParams({ returnTo, popup: '1' })))
+  const attempt = start.cookies.get(cookieName(auth, 'oauth'))!
+  const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?error=access_denied', {
+    headers: { Cookie: attempt.name + '=' + attempt.value },
+  }))
+  assert.equal(response.status, 200)
+  const body = await response.text()
+  assert.ok(body.includes('href="' + returnTo + '"'))
+  assert.ok(body.includes(JSON.stringify(returnTo + '&auth=failed')))
+})

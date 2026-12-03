@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, Headphones, House,
-  FileText, Gem, LayoutDashboard, LogIn, Menu, MessageSquareText, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  FileText, Gem, LayoutDashboard, LogIn, Menu, MessageSquareText, Search, Shield, ShieldAlert, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
@@ -54,6 +54,7 @@ const guildSections = [
   { hash: 'channels', title: { th: 'ห้อง Discord', en: 'Discord channels' }, keywords: 'channels text voice', icon: Boxes },
   { hash: 'button-roles', title: { th: 'รับบทบาทด้วยปุ่ม', en: 'Button roles' }, keywords: 'discord self assign opt-in', icon: Shield },
   { hash: 'roles', title: { th: 'บทบาท Discord', en: 'Discord roles' }, keywords: 'roles permissions', icon: Shield },
+  { hash: 'anti-spam', title: { th: 'ป้องกันสแปม', en: 'Anti-spam' }, keywords: 'automod moderation mention raid spam', icon: ShieldAlert },
   { hash: 'activity', title: { th: 'บันทึกกิจกรรม', en: 'Activity log' }, keywords: 'audit activity', icon: Activity },
   { hash: 'commands', title: { th: 'คำสั่ง', en: 'Server command guide' }, keywords: 'slash prefix commands', icon: Terminal },
   { hash: 'setup', title: { th: 'ตั้งค่าและสิทธิ์', en: 'Setup & permissions' }, keywords: 'discord channel access embed บอท', icon: Shield },
