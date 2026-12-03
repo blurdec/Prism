@@ -39,3 +39,9 @@ Files must be stereo Ogg Opus at 48 kHz. Convert audio you have approval to stre
 Playback controls apply in the bot's voice channel. The track requester or a member with **Manage Server** can pause, resume, skip, or stop. A requester can remove their own queued tracks; a member with **Manage Server** can remove any queued track, shuffle the waiting queue, or clear it. Clearing the queue does not interrupt the track that is currently playing. Prism leaves after 30 seconds of inactivity. Queues live in process memory. A brief WebSocket interruption can resume the same Lavalink session. A node restart loses active queues, and users can start a new playback session once Lavalink reconnects.
 
 For development with Node.js 24.17 or newer, run `npm ci && npm test`, then `node --env-file=.env dist/src/index.js` against a configured node. Use the same absolute catalog path in the worker and Lavalink when running separately. See the [Lavalink 4.2.2 release](https://github.com/lavalink-devs/Lavalink/releases/tag/4.2.2) and [Discord privileged intent documentation](https://docs.discord.com/developers/events/gateway#privileged-intents).
+
+## Gateway shard status
+
+Apply `supabase/migrations/20261202000300_prism_gateway_status.sql` to the same database used by the website. Set `PRISM_SHARD_STATUS_TOKEN` to the same random 64-character hexadecimal value on the worker and website. Set `PRISM_SHARD_STATUS_ORIGIN` on the worker to the website’s HTTPS origin.
+
+The single Gateway worker reports its shard IDs, connection state, heartbeat latency, and available server counts every 30 seconds. The status page marks a snapshot stale after 90 seconds. Server ID lookup runs in the browser. No guild IDs, names or member records are published.

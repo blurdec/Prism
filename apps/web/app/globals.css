@@ -95,7 +95,7 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
 .footer-links { color: var(--muted); font-size: .875rem; display: flex; flex-wrap: wrap; gap: 8px 17px; max-width: 670px; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 32px; }
 .footer-inner a:hover { color: #c7d2fe; }
-@media (max-width:800px) {
+@media (max-width:940px) {
   .desktop-nav, .desktop-actions { display:none; }
   .mobile-toggle { display:inline-flex; }
   .mobile-nav:not([hidden]) { padding:7px 24px 16px; display:grid; gap:3px; }

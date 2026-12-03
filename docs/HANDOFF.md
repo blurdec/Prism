@@ -15,7 +15,7 @@
 
 | ฟีเจอร์ | สถานะล่าสุด | งานต่อและตำแหน่งโค้ด |
 | --- | --- | --- |
-| เว็บหลัก โลโก้ Navbar และทางลัด | ขึ้น Production | รักษา Navbar แบบ Features, Commands, Docs และรูป P วงแสง ตรวจ Safari บน iPad จริงหากมีรายงานไอคอนค้าง เริ่มที่ `apps/web/components/shell/navigation.tsx` และ `apps/web/public` |
+| เว็บหลัก โลโก้ Navbar และทางลัด | ขึ้น Production | Navbar มี Features, Commands, Docs และ Status พร้อมรูป P วงแสง ตรวจ Safari บน iPad จริงหากมีรายงานไอคอนค้าง เริ่มที่ `apps/web/components/shell/navigation.tsx` และ `apps/web/public` |
 | Demo เพลง เกม การ์ด และจัดห้อง | เปิดในเว็บสาธารณะด้วยข้อมูลตัวอย่าง | เมื่อแก้ UI ให้ทดสอบสลับแท็บด้วยเมาส์และคีย์บอร์ด ทดสอบ `?tab=rooms` หลัง reload เริ่มที่ `apps/web/components/demo` |
 | Discord Invite, OAuth และแดชบอร์ด | ยืนยันการพาไป Discord และการเข้าถึงหน้าแดชบอร์ดแล้ว | ใช้บัญชีแอดมินในเซิร์ฟเวอร์ทดสอบเพื่อยืนยัน callback, การเลือกเซิร์ฟเวอร์, การบันทึกค่า และการปฏิเสธบัญชีที่ไม่มีสิทธิ์ เริ่มที่ `apps/web/app/api/auth` กับ `apps/web/lib/dashboard` |
 | Embed Editor | โค้ดและ API ขึ้น Production ตัวรับปฏิเสธผู้ที่ยังไม่ล็อกอิน | ใช้บัญชีแอดมินกับห้องทดสอบเพื่อตรวจรายชื่อห้อง บันทึกร่าง ส่งข้อความ และลองส่งซ้ำด้วยรหัสคำขอเดิม เริ่มที่ `apps/web/app/api/embeds` และ `apps/web/components/dashboard/embed-editor.tsx` |
@@ -28,7 +28,7 @@
 | กระดานอันดับ | หน้าเว็บเปิดได้ การเผยแพร่ข้อมูลจริงต้องกำหนดเซิร์ฟเวอร์ | ตรวจ schema `neon` และตั้ง `PRISM_PUBLIC_LEADERBOARD_GUILDS` เมื่อมีเซิร์ฟเวอร์ยินยอม จากนั้นตรวจว่าข้อมูลสาธารณะปกปิดตัวตน |
 | Support Server, Top.gg, Voter และ Pro | รองรับลิงก์ผ่านค่าตั้ง หน้า Plans มี Free และ Roadmap | รอลิงก์ที่ยืนยันแล้วสำหรับ `PRISM_SUPPORT_DISCORD_URL` และ `PRISM_TOP_GG_URL` งานสิทธิ์ Voter, SKUs และ Entitlements ยังอยู่ในแผน |
 | ภาษาและ Analytics | เว็บปัจจุบันใช้ภาษาอังกฤษ Web Analytics ส่ง pageview จากหน้าสาธารณะและตัด query/fragment | งานรองรับไทย/อังกฤษเต็มรูปแบบยังค้าง เริ่มที่ `apps/web/lib/i18n.ts` ตรวจ metadata และการเลือกภาษาก่อนเปลี่ยนเส้นทาง |
-| สถานะและ Uptime | ตรวจสุขภาพสดได้บางบริการ ประวัติ 30 วันยังไม่พร้อม | ยืนยันที่มาความช้าของฐานข้อมูล ตั้งแหล่งข้อมูลประวัติและตัวตรวจบริการที่เปิดจริง เริ่มที่ `apps/web/lib/status` |
+| สถานะและ Uptime | หน้า Status มีการ์ดและค้นหา Discord Gateway Shard เพิ่มแล้ว ตาราง `prism_status.gateway_snapshot` พร้อมรับข้อมูล | ตั้ง `PRISM_SHARD_STATUS_TOKEN` ให้ตรงกันบน Vercel และ Voice Worker และตั้ง `PRISM_SHARD_STATUS_ORIGIN` บน Worker แล้วตรวจรายงานสดที่ `/api/status` งานประวัติ 30 วันยังค้าง |
 
 ## บริบทจาก branch และข้อกำหนด
 
@@ -41,6 +41,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-03 | Dashboard และ Discord Shard Status | นำชุดแก้ Navbar, Footer และแดชบอร์ดมารวมกับ main ล่าสุด รักษาตัวแก้แจ้งเตือนหลายแพลตฟอร์ม เพิ่มตัวตรวจสิทธิ์ส่ง Embed และพรีวิวจัดห้อง หน้า Status เปิดได้ก่อนเริ่ม Voice Worker ตรวจ Build, lint, unit 45, integration 20 และ Voice Worker 9 ผ่านบนเครื่องพัฒนา Supabase migration ถูก apply แล้ว งานต่อคือยืนยัน Production และเชื่อมโฮสต์ Worker |
 | 2026-12-03 | ติดตามหลายบัญชีต่อแพลตฟอร์ม | เพิ่มบัญชี แก้ห้อง/ข้อความ พัก และนำออกได้ รวมสูงสุด 5 บัญชีต่อแพลตฟอร์มต่อเซิร์ฟเวอร์ Apply migration Supabase แล้ว PGlite ตรวจว่ากฎเดิมอยู่ครบ กันรายการซ้ำ จำกัดจำนวนแยกแพลตฟอร์ม และรักษาประวัติส่งหลังลบได้ Chromium 390px ตรวจเพิ่มสองบัญชี สลับและนำออก Build, lint, unit 43 และ integration 20 ผ่าน Vercel Ready ตรวจ Docs/แดชบอร์ดจริงและยืนยัน API อ่าน/ลบตอบ 401 เมื่อไม่มี session งานต่อคือเปิดค่าตั้งและทดสอบ LIVE จริงตามตาราง |
 | 2026-12-03 | เพิ่มแพลตฟอร์มแจ้งเตือน Twitch, YouTube และ TikTok | Build, lint, unit 43 และ integration 20 ผ่าน ตรวจ PostgreSQL ด้วย PGlite ว่ากฎแยกแพลตฟอร์ม ส่งคนละห้อง จำกัดโควตา และกันส่งซ้ำได้ ใช้ upstream จำลองสำหรับเทสต์ ตรวจ Chromium 390px ด้วยข้อมูลทดสอบและตรวจ Production ว่า API ปฏิเสธคำขอที่ไม่มี session (401) และ TikTok relay ที่ยังไม่มีค่าตั้งตอบ 503 ตรวจสิทธิ์ตารางหลัง apply migration แล้ว การรับ LIVE จริงรอคีย์ YouTube, scheduler และตัวเชื่อม TikTok จากผู้ดูแล |
 | 2026-12-03 | ตั้งกติกาการส่งต่องานใน GitHub | เพิ่ม `AGENTS.md` และไฟล์นี้ ตรวจสถานะ HTTP และตัวตรวจบริการเพื่อเริ่มต้นรายการงานค้าง ทุกงานถัดไปอัปเดตตารางและเพิ่มบันทึกที่นี่ |

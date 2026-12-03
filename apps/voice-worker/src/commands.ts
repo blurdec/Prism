@@ -13,8 +13,9 @@ export function parseCommand(content: string, prefix: string): Command | null {
     return searchIdentifier(query) ? { type: 'play', query } : { type: 'invalid' }
   }
   if (verb === 'remove') {
-    if (arguments_.length !== 1 || !/^(?:[1-9]|1\d|20)$/.test(arguments_[0])) return { type: 'invalid' }
-    return { type: 'remove', position: Number(arguments_[0]) }
+    const [position = ''] = arguments_
+    if (arguments_.length !== 1 || !/^(?:[1-9]|1\d|20)$/.test(position)) return { type: 'invalid' }
+    return { type: 'remove', position: Number(position) }
   }
   if (arguments_.length) return { type: 'invalid' }
   switch (verb) {

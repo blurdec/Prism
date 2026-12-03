@@ -6,6 +6,8 @@ import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
 import { serviceIds, type HistoryDay, type HistoryState, type Probe, type ServiceId, type StatusReport } from '@/lib/status/types'
 
+import { ShardBoard } from './shard-board'
+
 const historySize = 30
 const services = {
   web: { label: { th: 'เว็บ Prism', en: 'Prism website' }, description: { th: 'ตรวจการตอบสนองของหน้าแรก', en: 'Checks whether the home page responds.' }, Icon: Globe },
@@ -115,6 +117,8 @@ export function StatusBoard() {
           <RefreshCw size={16} className={loading ? 'motion-safe:animate-spin' : undefined} aria-hidden /> {loading ? t('กำลังตรวจ', 'Checking…') : t('ตรวจอีกครั้ง', 'Check again')}
         </button>
       </section>
+
+      <ShardBoard report={report?.shards} failed={failed} />
 
       <section className="mt-9" aria-labelledby="service-status">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

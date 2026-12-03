@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { parseShardSnapshot, shardForServer } from '../lib/status/shards'
+
+test('looks up shards without rounding large Discord IDs to a JavaScript number', () => {
+  assert.equal(shardForServer('1000000000001835007', 17), 1)
+  assert.equal(shardForServer(' 18446744073709551615 ', 17), 3)
+  assert.equal(shardForServer('18446744073709551616', 17), null)
+  assert.equal(shardForServer('1000000000000065535', 0), null)
+  assert.equal(shardForServer('123.456', 3), null)
+})
+
+test('validates shard reports and strips fields outside the public status schema', () => {
+  const first = { id: 0, connected: false, latencyMs: null, servers: 0 }
+  const second = { id: 1, connected: true, latencyMs: 42, servers: 7 }
+  assert.deepEqual(parseShardSnapshot({ shardCount: 2, shards: [{ ...second, guildIds: ['private'] }, first] }),
+    { shardCount: 2, shards: [first, second] })
+  assert.equal(parseShardSnapshot({ shardCount: 2, shards: [first, first] }), null)
+  assert.equal(parseShardSnapshot({ shardCount: 1, shards: [second] }), null)
+  assert.equal(parseShardSnapshot({ shardCount: 1, shards: [{ ...first, latencyMs: 50 }] }), null)
+})

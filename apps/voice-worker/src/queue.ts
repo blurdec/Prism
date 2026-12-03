@@ -25,7 +25,10 @@ export class MusicQueue {
   shuffle(): number {
     for (let index = this.queued.length - 1; index > 0; index--) {
       const target = Math.floor(Math.random() * (index + 1))
-      ;[this.queued[index], this.queued[target]] = [this.queued[target], this.queued[index]]
+      // Both indexes are within the queue bounds.
+      const request = this.queued[index]!
+      this.queued[index] = this.queued[target]!
+      this.queued[target] = request
     }
     return this.queued.length
   }

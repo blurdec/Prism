@@ -24,25 +24,25 @@ const features = [
 const allFeatures = { href: '/features', title: { th: 'ฟีเจอร์', en: 'Features' }, keywords: 'feature availability beta ฟีเจอร์', icon: Layers3 } as const
 const docs = { href: '/docs', title: { th: 'คู่มือ', en: 'Docs' }, keywords: 'setup support roadmap changelog คู่มือ', icon: FileText } as const
 
-const resources = [
-  { href: '/commands', title: { th: 'คำสั่ง', en: 'Commands' }, keywords: 'slash commands permissions คูลดาวน์', icon: Terminal },
-  { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' }, keywords: 'permissions faq administrator ช่วยเหลือ', icon: Shield },
-  { href: '/status', title: { th: 'สถานะระบบ', en: 'System status' }, keywords: 'status latency uptime สถานะ', icon: Activity },
-] as const
+const statusPage = { href: '/status', title: { th: 'สถานะระบบ', en: 'Status' }, keywords: 'status latency uptime shard สถานะ', icon: Activity } as const
+
+const commands = { href: '/commands', title: { th: 'คำสั่ง', en: 'Commands' }, keywords: 'slash commands permissions คูลดาวน์', icon: Terminal } as const
+const faq = { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' }, keywords: 'permissions faq administrator ช่วยเหลือ', icon: Shield } as const
 
 const pricing = { href: '/plans', title: { th: 'แพ็กเกจ', en: 'Plans' }, keywords: 'pricing premium prism pro vote โหวต', icon: Gem } as const
 const dashboard = { href: '/dashboard', title: { th: 'แดชบอร์ดแอดมิน', en: 'Admin dashboard' }, keywords: 'dashboard discord admin เซิร์ฟเวอร์ จัดการ เข้าสู่ระบบ', icon: Shield } as const
-const otherPages = [
-  dashboard,
+const footerPages = [
+  faq,
+  pricing,
   { href: '/leaderboard', title: { th: 'กระดานอันดับ', en: 'Leaderboards' }, keywords: 'leaderboard ranks levels guild เครดิต เลเวล', icon: Trophy },
   { href: '/terms', title: { th: 'ข้อกำหนดการใช้งาน', en: 'Terms of service' }, keywords: 'terms legal กฎหมาย', icon: FileText },
   { href: '/privacy', title: { th: 'นโยบายความเป็นส่วนตัว', en: 'Privacy policy' }, keywords: 'privacy data ลบข้อมูล', icon: Shield },
 ] as const
-const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, allFeatures, ...features, docs, ...resources, pricing, ...otherPages]
+const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, allFeatures, ...features, docs, statusPage, commands, dashboard, ...footerPages]
 
 function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const locale = useLocale()
-  return <>{[allFeatures, resources[0], docs].map(({ href, title, icon: Icon }) => (
+  return <>{[allFeatures, commands, docs, statusPage].map(({ href, title, icon: Icon }) => (
     <Link key={href} href={href} onClick={onNavigate} aria-current={(pathname === href || (href === '/features' && pathname.startsWith('/features/'))) ? 'page' : undefined}>
       <Icon size={16} aria-hidden="true" />{title[locale]}
     </Link>
@@ -51,6 +51,7 @@ function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: 
 
 const guildSections = [
   { hash: 'overview', title: { th: 'ภาพรวมสถิติเซิร์ฟเวอร์', en: 'Server overview' }, keywords: 'overview analytics กราฟ', icon: Activity },
+  { hash: 'setup', title: { th: 'ตั้งค่าและสิทธิ์', en: 'Setup & permissions' }, keywords: 'discord channel access embed บอท', icon: Shield },
   { hash: 'decorator', title: { th: 'จัดโครงสร้างห้อง', en: 'Room setup' }, keywords: 'decorator theme cooldown', icon: Boxes },
   { hash: 'music', title: { th: 'เพลงและบทบาทดีเจ', en: 'Music & DJ roles' }, keywords: 'music dj player คิว', icon: Headphones },
   { hash: 'economy', title: { th: 'เครดิต การ์ด และเลเวล', en: 'Credits, cards & leveling' }, keywords: 'economy cards leveling xp', icon: Coins },
@@ -91,7 +92,6 @@ const shellCopy = {
   searchHint: { th: 'ใช้ปุ่มลูกศรเพื่อเลือก และ Enter เพื่อเปิดหน้า', en: 'Use arrow keys to select a page and Enter to open it' },
   footer: { th: 'ลิงก์ส่วนท้าย', en: 'Footer links' },
   tagline: { th: 'เครื่องมือสำหรับชุมชน Discord', en: 'Community tools for Discord' },
-  community: { th: 'ชุมชน', en: 'Community' },
 } satisfies Record<string, Record<Locale, string>>
 
 export function Navigation() {
@@ -254,13 +254,11 @@ export function Footer({ supportInvite, voteUrl }: ExternalLinks) {
       </div>
       <nav aria-label={t('footer')} className="footer-links">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {[allFeatures, docs, ...resources, pricing, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
+          {footerPages.map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="font-semibold text-zinc-200">{t('community')}</span>
           <VoteLink href={voteUrl} className="inline-flex gap-1.5">Top.gg</VoteLink>
           {supportInvite && <DiscordSupportLink href={supportInvite} className="inline-flex gap-1.5">{t('support')}</DiscordSupportLink>}
-          <a href={localizePath('/invite', locale)} className="inline-flex items-center gap-1.5 text-cyan-200"><UserPlus size={15} aria-hidden />{t('invite')}</a>
         </div>
       </nav>
     </div>

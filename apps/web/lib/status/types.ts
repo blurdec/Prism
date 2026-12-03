@@ -1,3 +1,5 @@
+import type { ShardReport } from './shards'
+
 export const serviceIds = ['web', 'interactions', 'supabase-db', 'supabase-auth', 'lavalink'] as const
 export type ServiceId = (typeof serviceIds)[number]
 export type ProbeState = 'up' | 'degraded' | 'down' | 'unconfigured'
@@ -16,4 +18,4 @@ export type StatusSample = {
 
 export type HistoryDay = { date: string; services: Record<ServiceId, HistoryState> }
 export type StatusHistory = { mode: 'monitored' | 'demo' | 'unavailable'; days: HistoryDay[] }
-export type StatusReport = { sample: StatusSample; history: StatusHistory }
+export type StatusReport = { sample: StatusSample; history: StatusHistory; shards: ShardReport }

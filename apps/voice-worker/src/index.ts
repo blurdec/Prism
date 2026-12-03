@@ -5,6 +5,7 @@ import { readCatalog, type Track as CatalogTrack } from './catalog.js'
 import { parseCommand, readWorkerConfig, type Command } from './commands.js'
 import { assertLavalinkVersion, closeLavalink, resolveTrack, trackHasRequest } from './lavalink.js'
 import { MusicQueue } from './queue.js'
+import { startShardReporter } from './shard-status.js'
 
 type Session = {
   channelId: string
@@ -305,9 +306,12 @@ async function run() {
   client.once(Events.ClientReady, () => console.info('Prism Music connected to the Discord Gateway.'))
   client.on(Events.Error, () => console.error('Discord Gateway connection error.'))
 
+  const stopShardReporter = startShardReporter(client)
+
   function stop() {
     if (shuttingDown) return
     shuttingDown = true
+    stopShardReporter()
     if (reconnectTimer) clearTimeout(reconnectTimer)
     const activeGuilds = new Set([...sessions.keys(), ...operations.keys()])
     void Promise.allSettled([...activeGuilds].map(guildId => serialize(guildId, () => disconnect(guildId)))).finally(() => {
@@ -320,6 +324,7 @@ async function run() {
   process.once('SIGTERM', stop)
 
   await client.login(config.token).catch(() => {
+    stopShardReporter()
     throw new Error('Discord login failed. Check the bot token and Message Content intent.')
   })
 }
