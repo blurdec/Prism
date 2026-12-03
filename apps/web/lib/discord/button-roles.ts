@@ -84,6 +84,16 @@ export function signRoleButton(guildId: string, roleId: string, action: RoleActi
   return prefix + core + ':' + signature(core, secret)
 }
 
+export type RolePanelKind = 'roles' | 'verification'
+
+export function rolePanelComponents(guildId: string, roleId: string, kind: RolePanelKind, secret: string) {
+  const buttons = [{ type: 2, style: 1, label: kind === 'verification' ? 'Accept rules' : 'Get role',
+    custom_id: signRoleButton(guildId, roleId, 'add', secret) }]
+  if (kind === 'roles') buttons.push({ type: 2, style: 2, label: 'Remove role',
+    custom_id: signRoleButton(guildId, roleId, 'remove', secret) })
+  return [{ type: 1, components: buttons }]
+}
+
 export function verifyRoleButton(customId: string, guildId: string, secret: string) {
   const [, , boundGuild, roleId, action, tag, extra] = customId.split(':')
   if (!customId.startsWith(prefix) || boundGuild !== guildId || !isSnowflake(roleId)

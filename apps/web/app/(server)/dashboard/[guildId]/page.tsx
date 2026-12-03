@@ -70,6 +70,7 @@ const groups = [
     { id: 'server-logs', label: 'Server logs', icon: ScrollText },
   ] },
   { title: 'Welcome & Goodbye', items: [
+    { id: 'verification', label: 'Verification', icon: ShieldCheck },
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
     { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
     { id: 'welcome-dm', label: 'Welcome DMs', icon: Mail },
@@ -267,6 +268,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'commands' && <GuildSection id="commands" title="Command guide" description="Search commands and check their permissions and availability." icon={Terminal}><CommandDirectory /></GuildSection>}
         {active.id === 'decorator' && <GuildSection id="decorator" title="Room templates" description="Try layouts with sample channels before setting up your server in Discord." icon={Boxes}>
           <Decorator />
+        </GuildSection>}
+        {active.id === 'verification' && <GuildSection id="verification" title="Verification"
+          description="Publish a rules acceptance panel that grants a member role through Discord." icon={ShieldCheck}>
+          <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} kind="verification" />
         </GuildSection>}
         {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={Tags}>
           <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} />

@@ -4,6 +4,16 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="verification-panel"></a>
+
+## 3 ธันวาคม 2026 · Verification Panel
+
+Dashboard → Welcome & Goodbye → Verification ใช้ตัวเลือกห้องและยศพร้อมตัวตรวจสิทธิ์เดิมของ Button Roles มีข้อความและพรีวิวตามธีม Prism เผยแพร่ปุ่ม Accept rules ที่เซ็นสำหรับการเพิ่มยศอย่างเดียว แผง Button Roles เดิมยังสร้างปุ่มรับและถอดยศได้ทั้งคู่ การเพิ่มยศใช้ Discord Interactions เดิมและมีการตรวจสิทธิ์ยศซ้ำตอนกด
+
+ผลตรวจบน Node 24 มี build, TypeScript, lint, unit 87 และ integration 50 ผ่าน รวมตรวจแผงยืนยันมีปุ่มเดียวและแผงเดิมมีสองปุ่ม งานที่ค้างคือทดสอบเผยแพร่ในห้องทดสอบ Discord แล้วใช้บัญชีสมาชิกกด Accept rules และตรวจว่าได้ยศที่กำหนด หากต้องการใช้ยศเพื่อเปิดห้อง ให้ตั้งสิทธิ์แต่ละห้องใน Discord และคงสิทธิ์อ่านห้องยืนยันของสมาชิกใหม่
+
+Sticky Messages และ Invite Tracking ยังอยู่ในแผน ดูผลเทียบเมนู Blockd ด้านล่าง
+
 <a id="blockd-dashboard-review"></a>
 
 ## 3 ธันวาคม 2026 · เทียบเมนู Blockd จากภาพอ้างอิง
@@ -31,7 +41,7 @@
 | Messages | เปิด Welcome & Leave, Auto Responder, FAQ, Sticky Messages และ Auto Reacts แล้ว ใช้ Greetings และ Rays เดิมต่อ FAQ แบบกำหนดคำตอบ และแยก Sticky / Auto Reacts เป็นตัวเลือกเฉพาะเมื่อมี Worker พร้อม |
 | Tickets / Engagement | เปิด Panels, History, Giveaways, Events, Polls & Suggestions และ Announcements แล้ว Prism มีทิกเก็ตและ Transcript, Giveaways, Events, Polls และ Announcement embeds อยู่แล้ว พิจารณาคิวทีมและประวัติในระบบเดิม |
 
-ลำดับที่เสนอ (1) ต่อยอด Button Roles เป็น Verification Panel เพื่อให้สมาชิกกดรับกฎและรับยศที่ตรวจลำดับแล้ว (2) ประเมิน Sticky Messages ในห้องที่เลือกพร้อม cooldown และเงื่อนไขส่งซ้ำ (3) ประเมิน Invite Tracking พร้อมสถานะไม่ทราบแหล่งเชิญ กรณีเหตุการณ์ระบุลิงก์ไม่ได้ งานหลังบ้านทั้งสามรายการยังอยู่ในแผน
+ลำดับที่เสนอ (1) ต่อยอด Button Roles เป็น Verification Panel เพื่อให้สมาชิกกดรับกฎและรับยศที่ตรวจลำดับแล้ว (2) ประเมิน Sticky Messages ในห้องที่เลือกพร้อม cooldown และเงื่อนไขส่งซ้ำ (3) ประเมิน Invite Tracking พร้อมสถานะไม่ทราบแหล่งเชิญ กรณีเหตุการณ์ระบุลิงก์ไม่ได้ Verification ใช้ระบบ Button Roles เดิมแล้วตามบันทึกด้านบน ส่วน Sticky Messages และ Invite Tracking ยังอยู่ในแผน
 
 <a id="member-worker-health"></a>
 
