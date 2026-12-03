@@ -26,9 +26,11 @@
 | เพลง Discord ผ่าน Lavalink | มี Dedicated Worker และ Docker Compose ยังไม่ยืนยันว่าโฮสต์ Production ทำงาน | ทดสอบโฮสต์ที่เปิดต่อเนื่อง จากนั้นใช้ `!prism play`, `queue`, `skip` และ `stop` ในห้องเสียงทดสอบ เชื่อมการตรวจสุขภาพเมื่อมีปลายทางที่เหมาะสม [คู่มือ Voice Worker](../apps/voice-worker/README.md) |
 | Twitch LIVE และข้อความแจ้งเตือน | Editor รองรับช่อง Twitch สูงสุด 5 ช่องต่อเซิร์ฟเวอร์ Vercel Production ยังไม่มีค่าตั้ง EventSub | ตรวจค่าตั้ง Twitch/EventSub และ scheduler ตาม README จากนั้นทดสอบการ subscribe, แจ้งเตือนในห้องทดสอบ และ retry เริ่มที่ `apps/web/app/api/webhooks/twitch` กับ `apps/web/app/api/notifications` |
 | YouTube และ TikTok LIVE | ขึ้น Production แล้ว มีตัวเลือกใน Dashboard เพิ่มได้สูงสุด 5 บัญชีต่อแพลตฟอร์มต่อเซิร์ฟเวอร์ และ migration Supabase แล้ว | ตั้ง `YOUTUBE_DATA_API_KEY`, `CRON_SECRET` และ scheduler ให้ YouTube ตรวจตามเวลา เชื่อมตัวส่งเหตุการณ์ TikTok LIVE ที่ได้รับอนุญาตพร้อม `TIKTOK_LIVE_RELAY_SECRET` แล้วทดสอบบัญชีจริงในห้อง Discord ทดสอบ ดู [ขั้นตอนตั้งค่า](../README.md#แจ้งเตือน-youtube-และ-tiktok-live) |
-| คลังการ์ด กาชา เครดิต มินิเกม และเลเวล | คลังการ์ดกับเดโมเปิดได้ ระบบเก็บข้อมูลผู้เล่นจริงและคำสั่งส่วนใหญ่ยังอยู่ในแผน | ออกแบบ PostgreSQL wallet, การสุ่มพร้อม idempotency, ประวัติธุรกรรม, inventory, ย่อยการ์ดซ้ำ, XP และยศอัตโนมัติ เริ่มจาก `apps/web/components/cards` และคู่มือคำสั่ง |
+| คลังการ์ด กาชา เครดิต และมินิเกม | คลังการ์ดกับเดโมเปิดได้ ระบบเก็บข้อมูลผู้เล่นจริงยังอยู่ในแผน (Wave 3) | ออกแบบ PostgreSQL wallet, การสุ่มพร้อม idempotency, ประวัติธุรกรรม, inventory และย่อยการ์ดซ้ำ เริ่มจาก `apps/web/components/cards` |
+| Light · Levels | Wave 2: XP จากข้อความพร้อม cooldown ในฐานข้อมูล ยศรางวัล ประกาศเลเวล `/rank` และ leaderboard แบบไม่ระบุตัวตนจาก `prism.member_levels` | เชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-2-community) |
 | จัดห้อง ห้องเสียงส่วนตัว และงานม็อด | มีหน้าแนะนำและพรีวิว งาน Discord จริงยังค้าง | เชื่อม Worker และทดสอบ permissions, การรันซ้ำ, batching และ cooldown การเปลี่ยนชื่อช่อง |
-| Ticket และ Transcript | มีหน้าแนะนำและการตั้งค่าบางส่วน | ทำ Panel, เปิด/รับเรื่อง/ปิดทิกเก็ต แล้วทดสอบ Transcript v2 รองรับ Components V2, private storage และ signed URL 60 วินาที |
+| Ticket และ Transcript | Wave 2: Panel แบบ Components V2 หนึ่งหมวด เปิด → รับเรื่อง → ปิด ผ่าน Discord Interactions และ Transcript v2 เก็บใน `prism_community.ticket_transcripts` เปิดผ่านลิงก์ 60 วินาทีหลังตรวจสิทธิ์ | ทดสอบวงจรในกิลด์ทดสอบ จากนั้นค่อยเพิ่มหลายหมวด รายการสำหรับทีม และรายงาน [รายละเอียด](#wave-2-community) |
+| Events, Polls, Giveaways และ Rays | Wave 2: สร้าง Scheduled Event, โพสต์ Poll แบบ native, Giveaway หนึ่งสิทธิ์ต่อคน สุ่มครั้งเดียว และ Custom commands / Autoresponders | ทดสอบในกิลด์ทดสอบ Autoresponders ต้องเปิด Message Content [รายละเอียด](#wave-2-community) |
 | กระดานอันดับ | หน้าเว็บเปิดได้ การเผยแพร่ข้อมูลจริงต้องกำหนดเซิร์ฟเวอร์ | ตรวจ schema `neon` และตั้ง `PRISM_PUBLIC_LEADERBOARD_GUILDS` เมื่อมีเซิร์ฟเวอร์ยินยอม จากนั้นตรวจว่าข้อมูลสาธารณะปกปิดตัวตน |
 | Support Server, Top.gg, Voter และ Pro | รองรับลิงก์ผ่านค่าตั้ง หน้า Plans มี Free และ Roadmap | รอลิงก์ที่ยืนยันแล้วสำหรับ `PRISM_SUPPORT_DISCORD_URL` และ `PRISM_TOP_GG_URL` งานสิทธิ์ Voter, SKUs และ Entitlements ยังอยู่ในแผน |
 | ภาษาและ Analytics | เว็บปัจจุบันใช้ภาษาอังกฤษ Web Analytics ส่ง pageview จากหน้าสาธารณะและตัด query/fragment | งานรองรับไทย/อังกฤษเต็มรูปแบบยังค้าง เริ่มที่ `apps/web/lib/i18n.ts` ตรวจ metadata และการเลือกภาษาก่อนเปลี่ยนเส้นทาง |
@@ -40,6 +42,30 @@
 - [`feature/full-systems-foundation`](https://github.com/blurdec/Prism/tree/feature/full-systems-foundation) มี Message Studio รุ่นทดลอง เว็บจริงใช้สิทธิ์ของตัวแก้ Embed ในแดชบอร์ดผ่านทางลัด `/message-studio`
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
+
+<a id="wave-2-community"></a>
+
+## 3 ธันวาคม 2026 · Wave 2: Tickets, Events, Polls, Giveaways, Light และ Rays
+
+ก่อนเริ่มตรวจ `main` และ Production ที่ `1a3934b` (Wave 1) ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ `prism.tickets` และ `prism.member_levels` บน Supabase ว่าง (0 แถว) Vercel ไม่มีค่าตั้ง Supabase Storage (ไม่มี service role key) จึงเก็บ Transcript ใน PostgreSQL ส่วนตัวแทน และออกลิงก์ 60 วินาทีจากเว็บเอง ย้ายรูปแบบที่ใช้ได้จาก `codex/prism-discord-starter` (สิทธิ์ห้องแบบ overwrite, ทิกเก็ตเปิดได้คนละหนึ่ง, ลำดับเปิด/รับเรื่อง/ปิด) มาเขียนใหม่บน REST และ PostgreSQL ไม่ได้คัดลอกบอท discord.js ทั้งชุด
+
+**ข้อมูล** ขยายตารางเดิม: `prism.tickets` เพิ่ม `owner_id`, `channel_id`, `claimed_by`, `closed_by`, `closed_at`, check สถานะ และ unique index ทิกเก็ตเปิดได้หนึ่งใบต่อสมาชิกต่อเซิร์ฟเวอร์ · `prism.member_levels` เพิ่ม `last_message_xp_at` และ index อันดับ · ตารางใหม่ใน schema ส่วนตัว `prism_community`: `ticket_transcripts` (ลบตาม `transcriptDays`), `giveaways` (unique request key), `giveaway_entries` (primary key กันเข้าซ้ำ) · partial unique index บน `prism.audit_logs` กันโพสต์ Poll/Event ซ้ำด้วย request id · ค่าตั้งใน `prism.guilds.settings_json` คีย์ `tickets`, `levels`, `customCommands`, `autoresponders` และ mirror สวิตช์เดิม `ticketEnabled`, `xpEnabled`, `levelNotifications` · migration `20261203000700_prism_community.sql` เปิด RLS ทุกตารางและ revoke จาก anon/authenticated
+
+**โค้ด** `lib/community/` (settings, levels, tickets, posts, runtime, commands, database, request) · API `app/api/dashboard/{tickets,community,levels,automation}` · `app/api/transcripts/[ticketId]` (ตรวจ HMAC และอายุ 60 วินาที) · `app/api/webhooks/community-tick` (Worker เรียกทุกนาทีเพื่อจบ Giveaway) · Interactions รับปุ่ม `prism:ticket:*`, `prism:giveaway:*`, `/rank` และ custom commands · relay รับ `message` และตอบกฎข้อความกลับให้ Worker · UI `tickets-panel.tsx`, `community-panel.tsx`, `levels-panel.tsx`, `automation-panel.tsx`, `form-kit.tsx` · Worker `MessageGate`, `matchTrigger` และ tick
+
+| สถานะ | รายการ | รายละเอียด |
+| --- | --- | --- |
+| PASS | เว็บ | Node 24.23.0: lint, typecheck, build, unit 86 (+10) และ integration 49 (+5) ผ่าน ครอบคลุมไม่มีสิทธิ์ (ไม่มี session, origin ผิด, ไม่มี Manage Server, Prism ไม่มี Manage Channels/Manage Roles/Create Events, ยศรางวัลสูงกว่า Prism), ข้อมูลว่าง (ไม่มีแถวกิลด์, ไม่มีผู้เข้าร่วม, ไม่มี XP) และการรันซ้ำ (request id เดิม, nonce เดิม, ปุ่มกดซ้ำ, ลิงก์หมดอายุ) |
+| PASS | Worker | typecheck และ 18 tests (+3) ผ่านด้วย `node --import tsx --test tests/*.test.ts` |
+| PASS | SQL | รันฟังก์ชันจริงใน `lib/community/database.ts` กับ PGlite: migration รันซ้ำได้, ทิกเก็ตเปิดได้หนึ่งใบ, claim/close ครั้งเดียว, แยกกิลด์, transcript หมดอายุ, กันคำขอซ้ำ, giveaway เข้าได้ครั้งเดียว สุ่มครั้งเดียว reroll ไม่ซ้ำผู้ชนะเดิม, XP cooldown, level ขึ้นครั้งเดียว, leaderboard ไม่มีตัวตน, RLS เปิดและไม่มีสิทธิ์ anon/authenticated |
+| PASS | หน้าจอ | Chrome ที่ 390 และ 1280px ด้วย API จำลอง ทั้ง 7 หน้า ไม่มีส่วนล้นแนวนอน เปิด Transcript ผ่านลิงก์ได้ ส่ง Poll ซ้ำแสดงข้อความชัด |
+| NOT CONFIGURED | Member Worker | Vercel ยังไม่มี `PRISM_MEMBER_EVENTS_TOKEN` และยังไม่มีโฮสต์ Worker: Light, Autoresponders และการจบ Giveaway อัตโนมัติยังไม่ทำงาน (กด End now ได้) |
+| NOT CONFIGURED | Message Content | Autoresponders ต้องเปิด Message Content Intent และ `PRISM_MEMBER_MESSAGE_CONTENT=true` Transcript ของบอทที่ไม่ได้เปิด intent จะเห็นเฉพาะข้อความของ Prism และข้อความที่ mention Prism |
+| NOT CONFIGURED | Interactions endpoint | ปุ่มทิกเก็ต/giveaway, `/rank` และ custom commands ต้องตั้ง Interactions Endpoint URL ใน Developer Portal เป็น `/api/discord/interactions` ของ Production (ยังไม่ได้ยืนยันในรอบนี้) |
+
+**ต้องทดสอบจริงในกิลด์ทดสอบ** (1) ตั้งหมวดและยศทีม เผยแพร่ Panel กดเปิดทิกเก็ตสองครั้งแล้วดูว่าได้ห้องเดียว ทีมกด Claim สมาชิกกด Close ดูว่าห้องถูกล็อกและมี Transcript ในหน้า Tickets (เปิดลิงก์หลัง 60 วินาทีต้องหมดอายุ) (2) สร้าง Event แบบสถานที่และแบบห้องเสียง (3) โพสต์ Poll แล้วลองโหวตซ้ำ (4) เริ่ม Giveaway กด Enter ซ้ำ ลองยศที่กำหนด กด End now และ Reroll (5) เปิด Light ตั้ง cooldown 30 วินาที แชตจนขึ้นเลเวล ดูยศรางวัลและ `/rank` (6) เพิ่ม Custom command ที่ให้ยศ ลองยศที่สูงกว่า Prism (7) Autoresponder หลังเปิด Message Content
+
+**ข้อจำกัด** ทิกเก็ตหนึ่งหมวดและหนึ่ง Panel ต่อเซิร์ฟเวอร์ · Transcript เก็บสูงสุด 1,000 ข้อความล่าสุด ไฟล์แนบเก็บเพียงชื่อและขนาด · ประวัติ Poll ใน Dashboard แสดงเฉพาะที่โพสต์จาก Dashboard · Leaderboard ใน Dashboard ไม่แสดงชื่อตามกติกาเดียวกับหน้าสาธารณะ
 
 <a id="wave-1-moderation-safety"></a>
 
@@ -132,6 +158,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-03 | Wave 2 · Community | Tickets + Transcript v2, Events, Polls, Giveaways, Light · Levels และ Rays ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker/Interactions แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-2-community) |
 | 2026-12-03 | Wave 1 · Moderation และความปลอดภัย | Cases, Protected roles, Refract · Auto roles, Raid protection + lockdown และ Server logs บนตารางเดิม ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-1-moderation-safety) |
 | 2026-12-03 | Wave 0 · เตรียมเชื่อม Member Worker | แก้เอกสารเท่านั้น เพิ่ม Owner setup checklist ในคู่มือ Worker Vercel ยังขาด `PRISM_MEMBER_EVENTS_TOKEN` เว็บและ Worker ผ่านทุกการตรวจ ขั้นต่อไปคือเจ้าของตั้งค่าและทดสอบ join/leave/DM [รายละเอียด](#wave-0-member-worker) |
 | 2026-12-03 | Overview บนมือถือแบบกะทัดรัด | เพิ่ม `components/dashboard/mobile-collapse.tsx` และตัวเลือก `compact`/`mobileSummary` ใน `GuildSection` ใช้เฉพาะ Overview ต่ำกว่า `sm` (640px) เดสก์ท็อปไม่เปลี่ยน ความสูงหน้า 390px ลดจากประมาณ 3,800px เหลือ 1,940px (กรณีมีปัญหา) และ 1,710px (กรณีมีข้อมูล) ตรวจ lint, typecheck, build, unit 58, integration 39 และ Chrome 320/390/1280px ผ่าน PR #10 merge แล้วและ Production `ab34554` Ready ส่วนรอบนี้ยังไม่ merge |

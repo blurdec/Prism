@@ -105,3 +105,13 @@ The same member worker also forwards the Discord events behind **Dashboard → M
 - **Limits:** 12 member events and 60 log events per server per minute, 24 requests in flight. The worker keeps up to 100 recent messages per channel in memory so it can show the text of a deleted message.
 - **Delayed auto roles:** the worker holds the timer (up to 60 minutes, 2,000 pending at most). A worker restart before the delay ends drops that assignment; the member keeps no role and the dashboard records nothing for it.
 - **Permissions Prism needs:** Manage Roles with its role above every auto role; Timeout Members, Kick Members or Ban Members for the raid action you choose; Manage Server for the invite pause (lockdown) and for syncing protected roles into Prism's AutoMod rules; View Channel, Send Messages and Embed Links in the log channel.
+
+## Light levels, Rays autoresponders and giveaways
+
+The member worker also feeds **Community → Light · Levels**, **Rays · Autoresponders** and the automatic end of **Giveaways**. No extra process or environment variable is needed.
+
+- **Messages forwarded:** only messages that can earn Light (once per member per cooldown, checked again in the database) or that match an autoresponder trigger. The relay sends each server's XP cooldown and trigger list with every answer, and the worker keeps them for five minutes. The first message from a server the worker has not heard about is forwarded once as a probe.
+- **Trigger matching needs message text:** turn on **Message Content Intent** and `PRISM_MEMBER_MESSAGE_CONTENT=true`, the same switch as server logs. Without it, Light still works but autoresponders never match. Message text is matched in the worker and never sent to the relay.
+- **Limits:** 120 message events per server per minute, sharing the 24 in-flight requests.
+- **Giveaways:** about once a minute the worker calls `/api/webhooks/community-tick` with the same relay token. The web app ends giveaways whose time is up; each draw happens once even if calls overlap. Without the worker, staff end giveaways with **End now** in the dashboard.
+- **Ticket buttons, giveaway entries, `/rank` and custom commands** go through Discord interactions to `/api/discord/interactions` on the web app, not through the worker.

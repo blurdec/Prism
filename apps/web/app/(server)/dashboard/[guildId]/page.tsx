@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Gavel, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Gavel, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -33,6 +33,10 @@ import { getDashboard } from '@/lib/dashboard'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
 import { PrismMark } from '@/components/shell/prism-mark'
+import { TicketsPanel } from '@/components/dashboard/tickets-panel'
+import { CommunityPanel } from '@/components/dashboard/community-panel'
+import { LevelsPanel } from '@/components/dashboard/levels-panel'
+import { AutomationPanel } from '@/components/dashboard/automation-panel'
 
 type GuildParams = Promise<{ guildId: string }>
 
@@ -83,6 +87,12 @@ const groups = [
     { id: 'music', label: 'Music & DJ role', icon: Headphones },
     { id: 'economy', label: 'Credits, cards & levels', icon: Coins },
     { id: 'tickets', label: 'Tickets', icon: Ticket },
+    { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
+    { id: 'events', label: 'Events', icon: CalendarDays },
+    { id: 'polls', label: 'Polls', icon: Vote },
+    { id: 'giveaways', label: 'Giveaways', icon: Gift },
+    { id: 'custom-commands', label: 'Rays · Custom commands', icon: Zap },
+    { id: 'autoresponders', label: 'Rays · Autoresponders', icon: MessageCircleReply },
     { id: 'club', label: 'Prism Club', icon: Crown },
   ] },
 ] as const
@@ -93,7 +103,7 @@ const sections: Section[] = groups.flatMap(group => [...group.items] as Section[
 export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<{ view?: string | string[] }> }) {
   const [{ guildId }, { view: request }] = await Promise.all([params, searchParams])
   const active: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
-  const needsDatabase = ['overview', 'analytics', 'activity', 'music', 'economy', 'tickets'].includes(active.id)
+  const needsDatabase = ['overview', 'analytics', 'activity', 'music', 'economy'].includes(active.id)
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const data = await getDashboard(guildId, locale, needsDatabase)
@@ -292,14 +302,33 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'embeds' && embedSection}
         {active.id === 'notifications' && notificationSection}
         {active.id === 'club' && <ClubComparison locale={locale} />}
-        {['music', 'economy', 'tickets'].includes(active.id) && (
+        {active.id === 'tickets' && <GuildSection id="tickets" title="Tickets"
+          description="Members open a private ticket from a panel, staff claim it, and either side closes it. Closed tickets keep a private transcript." icon={Ticket}>
+          {!preview && <TicketsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'levels' && <GuildSection id="levels" title="Light · Levels"
+          description="Members earn Light (XP) for chatting, level up, and receive reward roles. Requires the Member Worker." icon={TrendingUp}>
+          {!preview && <LevelsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {(active.id === 'events' || active.id === 'polls' || active.id === 'giveaways') && <GuildSection id={active.id} title={active.label}
+          description={{
+            events: 'Create Discord scheduled events and see who is interested.',
+            polls: 'Post a native Discord poll. Each member votes once.',
+            giveaways: 'Run a giveaway with one entry per member and a single fair draw.',
+          }[active.id]} icon={active.icon}>
+          {!preview && <CommunityPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
+        </GuildSection>}
+        {(active.id === 'custom-commands' || active.id === 'autoresponders') && <GuildSection id={active.id} title={active.label}
+          description={active.id === 'custom-commands' ? 'Add server slash commands that reply with your text and can give a role.'
+            : 'Reply to messages that match a trigger, or give a role. Requires the Member Worker and the Message Content intent.'} icon={active.icon}>
+          {!preview && <AutomationPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
+        </GuildSection>}
+        {['music', 'economy'].includes(active.id) && (
           settings ? <GuildSection id={active.id} title={active.label}
             description={active.id === 'music' ? 'Configure music settings and the DJ role. Voice playback requires the Voice Worker.'
-              : active.id === 'tickets' ? 'Configure ticket preferences and a moderation log channel.'
-                : 'Configure XP and level notifications.'} icon={active.icon}>
+              : 'Configure XP and level notifications. Detailed level settings are in Light · Levels.'} icon={active.icon}>
             {active.id === 'music' && <GuildSettings key={`${selectedGuild.id}:music`} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />}
             {active.id === 'economy' && <GuildSettings key={`${selectedGuild.id}:economy`} guildId={selectedGuild.id} settings={settings} feature="economy" preview={preview} />}
-            {active.id === 'tickets' && <GuildSettings key={`${selectedGuild.id}:tickets`} guildId={selectedGuild.id} settings={settings} feature="tickets" preview={preview} />}
             <Link className="button" href={active.id === 'economy' ? '/cards' : active.id === 'music' ? '/docs/music' : '/docs/availability'}>
               {active.id === 'economy' ? 'Open card collection' : 'Read the setup guide'}
             </Link>

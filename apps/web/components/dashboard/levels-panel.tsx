@@ -1,0 +1,114 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { communityLimits, type LevelSettings } from '@/lib/community/settings'
+import { xpForLevel } from '@/lib/community/levels'
+import {
+  Checklist, LoadState, Notice, NumberField, SelectField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData,
+  type PickerChannel, type PickerRole, type Result,
+} from './form-kit'
+
+type Pair = { you: boolean; prism: boolean }
+type Loaded = {
+  settings: LevelSettings; databaseAvailable: boolean; roles: PickerRole[]; channels: PickerChannel[]; permissions: { manageRoles: Pair }
+  board: { top: { rank: number; level: number; xp: string }[]; members: number; totalXp: string; activeThisWeek: number } | null
+  published: boolean; relayConfigured: boolean
+}
+
+const endpoint = '/api/dashboard/levels'
+const number = new Intl.NumberFormat('en')
+
+export function LevelsPanel({ guildId }: { guildId: string }) {
+  const [reload, setReload] = useState(0)
+  const { data, setData, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, reload)
+  const [draft, setDraft] = useState<LevelSettings | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<Result>(null)
+
+  if (!data) return <LoadState error={error} retry={() => setReload(value => value + 1)} />
+  const settings = draft ?? data.settings
+  const update = (value: Partial<LevelSettings>) => { setResult(null); setDraft({ ...settings, ...value }) }
+  const textChannels = data.channels.filter(channel => channel.type === 0 || channel.type === 5)
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (busy || !data) return
+    setBusy(true)
+    setResult(null)
+    try {
+      const body = await send<{ settings: LevelSettings; notice: string | null }>(endpoint, 'PATCH', guildId, { module: 'levels', settings })
+      setData({ ...data, settings: body.settings })
+      setDraft(null)
+      setResult(body.notice ? { tone: 'warn', text: 'Saved. ' + body.notice } : { tone: 'ok', text: 'Saved.' })
+    } catch (cause) {
+      setResult({ tone: 'error', text: errorText(cause, 'Could not confirm the save. Refresh before retrying.') })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const rolesBlocked = settings.rewards.length > 0 && !(data.permissions.manageRoles.you && data.permissions.manageRoles.prism)
+  const notes = [
+    !data.relayConfigured && 'The Member Worker relay is not configured, so messages cannot earn Light yet. See the Member Worker setup guide.',
+    !data.databaseAvailable && 'The levels database is unavailable. Changes cannot be saved right now.',
+    rolesBlocked && 'Your account and Prism both need Manage Roles to give reward roles.',
+  ].filter(Boolean) as string[]
+
+  return <div className="min-w-0 space-y-6">
+    {notes.map(note => <Notice key={note} tone="warn">{note}</Notice>)}
+    <form onSubmit={save} className="grid max-w-2xl gap-4">
+      <Toggle label="Members earn Light (XP) for chatting" checked={settings.enabled} onChange={enabled => update({ enabled })}
+        hint="One reward per member per cooldown, checked again in the database. Turning this on also adds a /rank command to the server." />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <NumberField label="Light per message, from" value={settings.minXp} range={communityLimits.xp} onChange={minXp => update({ minXp })} />
+        <NumberField label="to" value={settings.maxXp} range={communityLimits.xp} onChange={maxXp => update({ maxXp })} />
+      </div>
+      <NumberField label="Cooldown" value={settings.cooldownSeconds} range={communityLimits.cooldownSeconds} suffix="seconds between rewards (30–3600)" onChange={cooldownSeconds => update({ cooldownSeconds })} />
+      <Toggle label="Announce level-ups" checked={settings.announce} onChange={announce => update({ announce })} />
+      {settings.announce && <SelectField label="Announcement channel" value={settings.announceChannelId} empty="The channel where the member reached the level"
+        onChange={announceChannelId => update({ announceChannelId })} options={textChannels.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} />}
+
+      <fieldset className="grid gap-2"><legend className="text-sm font-medium">Reward roles <span className="muted font-normal">({settings.rewards.length}/{communityLimits.rewards})</span></legend>
+        {settings.rewards.map((reward, index) => <div key={index} className="grid gap-2 rounded-lg border border-white/10 p-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
+          <NumberField label="Level" value={reward.level} range={communityLimits.rewardLevel}
+            onChange={level => update({ rewards: settings.rewards.map((item, position) => position === index ? { ...item, level } : item) })} />
+          <SelectField label="Role" value={reward.roleId} empty="Choose a role" options={roleOptions(data.roles, true)}
+            onChange={roleId => roleId && update({ rewards: settings.rewards.map((item, position) => position === index ? { ...item, roleId } : item) })} />
+          <button type="button" className="button min-h-11" onClick={() => update({ rewards: settings.rewards.filter((_, position) => position !== index) })}>Remove</button>
+        </div>)}
+        {settings.rewards.length < communityLimits.rewards && <button type="button" className="button min-h-11 w-fit" onClick={() => {
+          const role = data.roles.find(item => !item.assignIssue && !settings.rewards.some(reward => reward.roleId === item.id))
+          if (role) update({ rewards: [...settings.rewards, { level: (settings.rewards.at(-1)?.level ?? 0) + 5, roleId: role.id }] })
+          else setResult({ tone: 'warn', text: 'No role is available for Prism to give. Move Prism’s role above the reward role first.' })
+        }}>Add reward</button>}
+        <Toggle label="Keep earlier reward roles" checked={settings.keepRewards} onChange={keepRewards => update({ keepRewards })}
+          hint="Off: members keep only the highest reward they have reached." />
+      </fieldset>
+
+      <Checklist legend="Channels that never earn Light" items={data.channels.filter(channel => channel.type !== 2 && channel.type !== 13).map(channel => ({ id: channel.id, label: channelLabel(channel) }))}
+        selected={settings.ignoredChannelIds} limit={communityLimits.ignored} onChange={ignoredChannelIds => update({ ignoredChannelIds })} />
+      <Checklist legend="Roles that never earn Light" items={data.roles.map(role => ({ id: role.id, label: role.name }))}
+        selected={settings.ignoredRoleIds} limit={communityLimits.ignored} onChange={ignoredRoleIds => update({ ignoredRoleIds })} />
+      <p className="muted text-xs">Level 1 needs {number.format(xpForLevel(1))} Light, level 10 needs {number.format(xpForLevel(10))}, and level 50 needs {number.format(xpForLevel(50))}.</p>
+      {result && <Notice tone={result.tone}>{result.text}</Notice>}
+      <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || !data.databaseAvailable}>{busy ? 'Saving…' : 'Save'}</button>
+    </form>
+
+    <section className="grid gap-3" aria-labelledby="light-board">
+      <h3 id="light-board" className="text-base font-semibold">Leaderboard</h3>
+      <p className="muted text-sm">Ranks show level and Light only, without names or IDs, the same way as the public leaderboard.
+        {data.published ? ' This server is listed on the public leaderboard.' : ' This server is not listed on the public leaderboard.'}</p>
+      {!data.board ? <Notice tone="warn">The leaderboard is unavailable right now.</Notice> : data.board.members === 0 ? <p className="muted text-sm">No member has earned Light yet.</p> : <>
+        <dl className="grid grid-cols-3 gap-2 text-sm">
+          {[['Members ranked', data.board.members], ['Active this week', data.board.activeThisWeek], ['Total Light', Number(data.board.totalXp)]].map(([label, value]) =>
+            <div key={label} className="rounded-lg border border-white/10 p-3"><dt className="muted text-xs">{label}</dt><dd className="text-lg font-semibold">{number.format(Number(value))}</dd></div>)}
+        </dl>
+        <ol className="divide-y divide-white/10 rounded-lg border border-white/10">
+          {data.board.top.map(row => <li key={row.rank} className="flex justify-between gap-2 px-3 py-2 text-sm">
+            <span>#{row.rank}</span><span>Level {row.level}</span><span className="muted">{number.format(Number(row.xp))} Light</span>
+          </li>)}
+        </ol>
+      </>}
+    </section>
+  </div>
+}

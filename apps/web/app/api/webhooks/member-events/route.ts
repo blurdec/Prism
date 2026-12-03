@@ -10,6 +10,9 @@ import { isSnowflake } from '@/types/discord'
 import { countRecentJoins, readSafetySettings, recordAudit } from '@/lib/safety/database'
 import { handleJoin, handleSafetyEvent, type SafetyDeps, type SafetyOutcome } from '@/lib/safety/engine'
 import { parseSafetyEvent } from '@/lib/safety/events'
+import { forwardsLogEvents } from '@/lib/safety/engine'
+import { readCommunitySettings } from '@/lib/community/database'
+import { handleMessageEvent, messageRules, parseMessageEvent, type Runtime } from '@/lib/community/runtime'
 import type { DashboardConfig } from '@/lib/dashboard/config'
 
 export const runtime = 'nodejs'
@@ -32,11 +35,27 @@ export async function POST(request: Request) {
   const bot = { discordBotId: config.clientId, discordBotToken }
   const deps = safetyDeps(config, bot, guildId, isRecord(event) && typeof event.server === 'string' ? event.server : '')
 
+  // Every answer also carries the guild's message rules (Light XP cooldown and Rays triggers),
+  // so the worker forwards only messages that can earn XP or match a trigger.
+  const community = await readCommunitySettings(config, guildId).catch(() => null)
+  const messages = messageRules(community)
+
+  const messageEvent = parseMessageEvent(event)
+  if (messageEvent) {
+    const server = isRecord(event) && typeof event.server === 'string' ? event.server.slice(0, 100) : ''
+    const runtime: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
+    const [safety] = await Promise.all([
+      readSafetySettings(config, guildId).catch(() => null),
+      community ? handleMessageEvent(runtime, guildId, server, messageEvent, community).catch(() => console.error('Prism could not process a message event.')) : null,
+    ])
+    return Response.json({ logEvents: forwardsLogEvents(safety), messages })
+  }
+
   // Log-only and follow-up events from the worker: server logs and delayed auto roles.
   const safetyEvent = parseSafetyEvent(event)
   if (safetyEvent) {
     const outcome = await handleSafetyEvent(deps, guildId, safetyEvent).catch(() => null)
-    return outcome ? Response.json(outcome) : new Response(null, { status: 502 })
+    return outcome ? Response.json({ ...outcome, messages }) : new Response(null, { status: 502 })
   }
 
   if (!isRecord(event) || (event.kind !== 'join' && event.kind !== 'leave')
@@ -84,9 +103,9 @@ export async function POST(request: Request) {
     }))
     // Closed DMs and removed channel permissions are terminal for the individual delivery.
     const retryable = results.some(item => item.status === 'rejected' || item.value >= 500 || item.value === 429)
-    return Response.json(outcome, { status: retryable ? 502 : 200 })
+    return Response.json({ ...outcome, messages }, { status: retryable ? 502 : 200 })
   } catch {
-    return Response.json(outcome, { status: 502 })
+    return Response.json({ ...outcome, messages }, { status: 502 })
   }
 }
 

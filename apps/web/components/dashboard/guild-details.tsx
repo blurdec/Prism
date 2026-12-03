@@ -46,6 +46,16 @@ const auditLabels: Record<string, Localized> = {
   'raid.lockdown_lifted': { th: 'เปิดคำเชิญอีกครั้ง', en: 'Lifted the invite pause' },
   'raid.lockdown_failed': { th: 'หยุดคำเชิญอัตโนมัติไม่สำเร็จ', en: 'Automatic invite pause failed' },
   'autorole.failed': { th: 'ให้ยศอัตโนมัติไม่สำเร็จ', en: 'Auto role was not given' },
+  'ticket.panel_posted': { th: 'เผยแพร่ปุ่มเปิดทิกเก็ต', en: 'Published the ticket panel' },
+  'ticket.transcript_viewed': { th: 'เปิดดูบันทึกทิกเก็ต', en: 'Viewed a ticket transcript' },
+  'community.poll': { th: 'โพสต์โพล', en: 'Posted a poll' },
+  'community.event': { th: 'สร้างอีเวนต์', en: 'Created an event' },
+  'giveaway.started': { th: 'เริ่มแจกของรางวัล', en: 'Started a giveaway' },
+  'giveaway.ended': { th: 'สุ่มผู้ชนะแจกของรางวัล', en: 'Drew giveaway winners' },
+  'giveaway.rerolled': { th: 'สุ่มผู้ชนะใหม่', en: 'Rerolled giveaway winners' },
+  'giveaway.cancelled': { th: 'ยกเลิกการแจกของรางวัล', en: 'Cancelled a giveaway' },
+  'levels.reward_failed': { th: 'ให้ยศรางวัลเลเวลไม่สำเร็จ', en: 'Level reward role was not given' },
+  'rays.role_failed': { th: 'ให้ยศจากคำสั่งหรือการตอบกลับอัตโนมัติไม่สำเร็จ', en: 'Rays role was not given' },
 }
 
 export function auditEventLabel(eventType: string, locale: Locale) {

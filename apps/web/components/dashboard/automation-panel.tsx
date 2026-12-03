@@ -1,0 +1,116 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { communityLimits, commandNamePattern, reservedCommandNames, triggerMatches, type Autoresponder, type CustomCommand } from '@/lib/community/settings'
+import {
+  Checklist, LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData,
+  type PickerChannel, type PickerRole, type Result,
+} from './form-kit'
+
+export type AutomationView = 'custom-commands' | 'autoresponders'
+type Pair = { you: boolean; prism: boolean }
+type Loaded = {
+  customCommands: CustomCommand[]; autoresponders: Autoresponder[]; databaseAvailable: boolean
+  roles: PickerRole[]; channels: PickerChannel[]; permissions: { manageRoles: Pair }; relayConfigured: boolean
+}
+
+const endpoint = '/api/dashboard/automation'
+const matchLabels = { exact: 'Is exactly', contains: 'Contains', starts: 'Starts with' } as const
+const ruleId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), byte => 'abcdefghijklmnopqrstuvwxyz0123456789'[byte % 36]).join('')
+
+export function AutomationPanel({ guildId, view }: { guildId: string; view: AutomationView }) {
+  const [reload, setReload] = useState(0)
+  const { data, setData, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, reload)
+  const [commands, setCommands] = useState<CustomCommand[] | null>(null)
+  const [rules, setRules] = useState<Autoresponder[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<Result>(null)
+
+  if (!data) return <LoadState error={error} retry={() => setReload(value => value + 1)} />
+  const commandList = commands ?? data.customCommands
+  const ruleList = rules ?? data.autoresponders
+  const editCommand = (index: number, value: Partial<CustomCommand>) => { setResult(null); setCommands(commandList.map((item, position) => position === index ? { ...item, ...value } : item)) }
+  const editRule = (index: number, value: Partial<Autoresponder>) => { setResult(null); setRules(ruleList.map((item, position) => position === index ? { ...item, ...value } : item)) }
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (busy || !data) return
+    const key = view === 'custom-commands' ? 'customCommands' : 'autoresponders'
+    const settings = view === 'custom-commands' ? commandList : ruleList
+    setBusy(true)
+    setResult(null)
+    try {
+      const body = await send<{ settings: never; notice: string | null }>(endpoint, 'PATCH', guildId, { module: key, settings })
+      setData({ ...data, [key]: body.settings })
+      if (view === 'custom-commands') setCommands(null)
+      else setRules(null)
+      setResult(body.notice ? { tone: 'warn', text: 'Saved. ' + body.notice } : { tone: 'ok', text: 'Saved.' })
+    } catch (cause) {
+      setResult({ tone: 'error', text: errorText(cause, 'Could not confirm the save. Refresh before retrying.') })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const usesRoles = (view === 'custom-commands' ? commandList : ruleList).some(item => item.roleId)
+  const notes = [
+    !data.databaseAvailable && 'The settings database is unavailable. Changes cannot be saved right now.',
+    usesRoles && !(data.permissions.manageRoles.you && data.permissions.manageRoles.prism) && 'Your account and Prism both need Manage Roles to give roles.',
+    view === 'autoresponders' && !data.relayConfigured && 'The Member Worker relay is not configured, so Prism cannot see messages yet.',
+    view === 'autoresponders' && 'Autoresponders read message text, which needs the Message Content intent in the Discord Developer Portal and PRISM_MEMBER_MESSAGE_CONTENT=true on the Member Worker.',
+  ].filter(Boolean) as string[]
+  const footer = <>
+    {result && <Notice tone={result.tone}>{result.text}</Notice>}
+    <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || !data.databaseAvailable}>{busy ? 'Saving…' : 'Save'}</button>
+  </>
+
+  if (view === 'custom-commands') return <form onSubmit={save} className="grid min-w-0 max-w-2xl gap-4">
+    {notes.map(note => <Notice key={note} tone="warn">{note}</Notice>)}
+    <p className="text-sm">Each command becomes a slash command in this server. Saving updates Discord, and removed commands disappear from the server.</p>
+    {commandList.length === 0 && <p className="muted text-sm">No custom commands yet.</p>}
+    {commandList.map((command, index) => {
+      const nameProblem = !commandNamePattern.test(command.name) ? 'Use 1–32 lowercase letters, numbers, - or _.'
+        : reservedCommandNames.includes(command.name) ? 'Prism already uses this name.'
+          : commandList.some((item, position) => position !== index && item.name === command.name) ? 'Another command has this name.' : null
+      return <fieldset key={index} className="grid gap-3 rounded-xl border border-white/10 p-4">
+        <legend className="px-1 text-sm font-medium">/{command.name || 'command'}</legend>
+        <TextField label="Name" value={command.name} max={communityLimits.commandName} onChange={name => editCommand(index, { name: name.toLowerCase() })} hint={nameProblem ?? undefined} />
+        <TextField label="Description" value={command.description} max={communityLimits.commandDescription} onChange={description => editCommand(index, { description })} />
+        <TextField label="Reply" value={command.response} max={communityLimits.response} multiline onChange={response => editCommand(index, { response })} hint="Mentions in the reply never ping anyone." />
+        <Toggle label="Only the member who used it sees the reply" checked={command.private} onChange={value => editCommand(index, { private: value })} />
+        <SelectField label="Also give a role (optional)" value={command.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editCommand(index, { roleId })} />
+        <button type="button" className="button min-h-11 w-fit" onClick={() => { setResult(null); setCommands(commandList.filter((_, position) => position !== index)) }}>Remove command</button>
+      </fieldset>
+    })}
+    {commandList.length < communityLimits.commands && <button type="button" className="button min-h-11 w-fit"
+      onClick={() => { setResult(null); setCommands([...commandList, { name: '', description: '', response: '', private: false, roleId: null }]) }}>Add command</button>}
+    <p className="muted text-xs">Up to {communityLimits.commands} commands, {communityLimits.response} characters per reply.</p>
+    {footer}
+  </form>
+
+  return <form onSubmit={save} className="grid min-w-0 max-w-2xl gap-4">
+    {notes.map(note => <Notice key={note} tone="warn">{note}</Notice>)}
+    {ruleList.length === 0 && <p className="muted text-sm">No autoresponders yet.</p>}
+    {ruleList.map((rule, index) => <fieldset key={rule.id} className="grid gap-3 rounded-xl border border-white/10 p-4">
+      <legend className="px-1 text-sm font-medium">{rule.trigger || 'New autoresponder'}</legend>
+      <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+        <label className="grid gap-1 text-sm font-medium">When a message
+          <select className="field min-h-11 w-full" value={rule.match} onChange={change => editRule(index, { match: change.target.value as Autoresponder['match'] })}>
+            {triggerMatches.map(match => <option key={match} value={match}>{matchLabels[match]}</option>)}
+          </select>
+        </label>
+        <TextField label="Trigger" value={rule.trigger} max={communityLimits.trigger} onChange={trigger => editRule(index, { trigger })} hint="Not case-sensitive." />
+      </div>
+      <TextField label="Reply (optional if a role is given)" value={rule.response} max={communityLimits.response} multiline required={!rule.roleId} onChange={response => editRule(index, { response })} />
+      <SelectField label="Give a role (optional)" value={rule.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editRule(index, { roleId })} />
+      <NumberField label="Cooldown per channel" value={rule.cooldownSeconds} range={communityLimits.triggerCooldown} suffix="seconds (0–3600)" onChange={cooldownSeconds => editRule(index, { cooldownSeconds })} />
+      <Checklist legend="Only in these channels (none selected means every channel)" items={data.channels.filter(channel => channel.type !== 2 && channel.type !== 13).map(channel => ({ id: channel.id, label: channelLabel(channel) }))}
+        selected={rule.channelIds} limit={communityLimits.triggerChannels} onChange={channelIds => editRule(index, { channelIds })} />
+      <button type="button" className="button min-h-11 w-fit" onClick={() => { setResult(null); setRules(ruleList.filter((_, position) => position !== index)) }}>Remove autoresponder</button>
+    </fieldset>)}
+    {ruleList.length < communityLimits.autoresponders && <button type="button" className="button min-h-11 w-fit"
+      onClick={() => { setResult(null); setRules([...ruleList, { id: ruleId(), trigger: '', match: 'contains', response: '', roleId: null, cooldownSeconds: 30, channelIds: [] }]) }}>Add autoresponder</button>}
+    <p className="muted text-xs">Up to {communityLimits.autoresponders} autoresponders, {communityLimits.response} characters per reply. Replies never ping anyone.</p>
+    {footer}
+  </form>
+}

@@ -48,6 +48,11 @@ type Options = {
   schedule: (job: () => Promise<void>) => void
   edit: (target: InteractionTarget, body: MessageBody) => Promise<void>
   changeRole?: (input: { customId: string; guildId: string; userId: string }) => Promise<'added' | 'removed' | 'unavailable'>
+  // Wave 2: ticket and giveaway buttons, /rank and server custom commands. Payload is the verified interaction.
+  community?: {
+    component: (customId: string, payload: Record<string, unknown>) => Promise<string>
+    command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; after?: () => Promise<void> } | null>
+  }
   now?: () => number
 }
 
@@ -171,6 +176,31 @@ export async function handleInteraction(request: Request, options: Options): Pro
   if (interaction.type === 2 && interaction.commandType === 1) {
     if (interaction.command === 'ping') return publicReply(copy.pong)
     if (interaction.command === 'help') return privateReply(copy.help)
+  }
+
+  const builtIn = ['ping', 'help', 'prism-status', 'neon-status']
+  if (interaction.type === 2 && interaction.commandType === 1 && !builtIn.includes(interaction.command)) {
+    const command = options.community?.command
+    if (!command || !recordPayload) return privateReply(copy.unsupported)
+    // Discord allows three seconds for the first response.
+    const reply = await Promise.race([
+      command(interaction.command, recordPayload).catch(() => null),
+      new Promise<null>(resolve => setTimeout(() => resolve(null), 2_200).unref?.()),
+    ])
+    if (!reply) return privateReply(copy.unsupported)
+    if (reply.after) options.schedule(() => reply.after!().catch(() => {}))
+    return reply.private ? privateReply(reply.content) : publicReply(reply.content)
+  }
+
+  if (interaction.type === 3 && interaction.componentType === 2
+    && (interaction.customId.startsWith('prism:ticket:') || interaction.customId.startsWith('prism:giveaway:'))) {
+    const component = options.community?.component
+    if (!component || !recordPayload) return privateReply(copy.unsupported)
+    options.schedule(async () => {
+      const content = await component(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] } }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
   }
 
   if (interaction.type === 3 && interaction.componentType === 2

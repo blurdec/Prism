@@ -1,22 +1,40 @@
 import { changeButtonRole } from '@/lib/discord/button-roles'
 import { isSnowflake } from '@/types/discord'
 import { after } from 'next/server'
+import { dashboardConfig } from '@/lib/dashboard/config'
+import { discordFetch } from '@/lib/notifications/discord'
+import { handleCommand, handleGiveawayButton, handleTicketButton, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
 
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 60
 
 export async function POST(request: Request) {
   const discordBotId = process.env.DISCORD_APPLICATION_ID
   const discordBotToken = process.env.DISCORD_BOT_TOKEN?.trim()
   const secret = process.env.DASHBOARD_SESSION_SECRET
   const config = isSnowflake(discordBotId) && discordBotToken ? { discordBotId, discordBotToken } : null
+  const dashboard = dashboardConfig()
+  const community: Runtime | null = config && dashboard
+    ? { config: dashboard, botId: config.discordBotId, origin: dashboard.origin, discord: (path, init) => discordFetch(config, path, init) }
+    : null
   return handleInteraction(request, {
     publicKeyHex: process.env.DISCORD_PUBLIC_KEY,
     applicationId: process.env.DISCORD_APPLICATION_ID,
     schedule: after,
     edit: editOriginal,
     changeRole: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeButtonRole(config, secret, input) : undefined,
+    community: community ? {
+      async component(customId, payload) {
+        const context = readInteractionContext(payload)
+        if (!context) return 'This button works only inside a server.'
+        return customId.startsWith('prism:ticket:') ? handleTicketButton(community, context, customId) : handleGiveawayButton(community, context, customId)
+      },
+      async command(name, payload) {
+        const context = readInteractionContext(payload)
+        return context ? handleCommand(community, context, name) : null
+      },
+    } : undefined,
   })
 }
