@@ -3,7 +3,7 @@
 import { Plus, Save, Trash2 } from 'lucide-react'
 import { liveUrl, notificationAccountLimit, notificationPlatforms, parseExternalRule, platformNames, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { EmbedPreview } from './embed-preview'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
 import {
@@ -29,6 +29,11 @@ const errors = {
 type ErrorCode = keyof typeof errors
 type MessageField = Exclude<keyof NotificationTemplate, 'color'>
 type EditorState = 'loading' | 'ready' | 'saving' | 'saved' | 'removed' | 'load-error'
+
+type AlertChannel = { id: string; name: string; canEmbed: boolean }
+type Delivery = { source: string; state: 'pending' | 'sending' | 'sent' | 'failed' | 'uncertain'; updatedAt: string }
+
+const deliveryLabels = { pending: 'Queued', sending: 'Sending', sent: 'Sent', failed: 'Failed', uncertain: 'Unconfirmed' } as const
 
 type SavedRule = NotificationRuleInput | ExternalRule
 type Account = Draft & { subscriptionStatus?: string | null }
@@ -85,10 +90,13 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   const locale = useLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const id = useId()
+  const editor = useRef<HTMLFormElement>(null)
   const storageKey = platform === 'twitch' ? `prism-alert-draft:${guildId}` : `prism-alert-draft:${guildId}:${platform}`
   const [draft, setDraft] = useState(() => defaultRule(guildId, locale, platform))
   const [accounts, setAccounts] = useState<Account[]>([])
   const [selected, setSelected] = useState('')
+  const [channels, setChannels] = useState<AlertChannel[] | null>(null)
+  const [deliveries, setDeliveries] = useState<Delivery[] | null>(null)
   const [field, setField] = useState<MessageField>('description')
   const [state, setState] = useState<EditorState>('loading')
   const [problem, setProblem] = useState<ErrorCode | null>(null)
@@ -120,7 +128,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     async function load() {
       try {
         const response = await fetch(`/api/notifications?guildId=${encodeURIComponent(guildId)}&platform=${platform}`, { cache: 'no-store', headers: { 'accept-language': locale }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
-        const result = await response.json() as { rules?: (NotificationRule | ExternalRule)[]; rule?: NotificationRule | ExternalRule | null; code?: unknown; providerReady?: boolean }
+        const result = await response.json() as { rules?: (NotificationRule | ExternalRule)[]; rule?: NotificationRule | ExternalRule | null; code?: unknown; providerReady?: boolean; channels?: AlertChannel[] | null; deliveries?: Delivery[] | null }
         if (controller.signal.aborted) return
         if (!response.ok) {
           setProblem(errorCode(result.code))
@@ -128,6 +136,8 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           return
         }
         setProviderReady(result.providerReady !== false)
+        setChannels(result.channels ?? null)
+        setDeliveries(result.deliveries ?? null)
         const loaded = (result.rules ?? (result.rule ? [result.rule] : [])).map(accountFromRule)
         setAccounts(loaded)
         const first = loaded[0]
@@ -168,6 +178,9 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     const account = accountFromRule(saved)
     const next = [...accounts.filter(item => item.source !== account.source), account].sort((a, b) => a.source.localeCompare(b.source))
     if (preview) storePreview(next)
+    if (accounts.find(item => item.source === account.source)?.channelId !== account.channelId) {
+      setDeliveries(current => current?.filter(delivery => delivery.source !== account.source) ?? null)
+    }
     setAccounts(next)
     setSelected(account.source)
     setDraft(account)
@@ -194,6 +207,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           return
         }
       }
+      setDeliveries(current => current?.filter(delivery => delivery.source !== selected) ?? null)
       setAccounts(next)
       setSelected(next[0]?.source ?? '')
       setDraft(next[0] ?? defaultRule(guildId, locale, platform))
@@ -275,7 +289,28 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
 
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <form className="panel min-w-0 space-y-4" onSubmit={save}>
+      {!preview && accounts.length > 0 && <section className="panel min-w-0 xl:col-span-2" aria-labelledby={`${id}-summary`}>
+        <h3 id={`${id}-summary`} className="mb-3 text-base font-semibold">{platformNames[platform]} delivery overview</h3>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {accounts.map(account => {
+            const channel = channels?.find(item => item.id === account.channelId)
+            const delivery = deliveries?.find(item => item.source === account.source)
+            return <li key={account.source} className="min-w-0 rounded-lg border border-white/10 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="min-w-0 break-words text-sm font-semibold">{account.source}</h4>
+                <button disabled={working} className="button min-h-10" type="button" onClick={() => { chooseAccount(account.source); editor.current?.focus() }}
+                  aria-label={`Edit ${account.source}`}>Edit</button>
+              </div>
+              <p className="muted mt-1 break-words text-xs">{account.enabled ? 'Enabled' : 'Paused'} · {channel ? `#${channel.name}` : `Channel ${account.channelId}`}</p>
+              <p className="mt-2 text-sm">
+                {delivery ? <>{deliveryLabels[delivery.state]} · <time dateTime={delivery.updatedAt}>{new Date(delivery.updatedAt).toLocaleString('en', { timeZone: 'UTC' })} UTC</time></>
+                  : deliveries === null ? 'Delivery status unavailable' : 'No delivery recorded'}
+              </p>
+            </li>
+          })}
+        </ul>
+      </section>}
+      <form ref={editor} tabIndex={-1} className="panel min-w-0 space-y-4" onSubmit={save}>
         <div>
           <h3 className="text-base font-semibold">{t('แก้ไขข้อความแจ้งเตือน', 'Edit notification')}</h3>
           <p className="muted mt-1 text-sm">
@@ -313,6 +348,13 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
             </label>
           </div>
           {platform === 'youtube' && <p className="muted text-xs">{t('ใช้รหัสช่องที่ขึ้นต้นด้วย UC จาก YouTube Studio', 'Use the channel ID starting with UC, available in YouTube Studio.')}</p>}
+          {!preview && !!channels?.length && <label className="grid gap-1 text-sm font-medium">Choose a Discord channel
+            <select className="field min-h-11 w-full" value={channels.some(option => option.id === draft.channelId) ? draft.channelId : ''}
+              onChange={event => { if (event.target.value) { setDraft(current => ({ ...current, channelId: event.target.value })); setState('ready') } }}>
+              <option value="">Select an accessible channel</option>
+              {channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}{channel.canEmbed ? '' : ' (text only)'}</option>)}
+            </select>
+          </label>}
           <p id={`${id}-channel-help`} className="muted text-xs">{t('เปิดโหมดนักพัฒนาใน Discord แล้วคลิกขวาที่ห้องเพื่อคัดลอก ID', 'Enable Developer Mode in Discord, then right-click the channel to copy its ID.')}</p>
           {fields.map(({ key, label, rows }) => (
             <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">

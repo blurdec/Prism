@@ -8,7 +8,8 @@ import { notificationBaseConfig, notificationConfig } from '@/lib/notifications/
 import { deleteNotificationRule, readNotificationRules, saveNotificationRule } from '@/lib/notifications/database'
 import { deleteExternalRule, readExternalRules, saveExternalRule } from '@/lib/notifications/external-database'
 import { notificationAccountLimit, notificationPlatforms, parseExternalRule, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
-import { canUseNotificationChannel } from '@/lib/notifications/discord'
+import { readLatestDeliveries } from '@/lib/notifications/delivery-history'
+import { canUseNotificationChannel, listMessageChannels } from '@/lib/notifications/discord'
 import { NotificationBodyError, notificationRequestBytes, parseJsonBytes } from '@/lib/notifications/request-body'
 import { isRecord, isTwitchLogin, parseNotificationRuleInput, type NotificationRuleInput } from '@/lib/notifications/template'
 import { ensureTwitchSubscription, findBroadcaster } from '@/lib/notifications/twitch'
@@ -108,10 +109,16 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
       return new Response(null, { status: 204, headers: responseHeaders })
     }
 
+    if (operation === 'read') {
+      const channelsRequest = listMessageChannels(base, guildId, viewer.id).catch(() => null)
+      const rules = await (platform === 'twitch' ? readNotificationRules(base, guildId) : readExternalRules(base, guildId, platform))
+      const [channels, deliveries] = await Promise.all([channelsRequest, readLatestDeliveries(base, guildId, platform).catch(() => null)])
+      return NextResponse.json({ rules, rule: rules[0] ?? null, providerReady, channels, deliveries }, { headers: responseHeaders })
+    }
+
     if (platform !== 'twitch') {
       const rules = await readExternalRules(base, guildId, platform)
-      if (!rule) return NextResponse.json({ rules, rule: rules[0] ?? null, providerReady }, { headers: responseHeaders })
-      if (!('platform' in rule)) return fail('invalid_request')
+      if (!rule || !('platform' in rule)) return fail('invalid_request')
       const stored = rules.find(item => item.source === rule.source)
       if (createOnly && stored) return fail('account_exists')
       if (!stored && rules.length >= notificationAccountLimit) return fail('account_limit')
@@ -128,8 +135,7 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
     }
 
     const rules = await readNotificationRules(base, guildId)
-    if (!rule) return NextResponse.json({ rules, rule: rules[0] ?? null, providerReady }, { headers: responseHeaders })
-    if ('platform' in rule) return fail('invalid_request')
+    if (!rule || 'platform' in rule) return fail('invalid_request')
     const stored = rules.find(item => item.twitchLogin === rule.twitchLogin)
     if (createOnly && stored) return fail('account_exists')
     if (!stored && rules.length >= notificationAccountLimit) return fail('account_limit')
