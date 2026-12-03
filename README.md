@@ -16,7 +16,7 @@
 | ระบบจัดการชุมชน | ตัวแก้ Embed และตัวตั้งกฎ Live alerts ใช้ระบบเดิม รายการห้องและบทบาทอ่านข้อมูลจริง | ข้อความเข้า/ออกเซิร์ฟเวอร์, Reaction/Button Roles, Autorole, Invite Tracking, Ticket และห้องเสียงส่วนตัวอัตโนมัติยังต้องทำส่วนบอทและทดสอบจริง |
 | แจ้งเตือนสด | ตั้งกฎได้แยก Twitch, YouTube และ TikTok | เชื่อม EventSub, ตัวตรวจ YouTube หรือตัวส่ง TikTok ตามแพลตฟอร์มที่ต้องการ แล้วทดสอบการส่งในห้องทดสอบ |
 
-**3 ธันวาคม 2026 UTC** แยก Dashboard และ Docs พร้อมเพิ่มเพลงหน้าแรก Vercel Preview Build, lint, unit 45 และ integration 21 ผ่าน ตรวจว่า WAV ทั้งสามมีเสียงและอ่านได้ งานต่อคือยืนยันเว็บจริงและทดสอบด้วยบัญชีแอดมิน สถานะรุ่นล่าสุดดูที่ [Vercel](https://vercel.com/blurdecs-projects/prism-bot)
+**3 ธันวาคม 2026 UTC** แยก Dashboard และ Docs พร้อมเพิ่มเพลงหน้าแรก Vercel Preview Build, lint, unit 45 และ integration 21 ผ่าน ตรวจว่า WAV ทั้งสามมีเสียงและอ่านได้ Production ผ่านแล้ว ตรวจค้นหา Docs และเล่น/เปลี่ยน/พักไฟล์จริงทั้งสามเพลงในเบราว์เซอร์ หน้า Dashboard แสดง Discord sign-in งานต่อคือทดสอบเมนูและข้อมูลหลังล็อกอินด้วยบัญชีแอดมิน สถานะรุ่นล่าสุดดูที่ [Vercel](https://vercel.com/blurdecs-projects/prism-bot)
 
 ## เริ่มใช้งาน
 
