@@ -6,7 +6,7 @@
 
 ## สถานะ Production ที่ยืนยันล่าสุด
 
-- เว็บ Vercel ที่ตรวจใช้ commit [`be15c8f`](https://github.com/blurdec/Prism/commit/be15c8fab9da0dc9f8d5fa2524ab91d214df16bf) ในโครงการ `prism-bot` โดยตั้ง Root Directory เป็น `apps/web` [Deployment](https://vercel.com/blurdecs-projects/prism-bot/BRFNx56Ct1MbkPGcqGbgHAKe4bAd)
+- เวอร์ชันโค้ดล่าสุดที่ตรวจบน Production คือ [`57c0a3c`](https://github.com/blurdec/Prism/commit/57c0a3c28d3a4681156ece364238e925f5a7d517) ในโครงการ `prism-bot` โดยใช้ Root Directory `apps/web` [Deployment](https://vercel.com/blurdecs-projects/prism-bot/CAvokLYgfKKgeohEHice2VZzycqa)
 - Navbar คืนเมนู **Features, Commands, Docs** แล้ว ตรวจเมนูเดสก์ท็อป 1024px เมนูมือถือ 390px และทางลัดค้นหาบนเว็บจริง ฉบับนี้เป็นฐานสำหรับแก้ Navbar ครั้งถัดไป
 - หน้าแรกและ `/demo` ตอบ HTTP 200 ส่วน `/message-studio` ตอบ 307 ไป `/dashboard?view=embeds` การบันทึกและส่ง Embed ด้วยบัญชีแอดมินจริงยังรอทดสอบ
 - เมื่อ 03:41 UTC ตัวตรวจรายงาน Web และ Interactions ทำงาน ฐานข้อมูลตอบช้าประมาณ 1.26 วินาที สถานะ Lavalink และ Supabase Auth ยังไม่ได้ตั้งค่าตัวตรวจ ประวัติ Uptime ยังไม่พร้อม และ `/api/notifications` ตอบ HTTP 503 (ผลตรวจก่อนเปลี่ยน API แจ้งเตือน) [สถานะเว็บ](https://prism-bot-community.vercel.app/status)
@@ -20,8 +20,8 @@
 | Discord Invite, OAuth และแดชบอร์ด | ยืนยันการพาไป Discord และการเข้าถึงหน้าแดชบอร์ดแล้ว | ใช้บัญชีแอดมินในเซิร์ฟเวอร์ทดสอบเพื่อยืนยัน callback, การเลือกเซิร์ฟเวอร์, การบันทึกค่า และการปฏิเสธบัญชีที่ไม่มีสิทธิ์ เริ่มที่ `apps/web/app/api/auth` กับ `apps/web/lib/dashboard` |
 | Embed Editor | โค้ดและ API ขึ้น Production ตัวรับปฏิเสธผู้ที่ยังไม่ล็อกอิน | ใช้บัญชีแอดมินกับห้องทดสอบเพื่อตรวจรายชื่อห้อง บันทึกร่าง ส่งข้อความ และลองส่งซ้ำด้วยรหัสคำขอเดิม เริ่มที่ `apps/web/app/api/embeds` และ `apps/web/components/dashboard/embed-editor.tsx` |
 | เพลง Discord ผ่าน Lavalink | มี Dedicated Worker และ Docker Compose ยังไม่ยืนยันว่าโฮสต์ Production ทำงาน | ทดสอบโฮสต์ที่เปิดต่อเนื่อง จากนั้นใช้ `!prism play`, `queue`, `skip` และ `stop` ในห้องเสียงทดสอบ เชื่อมการตรวจสุขภาพเมื่อมีปลายทางที่เหมาะสม [คู่มือ Voice Worker](../apps/voice-worker/README.md) |
-| Twitch LIVE และข้อความแจ้งเตือน | มี API, Editor และ migration บนโครงการแล้ว API จริงยังตอบ 503 | ตรวจค่าตั้ง Twitch/EventSub และ scheduler ตาม README จากนั้นทดสอบการ subscribe, แจ้งเตือนในห้องทดสอบ และ retry เริ่มที่ `apps/web/app/api/webhooks/twitch` กับ `apps/web/app/api/notifications` |
-| YouTube และ TikTok LIVE | มีตัวเลือกใน Dashboard กฎแยกหนึ่งบัญชีต่อแพลตฟอร์ม และ migration Supabase Production แล้ว | ตั้ง `YOUTUBE_DATA_API_KEY`, `CRON_SECRET` และ scheduler ให้ YouTube ตรวจตามเวลา เชื่อมตัวส่งเหตุการณ์ TikTok LIVE ที่ได้รับอนุญาตพร้อม `TIKTOK_LIVE_RELAY_SECRET` แล้วทดสอบบัญชีจริงในห้อง Discord ทดสอบ ดู [ขั้นตอนตั้งค่า](../README.md#แจ้งเตือน-youtube-และ-tiktok-live) |
+| Twitch LIVE และข้อความแจ้งเตือน | มี API, Editor และ migration บนโครงการแล้ว Vercel Production ยังไม่มีค่าตั้ง EventSub | ตรวจค่าตั้ง Twitch/EventSub และ scheduler ตาม README จากนั้นทดสอบการ subscribe, แจ้งเตือนในห้องทดสอบ และ retry เริ่มที่ `apps/web/app/api/webhooks/twitch` กับ `apps/web/app/api/notifications` |
+| YouTube และ TikTok LIVE | ขึ้น Production แล้ว มีตัวเลือกใน Dashboard กฎแยกหนึ่งบัญชีต่อแพลตฟอร์ม และ migration Supabase แล้ว | ตั้ง `YOUTUBE_DATA_API_KEY`, `CRON_SECRET` และ scheduler ให้ YouTube ตรวจตามเวลา เชื่อมตัวส่งเหตุการณ์ TikTok LIVE ที่ได้รับอนุญาตพร้อม `TIKTOK_LIVE_RELAY_SECRET` แล้วทดสอบบัญชีจริงในห้อง Discord ทดสอบ ดู [ขั้นตอนตั้งค่า](../README.md#แจ้งเตือน-youtube-และ-tiktok-live) |
 | คลังการ์ด กาชา เครดิต มินิเกม และเลเวล | คลังการ์ดกับเดโมเปิดได้ ระบบเก็บข้อมูลผู้เล่นจริงและคำสั่งส่วนใหญ่ยังอยู่ในแผน | ออกแบบ PostgreSQL wallet, การสุ่มพร้อม idempotency, ประวัติธุรกรรม, inventory, ย่อยการ์ดซ้ำ, XP และยศอัตโนมัติ เริ่มจาก `apps/web/components/cards` และคู่มือคำสั่ง |
 | จัดห้อง ห้องเสียงส่วนตัว และงานม็อด | มีหน้าแนะนำและพรีวิว งาน Discord จริงยังค้าง | เชื่อม Worker และทดสอบ permissions, การรันซ้ำ, batching และ cooldown การเปลี่ยนชื่อช่อง |
 | Ticket และ Transcript | มีหน้าแนะนำและการตั้งค่าบางส่วน | ทำ Panel, เปิด/รับเรื่อง/ปิดทิกเก็ต แล้วทดสอบ Transcript v2 รองรับ Components V2, private storage และ signed URL 60 วินาที |
@@ -41,7 +41,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
-| 2026-12-03 | เพิ่มแพลตฟอร์มแจ้งเตือน Twitch, YouTube และ TikTok | Build, lint, unit 43 และ integration 20 ผ่าน ตรวจ PostgreSQL ด้วย PGlite ว่ากฎแยกแพลตฟอร์ม ส่งคนละห้อง จำกัดโควตา และกันส่งซ้ำได้ ใช้ upstream จำลองสำหรับเทสต์ Apply migration บน Supabase Production แล้ว การรับ LIVE จริงรอคีย์ YouTube, scheduler และตัวเชื่อม TikTok จากผู้ดูแล |
+| 2026-12-03 | เพิ่มแพลตฟอร์มแจ้งเตือน Twitch, YouTube และ TikTok | Build, lint, unit 43 และ integration 20 ผ่าน ตรวจ PostgreSQL ด้วย PGlite ว่ากฎแยกแพลตฟอร์ม ส่งคนละห้อง จำกัดโควตา และกันส่งซ้ำได้ ใช้ upstream จำลองสำหรับเทสต์ ตรวจ Chromium 390px ด้วยข้อมูลทดสอบและตรวจ Production ว่า API ปฏิเสธคำขอที่ไม่มี session (401) และ TikTok relay ที่ยังไม่มีค่าตั้งตอบ 503 ตรวจสิทธิ์ตารางหลัง apply migration แล้ว การรับ LIVE จริงรอคีย์ YouTube, scheduler และตัวเชื่อม TikTok จากผู้ดูแล |
 | 2026-12-03 | ตั้งกติกาการส่งต่องานใน GitHub | เพิ่ม `AGENTS.md` และไฟล์นี้ ตรวจสถานะ HTTP และตัวตรวจบริการเพื่อเริ่มต้นรายการงานค้าง ทุกงานถัดไปอัปเดตตารางและเพิ่มบันทึกที่นี่ |
 | 2026-12-03 | คืน Navbar และ breakpoint เดิม | [`be15c8f`](https://github.com/blurdec/Prism/commit/be15c8fab9da0dc9f8d5fa2524ab91d214df16bf) · Build, lint และ Chromium บน Production ผ่าน |
 | 2026-12-03 | คืน Demo, เพิ่มทางลัด Embed และ Web Analytics | [`10ef0d3`](https://github.com/blurdec/Prism/commit/10ef0d36b4c51801a0d281309048061af5d56478) · Build, lint และเทสต์ 43 รายการผ่าน ตรวจ payload Analytics จาก browser และการไม่ส่งข้อมูลเมื่อเปิดแดชบอร์ดโดยตรง |
