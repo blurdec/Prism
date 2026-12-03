@@ -1,7 +1,7 @@
 import 'server-only'
 
 export function readSupportInvite() {
-  const invite = process.env.NEON_SUPPORT_DISCORD_URL?.trim()
+  const invite = process.env.PRISM_SUPPORT_DISCORD_URL?.trim() || process.env.NEON_SUPPORT_DISCORD_URL?.trim()
   if (!invite) return null
 
   try {

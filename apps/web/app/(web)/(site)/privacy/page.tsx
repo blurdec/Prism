@@ -78,6 +78,13 @@ export default function PrivacyPage() {
             'The site uses page URLs to open content in the language you choose.',
           )}</p>
         </section>
+        <section aria-labelledby="analytics-title">
+          <h2 id="analytics-title" className="text-xl font-semibold sm:text-2xl">{localize(locale, 'สถิติการเข้าชม', 'Website analytics')}</h2>
+          <p className="muted mt-2 leading-relaxed">{localize(locale,
+            'Prism ใช้ Vercel Web Analytics เพื่อวัดการเข้าชมหน้าสาธารณะ ระบบตัดพารามิเตอร์และส่วนท้ายของ URL ออกจากข้อมูลที่ส่ง และไม่เก็บการเข้าชมแดชบอร์ด',
+            'Prism uses Vercel Web Analytics to measure traffic to public pages. Prism strips query parameters and fragments from the page URLs it submits and excludes dashboard visits.',
+          )}</p>
+        </section>
         <section aria-labelledby="server-data-title">
           <h2 id="server-data-title" className="text-xl font-semibold sm:text-2xl">{t.serverTitle}</h2>
           <p className="muted mt-2 leading-relaxed">{t.server}</p>

@@ -6,10 +6,9 @@ const config: NextConfig = {
   experimental: { globalNotFound: true },
   async redirects() {
     return [
-      { source: '/demo', destination: '/', statusCode: 301 },
+      { source: '/message-studio', destination: '/dashboard?view=embeds', permanent: false },
       { source: '/premium', destination: '/plans', statusCode: 301 },
       ...['en', 'th'].flatMap(locale => [
-        { source: `/${locale}/demo`, destination: '/', statusCode: 301 },
         { source: `/${locale}/premium`, destination: '/plans', statusCode: 301 },
         { source: `/${locale}`, destination: '/', statusCode: 301 },
         { source: `/${locale}/:path+`, destination: '/:path*', statusCode: 301 },

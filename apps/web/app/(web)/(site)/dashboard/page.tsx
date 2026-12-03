@@ -17,7 +17,7 @@ export function generateMetadata() {
   })
 }
 
-type DashboardQuery = { auth?: string | string[]; invite?: string | string[]; invited?: string | string[]; guild_id?: string | string[] }
+type DashboardQuery = { auth?: string | string[]; invite?: string | string[]; invited?: string | string[]; guild_id?: string | string[]; view?: string | string[] }
 
 function verifiedReturn(query: DashboardQuery) {
   if (query.invite === 'failed' || query.invite === 'unverified') return null
@@ -31,6 +31,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const t = (th: string, en: string) => localize(locale, th, en)
   const [data, query] = await Promise.all([getDashboard(undefined, locale), searchParams])
   const { guilds, loginUrl, status } = data
+  const embedView = query.view === 'embeds'
+  const signInUrl = loginUrl && (embedView ? `${loginUrl}?returnTo=%2Fmessage-studio` : loginUrl)
   const inviteUrl = localizePath(data.inviteUrl ?? '/invite', locale)
   const invitationFailed = query.invite === 'failed'
   const invitationReturned = query.invited === 'true' || query.invite === 'unverified'
@@ -46,8 +48,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
             <p className="mb-3 flex items-center gap-2 text-sm font-medium text-indigo-200"><Settings2 size={16} aria-hidden="true" /> {t('แดชบอร์ด Prism', 'Prism dashboard')}</p>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{t('จัดการเซิร์ฟเวอร์', 'Manage your servers')}</h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">{t('เลือกเซิร์ฟเวอร์ Discord ที่คุณมีสิทธิ์จัดการ เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server you manage to view activity and configure Prism.')}</p>
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{embedView ? t('ตัวแก้ไข Embed', 'Embed editor') : t('จัดการเซิร์ฟเวอร์', 'Manage your servers')}</h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">{embedView
+                ? t('เลือกเซิร์ฟเวอร์เพื่อสร้าง บันทึก หรือส่ง Embed ผ่าน Prism', 'Choose a server to compose, save, or send an embed with Prism.')
+                : t('เลือกเซิร์ฟเวอร์ Discord ที่คุณมีสิทธิ์จัดการ เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server you manage to view activity and configure Prism.')}</p>
           </div>
           <div id="invite-bot" className="scroll-mt-24">
             <a className="button button-primary min-h-11" href={inviteUrl}><Plus size={17} aria-hidden="true" /> {t('เชิญ Prism เข้า Discord', 'Invite Prism to Discord')} <ArrowUpRight size={15} aria-hidden="true" /></a>
@@ -71,7 +75,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <p className="mt-1 break-words text-sm text-cyan-50">{invitedGuild.name}</p>
               </div>
             </div>
-            <Link className="button button-primary min-h-11" href={`/dashboard/${invitedGuild.id}`}>{t('เปิดเซิร์ฟเวอร์ที่เชิญ', 'Open the server dashboard')} <ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link className="button button-primary min-h-11" href={`/dashboard/${invitedGuild.id}${embedView ? '#embeds' : ''}`}>{t('เปิดเซิร์ฟเวอร์ที่เชิญ', 'Open the server dashboard')} <ArrowRight size={17} aria-hidden="true" /></Link>
           </section>
         ) : verifiedInvite ? (
           <DashboardNotice title={t('Discord ยืนยันการเชิญ Prism แล้ว', 'Discord confirmed your invite')}>
@@ -93,13 +97,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {status === 'signed-out' && (
           <DashboardNotice title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}>
             <p>{t('เข้าสู่ระบบเพื่อดูเซิร์ฟเวอร์ที่คุณเป็นเจ้าของหรือมีสิทธิ์จัดการ', 'Sign in to see the servers you own or manage.')}</p>
-            {loginUrl && <a className="button button-primary mt-4 min-h-11" href={localizePath(loginUrl, locale)}><LogIn size={16} aria-hidden="true" /> {t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>}
+            {signInUrl && <a className="button button-primary mt-4 min-h-11" href={localizePath(signInUrl, locale)}><LogIn size={16} aria-hidden="true" /> {t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>}
           </DashboardNotice>
         )}
         {status === 'error' && (
           <DashboardNotice title={t('โหลดรายชื่อเซิร์ฟเวอร์ไม่สำเร็จ', 'Couldn’t load your servers')} error>
             <p>{data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}</p>
-            <Link className="button mt-4 min-h-11" href="/dashboard">{t('ลองอีกครั้ง', 'Try again')}</Link>
+            <Link className="button mt-4 min-h-11" href={embedView ? '/message-studio' : '/dashboard'}>{t('ลองอีกครั้ง', 'Try again')}</Link>
           </DashboardNotice>
         )}
         {status === 'empty' && guilds.length === 0 && (
@@ -114,12 +118,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
               {orderedGuilds.map(guild => (
                 <li key={guild.id} className="min-w-0">
-                  <Link href={`/dashboard/${guild.id}`} className={`${styles.serverCard} ${guild.id === invitedGuild?.id ? styles.inviteResult : ''} group`}>
+                  <Link href={`/dashboard/${guild.id}${embedView ? '#embeds' : ''}`} className={`${styles.serverCard} ${guild.id === invitedGuild?.id ? styles.inviteResult : ''} group`}>
                     <ServerMark iconUrl={guild.iconUrl} />
                     <span className="min-w-0 break-words text-lg font-semibold">{guild.name}</span>
                     {guild.id === invitedGuild?.id && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}
                     <span className="mt-auto flex w-full items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm text-zinc-300 group-hover:text-cyan-100 group-focus-visible:text-cyan-100">
-                      {t('เปิดแดชบอร์ด', 'Open dashboard')} <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-cyan-200" />
+                      {embedView ? t('เปิดตัวแก้ไข Embed', 'Open the Embed editor') : t('เปิดแดชบอร์ด', 'Open dashboard')} <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-cyan-200" />
                     </span>
                   </Link>
                 </li>

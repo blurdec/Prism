@@ -30,7 +30,7 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
   const url = process.env.SUPABASE_DATABASE_URL?.trim();
   if (!url) return { state: "closed" };
 
-  const approved = approvedGuildIds(process.env.NEON_PUBLIC_LEADERBOARD_GUILDS);
+  const approved = approvedGuildIds(process.env.PRISM_PUBLIC_LEADERBOARD_GUILDS?.trim() || process.env.NEON_PUBLIC_LEADERBOARD_GUILDS);
   if (approved.length === 0) return { state: "closed" };
 
   try {

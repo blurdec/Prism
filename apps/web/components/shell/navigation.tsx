@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, Headphones, House,
-  FileText, Gem, LayoutDashboard, LogIn, Menu, MessageSquareText, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  FileText, FlaskConical, Gem, LayoutDashboard, LogIn, Menu, MessageSquareText, Search, Shield, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
@@ -24,6 +24,9 @@ const features = [
 const allFeatures = { href: '/features', title: { th: 'ฟีเจอร์', en: 'Features' }, keywords: 'feature availability beta ฟีเจอร์', icon: Layers3 } as const
 const docs = { href: '/docs', title: { th: 'คู่มือ', en: 'Docs' }, keywords: 'setup support roadmap changelog คู่มือ', icon: FileText } as const
 
+const demo = { href: '/demo', title: { th: 'ทดลองเล่น', en: 'Demo' }, keywords: 'try sandbox', icon: FlaskConical } as const
+const studio = { href: '/message-studio', title: { th: 'แก้ไข Embed', en: 'Embed editor' }, keywords: 'message studio announcements', icon: MessageSquareText } as const
+
 const resources = [
   { href: '/commands', title: { th: 'คำสั่ง', en: 'Commands' }, keywords: 'slash commands permissions คูลดาวน์', icon: Terminal },
   { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' }, keywords: 'permissions faq administrator ช่วยเหลือ', icon: Shield },
@@ -38,11 +41,12 @@ const otherPages = [
   { href: '/terms', title: { th: 'ข้อกำหนดการใช้งาน', en: 'Terms of service' }, keywords: 'terms legal กฎหมาย', icon: FileText },
   { href: '/privacy', title: { th: 'นโยบายความเป็นส่วนตัว', en: 'Privacy policy' }, keywords: 'privacy data ลบข้อมูล', icon: Shield },
 ] as const
-const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, allFeatures, ...features, docs, ...resources, pricing, ...otherPages]
+const pages = [{ href: '/', title: { th: 'หน้าแรก', en: 'Home' }, keywords: 'home prism', icon: House }, allFeatures, ...features, demo, docs, ...resources, pricing, studio, ...otherPages]
 
-function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
+function PrimaryLinks({ pathname, onNavigate, mobile = false }: { pathname: string; onNavigate: () => void; mobile?: boolean }) {
   const locale = useLocale()
-  return <>{[allFeatures, resources[0], docs].map(({ href, title, icon: Icon }) => (
+  const destinations = [allFeatures, demo, resources[0], docs, pricing, ...(mobile ? [resources[2], studio] : [])]
+  return <>{destinations.map(({ href, title, icon: Icon }) => (
     <Link key={href} href={href} onClick={onNavigate} aria-current={(pathname === href || (href === '/features' && pathname.startsWith('/features/'))) ? 'page' : undefined}>
       <Icon size={16} aria-hidden="true" />{title[locale]}
     </Link>
@@ -94,7 +98,7 @@ const shellCopy = {
   community: { th: 'ชุมชน', en: 'Community' },
 } satisfies Record<string, Record<Locale, string>>
 
-export function Navigation() {
+export function Navigation({ supportInvite }: Pick<ExternalLinks, 'supportInvite'>) {
   const locale = useLocale()
   const t = (key: keyof typeof shellCopy) => shellCopy[key][locale]
   const currentPath = usePathname()
@@ -210,8 +214,11 @@ export function Navigation() {
         </div>
       </div>
       <nav id="mobile-navigation" className="mobile-nav" aria-label={t('mobile')} hidden={!menuOpen}>
-        {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} />}
-        <div className="mobile-actions">{actions}</div>
+        {menuOpen && <PrimaryLinks pathname={pathname} onNavigate={closeNavigation} mobile />}
+        <div className="mobile-actions">
+          {actions}
+          {supportInvite && <DiscordSupportLink href={supportInvite} className="button">{t('support')}</DiscordSupportLink>}
+        </div>
       </nav>
     </header>
     {discordPopup.notice && <p role="status" className="mx-auto my-2 max-w-xl px-4 text-center text-sm text-cyan-100">{discordPopup.notice}</p>}
@@ -254,7 +261,7 @@ export function Footer({ supportInvite, voteUrl }: ExternalLinks) {
       </div>
       <nav aria-label={t('footer')} className="footer-links">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {[allFeatures, docs, ...resources, pricing, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
+          {[allFeatures, demo, docs, ...resources, pricing, studio, ...otherPages].map(({ href, title }) => <Link key={href} href={href}>{title[locale]}</Link>)}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="font-semibold text-zinc-200">{t('community')}</span>
