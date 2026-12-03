@@ -13,6 +13,16 @@
 - เว็บ build, lint, TypeScript, unit 87 และ integration 49 ผ่าน Worker typecheck, build และ 18 tests ผ่านบน Node 24.23 ใช้ TMPDIR ที่เป็น canonical path สำหรับเทสต์ catalog บน macOS ตรวจ query ด้วย PGlite ครอบคลุมตารางว่าง, upsert, สถานะ disconnected และหมดอายุ Apply migration บน Supabase แล้ว ยืนยัน RLS และไม่มีสิทธิ์ SELECT สำหรับ anon/authenticated ฐานจริงมี 0 รายงาน
 - **NOT CONFIGURED** Vercel ไม่มีชื่อคีย์ PRISM_MEMBER_EVENTS_TOKEN ตอนตรวจ ตรวจเฉพาะชื่อ ไม่สามารถยืนยัน process บนโฮสต์หรือ intent จากภายนอกได้ ขั้นแรกตั้งค่าตาม [คู่มือ Worker](../apps/voice-worker/README.md) รัน Member Worker รุ่นนี้หนึ่งตัว แล้วตรวจรายงานสดและการส่ง Welcome, Goodbye และ DM กับกิลด์ทดสอบจริง อย่าใช้ heartbeat อย่างเดียวเป็นหลักฐานส่งข้อความสำเร็จ
 
+[PR #15](https://github.com/blurdec/Prism/pull/15) ขึ้น [Production รุ่น 9f98c81](https://vercel.com/blurdecs-projects/prism-bot/Bzc2gjtv7uruWGXHLLKYcKTFHrZU) แล้ว ตรวจหลัง deploy ว่า Dashboard และ Status ตอบ 200 และ API Greetings ตอบ 401 เมื่อยังไม่ล็อกอิน
+
+ลำดับงานส่งต่อสำหรับรอบถัดไป
+
+1. เชื่อม Member Worker แล้วใช้สมาชิกทดสอบเข้าและออก ตรวจ Welcome, DM, Auto Role, Goodbye และกราฟสมาชิกในกิลด์เดียวกัน
+2. Staff Management เป็นข้อเสนอถัดไป ใช้ Tickets และ Moderation เดิมทำคิวงาน แสดงผู้รับผิดชอบ และตรวจสิทธิ์เข้าถึง Transcript
+3. ทดสอบ Voice Worker และ Lavalink บนโฮสต์ก่อนเพิ่ม Music Control และ Private Voice Rooms ใน Dashboard
+
+Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว งานที่ค้างคือทดสอบกับ Discord จริง
+
 ## สถานะ Production ที่ยืนยันล่าสุด
 
 - 3 ธันวาคม 2026 14:14 UTC: Production รุ่น `0396678` (PR #11) สถานะ Ready ตรงกับ `main` `/api/status` ตอบ 200 Web และ Interactions up ฐานข้อมูล degraded (1,340 ms) Shards, Lavalink และ Supabase Auth ยังไม่ได้ตั้งค่า
