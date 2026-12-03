@@ -1,0 +1,77 @@
+export const featureStates = {
+  available: { label: 'Open in Prism', style: 'border-cyan-300/20 bg-cyan-300/8 text-cyan-100' },
+  setup: { label: 'Requires setup', style: 'border-amber-300/20 bg-amber-300/8 text-amber-100' },
+  planned: { label: 'Planned', style: 'border-white/15 bg-white/5 text-zinc-200' },
+} as const
+
+type FeatureState = keyof typeof featureStates
+type Feature = {
+  title: string
+  description: string
+} & (
+  | { state: 'planned'; view?: never; href?: never }
+  | { state: Exclude<FeatureState, 'planned'>; view: string; href?: never }
+  | { state: Exclude<FeatureState, 'planned'>; href: `/${string}`; view?: never }
+)
+
+export const dashboardFeatureGroups: readonly { title: string; features: readonly Feature[] }[] = [
+  { title: 'Server & permissions', features: [
+    { title: 'Quick Setup', description: 'Check the selected server, channel access, and the integrations that need configuration.', state: 'available', view: 'overview' },
+    { title: 'Channel access', description: 'Find text channels where your account and Prism can send embeds.', state: 'setup', view: 'setup' },
+    { title: 'Channel directory', description: 'Review Discord channels visible to your account and Prism.', state: 'setup', view: 'channels' },
+    { title: 'Role directory', description: 'Inspect roles supplied by Discord for this server.', state: 'setup', view: 'roles' },
+    { title: 'Activity log', description: 'Review recent Prism events when server activity is available.', state: 'setup', view: 'activity' },
+    { title: 'Audit filters', description: 'Find configuration changes by date, module, and administrator.', state: 'planned' },
+    { title: 'Module access for staff', description: 'Delegate selected tools to a Discord role using module-level permissions.', state: 'planned' },
+    { title: 'Settings export', description: 'Export Prism settings for a backup, with credentials and private content excluded.', state: 'planned' },
+  ] },
+  { title: 'Moderation & safety', features: [
+    { title: 'Spam protection', description: 'Configure Discord AutoMod rules for spam and excessive mentions.', state: 'setup', view: 'anti-spam' },
+    { title: 'Moderation cases', description: 'Keep a record of warnings, timeouts, and bans with reasons and moderator attribution.', state: 'planned' },
+    { title: 'Moderation alerts', description: 'Route configured rule alerts to a staff channel.', state: 'planned' },
+    { title: 'Raid response', description: 'Give moderators a quick way to review suspicious activity and apply temporary restrictions.', state: 'planned' },
+    { title: 'Command permissions', description: 'Limit Prism commands by Discord roles or channels from one place.', state: 'planned' },
+  ] },
+  { title: 'Members & roles', features: [
+    { title: 'Welcome messages', description: 'Write a message or embed for new members. Delivery uses the Member Worker.', state: 'setup', view: 'welcome' },
+    { title: 'Goodbye messages', description: 'Configure a separate message for members who leave.', state: 'setup', view: 'goodbye' },
+    { title: 'Welcome DMs', description: 'Preview a welcome DM and configure its member-event delivery.', state: 'setup', view: 'welcome-dm' },
+    { title: 'Button roles', description: 'Publish a panel so members can opt into roles you approve.', state: 'setup', view: 'button-roles' },
+    { title: 'Automatic roles', description: 'Assign a starter role when a member joins.', state: 'planned' },
+    { title: 'Role menus', description: 'Offer a compact Discord dropdown for selecting one or more community roles.', state: 'planned' },
+    { title: 'Invite tracking', description: 'Record invite usage when Discord provides enough information to attribute a join.', state: 'planned' },
+    { title: 'Member join & leave trends', description: 'Show aggregate activity without exposing private member details.', state: 'planned' },
+  ] },
+  { title: 'Live & announcements', features: [
+    { title: 'Twitch alerts', description: 'Track up to five accounts and customize each message and destination. Requires EventSub.', state: 'setup', view: 'notifications' },
+    { title: 'YouTube LIVE alerts', description: 'Track up to five channels using a Data API key and scheduled checks.', state: 'setup', view: 'notifications' },
+    { title: 'TikTok LIVE alerts', description: 'Track up to five accounts when an authorized LIVE connector is attached.', state: 'setup', view: 'notifications' },
+    { title: 'Announcement embeds', description: 'Compose, preview, and post an embed to an eligible Discord channel.', state: 'setup', view: 'embeds' },
+    { title: 'Alert delivery history', description: 'Show the last successful post or an actionable error for each tracked account.', state: 'planned' },
+    { title: 'Test a live alert', description: 'Send a clearly labeled test message to a selected channel without a live event.', state: 'planned' },
+    { title: 'Scheduled announcements', description: 'Queue announcements with a time zone and a send confirmation.', state: 'planned' },
+    { title: 'YouTube uploads', description: 'Opt into notifications for new uploads separately from LIVE streams.', state: 'planned' },
+  ] },
+  { title: 'Music & server tools', features: [
+    { title: 'Music & DJ role', description: 'Review music preferences and DJ settings. Voice playback requires the dedicated Lavalink Worker.', state: 'setup', view: 'music' },
+    { title: 'Command guide', description: 'Find commands, permissions, examples, and availability.', state: 'available', view: 'commands' },
+    { title: 'Room template preview', description: 'Compare sample channel layouts before configuring an actual Discord server.', state: 'available', view: 'decorator' },
+    { title: 'Live queue controls', description: 'Manage the Discord voice queue from the dashboard with DJ permissions.', state: 'planned' },
+    { title: 'Saved playlists', description: 'Save and replay a collection of tracks in the server.', state: 'planned' },
+    { title: 'Apply room templates', description: 'Review proposed Discord channel changes and apply only changes that are needed.', state: 'planned' },
+    { title: 'Temporary voice rooms', description: 'Create a member-managed voice room from a join-to-create channel.', state: 'planned' },
+  ] },
+  { title: 'Support & progression', features: [
+    { title: 'Ticket preferences', description: 'Review staff-role and log-channel settings when server data is available.', state: 'setup', view: 'tickets' },
+    { title: 'Ticket panels', description: 'Post a button panel for members to open private support requests.', state: 'planned' },
+    { title: 'Support inbox', description: 'See open tickets, assign staff, and track whether a ticket is waiting for a reply.', state: 'planned' },
+    { title: 'Private transcripts', description: 'Open closed-ticket transcripts through short-lived, permission-checked links.', state: 'planned' },
+    { title: 'Card collection', description: 'Explore Prism cards, rarity tiers, and drop rates.', state: 'available', href: '/cards' },
+    { title: 'Level settings', description: 'Review XP, notification, and role settings when server data is available.', state: 'setup', view: 'economy' },
+    { title: 'Persistent card packs', description: 'Draw cards in Discord with credits and keep the result in a member inventory.', state: 'planned' },
+    { title: 'Virtual credit ledger', description: 'Record daily claims and transfers with a transaction history and duplicate protection.', state: 'planned' },
+    { title: 'Prism Club overview', description: 'See the comparison between standard features and planned Club benefits.', state: 'available', view: 'club' },
+  ] },
+]
+
+export type DashboardFeatureState = FeatureState

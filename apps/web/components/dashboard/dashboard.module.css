@@ -315,3 +315,51 @@
 @media (prefers-reduced-motion: reduce) {
   .serverCard { transition: none; }
 }
+
+.featureFilters {
+  display: grid;
+  gap: .75rem;
+}
+
+.featureGrid,
+.setupGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .65rem;
+}
+
+.featureCard,
+.setupCard,
+.integrationPanel {
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid rgb(165 180 252 / .15);
+  border-radius: .75rem;
+  background: #10121c;
+}
+
+.featureCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.setupCard {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+}
+
+.integrationPanel {
+  display: grid;
+  gap: .65rem;
+}
+
+.integrationPanel a {
+  width: fit-content;
+}
+
+@media (min-width: 640px) {
+  .featureFilters {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+  }
+}

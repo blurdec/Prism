@@ -13,7 +13,13 @@
 | Ticket Tool | แยก Panel, หมวด Ticket, ทีมที่เข้าถึงได้ และทดสอบการเปิดและปิดก่อนใช้งานจริง | เริ่มจากหนึ่ง Panel และหนึ่งหมวดที่เปิด รับเรื่อง และปิด Ticket ได้ครบ พร้อมเข้าถึง Transcript ตามสิทธิ์ [Ticket Tool Quick Start](https://ticket-tool.app/docs/getting-started/quick-start) · [Ticket permissions](https://ticket-tool.app/docs/concepts/permissions) |
 | Discord | Community Onboarding ให้สมาชิกเลือกบทบาทและห้องได้ และ AutoMod ส่งเหตุการณ์ไปยังห้องทีมม็อดที่กำหนด | ทำ Quick Setup สำหรับแอดมิน Prism และใช้ความสามารถ native ของ Discord ในจุดที่รองรับ [Discord Community Onboarding](https://support.discord.com/hc/en-us/articles/11074987197975-Community-Onboarding-FAQ) · [Discord AutoMod guidance](https://support.discord.com/hc/en-us/articles/10989121220631-How-to-Protect-Your-Server-from-Raids-101) |
 
-## ช่องว่างใน Prism ที่ตรวจจากโค้ด
+## รอบ UI ที่เพิ่มใน Dashboard
+
+- Overview มี Quick Setup และทางลัดเข้า Feature library มีรายการ 45 ฟีเจอร์ใน 6 หมวด พร้อมค้นและกรองตามสถานะ จากเมนูเซิร์ฟเวอร์เปิดด้วย `?view=features`
+- Quick Setup ยืนยันสิทธิ์จาก Discord OAuth ของเซิร์ฟเวอร์ที่เลือกและแสดงว่าตรวจพบค่าตั้งบริการหรือยัง การทดสอบว่าเข้าเซิร์ฟเวอร์ ส่งข้อความ หรือเล่นเพลงจริง ให้ใช้ทางลัดเข้าโมดูลที่มีอยู่
+- ป้าย Open in Prism ใช้กับหน้าที่เปิดได้ในเว็บ, Requires setup ใช้กับเครื่องมือที่ต้องมีสิทธิ์หรือเชื่อมบริการ และ Planned ใช้กับขอบเขตที่จะทำหลังบ้าน ไม่มีคำสั่งให้เปิดใช้รายการ Planned
+
+## ช่องว่างใน Prism ที่ตรวจจากโค้ดก่อนเพิ่ม Quick Setup
 
 - Workspace มี 18 มุมมองและเมนูเลื่อนบนมือถือแล้ว แต่หน้า Overview ยังเป็นกราฟหรือข้อความพร้อมลิงก์ และหน้า Setup ตรวจเฉพาะห้องสำหรับ Embed เริ่มที่ [หน้า Guild Dashboard](../apps/web/app/%28server%29/dashboard/%5BguildId%5D/page.tsx) และ [Channel Access Check](../apps/web/components/dashboard/channel-access-check.tsx)
 - Live alerts รองรับ 5 บัญชีต่อแพลตฟอร์ม แต่ใช้ตัวเลือกทีละบัญชีและให้กรอก ID ห้อง Discord เอง มีสถานะความพร้อมของผู้ให้บริการและสถานะสมัคร Twitch บางส่วน ยังขาดผลส่งล่าสุดรายบัญชี เริ่มที่ [Notification Editor](../apps/web/components/dashboard/notification-editor.tsx)
@@ -45,4 +51,4 @@
 - ทำหนึ่งหมวดและหนึ่ง Panel ก่อน ใช้ลำดับเปิด → รับเรื่อง → ปิด จากนั้นจัดเก็บ Transcript v2 รองรับ Components V2 ในพื้นที่ private และออกลิงก์ 60 วินาทีหลังตรวจสิทธิ์
 - เมื่อยืนยันวงจรบนเซิร์ฟเวอร์ทดสอบแล้ว ค่อยเพิ่มรายการ Ticket สำหรับทีมงาน หลายหมวด และรายงาน
 
-**งานต่อที่เสนอ** เริ่ม Quick Setup แบบอ่านสถานะก่อน แล้วต่อ Live alerts ให้แอดมินตรวจห้องและผลส่งได้จากหน้าเดียว งานรอบนี้เป็นรีเสิร์ชและอัปเดตเอกสารใน GitHub
+**งานหลังบ้านรอบถัดไป** เติมการตรวจสถานะจริงใน Quick Setup แล้วต่อ Live alerts ให้เลือกห้อง ตรวจผลส่ง และทดสอบข้อความรายบัญชีได้ก่อนย้ายไป Activity log และ Tickets เลือกขอบเขตและเกณฑ์จากรายการด้านบน

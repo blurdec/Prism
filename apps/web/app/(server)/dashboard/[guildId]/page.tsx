@@ -1,12 +1,14 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Mail, Radio, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { AuditList, ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
 import { EmbedEditor } from '@/components/dashboard/embed-editor'
+import { FeatureLibrary } from '@/components/dashboard/feature-library'
+import { QuickSetup } from '@/components/dashboard/quick-setup'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
@@ -39,6 +41,7 @@ const groups = [
   { title: 'Server', items: [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
+    { id: 'features', label: 'Feature library', icon: LayoutGrid },
     { id: 'channels', label: 'Discord channels', icon: Hash },
     { id: 'roles', label: 'Discord roles', icon: Tags },
     { id: 'button-roles', label: 'Button roles', icon: Tags },
@@ -181,13 +184,17 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <ServerDirectory guildId={selectedGuild.id} viewerId={data.viewer.id} view={active.id} />
           </GuildSection>
         )}
-        {active.id === 'overview' && (stats ? <ActivityChart stats={stats} /> : <GuildSection id="overview" title="Server overview" description={status === 'empty' ? 'No activity has been recorded for this server yet.' : 'Use the dashboard menu to manage this server.'} icon={Activity}>
-          <div className="flex flex-wrap gap-2">
-            {sections.filter(item => ['channels', 'welcome', 'anti-spam', 'notifications', 'commands'].includes(item.id)).map(item => (
-              <Link key={item.id} href={viewLink(item.id)} className="inline-flex min-h-10 items-center rounded-lg border border-white/10 px-3 text-sm text-indigo-100 hover:bg-indigo-400/10">{item.label}</Link>
-            ))}
+        {active.id === 'overview' && (
+          <div className="space-y-4">
+            <QuickSetup serverPath={serverPath} />
+            {stats && <ActivityChart stats={stats} />}
           </div>
-        </GuildSection>)}
+        )}
+        {active.id === 'features' && (
+          <GuildSection id="features" title="Feature library" description="Find settings, integrations, and planned features for your server." icon={LayoutGrid}>
+            <FeatureLibrary serverPath={serverPath} />
+          </GuildSection>
+        )}
         {active.id === 'setup' && <GuildSection id="setup" title="Setup & permissions" description="Check where your account and Prism can send embeds." icon={Shield}>
           <a href={`https://discord.com/channels/${selectedGuild.id}`} target="_blank" rel="noopener noreferrer" className="button">Open in Discord <ArrowUpRight size={15} aria-hidden /></a>
           {!preview && <ChannelAccessCheck guildId={selectedGuild.id} />}
