@@ -8,6 +8,8 @@ export interface DashboardGuild {
   id: string
   name: string
   iconUrl: string | null
+  // Set when the viewer opens this server through a Prism Manager role instead of Manage Server.
+  manager?: boolean
 }
 
 export interface DashboardSettings {
@@ -59,4 +61,6 @@ export interface DashboardData {
   loginUrl: string | null
   inviteUrl: string | null
   error: string | null
+  // Modules a Manager may open in the selected server; null for admins (everything).
+  managerModules?: string[] | null
 }

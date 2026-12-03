@@ -120,6 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   <Link href={`/dashboard/${guild.id}${embedView ? '?view=embeds' : ''}`} className={`${styles.serverCard} ${guild.id === invitedGuild?.id ? styles.inviteResult : ''} group`}>
                     <ServerMark iconUrl={guild.iconUrl} />
                     <span className="min-w-0 break-words text-lg font-semibold">{guild.name}</span>
+                    {guild.manager && <span className="muted text-xs">{t('สิทธิ์ผู้จัดการ Prism', 'Prism Manager access')}</span>}
                     {guild.id === invitedGuild?.id && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}
                     <span className="mt-auto flex w-full items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm text-zinc-300 group-hover:text-cyan-100 group-focus-visible:text-cyan-100">
                       {embedView ? t('เปิดตัวแก้ไข Embed', 'Open the Embed editor') : t('เปิดแดชบอร์ด', 'Open dashboard')} <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-cyan-200" />

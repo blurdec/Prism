@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Gavel, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Gavel, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp, Gem, BadgeCheck, DoorClosed, Star, Clock, Timer, UserCog, ShieldX } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -30,6 +30,7 @@ import { ServerDirectory } from '@/components/dashboard/server-directory'
 import { MobileDashboardMenu } from '@/components/dashboard/mobile-dashboard-menu'
 import { LegacyDashboardLink } from '@/components/dashboard/legacy-dashboard-link'
 import { getDashboard } from '@/lib/dashboard'
+import type { StaffModule } from '@/lib/community/settings'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
 import { PrismMark } from '@/components/shell/prism-mark'
@@ -37,6 +38,12 @@ import { TicketsPanel } from '@/components/dashboard/tickets-panel'
 import { CommunityPanel } from '@/components/dashboard/community-panel'
 import { LevelsPanel } from '@/components/dashboard/levels-panel'
 import { AutomationPanel } from '@/components/dashboard/automation-panel'
+import { ShardsPanel } from '@/components/dashboard/shards-panel'
+import { ProfilesPanel } from '@/components/dashboard/profiles-panel'
+import { ChambersPanel } from '@/components/dashboard/chambers-panel'
+import { ServerToolsPanel } from '@/components/dashboard/server-tools-panel'
+import { StaffPanel } from '@/components/dashboard/staff-panel'
+import { AntiNukePanel } from '@/components/dashboard/anti-nuke-panel'
 
 type GuildParams = Promise<{ guildId: string }>
 
@@ -60,6 +67,7 @@ const groups = [
     { id: 'roles', label: 'Discord roles', icon: Tags },
     { id: 'button-roles', label: 'Button roles', icon: Tags },
     { id: 'activity', label: 'Activity log', icon: History },
+    { id: 'staff', label: 'Staff & managers', icon: UserCog },
   ] },
   { title: 'Moderation', items: [
     { id: 'anti-spam', label: 'Anti-spam', icon: ShieldAlert },
@@ -68,6 +76,7 @@ const groups = [
     { id: 'cases', label: 'Moderation cases', icon: Gavel },
     { id: 'immunity', label: 'Protected roles', icon: ShieldCheck },
     { id: 'server-logs', label: 'Server logs', icon: ScrollText },
+    { id: 'anti-nuke', label: 'Anti-nuke', icon: ShieldX },
   ] },
   { title: 'Welcome & Goodbye', items: [
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
@@ -82,6 +91,9 @@ const groups = [
   { title: 'Tools', items: [
     { id: 'commands', label: 'Command guide', icon: Terminal },
     { id: 'decorator', label: 'Room templates', icon: Boxes },
+    { id: 'starboard', label: 'Starboard', icon: Star },
+    { id: 'scheduled', label: 'Scheduled messages & reminders', icon: Clock },
+    { id: 'auto-delete', label: 'Auto delete & slowmode', icon: Timer },
   ] },
   { title: 'Community', items: [
     { id: 'music', label: 'Music & DJ role', icon: Headphones },
@@ -93,6 +105,9 @@ const groups = [
     { id: 'giveaways', label: 'Giveaways', icon: Gift },
     { id: 'custom-commands', label: 'Rays · Custom commands', icon: Zap },
     { id: 'autoresponders', label: 'Rays · Autoresponders', icon: MessageCircleReply },
+    { id: 'shards', label: 'Shards', icon: Gem },
+    { id: 'profiles', label: 'Profiles & Facets', icon: BadgeCheck },
+    { id: 'chambers', label: 'Chambers', icon: DoorClosed },
     { id: 'club', label: 'Prism Club', icon: Crown },
   ] },
 ] as const
@@ -100,13 +115,26 @@ const groups = [
 type Section = (typeof groups)[number]['items'][number]
 const sections: Section[] = groups.flatMap(group => [...group.items] as Section[])
 
+// Views a Prism Manager role can open (Wave 3 staff management), by staff module.
+const managerViews: Record<string, StaffModule> = {
+  tickets: 'tickets', levels: 'levels', events: 'community', polls: 'community', giveaways: 'community',
+  'custom-commands': 'automation', autoresponders: 'automation', cases: 'cases', shards: 'shards', profiles: 'profiles',
+  chambers: 'chambers', starboard: 'starboard', scheduled: 'scheduled', 'auto-delete': 'autoDelete',
+}
+
 export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<{ view?: string | string[] }> }) {
   const [{ guildId }, { view: request }] = await Promise.all([params, searchParams])
-  const active: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
-  const needsDatabase = ['overview', 'analytics', 'activity', 'music', 'economy'].includes(active.id)
+  const requested: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
+  const needsDatabase = ['overview', 'analytics', 'activity', 'music', 'economy'].includes(requested.id)
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const data = await getDashboard(guildId, locale, needsDatabase)
+  // Managers see only the modules their role grants; admins see everything.
+  const granted = data.managerModules ?? null
+  const visible = (id: string) => !granted || (id in managerViews && granted.includes(managerViews[id]!))
+  const shownGroups = groups.map(group => ({ ...group, items: group.items.filter(item => visible(item.id)) })).filter(group => group.items.length)
+  const shownSections = sections.filter(section => visible(section.id))
+  const active: Section = visible(requested.id) ? requested : shownSections[0] ?? requested
   const { selectedGuild, stats, settings, status } = data
   const preview = data.mode === 'preview'
   const serverPath = `/dashboard/${guildId}`
@@ -166,7 +194,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       <ArrowLeftRight size={16} aria-hidden className="shrink-0 text-indigo-200" />
     </Link>
   )
-  const navigation = groups.map(group => (
+  const navigation = shownGroups.map(group => (
     <div key={group.title} className={styles.navigationGroup}>
       <p className={styles.navigationHeading}>{group.title}</p>
       <ul className="space-y-0.5">
@@ -185,7 +213,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
 
   return (
     <div className={styles.workspace}>
-      <LegacyDashboardLink path={serverPath} views={sections.map(item => item.id)} />
+      <LegacyDashboardLink path={serverPath} views={shownSections.map(item => item.id)} />
       <header className={styles.mobileWorkspaceBar}>
         <MobileDashboardMenu header={brand} account={account}>{navigation}</MobileDashboardMenu>
         {serverSwitch}
@@ -201,7 +229,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       <main id="main-content" tabIndex={-1} className={styles.workspaceContent}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h1 className="min-w-0 break-words text-xl font-semibold sm:text-2xl">{active.label}</h1>
-          <DashboardSearch serverPath={serverPath} sections={sections.map(({ id, label }) => ({ view: id, label }))} />
+          <DashboardSearch serverPath={serverPath} sections={shownSections.map(({ id, label }) => ({ view: id, label }))} />
         </div>
         {status === 'error' && <p className="mb-4 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-100" role="alert">
           {data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}{' '}
@@ -322,6 +350,34 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description={active.id === 'custom-commands' ? 'Add server slash commands that reply with your text and can give a role.'
             : 'Reply to messages that match a trigger, or give a role. Requires the Member Worker and the Message Content intent.'} icon={active.icon}>
           {!preview && <AutomationPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
+        </GuildSection>}
+        {active.id === 'shards' && <GuildSection id="shards" title="Shards"
+          description="Members earn Shards with /shards daily and /shards work and can bet them in two small games. Every change is recorded." icon={Gem}>
+          {!preview && <ShardsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'profiles' && <GuildSection id="profiles" title="Profiles & Facets"
+          description="Members show a profile with /profile. Facets are badges you award or that unlock at a Light level." icon={BadgeCheck}>
+          {!preview && <ProfilesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'chambers' && <GuildSection id="chambers" title="Chambers"
+          description="Joining the lobby voice channel creates a private voice Chamber for that member. Empty Chambers are removed. Requires the Member Worker." icon={DoorClosed}>
+          {!preview && <ChambersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {(active.id === 'starboard' || active.id === 'scheduled' || active.id === 'auto-delete') && <GuildSection id={active.id} title={active.label}
+          description={{
+            starboard: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.',
+            scheduled: 'Post a message later or on a repeat, and let members set reminders with /remind. Requires the Member Worker tick.',
+            'auto-delete': 'Delete messages after a set time in chosen channels, and set slowmode. Auto delete requires the Member Worker tick.',
+          }[active.id]} icon={active.icon}>
+          {!preview && <ServerToolsPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
+        </GuildSection>}
+        {active.id === 'staff' && <GuildSection id="staff" title="Staff & managers"
+          description="Give roles access to chosen dashboard modules without Manage Server. Discord permissions are still checked for every action." icon={UserCog}>
+          {!preview && <StaffPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'anti-nuke' && <GuildSection id="anti-nuke" title="Anti-nuke"
+          description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles. Requires the Member Worker." icon={ShieldX}>
+          {!preview && <AntiNukePanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {['music', 'economy'].includes(active.id) && (
           settings ? <GuildSection id={active.id} title={active.label}
