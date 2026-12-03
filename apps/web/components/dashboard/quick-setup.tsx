@@ -1,21 +1,15 @@
 import { ArrowRight, CircleCheck, Headphones, LayoutGrid, Radio, ShieldCheck, UsersRound, Wrench } from 'lucide-react'
 import Link from '@/components/i18n/link'
-import { notificationBaseConfig, notificationConfig } from '@/lib/notifications/config'
+import { liveAlertProviders, memberRelayConfigured } from '@/lib/dashboard/integration-status'
 import { GuildSection } from './guild-details'
 import styles from './dashboard.module.css'
 
 export function QuickSetup({ serverPath }: { serverPath: string }) {
-  const notifications = notificationBaseConfig()
-  const sources = [
-    { name: 'Twitch', configured: !!notificationConfig(notifications) },
-    { name: 'YouTube', configured: !!(notifications?.youtubeApiKey && notifications.schedulerConfigured) },
-    { name: 'TikTok', configured: !!notifications?.tiktokRelaySecret },
-  ]
-  const memberRelayConfigured = (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32
+  const sources = liveAlertProviders()
   const checks = [
     { title: 'Discord account', detail: 'Your account can manage this server.', state: 'Verified', Icon: CircleCheck, ok: true },
     { title: 'Bot and channel permissions', detail: 'Check which channels Prism can post announcements and embeds to.', state: 'Check access', Icon: ShieldCheck, view: 'setup' },
-    { title: 'Welcome & Goodbye', detail: 'Choose a message and destination, then verify delivery from the Member Worker.', state: memberRelayConfigured ? 'Relay configured' : 'Worker setup needed', Icon: UsersRound, view: 'welcome' },
+    { title: 'Welcome & Goodbye', detail: 'Choose a message and destination, then verify delivery from the Member Worker.', state: memberRelayConfigured() ? 'Relay configured' : 'Worker setup needed', Icon: UsersRound, view: 'welcome' },
     { title: 'Discord voice', detail: 'Review DJ settings and verify Lavalink voice playback in a test channel.', state: 'Check playback', Icon: Headphones, view: 'music' },
   ]
 

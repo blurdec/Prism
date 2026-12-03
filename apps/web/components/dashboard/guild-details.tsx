@@ -32,6 +32,10 @@ const auditLabels: Record<string, Localized> = {
   'moderation.timeout': { th: 'จำกัดสิทธิ์สมาชิกชั่วคราว', en: 'Timed out a member' },
 }
 
+export function auditEventLabel(eventType: string, locale: Locale) {
+  return auditLabels[eventType]?.[locale] ?? eventType
+}
+
 export function AuditList({ activity, locale }: { activity: Stats['activity'] | undefined; locale: Locale }) {
   const t = (th: string, en: string) => localize(locale, th, en)
   const auditDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
@@ -42,7 +46,7 @@ export function AuditList({ activity, locale }: { activity: Stats['activity'] | 
         <ul className="mt-2 divide-y divide-white/10">
           {activity.map(entry => (
             <li key={entry.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm">
-              <span className="break-words">{entry.label ?? auditLabels[entry.eventType]?.[locale] ?? entry.eventType}</span>
+              <span className="break-words">{entry.label ?? auditEventLabel(entry.eventType, locale)}</span>
               <time className="muted text-xs" dateTime={entry.createdAt}>{auditDate.format(new Date(entry.createdAt))}</time>
             </li>
           ))}

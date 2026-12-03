@@ -1,6 +1,8 @@
 import { Activity, ArrowRight, Database, Hash, Radio, ShieldCheck, Tags, UsersRound } from 'lucide-react'
 import Link from '@/components/i18n/link'
-import { readLiveOverview } from '@/lib/dashboard/live-overview'
+import { getLiveOverview, getMemberActivity } from '@/lib/dashboard/overview-health'
+import { memberRelayConfigured } from '@/lib/dashboard/integration-status'
+import { memberTrend, type MemberTrend } from '@/lib/dashboard/member-trend'
 import { GuildSection } from './guild-details'
 import styles from './dashboard.module.css'
 
@@ -13,13 +15,24 @@ function formatCount(value: number | null) {
   return value === null ? 'Unavailable' : new Intl.NumberFormat('en').format(value)
 }
 
+function trendNote(trend: MemberTrend) {
+  switch (trend.state) {
+    case 'needs-setup': return 'Joins/leaves: Needs setup. Set the member relay token on Vercel and the Member Worker, then enable Server Members Intent.'
+    case 'cant-check': return 'Joins/leaves: Can’t check. The member event store could not be read.'
+    case 'no-events': return 'Joins/leaves: no events received from the Member Worker in the last 7 days.'
+    case 'ready': return `Last 7 days: +${formatCount(trend.joined)} joined · −${formatCount(trend.left)} left`
+  }
+}
+
 export async function LiveOverview({ guildId, viewerId, serverPath, analytics = false }: {
   guildId: string; viewerId: string; serverPath: string; analytics?: boolean
 }) {
-  const live = await readLiveOverview(guildId, viewerId)
+  const relay = memberRelayConfigured()
+  const [live, history] = await Promise.all([getLiveOverview(guildId, viewerId), relay ? getMemberActivity(guildId) : null])
+  const trend = memberTrend(relay, history)
   const setup = `${serverPath}?view=setup`
   const metrics = [
-    { label: 'Members', value: formatCount(live.members), note: 'Approximate Discord count', Icon: UsersRound },
+    { label: 'Members', value: formatCount(live.members), note: 'Approximate Discord count', extra: trendNote(trend), Icon: UsersRound },
     { label: 'Visible channels', value: formatCount(live.channels), note: 'Accessible to you and Prism', Icon: Hash },
     { label: 'Roles', value: formatCount(live.roles), note: live.managedRoles === null ? 'Excludes @everyone' : `${formatCount(live.managedRoles)} managed by integrations`, Icon: Tags },
   ]
@@ -40,12 +53,13 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
         </div>
       </dl>}
       <dl className={styles.setupGrid}>
-        {metrics.map(({ label, value, note, Icon }) => <div key={label} className={styles.setupCard}>
+        {metrics.map(({ label, value, note, extra, Icon }) => <div key={label} className={styles.setupCard}>
           <Icon size={18} className="shrink-0 text-indigo-200" aria-hidden />
           <div className="min-w-0">
             <dt className="text-sm font-medium">{label}</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
             <dd className="muted mt-1 text-xs">{note}</dd>
+            {extra && <dd className={`mt-1 text-xs ${trend.state === 'ready' ? 'text-cyan-100' : 'text-amber-200'}`}>{extra}</dd>}
           </div>
         </div>)}
       </dl>
