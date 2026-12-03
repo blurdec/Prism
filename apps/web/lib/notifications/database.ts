@@ -1,12 +1,12 @@
 import 'server-only'
 import { databaseTls } from '../supabase/database-tls'
 import postgres from 'postgres'
-import type { NotificationConfig } from './config'
+import type { NotificationBaseConfig, NotificationConfig } from './config'
 import type { NotificationRule, NotificationRuleInput, NotificationTemplate } from './template'
 
 let connection: ReturnType<typeof postgres> | undefined
 
-function database(config: NotificationConfig) {
+export function notificationDatabase(config: NotificationBaseConfig) {
   connection ??= postgres(config.databaseUrl, {
     prepare: false,
     fetch_types: false,
@@ -21,8 +21,8 @@ function database(config: NotificationConfig) {
   return connection
 }
 
-export async function readNotificationRule(config: NotificationConfig, guildId: string) {
-  const sql = database(config)
+export async function readNotificationRule(config: NotificationBaseConfig, guildId: string) {
+  const sql = notificationDatabase(config)
   const [rule] = await sql<NotificationRule[]>`
     select guild_id as "guildId", channel_id as "channelId", broadcaster_id as "broadcasterId",
       twitch_login as "twitchLogin", enabled, template, subscription_status as "subscriptionStatus"
@@ -32,9 +32,9 @@ export async function readNotificationRule(config: NotificationConfig, guildId: 
 }
 
 export async function saveNotificationRule(
-  config: NotificationConfig, rule: NotificationRuleInput, broadcasterId: string, subscription: { id: string; status: string } | null,
+  config: NotificationBaseConfig, rule: NotificationRuleInput, broadcasterId: string, subscription: { id: string; status: string } | null,
 ) {
-  const sql = database(config)
+  const sql = notificationDatabase(config)
   const [saved] = await sql<NotificationRule[]>`
     insert into prism_notifications.twitch_rules
       (guild_id, channel_id, broadcaster_id, twitch_login, enabled, template, subscription_id, subscription_status)
@@ -56,7 +56,7 @@ type TwitchEvent = {
 }
 
 export async function enqueueTwitchEvent(config: NotificationConfig, event: TwitchEvent) {
-  const sql = database(config)
+  const sql = notificationDatabase(config)
   await sql`
     with active_rules as (
       update prism_notifications.twitch_rules set subscription_status = 'enabled'
@@ -73,7 +73,7 @@ export async function enqueueTwitchEvent(config: NotificationConfig, event: Twit
 }
 
 export async function revokeTwitchSubscription(config: NotificationConfig, id: string, broadcasterId: string, status: string) {
-  const sql = database(config)
+  const sql = notificationDatabase(config)
   await sql`
     update prism_notifications.twitch_rules set subscription_status = ${status}
     where subscription_id = ${id} and broadcaster_id = ${broadcasterId}
@@ -86,7 +86,7 @@ export type TwitchDelivery = {
 }
 
 export async function claimTwitchDeliveries(config: NotificationConfig, limit: number) {
-  const sql = database(config)
+  const sql = notificationDatabase(config)
   return sql<TwitchDelivery[]>`
     with batch as (
       select guild_id, stream_id
@@ -105,7 +105,7 @@ export async function claimTwitchDeliveries(config: NotificationConfig, limit: n
 }
 
 export async function readDeliveryTemplate(config: NotificationConfig, delivery: TwitchDelivery) {
-  const sql = database(config)
+  const sql = notificationDatabase(config)
   const [result] = await sql<{ template: NotificationTemplate }[]>`
     select template from prism_notifications.twitch_rules
     where guild_id = ${delivery.guildId} and channel_id = ${delivery.channelId} and subscription_id = ${delivery.subscriptionId}
@@ -118,7 +118,7 @@ export type TwitchDeliveryResult = { state: 'sent'; discordMessageId: string }
   | { state: 'pending'; retryAfter: number } | { state: 'failed' | 'uncertain' }
 
 export async function finishTwitchDelivery(config: NotificationConfig, delivery: TwitchDelivery, result: TwitchDeliveryResult) {
-  const sql = database(config)
+  const sql = notificationDatabase(config)
   await sql`
     update prism_notifications.twitch_deliveries
     set state = ${result.state}, discord_message_id = ${result.state === 'sent' ? result.discordMessageId : null},
@@ -130,7 +130,7 @@ export async function finishTwitchDelivery(config: NotificationConfig, delivery:
 }
 
 export async function retireTwitchDeliveries(config: NotificationConfig) {
-  const sql = database(config)
+  const sql = notificationDatabase(config)
   await sql`
     update prism_notifications.twitch_deliveries
     set state = case when state = 'sending' then 'uncertain' else 'failed' end, updated_at = now()

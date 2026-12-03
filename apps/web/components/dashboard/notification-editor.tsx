@@ -1,6 +1,7 @@
 'use client'
 
 import { Save } from 'lucide-react'
+import { liveUrl, notificationPlatforms, parseExternalRule, platformNames, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { EmbedPreview } from './embed-preview'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
@@ -16,7 +17,7 @@ const errors = {
   forbidden: { th: 'บัญชีของคุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', en: 'Your account cannot manage this server.' },
   invalid_content_type: { th: 'รูปแบบการบันทึกไม่ถูกต้อง โปรดโหลดหน้านี้ใหม่', en: 'The submission format is invalid. Reload this page.' },
   request_too_large: { th: 'ข้อความยาวเกินกำหนด', en: 'The message is too long.' },
-  invalid_request: { th: 'ตรวจชื่อช่อง Twitch, ID ห้อง Discord และข้อความก่อนบันทึก', en: 'Check the Twitch username, Discord channel ID and message.' },
+  invalid_request: { th: 'ตรวจข้อมูลช่องต้นทาง ID ห้อง Discord และข้อความก่อนบันทึก', en: 'Check the platform account, Discord channel ID, and message.' },
   invalid_channel: { th: 'เลือกห้องข้อความที่ Prism ส่ง Embed ได้ในเซิร์ฟเวอร์นี้', en: 'Choose a text channel in this server where Prism can send embeds.' },
   twitch_user_not_found: { th: 'ไม่พบช่อง Twitch นี้', en: 'This Twitch channel was not found.' },
   rate_limited: { th: 'รอสักครู่แล้วลองบันทึกอีกครั้ง', en: 'Wait a moment before saving again.' },
@@ -27,13 +28,17 @@ type ErrorCode = keyof typeof errors
 type MessageField = Exclude<keyof NotificationTemplate, 'color'>
 type EditorState = 'loading' | 'ready' | 'saving' | 'saved' | 'load-error'
 
-function defaultRule(guildId: string, locale: Locale): NotificationRuleInput {
+type Draft = Omit<NotificationRuleInput, 'twitchLogin'> & { source: string }
+
+function defaultRule(guildId: string, locale: Locale, platform: NotificationPlatform): Draft {
   return {
-    guildId, twitchLogin: '', channelId: '', enabled: false,
+    guildId, source: '', channelId: '', enabled: false,
     template: {
       content: localize(locale, '{streamer} เริ่มไลฟ์แล้ว', '{streamer} just went live'),
       title: '{title}',
-      description: localize(locale, 'หมวดเกม {game}\nดูไลฟ์ {url}', 'Category {game}\nWatch live {url}'),
+      description: platform === 'twitch'
+        ? localize(locale, 'หมวดเกม {game}\nดูไลฟ์ {url}', 'Category {game}\nWatch live {url}')
+        : localize(locale, 'ดูไลฟ์บน {platform} {url}', 'Watch live on {platform} {url}'),
       color: '#a78bfa',
     },
   }
@@ -43,23 +48,49 @@ function errorCode(value: unknown): ErrorCode {
   return typeof value === 'string' && Object.hasOwn(errors, value) ? value as ErrorCode : 'upstream_failed'
 }
 
-export function NotificationEditor({ guildId, preview }: { guildId: string; preview: boolean }) {
+export function NotificationEditor(props: { guildId: string; preview: boolean }) {
+  const locale = useLocale()
+  const [platform, setPlatform] = useState<NotificationPlatform>('twitch')
+  return (
+    <div className="min-w-0 space-y-4">
+      <label className="grid w-full max-w-60 gap-1 text-sm font-medium">
+        {localize(locale, 'แพลตฟอร์มไลฟ์', 'Live platform')}
+        <select className="field" value={platform} onChange={event => {
+          const next = notificationPlatforms.find(option => option === event.target.value)
+          if (next) setPlatform(next)
+        }}>
+          {notificationPlatforms.map(option => <option key={option} value={option}>{platformNames[option]}</option>)}
+        </select>
+      </label>
+      <PlatformNotificationEditor key={platform} {...props} platform={platform} />
+    </div>
+  )
+}
+
+function PlatformNotificationEditor({ guildId, preview, platform }: {
+  guildId: string; preview: boolean; platform: NotificationPlatform
+}) {
   const locale = useLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const id = useId()
-  const storageKey = `prism-alert-draft:${guildId}`
-  const [draft, setDraft] = useState(() => defaultRule(guildId, locale))
+  const storageKey = platform === 'twitch' ? `prism-alert-draft:${guildId}` : `prism-alert-draft:${guildId}:${platform}`
+  const [draft, setDraft] = useState(() => defaultRule(guildId, locale, platform))
   const [field, setField] = useState<MessageField>('description')
   const [state, setState] = useState<EditorState>('loading')
   const [problem, setProblem] = useState<ErrorCode | null>(null)
+  const [providerReady, setProviderReady] = useState(true)
   const [subscription, setSubscription] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     if (preview) {
       try {
-        const saved = parseNotificationRuleInput(JSON.parse(localStorage.getItem(storageKey) ?? 'null'))
-        if (saved?.guildId === guildId) setDraft(saved)
+        const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+        const saved = platform === 'twitch' ? parseNotificationRuleInput(value) : parseExternalRule(value)
+        if (saved?.guildId === guildId) {
+          const { guildId, channelId, enabled, template } = saved
+          setDraft({ guildId, channelId, enabled, template, source: 'source' in saved ? saved.source : saved.twitchLogin })
+        }
       } catch {
         // Drafts may be unavailable when storage is disabled.
       }
@@ -70,18 +101,19 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
     const controller = new AbortController()
     async function load() {
       try {
-        const response = await fetch(`/api/notifications?guildId=${encodeURIComponent(guildId)}`, { cache: 'no-store', headers: { 'accept-language': locale }, signal: controller.signal })
-        const result = await response.json() as { rule?: NotificationRule | null; code?: unknown }
+        const response = await fetch(`/api/notifications?guildId=${encodeURIComponent(guildId)}&platform=${platform}`, { cache: 'no-store', headers: { 'accept-language': locale }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+        const result = await response.json() as { rule?: NotificationRule | ExternalRule | null; code?: unknown; providerReady?: boolean }
         if (controller.signal.aborted) return
         if (!response.ok) {
           setProblem(errorCode(result.code))
           setState('load-error')
           return
         }
+        setProviderReady(result.providerReady !== false)
         if (result.rule) {
-          const { guildId, twitchLogin, channelId, enabled, template, subscriptionStatus } = result.rule
-          setDraft({ guildId, twitchLogin, channelId, enabled, template })
-          setSubscription(subscriptionStatus)
+          const { guildId, channelId, enabled, template } = result.rule
+          setDraft({ guildId, channelId, enabled, template, source: 'source' in result.rule ? result.rule.source : result.rule.twitchLogin })
+          if ('subscriptionStatus' in result.rule) setSubscription(result.rule.subscriptionStatus)
         }
         setState('ready')
       } catch {
@@ -93,7 +125,7 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
     }
     void load()
     return () => controller.abort()
-  }, [guildId, locale, preview, retry, storageKey])
+  }, [guildId, locale, platform, preview, retry, storageKey])
 
   function updateTemplate<K extends keyof NotificationTemplate>(key: K, value: NotificationTemplate[K]) {
     setDraft(current => ({ ...current, template: { ...current.template, [key]: value } }))
@@ -103,7 +135,9 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (state === 'saving' || state === 'loading' || state === 'load-error') return
-    const input = parseNotificationRuleInput(draft)
+    const { source, ...settings } = draft
+    const input = platform === 'twitch' ? parseNotificationRuleInput({ ...settings, twitchLogin: source.trim() })
+      : parseExternalRule({ ...settings, platform, source })
     if (!input) {
       setProblem('invalid_request')
       return
@@ -127,13 +161,13 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
         body: JSON.stringify(input),
         signal: AbortSignal.timeout(15_000),
       })
-      const result = await response.json() as { rule?: NotificationRule; code?: unknown }
+      const result = await response.json() as { rule?: NotificationRule | ExternalRule; code?: unknown }
       if (!response.ok || !result.rule) {
         setProblem(errorCode(result.code))
         setState('ready')
         return
       }
-      setSubscription(result.rule.subscriptionStatus)
+      if ('subscriptionStatus' in result.rule) setSubscription(result.rule.subscriptionStatus)
       setState('saved')
     } catch {
       setProblem('upstream_failed')
@@ -141,11 +175,17 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
     }
   }
 
-  const sampleLogin = isTwitchLogin(draft.twitchLogin.trim()) ? draft.twitchLogin.trim().toLowerCase() : 'prism_live'
+  const sampleSource = platform === 'twitch'
+    ? (isTwitchLogin(draft.source.trim()) ? draft.source.trim().toLowerCase() : 'prism_live')
+    : (sourceId(platform, draft.source) ?? (platform === 'youtube' ? 'UCxxxxxxxxxxxxxxxxxxxxxx' : 'prism_live'))
   const sample = renderNotificationTemplate(draft.template, {
-    streamer: sampleLogin, twitchLogin: sampleLogin, url: `https://www.twitch.tv/${sampleLogin}`,
-    title: t('มาเปิดเพลงและคุยกัน', 'Music and community night'), game: 'Just Chatting',
+    streamer: draft.source.trim() || 'Prism', twitchLogin: platform === 'twitch' ? sampleSource : '',
+    account: sampleSource, platform: platformNames[platform],
+    url: platform === 'twitch' ? `https://www.twitch.tv/${sampleSource}` : liveUrl({ platform, source: sampleSource, streamId: 'examplelive' }),
+    title: t('มาเปิดเพลงและคุยกัน', 'Music and community night'), game: platform === 'twitch' ? 'Just Chatting' : '',
   })
+  const sourceLabel = platform === 'youtube' ? t('ID ช่อง YouTube', 'YouTube channel ID')
+    : platform === 'tiktok' ? t('ชื่อผู้ใช้ TikTok', 'TikTok username') : t('ชื่อผู้ใช้ Twitch', 'Twitch username')
   const fields = [
     { key: 'content', label: t('ข้อความเหนือการ์ด', 'Message above the embed'), rows: 2 },
     { key: 'title', label: t('หัวข้อ Embed', 'Embed title'), rows: 1 },
@@ -160,15 +200,15 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
           <p className="muted mt-1 text-sm">
             {preview
               ? t('บันทึกแบบร่างในเบราว์เซอร์นี้ การทดลองนี้ไม่ส่งข้อความไป Discord', 'Drafts stay in this browser. The preview does not send a Discord message.')
-              : t('เลือกช่อง Twitch และห้อง Discord ที่จะรับการแจ้งเตือนเมื่อเริ่มไลฟ์', 'Choose a Twitch channel and the Discord channel that will receive live alerts.')}
+              : t('กำหนดบัญชีต้นทาง ห้อง Discord และข้อความแยกสำหรับแต่ละแพลตฟอร์ม', 'Set a separate account, Discord channel, and message for each platform.')}
           </p>
         </div>
         <fieldset className="min-w-0 space-y-4 disabled:opacity-60" disabled={state === 'loading' || state === 'saving' || state === 'load-error'}>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-twitch`}>
-              {t('ชื่อผู้ใช้ Twitch', 'Twitch username')}
-              <input className="field w-full" id={`${id}-twitch`} autoCapitalize="none" spellCheck={false} maxLength={25} pattern="[A-Za-z0-9_]{1,25}" required
-                value={draft.twitchLogin} onChange={event => { setDraft({ ...draft, twitchLogin: event.target.value }); setState('ready') }} />
+            <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-source`}>
+              {sourceLabel}
+              <input className="field w-full" id={`${id}-source`} autoCapitalize="none" spellCheck={false} maxLength={25} required
+                value={draft.source} onChange={event => { setDraft({ ...draft, source: event.target.value }); setState('ready') }} />
             </label>
             <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-channel`}>
               {t('ID ห้อง Discord', 'Discord channel ID')}
@@ -176,6 +216,7 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
                 value={draft.channelId} onChange={event => { setDraft({ ...draft, channelId: event.target.value }); setState('ready') }} />
             </label>
           </div>
+          {platform === 'youtube' && <p className="muted text-xs">{t('ใช้รหัสช่องที่ขึ้นต้นด้วย UC จาก YouTube Studio', 'Use the channel ID starting with UC, available in YouTube Studio.')}</p>}
           <p id={`${id}-channel-help`} className="muted text-xs">{t('เปิดโหมดนักพัฒนาใน Discord แล้วคลิกขวาที่ห้องเพื่อคัดลอก ID', 'Enable Developer Mode in Discord, then right-click the channel to copy its ID.')}</p>
           {fields.map(({ key, label, rows }) => (
             <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">
@@ -187,7 +228,7 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
           <div>
             <p className="muted mb-2 text-xs">{t('เพิ่มตัวแปรในช่องข้อความที่เลือกล่าสุด', 'Insert a variable into the last focused message field')}</p>
             <div className="flex flex-wrap gap-1.5">
-              {notificationTemplateTokens.map(token => (
+              {notificationTemplateTokens.filter(token => platform === 'twitch' || (token !== 'twitchLogin' && token !== 'game')).map(token => (
                 <button key={token} type="button" className="button min-h-9 px-2 py-1 font-mono text-xs"
                   onClick={() => updateTemplate(field, (draft.template[field] + `{${token}}`).slice(0, notificationTemplateLimits[field]))}>
                   {`{${token}}`}
@@ -202,6 +243,7 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
             </label>
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" className="size-4 accent-indigo-400" checked={draft.enabled}
+                disabled={!preview && !providerReady && !draft.enabled}
                 onChange={event => { setDraft({ ...draft, enabled: event.target.checked }); setState('ready') }} />
               {t('เปิดแจ้งเตือนเมื่อเริ่มไลฟ์', 'Enable live alerts')}
             </label>
@@ -210,6 +252,13 @@ export function NotificationEditor({ guildId, preview }: { guildId: string; prev
             {state === 'saving' ? t('กำลังบันทึก', 'Saving') : preview ? t('บันทึกแบบร่าง', 'Save draft') : t('บันทึกการแจ้งเตือน', 'Save alert')}
           </button>
         </fieldset>
+        {!preview && !providerReady && state !== 'loading' && <p role="status" className="muted text-sm">
+          {platform === 'tiktok'
+            ? t('TikTok LIVE ต้องตั้งค่าตัวเชื่อมต่อที่ได้รับอนุญาตก่อนเปิดแจ้งเตือน', 'TikTok LIVE needs an authorized connector before you can enable alerts.')
+            : platform === 'youtube'
+              ? t('YouTube ต้องตั้งค่า Data API และงานตรวจตามเวลาก่อนเปิดแจ้งเตือน', 'YouTube needs a Data API key and a scheduled poller before you can enable alerts.')
+              : t('Twitch ต้องตั้งค่า EventSub ก่อนเปิดแจ้งเตือน', 'Twitch needs EventSub configuration before you can enable alerts.')}
+        </p>}
         {state === 'loading' && <p role="status" className="muted text-sm">{t('กำลังโหลดการตั้งค่า', 'Loading alert settings')}</p>}
         {problem && <p role="alert" className="text-sm text-rose-200">{errors[problem][locale]}</p>}
         {state === 'load-error' && <button className="button" type="button" onClick={() => { setProblem(null); setState('loading'); setRetry(value => value + 1) }}>{t('ลองโหลดอีกครั้ง', 'Try loading again')}</button>}

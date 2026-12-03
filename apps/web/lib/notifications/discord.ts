@@ -1,11 +1,11 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import { isSnowflake } from '../../types/discord'
-import type { NotificationConfig } from './config'
+import type { NotificationBaseConfig } from './config'
 import type { TwitchDelivery, TwitchDeliveryResult } from './database'
 import { isRecord, renderNotificationTemplate, type NotificationTemplate, type NotificationVariables } from './template'
 
-export type DiscordBotConfig = Pick<NotificationConfig, 'discordBotToken' | 'discordBotId'>
+export type DiscordBotConfig = Pick<NotificationBaseConfig, 'discordBotToken' | 'discordBotId'>
 
 const discord = 'https://discord.com/api/v10'
 const viewChannel = 1n << 10n
@@ -146,9 +146,10 @@ export function discordNotificationPayload(template: NotificationTemplate, varia
 }
 
 export async function sendDiscordNotification(
-  config: NotificationConfig, delivery: TwitchDelivery, template: NotificationTemplate, variables: NotificationVariables,
+  config: DiscordBotConfig, delivery: Pick<TwitchDelivery, 'guildId' | 'streamId' | 'channelId' | 'attempts'>,
+  template: NotificationTemplate, variables: NotificationVariables, nonceScope?: string,
 ): Promise<TwitchDeliveryResult> {
-  const nonce = createHash('sha256').update(`${delivery.guildId}:${delivery.streamId}`).digest('hex').slice(0, 24)
+  const nonce = createHash('sha256').update(`${nonceScope ? nonceScope + ':' : ''}${delivery.guildId}:${delivery.streamId}`).digest('hex').slice(0, 24)
   const payload = discordNotificationPayload(template, variables, nonce)
   if (!payload) return { state: 'failed' }
 

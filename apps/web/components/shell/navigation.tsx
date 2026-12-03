@@ -56,7 +56,7 @@ const guildSections = [
   { hash: 'economy', title: { th: 'เครดิต การ์ด และเลเวล', en: 'Credits, cards & leveling' }, keywords: 'economy cards leveling xp', icon: Coins },
   { hash: 'tickets', title: { th: 'Ticket และบันทึกเหตุการณ์', en: 'Tickets & logs' }, keywords: 'transcript logs ซัพพอร์ต', icon: Ticket },
   { hash: 'embeds', title: { th: 'ตัวแก้ Embed', en: 'Embed editor' }, keywords: 'announcements discord ประกาศ ข้อความ embed', icon: MessageSquareText },
-  { hash: 'notifications', title: { th: 'แจ้งเตือนไลฟ์', en: 'Live alerts' }, keywords: 'twitch embeds notifications ไลฟ์', icon: BellRing },
+  { hash: 'notifications', title: { th: 'แจ้งเตือนไลฟ์', en: 'Live alerts' }, keywords: 'twitch youtube tiktok embeds notifications ไลฟ์', icon: BellRing },
   { hash: 'club', title: { th: 'สิทธิ์ Prism Club', en: 'Prism Club benefits' }, keywords: 'free premium entitlement subscription', icon: Shield },
 ] as const
 

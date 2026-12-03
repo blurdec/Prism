@@ -46,6 +46,18 @@ npm run dev
 
 ตัวแปรที่ใช้ในข้อความ ได้แก่ `{streamer}`, `{twitchLogin}`, `{url}`, `{title}` และ `{game}` Discord จะไม่ส่ง ping จากข้อความในเทมเพลต ระบบจัดเก็บสถานะงานไว้ในฐานข้อมูลและหลีกเลี่ยงการส่งซ้ำเมื่อไม่สามารถยืนยันผลของคำขอ Discord ได้
 
+## แจ้งเตือน YouTube และ TikTok LIVE
+
+หลังล็อกอิน ให้เปิด **Dashboard → เซิร์ฟเวอร์ → Live alerts** แล้วเลือก Twitch, YouTube หรือ TikTok แต่ละแพลตฟอร์มบันทึกได้หนึ่งบัญชีต้นทางและหนึ่งห้อง Discord ต่อเซิร์ฟเวอร์ พร้อมข้อความและสีแยกกัน เปิดใช้พร้อมกันได้เมื่อเชื่อมต่อครบ ระบบเดิมของ Twitch ใช้การตั้งค่าเดิมได้
+
+- ฐานข้อมูลใช้ [migration สำหรับแจ้งเตือนหลายแพลตฟอร์ม](supabase/migrations/20261203000100_prism_multi_platform_live_alerts.sql) ต่อจาก migration ของ Twitch
+- **YouTube** ตั้ง `YOUTUBE_DATA_API_KEY` ที่จำกัดให้ใช้เฉพาะ YouTube Data API v3 ฝั่งเซิร์ฟเวอร์ ใส่รหัสช่องรูปแบบ `UC…` ในแดชบอร์ด ตั้ง `CRON_SECRET` และให้ scheduler เรียก `GET /api/notifications/drain` พร้อม Bearer token ทุก 5 นาที ตัวตรวจเลือกหนึ่งช่องต่อรอบ มีช่วงพักอย่างน้อย 30 นาทีต่อช่อง และจำกัดการค้นหารวม 80 ครั้งต่อวันตามเวลา Pacific การแจ้งเตือนอาจล่าช้าตามจำนวนช่องและโควตา ตรวจเฉพาะไลฟ์สาธารณะที่เริ่มแล้วในช่วง 2 ชั่วโมงล่าสุด
+- **TikTok LIVE** ใช้ตัวเชื่อมต่อเหตุการณ์ LIVE ที่ได้รับอนุญาต ตั้งค่า `TIKTOK_LIVE_RELAY_SECRET` เป็นค่าสุ่ม 64 ตัวอักษร hex ทั้งในตัวเชื่อมต่อและฝั่ง Prism ใช้ชื่อผู้ใช้ TikTok ในแดชบอร์ด ตั้ง scheduler ตัวเดียวกันเพื่อส่งซ้ำเมื่อ Discord ตอบ 429
+- **ตัวเชื่อมต่อ TikTok** ส่ง `POST /api/webhooks/tiktok` เป็น JSON โดยมี `type: "live.started"`, `username`, `liveId` (สตริงตัวเลข), `displayName`, `title` และ `startedAt` (เวลา ISO 8601) ตั้ง header `X-Prism-Relay-Signature: t=<Unix seconds>,v1=<hex HMAC-SHA256>` โดยเซ็นข้อความ `timestamp + "." + rawBody` ด้วย secret แบบสตริง ใช้ timestamp ของคำขอใหม่เมื่อ retry และคง `liveId` เดิมไว้ Prism ตอบ 204 หลังบันทึกเข้าคิว
+- **เทมเพลต** ใช้ `{streamer}`, `{account}`, `{platform}`, `{title}` และ `{url}` ได้ทั้งสามแพลตฟอร์ม Twitch ยังรองรับ `{game}` และ `{twitchLogin}`
+
+[YouTube search.list](https://developers.google.com/youtube/v3/docs/search/list) · [TikTok Webhook Events](https://developers.tiktok.com/docs/en/webhooks-events)
+
 ## บอทเพลงในห้องเสียง
 
 ตัวเล่นเพลงใช้ Lavalink v4.2.2 รองรับ DAVE และรันคู่กับ Discord Gateway worker บนเครื่องที่เปิดต่อเนื่อง ค้นหาเพลงจาก SoundCloud หรือใช้คลังไฟล์ที่ผู้ดูแลเตรียมไว้ได้ ดูการตั้งค่าและคำสั่งใน [คู่มือ Voice Worker](apps/voice-worker/README.md)

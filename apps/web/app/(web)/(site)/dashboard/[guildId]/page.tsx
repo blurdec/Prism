@@ -60,7 +60,7 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
     </GuildSection>
   )
   const notificationSection = selectedGuild && data.viewer && (
-    <GuildSection id="notifications" title={t('แจ้งเตือน Twitch ไลฟ์สด', 'Twitch live alerts')} description={t('ปรับข้อความ หัวข้อ รายละเอียด และสีของ Embed ด้วยพรีวิวสด', 'Customize the message, title, description and accent color with a live preview.')} icon={BellRing}>
+    <GuildSection id="notifications" title={t('แจ้งเตือนไลฟ์หลายแพลตฟอร์ม', 'Live alerts')} description={t('เลือก Twitch, YouTube หรือ TikTok และปรับข้อความ Embed แยกกัน', 'Choose Twitch, YouTube, or TikTok and customize each Discord embed separately.')} icon={BellRing}>
       <NotificationEditor key={selectedGuild.id} guildId={selectedGuild.id} preview={preview} />
     </GuildSection>
   )
