@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Gavel, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -18,6 +18,8 @@ import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
 import { ModerationActions } from '@/components/dashboard/moderation-actions'
+import { SafetyEditor } from '@/components/dashboard/safety-editor'
+import { CasesPanel } from '@/components/dashboard/cases-panel'
 import { AutoModEditor } from '@/components/dashboard/automod-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { NeedsAttention, OverviewActivity, PermissionAudit } from '@/components/dashboard/overview-cards'
@@ -57,12 +59,17 @@ const groups = [
   ] },
   { title: 'Moderation', items: [
     { id: 'anti-spam', label: 'Anti-spam', icon: ShieldAlert },
+    { id: 'raid', label: 'Raid protection', icon: Siren },
     { id: 'member-actions', label: 'Member actions', icon: Shield },
+    { id: 'cases', label: 'Moderation cases', icon: Gavel },
+    { id: 'immunity', label: 'Protected roles', icon: ShieldCheck },
+    { id: 'server-logs', label: 'Server logs', icon: ScrollText },
   ] },
   { title: 'Welcome & Goodbye', items: [
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
     { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
     { id: 'welcome-dm', label: 'Welcome DMs', icon: Mail },
+    { id: 'join-roles', label: 'Refract · Auto roles', icon: Sparkles },
   ] },
   { title: 'Live', items: [
     { id: 'notifications', label: 'Live alerts & embeds', icon: Radio },
@@ -257,6 +264,19 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'member-actions' && <GuildSection id="member-actions" title="Moderate a member"
           description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action." icon={Shield}>
           <ModerationActions guildId={selectedGuild.id} />
+        </GuildSection>}
+        {active.id === 'cases' && <GuildSection id="cases" title="Moderation cases"
+          description="Warnings, timeouts, kicks, and bans with the reason, moderator, and time. Actions from Member actions are recorded here automatically." icon={Gavel}>
+          {!preview && <CasesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {(active.id === 'server-logs' || active.id === 'join-roles' || active.id === 'immunity' || active.id === 'raid') && <GuildSection id={active.id} title={active.label}
+          description={{
+            'server-logs': 'Post message, member, role, and channel events to a channel you choose. Requires the Member Worker.',
+            'join-roles': 'Refract gives new members one or more roles when they join, immediately or after a delay. Requires the Member Worker.',
+            immunity: 'Choose roles that moderation actions, raid protection, and Prism AutoMod rules never act on.',
+            raid: 'Score each join for risk, act on high-risk joins, and pause invites in an emergency. Requires the Member Worker.',
+          }[active.id]} icon={active.icon}>
+          {!preview && <SafetyEditor key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
         {active.id === 'anti-spam' && <GuildSection id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam and excessive mentions before messages appear." icon={ShieldAlert}>
           <AutoModEditor key={selectedGuild.id} guildId={selectedGuild.id} />

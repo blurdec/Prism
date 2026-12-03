@@ -95,3 +95,13 @@ Run exactly one member worker for the bot. Two copies would forward every join t
 | `Prism could not connect to the member relay.` | The host cannot reach the web origin |
 
 The worker forwards join and leave events with no database credential. It caps forwarding at 12 events per server in a minute and 24 concurrent requests to avoid a notification flood. Discord may reject DMs when the recipient limits them.
+
+## Server logs, auto roles and raid protection
+
+The same member worker also forwards the Discord events behind **Dashboard → Moderation → Server logs / Raid protection** and **Welcome & Goodbye → Refract · Auto roles**. No extra process is needed.
+
+- **Events forwarded:** member join and leave, member role changes, message edits and deletions, and channel create, update (rename or move) and delete. Message, role and channel events are only forwarded for servers whose log settings ask for them; the relay tells the worker, and the worker remembers the answer for five minutes.
+- **Message text:** off by default. To include the text of edited and deleted messages in the log channel, enable **Message Content Intent** in the Developer Portal and set `PRISM_MEMBER_MESSAGE_CONTENT=true` on the worker. Text is clipped to 1,000 characters, posted once to the log channel, and never written to the database. Without it, logs show who edited or deleted a message and where.
+- **Limits:** 12 member events and 60 log events per server per minute, 24 requests in flight. The worker keeps up to 100 recent messages per channel in memory so it can show the text of a deleted message.
+- **Delayed auto roles:** the worker holds the timer (up to 60 minutes, 2,000 pending at most). A worker restart before the delay ends drops that assignment; the member keeps no role and the dashboard records nothing for it.
+- **Permissions Prism needs:** Manage Roles with its role above every auto role; Timeout Members, Kick Members or Ban Members for the raid action you choose; Manage Server for the invite pause (lockdown) and for syncing protected roles into Prism's AutoMod rules; View Channel, Send Messages and Embed Links in the log channel.

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
-import { discordOAuthConfig } from '@/lib/dashboard/config'
+import { dashboardConfig, discordOAuthConfig } from '@/lib/dashboard/config'
+import { readSafetySettings } from '@/lib/safety/database'
 import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
@@ -52,9 +53,13 @@ async function handle(request: NextRequest, write: boolean) {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
     if (!guilds.some(guild => guild.id === guildId)) return fail(403, 'You need Manage Server in this Discord server.')
     const config = { discordBotId: auth.clientId, discordBotToken }
-    return change
-      ? json({ rule: await saveAutoMod(config, guildId, viewer.id, change) })
-      : json({ rules: await readAutoMod(config, guildId) })
+    if (change) {
+      // New Prism rules start with the protected roles from the dashboard, when the database is reachable.
+      const database = dashboardConfig(auth)
+      const safety = database ? await readSafetySettings(database, guildId).catch(() => null) : null
+      return json({ rule: await saveAutoMod(config, guildId, viewer.id, change, safety?.immunityRoles.roleIds ?? []) })
+    }
+    return json({ rules: await readAutoMod(config, guildId) })
   } catch (error) {
     if (error instanceof AutoModError) return fail(error.status, error.message)
     if (error instanceof DiscordRequestError && error.status === 401) return fail(401, 'Sign in with Discord again.')

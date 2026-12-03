@@ -38,6 +38,14 @@ const auditLabels: Record<string, Localized> = {
   'decorator.completed': { th: 'จัดห้องตามเทมเพลต', en: 'Applied a channel template' },
   'moderation.warn': { th: 'แจ้งเตือนสมาชิก', en: 'Warned a member' },
   'moderation.timeout': { th: 'จำกัดสิทธิ์สมาชิกชั่วคราว', en: 'Timed out a member' },
+  'moderation.timeout_removed': { th: 'ยกเลิกการจำกัดสิทธิ์ชั่วคราว', en: 'Removed a timeout' },
+  'moderation.kick': { th: 'เตะสมาชิกออก', en: 'Kicked a member' },
+  'moderation.ban': { th: 'แบนสมาชิก', en: 'Banned a member' },
+  'raid.flagged': { th: 'ตรวจพบการเข้าที่มีความเสี่ยง', en: 'Flagged a high-risk join' },
+  'raid.lockdown': { th: 'หยุดคำเชิญชั่วคราว', en: 'Paused server invites' },
+  'raid.lockdown_lifted': { th: 'เปิดคำเชิญอีกครั้ง', en: 'Lifted the invite pause' },
+  'raid.lockdown_failed': { th: 'หยุดคำเชิญอัตโนมัติไม่สำเร็จ', en: 'Automatic invite pause failed' },
+  'autorole.failed': { th: 'ให้ยศอัตโนมัติไม่สำเร็จ', en: 'Auto role was not given' },
 }
 
 export function auditEventLabel(eventType: string, locale: Locale) {

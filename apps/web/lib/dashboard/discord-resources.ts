@@ -36,7 +36,8 @@ async function write(config: DiscordBotConfig, path: string, actorId: string, me
   throw new ResourceError(502, 'Discord could not confirm the change. Refresh before retrying.')
 }
 
-export async function changeDiscordResource(config: DiscordBotConfig, guildId: string, actorId: string, change: ResourceChange) {
+export async function changeDiscordResource(config: DiscordBotConfig, guildId: string, actorId: string, change: ResourceChange,
+  options: { immunityRoleIds?: string[] } = {}) {
   const context = await readChannelPermissionContext(config, guildId, actorId)
   if (!context) throw new ResourceError(403, 'Prism or your account cannot access this server.')
   const roles = roleList(context.roles)
@@ -56,6 +57,9 @@ export async function changeDiscordResource(config: DiscordBotConfig, guildId: s
     if (!isRecord(member) || !Array.isArray(member.roles) || change.userId === context.ownerId || change.userId === config.discordBotId
       || change.userId === actorId || (!owner && !above(actorTop, highest(roles, member.roles))) || !above(botTop, highest(roles, member.roles))) {
       throw new ResourceError(403, 'Choose another member below both your highest role and Prism’s highest role.')
+    }
+    if (member.roles.some(role => typeof role === 'string' && options.immunityRoleIds?.includes(role))) {
+      throw new ResourceError(403, 'This member has a protected role. Remove it from Protected roles first if the action is intended.')
     }
     if (change.action === 'kick') return write(config, memberPath, actorId, 'DELETE', undefined, change.reason)
     if (change.action === 'ban') return write(config, guild + '/bans/' + change.userId, actorId, 'PUT', { delete_message_seconds: 0 }, change.reason)

@@ -29,9 +29,11 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
   { title: 'Moderation & safety', features: [
     { title: 'Spam protection', description: 'Configure Discord AutoMod rules for spam and excessive mentions.', state: 'setup', view: 'anti-spam' },
     { title: 'Member moderation', description: 'Kick, ban, or time out a Discord member with role hierarchy and permission checks.', state: 'setup', view: 'member-actions' },
-    { title: 'Moderation cases', description: 'Keep a record of warnings, timeouts, and bans with reasons and moderator attribution.', state: 'planned' },
+    { title: 'Moderation cases', description: 'Record warnings with a reason, and keep timeouts, kicks, and bans from Member actions with moderator and time. Filter by member, moderator, or type.', state: 'setup', view: 'cases' },
+    { title: 'Protected roles', description: 'Exempt staff roles from dashboard moderation, raid protection, and Prism AutoMod rules.', state: 'setup', view: 'immunity' },
+    { title: 'Server logs', description: 'Post message edits and deletions, joins and leaves, role changes, and channel changes to a log channel. Requires the Member Worker.', state: 'setup', view: 'server-logs' },
     { title: 'Moderation alerts', description: 'Route configured rule alerts to a staff channel.', state: 'planned' },
-    { title: 'Raid response', description: 'Give moderators a quick way to review suspicious activity and apply temporary restrictions.', state: 'planned' },
+    { title: 'Raid protection', description: 'Score joins by account age, avatar, and join bursts, act on high-risk joins, and pause invites in an emergency. Requires the Member Worker.', state: 'setup', view: 'raid' },
     { title: 'Command permissions', description: 'Limit Prism commands by Discord roles or channels from one place.', state: 'planned' },
   ] },
   { title: 'Members & roles', features: [
@@ -39,7 +41,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Goodbye messages', description: 'Configure a separate message for members who leave.', state: 'setup', view: 'goodbye' },
     { title: 'Welcome DMs', description: 'Preview a welcome DM and configure its member-event delivery.', state: 'setup', view: 'welcome-dm' },
     { title: 'Button roles', description: 'Publish a panel so members can opt into roles you approve.', state: 'setup', view: 'button-roles' },
-    { title: 'Automatic roles', description: 'Assign a starter role when a member joins.', state: 'planned' },
+    { title: 'Refract · Auto roles', description: 'Give up to five roles when a member joins, immediately or after a delay, with role position checks. Requires the Member Worker.', state: 'setup', view: 'join-roles' },
     { title: 'Role menus', description: 'Offer a compact Discord dropdown for selecting one or more community roles.', state: 'planned' },
     { title: 'Invite tracking', description: 'Record invite usage when Discord provides enough information to attribute a join.', state: 'planned' },
     { title: 'Member join & leave trends', description: 'Show aggregate activity without exposing private member details.', state: 'planned' },

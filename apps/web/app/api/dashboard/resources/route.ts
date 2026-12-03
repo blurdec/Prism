@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
-import { discordOAuthConfig } from '@/lib/dashboard/config'
+import { dashboardConfig, discordOAuthConfig } from '@/lib/dashboard/config'
+import { caseTypeFor } from '@/lib/safety/cases'
+import { readSafetySettings, recordAudit } from '@/lib/safety/database'
 import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { changeDiscordResource, ResourceError } from '@/lib/dashboard/discord-resources'
 import { parseResourceChange } from '@/lib/dashboard/resource-changes'
@@ -35,8 +37,24 @@ export async function POST(request: NextRequest) {
 
   try {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
-    if (!guilds.some(guild => guild.id === parsed.body.guildId)) return fail(403, 'You need Manage Server in the selected server.')
-    await changeDiscordResource({ discordBotId: auth.clientId, discordBotToken }, parsed.body.guildId, viewer.id, change)
+    const guild = guilds.find(item => item.id === parsed.body.guildId)
+    if (!guild) return fail(403, 'You need Manage Server in the selected server.')
+    const database = change.kind === 'moderation' ? dashboardConfig(auth) : null
+    let immunityRoleIds: string[] = []
+    if (database) {
+      // Fail closed: a moderation action never runs when protected roles cannot be read.
+      const safety = await readSafetySettings(database, guild.id).catch(() => undefined)
+      if (safety === undefined) return fail(503, 'Could not check protected roles. Try again.')
+      immunityRoleIds = safety?.immunityRoles.roleIds ?? []
+    }
+    await changeDiscordResource({ discordBotId: auth.clientId, discordBotToken }, guild.id, viewer.id, change, { immunityRoleIds })
+    if (database && change.kind === 'moderation') {
+      const type = caseTypeFor(change.action, change.minutes)
+      const recorded = await recordAudit(database, guild.id, guild.name, { actorId: viewer.id, eventType: 'moderation.' + type,
+        details: { targetId: change.userId, reason: change.reason, source: 'dashboard', ...(type === 'timeout' && { minutes: change.minutes }) } }, undefined, 120)
+        .then(() => true, () => false)
+      if (!recorded) return Response.json({ warning: 'Discord applied the action, but the case could not be recorded.' }, { status: 200, headers: { 'Cache-Control': 'no-store' } })
+    }
     return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     if (error instanceof ResourceError) return fail(error.status, error.message)
