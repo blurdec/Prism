@@ -4,9 +4,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 type Option = { id: string; name: string }
 type Choices = { roles: Option[]; channels: Option[] }
+import type { RolePanelKind } from '@/lib/discord/button-roles'
+
 const endpoint = '/api/dashboard/button-roles'
 
-export function ButtonRoleEditor({ guildId }: { guildId: string }) {
+export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string; kind?: RolePanelKind }) {
+  const verification = kind === 'verification'
+  const [message, setMessage] = useState(verification ? 'Read the server rules above, then select Accept rules to get your member role.' : 'Choose whether you want this role.')
   const [options, setOptions] = useState<Choices | null>(null)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -36,7 +40,7 @@ export function ButtonRoleEditor({ guildId }: { guildId: string }) {
     event.preventDefault()
     if (sending || url) return
     const form = new FormData(event.currentTarget)
-    const changes = { roleId: form.get('roleId'), channelId: form.get('channelId'), message: form.get('message') }
+    const changes = { roleId: form.get('roleId'), channelId: form.get('channelId'), message, ...(verification ? { kind } : {}) }
     const key = JSON.stringify(changes)
     const current = attempt.current?.key === key ? attempt.current : { key, nonce: crypto.randomUUID().replaceAll('-', '').slice(0, 24) }
     attempt.current = current
@@ -75,17 +79,24 @@ export function ButtonRoleEditor({ guildId }: { guildId: string }) {
           {options.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
         </select>
       </label>
-      <label className="grid gap-1 text-sm">Role members can choose
+      <label className="grid gap-1 text-sm">{verification ? 'Role granted after acceptance' : 'Role members can choose'}
         <select className="field" name="roleId" defaultValue="" required>
           <option value="" disabled>Choose role</option>
           {options.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
         </select>
       </label>
       <label className="grid gap-1 text-sm sm:col-span-2">Panel message
-        <textarea className="field" name="message" rows={3} maxLength={500} defaultValue="Choose whether you want this role." required />
+        <textarea className="field" name="message" rows={3} maxLength={500} value={message} onChange={event => setMessage(event.target.value)} required />
       </label>
     </fieldset>
-    <p className="muted text-sm">Prism posts a message with Get role and Remove role buttons. To stop new sign-ups, delete that message in Discord.</p>
+    {verification ? <>
+      <div className="rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-4">
+        <p className="muted mb-2 text-xs font-semibold">Discord preview</p>
+        <p className="whitespace-pre-wrap break-words text-sm">{message.trim() || 'Your message appears here.'}</p>
+        <span className="mt-3 inline-block rounded-lg bg-indigo-400/20 px-3 py-2 text-sm font-semibold text-indigo-100">Accept rules</span>
+      </div>
+      <p className="muted text-sm">Link or post your server rules where new members can see them. If you want the role to unlock other channels, set those channel permissions in Discord and keep the verification channel visible to new members.</p>
+    </> : <p className="muted text-sm">Prism posts a message with Get role and Remove role buttons. To stop new sign-ups, delete that message in Discord.</p>}
     {url ? <div role="status" className="flex flex-wrap items-center gap-3">
       <a href={url} className="button" target="_blank" rel="noopener noreferrer">Open published panel in Discord</a>
       <button type="button" className="button" onClick={() => setUrl('')}>Publish another panel</button>

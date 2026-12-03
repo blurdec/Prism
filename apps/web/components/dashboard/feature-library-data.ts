@@ -40,6 +40,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Welcome messages', description: 'Write a message or embed for new members. Delivery uses the Member Worker.', state: 'setup', view: 'welcome' },
     { title: 'Goodbye messages', description: 'Configure a separate message for members who leave.', state: 'setup', view: 'goodbye' },
     { title: 'Welcome DMs', description: 'Preview a welcome DM and configure its member-event delivery.', state: 'setup', view: 'welcome-dm' },
+    { title: 'Verification', description: 'Let members accept the server rules to receive a role.', state: 'setup', view: 'verification' },
     { title: 'Button roles', description: 'Publish a panel so members can opt into roles you approve.', state: 'setup', view: 'button-roles' },
     { title: 'Refract · Auto roles', description: 'Give up to five roles when a member joins, immediately or after a delay, with role position checks. Requires the Member Worker.', state: 'setup', view: 'join-roles' },
     { title: 'Role menus', description: 'Offer a compact Discord dropdown for selecting one or more community roles.', state: 'planned' },
