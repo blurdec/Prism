@@ -27,8 +27,11 @@ export function generateMetadata(): Metadata {
     }),
     title: { default: 'Prism', template: '%s | Prism' },
     icons: {
-      icon: { url: '/icon.png?v=framed', type: 'image/png', sizes: '96x96' },
-      apple: '/icon.png?v=framed',
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/prism-tab.png', type: 'image/png', sizes: '32x32' },
+      ],
+      apple: { url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' },
     },
   }
 }
