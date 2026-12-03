@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Shield, Tags, Terminal, Ticket } from 'lucide-react'
+import { Activity, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
@@ -10,6 +10,7 @@ import { EmbedEditor } from '@/components/dashboard/embed-editor'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
+import { AutoModEditor } from '@/components/dashboard/automod-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { Decorator } from '@/components/demo/decorator'
 import { ServerMark } from '@/components/dashboard/server-mark'
@@ -39,6 +40,9 @@ const groups = [
     { id: 'button-roles', label: 'Button roles', icon: Tags },
     { id: 'activity', label: 'Activity log', icon: History },
   ] },
+  { title: 'Moderation', items: [
+    { id: 'anti-spam', label: 'Anti-spam', icon: ShieldAlert },
+  ] },
   { title: 'Messaging & tools', items: [
     { id: 'embeds', label: 'Embed editor', icon: MessageSquareText },
     { id: 'notifications', label: 'Live alerts', icon: BellRing },
@@ -57,17 +61,17 @@ type Section = (typeof groups)[number]['items'][number]
 const sections: Section[] = groups.flatMap(group => [...group.items] as Section[])
 
 export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<{ view?: string | string[] }> }) {
-  const { guildId } = await params
+  const [{ guildId }, { view: request }] = await Promise.all([params, searchParams])
+  const active: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
+  const needsDatabase = ['overview', 'activity', 'music', 'economy', 'tickets'].includes(active.id)
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
-  const data = await getDashboard(guildId, locale)
+  const data = await getDashboard(guildId, locale, needsDatabase)
   const { selectedGuild, stats, settings, status } = data
   const preview = data.mode === 'preview'
   const inviteBase = data.inviteUrl ?? '/invite'
   const inviteUrl = selectedGuild && localizePath(preview ? inviteBase : `${inviteBase}?guild_id=${encodeURIComponent(selectedGuild.id)}`, locale)
 
-  const { view: request } = await searchParams
-  const active: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
   const serverPath = `/dashboard/${guildId}`
   const viewLink = (id: string) => `${serverPath}?view=${id}`
   const embedSection = selectedGuild && data.viewer && (
@@ -101,7 +105,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
 
       {status === 'signed-out' && (
         <DashboardNotice title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}><p>{t('เข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', 'Sign in with a Discord account that can manage this server.')}</p>
-          {data.loginUrl && <a href={localizePath(`${data.loginUrl}?returnTo=${encodeURIComponent(`/dashboard/${guildId}`)}`, locale)} className="button button-primary mt-4 min-h-11"><LogIn size={16} aria-hidden="true" /> {t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>}
+          {data.loginUrl && <a href={localizePath(`${data.loginUrl}?returnTo=${encodeURIComponent(active.id === 'overview' ? serverPath : viewLink(active.id))}`, locale)} className="button button-primary mt-4 min-h-11"><LogIn size={16} aria-hidden="true" /> {t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>}
         </DashboardNotice>
       )}
       {status === 'forbidden' && <DashboardNotice title={t('เปิดเซิร์ฟเวอร์นี้ไม่ได้', 'This server isn’t available')} error><p>{t('เลือกเซิร์ฟเวอร์จากรายการที่คุณมีสิทธิ์จัดการ', 'Choose a server you can manage from the list.')}</p></DashboardNotice>}
@@ -109,7 +113,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       {status === 'error' && (
         <DashboardNotice title={t('โหลดข้อมูลเซิร์ฟเวอร์ไม่สำเร็จ', 'Couldn’t load server data')} error>
           <p>{data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}</p>
-          <Link className="button mt-4 min-h-11" href={`/dashboard/${guildId}`}>{t('ลองอีกครั้ง', 'Try again')}</Link>
+          <Link className="button mt-4 min-h-11" href={viewLink(active.id)}>{t('ลองอีกครั้ง', 'Try again')}</Link>
         </DashboardNotice>
       )}
 
@@ -147,7 +151,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             )}
             {active.id === 'overview' && (stats ? <ActivityChart stats={stats} /> : <GuildSection id="overview" title="Server overview" description="Choose a tool for this server." icon={Activity}>
               <div className="grid gap-3 sm:grid-cols-2">
-                {sections.filter(item => ['channels', 'embeds', 'notifications', 'commands'].includes(item.id)).map(item => (
+                {sections.filter(item => ['channels', 'anti-spam', 'embeds', 'notifications', 'commands'].includes(item.id)).map(item => (
                   <Link key={item.id} href={viewLink(item.id)} className="rounded-xl border border-white/10 p-4 text-indigo-100 hover:bg-indigo-400/10">{item.label}</Link>
                 ))}
               </div>
@@ -165,6 +169,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             </GuildSection>}
             {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={Tags}>
               <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} />
+            </GuildSection>}
+            {active.id === 'anti-spam' && <GuildSection id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam and excessive mentions before messages appear." icon={ShieldAlert}>
+              <AutoModEditor key={selectedGuild.id} guildId={selectedGuild.id} />
+              <Link className="button" href="/docs/anti-spam">Read the AutoMod setup guide</Link>
             </GuildSection>}
             {active.id === 'embeds' && embedSection}
             {active.id === 'notifications' && notificationSection}

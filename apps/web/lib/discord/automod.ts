@@ -1,0 +1,126 @@
+import 'server-only'
+import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord'
+import { isRecord } from '@/lib/notifications/template'
+import { isSnowflake } from '@/types/discord'
+import { autoModKinds, type AutoModChange, type AutoModKind, type AutoModRule } from '@/types/automod'
+
+const policies = {
+  content: { trigger: 3, name: 'Prism · Spam content' },
+  mentions: { trigger: 5, name: 'Prism · Mention spam' },
+} as const
+
+type DiscordRule = {
+  id: string
+  name: unknown
+  creator_id: unknown
+  trigger_type: unknown
+  enabled: boolean
+  actions: Record<string, unknown>[]
+  trigger_metadata: Record<string, unknown>
+}
+
+export class AutoModError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+  }
+}
+
+function validLimit(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 50
+}
+
+export function parseAutoModChange(value: unknown): AutoModChange | null {
+  if (!isRecord(value) || typeof value.enabled !== 'boolean') return null
+  if (value.kind === 'content') return { kind: 'content', enabled: value.enabled, mentionLimit: 5, detectRaids: false }
+  if (value.kind !== 'mentions' || !validLimit(value.mentionLimit) || typeof value.detectRaids !== 'boolean') return null
+  return { kind: 'mentions', enabled: value.enabled, mentionLimit: value.mentionLimit, detectRaids: value.detectRaids }
+}
+
+function parseRule(rule: unknown): DiscordRule {
+  if (!isRecord(rule) || !isSnowflake(rule.id) || typeof rule.enabled !== 'boolean'
+    || !Array.isArray(rule.actions) || !rule.actions.every(isRecord) || !isRecord(rule.trigger_metadata))
+    throw new AutoModError(502, 'Discord returned an unexpected rule. Try refreshing.')
+  return {
+    id: rule.id, name: rule.name, creator_id: rule.creator_id, trigger_type: rule.trigger_type,
+    enabled: rule.enabled, actions: rule.actions, trigger_metadata: rule.trigger_metadata,
+  }
+}
+
+async function request(config: DiscordBotConfig, path: string, init?: RequestInit): Promise<unknown> {
+  const response = await discordFetch(config, path, init)
+  if (response.ok) return response.json()
+  switch (response.status) {
+    case 403:
+    case 404:
+      throw new AutoModError(403, 'Add Prism to this server and give its Discord role the Manage Server permission.')
+    case 429:
+      throw new AutoModError(429, 'Discord is limiting requests. Wait a moment and try again.')
+    case 400:
+    case 409:
+      throw new AutoModError(409, 'Discord rejected this rule change. Refresh the rules and check Server Settings → AutoMod.')
+    default:
+      throw new AutoModError(502, 'Discord AutoMod is temporarily unavailable.')
+  }
+}
+
+function isPrismRule(rule: DiscordRule, kind: AutoModKind, botId: string) {
+  return rule.creator_id === botId && rule.name === policies[kind].name
+}
+
+function summarize(kind: AutoModKind, botId: string, rule?: DiscordRule): AutoModRule {
+  const limit = rule?.trigger_metadata.mention_total_limit
+  return {
+    kind,
+    source: rule ? (isPrismRule(rule, kind, botId) ? 'prism' : 'discord') : 'none',
+    enabled: rule?.enabled ?? false,
+    blocks: rule?.actions.some(action => action.type === 1) ?? false,
+    mentionLimit: validLimit(limit) ? limit : 5,
+    detectRaids: kind === 'mentions' && (!rule || rule.trigger_metadata.mention_raid_protection_enabled === true),
+  }
+}
+
+async function list(config: DiscordBotConfig, path: string) {
+  const items = await request(config, path)
+  if (!Array.isArray(items)) throw new AutoModError(502, 'Discord returned an unexpected rule list. Try refreshing.')
+  return items.filter(rule => isRecord(rule) && (rule.trigger_type === 3 || rule.trigger_type === 5)).map(parseRule)
+}
+
+export async function readAutoMod(config: DiscordBotConfig, guildId: string) {
+  const rules = await list(config, '/guilds/' + guildId + '/auto-moderation/rules')
+  return autoModKinds.map(kind => summarize(kind, config.discordBotId, rules.find(rule => rule.trigger_type === policies[kind].trigger)))
+}
+
+export async function saveAutoMod(config: DiscordBotConfig, guildId: string, actorId: string, change: AutoModChange) {
+  const path = '/guilds/' + guildId + '/auto-moderation/rules'
+  const policy = policies[change.kind]
+  const rules = await list(config, path)
+  const existing = rules.find(rule => rule.trigger_type === policy.trigger)
+  if (existing && !isPrismRule(existing, change.kind, config.discordBotId)) {
+    throw new AutoModError(409, 'This filter already has a Discord rule. Manage it in Server Settings → AutoMod.')
+  }
+  if (!existing && !change.enabled) return summarize(change.kind, config.discordBotId)
+
+  const changes: Record<string, unknown> = { enabled: change.enabled }
+  if (change.kind === 'mentions') {
+    changes.trigger_metadata = {
+      mention_total_limit: change.mentionLimit,
+      mention_raid_protection_enabled: change.detectRaids,
+    }
+  }
+
+  if (!existing) {
+    Object.assign(changes, { name: policy.name, trigger_type: policy.trigger, event_type: 1, actions: [{ type: 1 }] })
+  } else if (change.enabled && !existing.actions.some(action => action.type === 1)) {
+    changes.actions = [...existing.actions, { type: 1 }]
+  }
+
+  const saved = await request(config, existing ? path + '/' + existing.id : path, {
+    method: existing ? 'PATCH' : 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Audit-Log-Reason': encodeURIComponent('Prism dashboard change by Discord user ' + actorId),
+    },
+    body: JSON.stringify(changes),
+  })
+  return summarize(change.kind, config.discordBotId, parseRule(saved))
+}

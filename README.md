@@ -10,13 +10,16 @@
 
 | ส่วนงาน | ทำแล้ว | งานค้างและขั้นตอนถัดไป |
 | --- | --- | --- |
-| Dashboard | แยก 14 มุมมองตามหมวด ใช้ลิงก์ตรงและกลับไปเลือกเซิร์ฟเวอร์ได้ เพิ่มรายการห้องและบทบาทที่อ่านจาก Discord รวมกับ Embed, Live alerts และ Activity | ล็อกอินด้วยบัญชีที่มีสิทธิ์ Manage Server เพื่อทดสอบข้อมูลและการบันทึกบนเซิร์ฟเวอร์จริง |
-| Docs | เพิ่ม 12 หัวข้อแยกหน้า ค้นหัวข้อได้ มีสารบัญในหน้าและลิงก์ย้อนกลับ/ถัดไป | อัปเดตหัวข้อเมื่อมีโมดูลหรือขั้นตอนตั้งค่าใหม่ |
+| Dashboard | แยก 15 มุมมองตามหมวด ใช้ลิงก์ตรงและกลับไปเลือกเซิร์ฟเวอร์ได้ เพิ่มรายการห้องและบทบาทที่อ่านจาก Discord รวมกับ Embed, Live alerts และ Activity | ล็อกอินด้วยบัญชีที่มีสิทธิ์ Manage Server เพื่อทดสอบข้อมูลและการบันทึกบนเซิร์ฟเวอร์จริง |
+| Docs | เพิ่ม 13 หัวข้อแยกหน้า ค้นหัวข้อได้ มีสารบัญในหน้าและลิงก์ย้อนกลับ/ถัดไป | อัปเดตหัวข้อเมื่อมีโมดูลหรือขั้นตอนตั้งค่าใหม่ |
 | เพลงหน้าแรก | เครื่องเล่นและคิวเล่นไฟล์บรรเลงต้นฉบับของ Prism สามเพลง มี Play, Pause, Previous, Next และแถบเลื่อนเวลา | Discord voice และข้อมูล Shard สดรอตั้ง Voice Worker และ Lavalink ดู [คู่มือ Worker](apps/voice-worker/README.md) |
 | ระบบจัดการชุมชน | ตัวแก้ Embed และตัวตั้งกฎ Live alerts ใช้ระบบเดิม รายการห้องและบทบาทอ่านข้อมูลจริง เพิ่ม Button Roles สำหรับรับและถอดบทบาทด้วยปุ่ม | ข้อความเข้า/ออกเซิร์ฟเวอร์, Emoji Reaction Roles, Autorole, Invite Tracking, Ticket และห้องเสียงส่วนตัวอัตโนมัติยังต้องทำส่วนบอทและทดสอบจริง |
+| Anti-spam | Dashboard → Moderation → Anti-spam ตั้ง Spam content และ Mention spam ผ่าน Discord AutoMod จำกัด 1–50 แท็กต่อข้อความและเปิดตรวจ mention raid ได้ กฎเดิมที่สร้างบน Discord แสดงแบบอ่านอย่างเดียว | ให้ Prism มี Manage Server ในเซิร์ฟเวอร์ทดสอบ เปิดกฎแล้วลองแท็กเกินเพดานด้วยบัญชีสมาชิก จากนั้นตรวจผลใน Discord AutoMod |
 | แจ้งเตือนสด | ตั้งกฎได้แยก Twitch, YouTube และ TikTok | เชื่อม EventSub, ตัวตรวจ YouTube หรือตัวส่ง TikTok ตามแพลตฟอร์มที่ต้องการ แล้วทดสอบการส่งในห้องทดสอบ |
 
 **3 ธันวาคม 2026 UTC** แยก Dashboard และ Docs พร้อมเพิ่มเพลงหน้าแรก Vercel Preview Build, lint, unit 45 และ integration 21 ผ่าน ตรวจว่า WAV ทั้งสามมีเสียงและอ่านได้ Production ผ่านแล้ว ตรวจค้นหา Docs และเล่น/เปลี่ยน/พักไฟล์จริงทั้งสามเพลงในเบราว์เซอร์ หน้า Dashboard แสดง Discord sign-in งานต่อคือทดสอบเมนูและข้อมูลหลังล็อกอินด้วยบัญชีแอดมิน สถานะรุ่นล่าสุดดูที่ [Vercel](https://vercel.com/blurdecs-projects/prism-bot)
+
+**3 ธันวาคม 2026 UTC · Dashboard และ Anti-spam** เพิ่มหมวด Moderation, รักษาหมวดเดิมหลัง Discord OAuth และอ่านฐานข้อมูลสถิติเฉพาะ Overview, Activity, Music, Credits และ Tickets ตรวจในเครื่องด้วย production build, typecheck, lint, unit 45 และ integration 30 ผ่าน การทดสอบ AutoMod ใช้การตอบกลับ Discord จำลอง ยังรอทดสอบด้วยบัญชีแอดมินและสมาชิกในเซิร์ฟเวอร์จริง ดูขั้นตอนใน [คู่มือ Anti-spam](https://prism-bot-community.vercel.app/docs/anti-spam) และตรวจรุ่นที่ให้บริการล่าสุดใน [Vercel](https://vercel.com/blurdecs-projects/prism-bot)
 
 ## เริ่มใช้งาน
 

@@ -43,7 +43,7 @@ export const guides: [Guide, ...Guide[]] = [
     "sections": [
       {
         "title": "Pick a module",
-        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, and Prism Club each open independently. You can bookmark a module’s URL."
+        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, Anti-spam, and Prism Club each open independently. You can bookmark a module’s URL."
       },
       {
         "title": "Switch servers",
@@ -125,6 +125,17 @@ export const guides: [Guide, ...Guide[]] = [
       { "title": "Test with a member", "body": "Click Get role and Remove role in the posted message. Delete the message in Discord to stop new selections." }
     ],
     "links": [{ "label": "Open Dashboard", "href": "/dashboard" }]
+  },
+  {
+    "slug": "anti-spam",
+    "title": "Anti-spam and mention raids",
+    "summary": "Set up Discord AutoMod to block spam content and excessive mentions.",
+    "sections": [
+      { "title": "Check permissions", "body": "Your account and the Prism bot role both need Manage Server. Open your server in the Dashboard and choose Moderation → Anti-spam." },
+      { "title": "Choose and save a filter", "body": "Turn on spam content or mention spam and save each rule. Mention spam supports 1–50 unique user and role mentions per message and optional mention-raid detection. Discord applies the rules directly." },
+      { "title": "Review existing rules and test", "body": "If a rule already exists for a filter, edit it in Discord’s Server Settings → AutoMod. You can also manage exceptions and alert channels there. Test in a dedicated server with an ordinary member account because moderators with Manage Server or Administrator are exempt." }
+    ],
+    "links": [{ "label": "Open Dashboard", "href": "/dashboard" }, { "label": "Discord AutoMod help", "href": "https://support.discord.com/hc/en-us/articles/4421269296535-AutoMod-FAQ" }]
   },
   {
     "slug": "live-alerts",

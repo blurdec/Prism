@@ -9,7 +9,7 @@ import { cookieName, readSession } from './session'
 
 export type { DashboardData } from '@/types/dashboard'
 
-export async function getDashboard(guildId?: string, locale: Locale = defaultLocale): Promise<DashboardData> {
+export async function getDashboard(guildId?: string, locale: Locale = defaultLocale, needsDatabase = true): Promise<DashboardData> {
   const auth = discordOAuthConfig()
   const inviteUrl = discordBotInviteUrl()
 
@@ -33,6 +33,7 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
 
   if (guildId === undefined) return { ...data, status: data.guilds.length > 0 ? 'ready' : 'empty' }
   if (!data.selectedGuild) return { ...data, status: 'forbidden' }
+  if (!needsDatabase) return { ...data, status: 'ready' }
   const config = dashboardConfig(auth)
   if (!config) return { ...data, status: 'empty' }
 
