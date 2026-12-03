@@ -55,4 +55,43 @@ The member worker is a separate process and can run without Lavalink. Run one me
 3. On Node.js 24 run `npm ci && npm run build` from this directory, then launch `npm run start:members` under your host's process manager. With the included Dockerfile, use `node dist/src/member-events.js` as the container command.
 4. Save a rule in **Dashboard → Welcome & Goodbye**. Verify join and leave delivery with a test member and verify welcome DM separately with DMs enabled for the test account.
 
+### Owner setup checklist
+
+Production status on 3 December 2026: the Vercel project `prism-bot` has `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_CLIENT_SECRET`, `DASHBOARD_SESSION_SECRET` and `SUPABASE_DATABASE_URL`, but has **no `PRISM_MEMBER_EVENTS_TOKEN`**. Until it is set, `/api/webhooks/member-events` answers 503 and Overview shows **Member Worker not connected**. Only key names were checked; no values were read.
+
+| Where | Setting | Value |
+| --- | --- | --- |
+| Discord Developer Portal → Bot | Server Members Intent | On. Bots in 100 or more servers need Discord's approval for this privileged intent. |
+| Discord server | Prism's role | View Channel and Send Messages in the welcome and goodbye channels, plus Embed Links for embed rules |
+| Vercel → prism-bot → Settings → Environment Variables (Production) | `PRISM_MEMBER_EVENTS_TOKEN` | A new random value of 32 or more characters, for example from `openssl rand -hex 32`. Mark it Sensitive. |
+| Vercel | Redeploy | Environment changes apply only to new deployments. Redeploy the current Production deployment after adding the key. |
+| Worker host | `DISCORD_BOT_TOKEN` | The same bot token Vercel uses |
+| Worker host | `PRISM_MEMBER_EVENTS_TOKEN` | Exactly the same value as on Vercel |
+| Worker host | `PRISM_MEMBER_EVENTS_ORIGIN` | `https://prism-bot-community.vercel.app` (HTTPS is required; the worker refuses `http://`) |
+
+Generate the token on your own machine and paste it straight into Vercel and the host's secret store. Do not put it in Git, chat, issues or the README.
+
+### Running the member worker on a host
+
+The member worker needs a host that stays online and keeps an outbound WebSocket open. Vercel functions cannot host it. Any small always-on container or VM with Node.js 24 works.
+
+- **Docker:** build the image from this directory and override the command, because the image's default command starts the music worker, which needs Lavalink: `docker build -t prism-worker . && docker run -d --restart unless-stopped --env-file .env --read-only --init prism-worker node dist/src/member-events.js`. The included `compose.yaml` only defines the music worker and Lavalink.
+- **Node directly:** `npm ci && npm run build`, then run `npm run start:members` under systemd, pm2 or the host's process manager.
+
+Run exactly one member worker for the bot. Two copies would forward every join twice; the web relay stores each join once by its event key, but leaves use a random key and would be counted twice.
+
+### Verify the connection
+
+1. The worker log shows `Prism member worker connected.` A missing variable stops it at start with `Configure the Discord bot and member events relay.`, and a non-HTTPS origin with `Member events relay requires HTTPS.`
+2. Dashboard → Overview no longer lists **Member Worker not connected** once Vercel has the token. This card checks only the Vercel setting; it cannot tell whether the worker process is running.
+3. Save and enable a Welcome rule and a Goodbye rule pointing at a test channel, then join and leave the test server with an ordinary account. Check the welcome DM with a separate rule and an account that allows DMs from server members.
+4. Overview → Members should show the join and the leave for the last 7 days.
+
+| Worker log message | Meaning |
+| --- | --- |
+| `Prism could not sign in to the member gateway.` | Wrong bot token, or Server Members Intent is off |
+| `Prism member relay is unavailable or misconfigured.` | The relay answered 401 (tokens differ) or 503 (Vercel lacks the token, or was not redeployed) |
+| `Prism could not confirm a member message delivery.` | Discord rejected or rate limited a send after one retry; check the channel permissions |
+| `Prism could not connect to the member relay.` | The host cannot reach the web origin |
+
 The worker forwards join and leave events with no database credential. It caps forwarding at 12 events per server in a minute and 24 concurrent requests to avoid a notification flood. Discord may reject DMs when the recipient limits them.
