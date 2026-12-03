@@ -78,6 +78,8 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Giveaways', description: 'One entry per member, a single fair draw, reroll, and automatic ending with the Member Worker.', state: 'setup', view: 'giveaways' },
     { title: 'Rays · Custom commands', description: 'Add up to ten server slash commands that reply with your text and can give a role.', state: 'setup', view: 'custom-commands' },
     { title: 'Rays · Autoresponders', description: 'Reply to messages that match a trigger or give a role. Requires the Member Worker and the Message Content intent.', state: 'setup', view: 'autoresponders' },
+    { title: 'Bot profile', description: 'Customize Prism’s nickname, bio, avatar, and banner for this Discord server.', state: 'setup', view: 'bot-profile' },
+    { title: 'Sticky messages', description: 'Automatically repost a channel message after members chat. Requires the Member Worker.', state: 'setup', view: 'sticky-messages' },
     { title: 'Persistent card packs', description: 'Draw cards in Discord with credits and keep the result in a member inventory.', state: 'planned' },
     { title: 'Virtual credit ledger', description: 'Record daily claims and transfers with a transaction history and duplicate protection.', state: 'planned' },
     { title: 'Prism Club overview', description: 'See the comparison between standard features and planned Club benefits.', state: 'available', view: 'club' },

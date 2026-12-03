@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readOutcome, roleChanges } from '../src/member-relay.js'
+import { FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readMessageRules, readOutcome, roleChanges } from '../src/member-relay.js'
 
 const guildId = '123456789012345678'
 
@@ -92,4 +92,12 @@ test('message gate probes once, expires rules and enforces cooldowns', () => {
   assert.equal(gate.ready('xp:g:u', 60, 0), true)
   assert.equal(gate.ready('xp:g:u', 60, 59_999), false)
   assert.equal(gate.ready('xp:g:u', 60, 60_000), true)
+})
+
+
+test('reads sticky channel cooldowns alongside existing message rules', () => {
+  const channelId = '1400000000000000001'
+  assert.deepEqual(readMessageRules({
+    xpCooldownSeconds: 30, triggers: [], sticky: [{ channelId, cooldownSeconds: 60 }, { channelId, cooldownSeconds: 0 }],
+  }), { xpCooldownSeconds: 30, triggers: [], sticky: [{ channelId, cooldownSeconds: 60 }] })
 })

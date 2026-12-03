@@ -1,0 +1,73 @@
+import type { NextRequest } from 'next/server'
+import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
+import { maxProfileRequestBytes, parseBotProfileChange } from '@/lib/dashboard/bot-profile'
+import { permissionBits as p } from '@/lib/discord/permissions'
+import { discordFetch, discordRead } from '@/lib/notifications/discord'
+import { isRecord } from '@/lib/notifications/template'
+import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/request'
+
+export const runtime = 'nodejs'
+
+const reads = createSettingsRateLimiter(20, 60_000, 1024)
+const writes = createSettingsRateLimiter(6, 60_000, 1024)
+const invalid = 'Use a nickname of up to 32 characters, a bio of up to 190 characters, or one PNG or JPEG up to 1 MB.'
+
+function publicProfile(member: Record<string, unknown>, canChangeNickname: boolean, submittedBio?: string | null) {
+  return {
+    nick: typeof member.nick === 'string' ? member.nick : '',
+    bio: typeof member.bio === 'string' ? member.bio : member.bio === null ? '' : submittedBio === undefined ? null : submittedBio ?? '',
+    hasAvatar: typeof member.avatar === 'string',
+    hasBanner: typeof member.banner === 'string',
+    canChangeNickname,
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const auth = await authorize(request, false, reads)
+  if (auth instanceof Response) return auth
+  const { bot, guildId, viewer } = auth
+  try {
+    const [context, member] = await Promise.all([
+      readGuildContext(bot, guildId, viewer.id),
+      discordRead(bot, `/guilds/${guildId}/members/${bot.discordBotId}`),
+    ])
+    if (!context || !isRecord(member)) return fail(403, 'Add Prism to this server and refresh.')
+    if (!context.owner && !has(context.viewerBits, p.MANAGE_GUILD)) return fail(403, 'You need Manage Server in this Discord server.')
+    return json(publicProfile(member, has(context.botBits, p.CHANGE_NICKNAME)))
+  } catch {
+    return fail(502, 'Could not load Prism’s server profile from Discord. Try again.')
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await authorize(request, true, writes, maxProfileRequestBytes, changes => parseBotProfileChange(changes) ? null : invalid)
+  if (auth instanceof Response) return auth
+  const changes = parseBotProfileChange(auth.changes)
+  if (!changes) return fail(400, invalid)
+  const { bot, guildId, viewer } = auth
+  try {
+    const context = await readGuildContext(bot, guildId, viewer.id)
+    if (!context) return fail(403, 'Add Prism to this server and refresh.')
+    if (!context.owner && !has(context.viewerBits, p.MANAGE_GUILD)) return fail(403, 'You need Manage Server in this Discord server.')
+    const canChangeNickname = has(context.botBits, p.CHANGE_NICKNAME)
+    if ('nick' in changes && !canChangeNickname) return fail(403, 'Give Prism Change Nickname in Discord before saving a nickname.')
+
+    const response = await discordFetch(bot, `/guilds/${guildId}/members/@me`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': encodeURIComponent('Prism dashboard server profile') },
+      body: JSON.stringify(changes),
+    })
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {})
+      const retry = Number(response.headers.get('retry-after'))
+      if (response.status === 429) return fail(429, 'Discord is rate-limiting profile changes. Wait a moment and try again.', Number.isFinite(retry) && retry > 0 ? Math.ceil(retry) : undefined)
+      if (response.status === 403) return fail(403, 'Discord denied this change. Check Prism’s permissions in the server.')
+      if (response.status === 400) return fail(400, 'Discord rejected this profile change. Check the text or try another image.')
+      return fail(502, 'Discord did not update the profile. Try again.')
+    }
+    const member: unknown = await response.json()
+    return isRecord(member) ? json(publicProfile(member, canChangeNickname, changes.bio)) : fail(502, 'Discord did not confirm the profile change. Reload the profile before retrying.')
+  } catch {
+    return fail(502, 'Could not confirm the profile change with Discord. Reload the profile before retrying.')
+  }
+}

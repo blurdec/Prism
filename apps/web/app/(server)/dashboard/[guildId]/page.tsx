@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ArrowLeftRight, ArrowUpRight, BellRing, Boxes, ChartNoAxesCombined, Coins, Crown, Gavel, Hash, Headphones, History, House, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BellRing, Boxes, ChartNoAxesCombined, Coins, Crown, Gavel, Hash, Headphones, History, House, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp, MousePointerClick, UserCog, Fingerprint, Pin, ContactRound } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -36,6 +36,8 @@ import { PrismMark } from '@/components/shell/prism-mark'
 import { TicketsPanel } from '@/components/dashboard/tickets-panel'
 import { CommunityPanel } from '@/components/dashboard/community-panel'
 import { LevelsPanel } from '@/components/dashboard/levels-panel'
+import { BotProfileEditor } from '@/components/dashboard/bot-profile-editor'
+import { StickyEditor } from '@/components/dashboard/sticky-editor'
 import { AutomationPanel } from '@/components/dashboard/automation-panel'
 
 type GuildParams = Promise<{ guildId: string }>
@@ -55,22 +57,23 @@ const groups = [
     { id: 'overview', label: 'Overview', icon: House },
     { id: 'analytics', label: 'Analytics & insights', icon: ChartNoAxesCombined },
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
+    { id: 'bot-profile', label: 'Bot profile', icon: ContactRound },
     { id: 'features', label: 'Feature library', icon: LayoutGrid },
     { id: 'channels', label: 'Discord channels', icon: Hash },
     { id: 'roles', label: 'Discord roles', icon: Tags },
-    { id: 'button-roles', label: 'Button roles', icon: Tags },
+    { id: 'button-roles', label: 'Button roles', icon: MousePointerClick },
     { id: 'activity', label: 'Activity log', icon: History },
   ] },
   { title: 'Moderation', items: [
     { id: 'anti-spam', label: 'Anti-spam', icon: ShieldAlert },
     { id: 'raid', label: 'Raid protection', icon: Siren },
-    { id: 'member-actions', label: 'Member actions', icon: Shield },
+    { id: 'member-actions', label: 'Member actions', icon: UserCog },
     { id: 'cases', label: 'Moderation cases', icon: Gavel },
     { id: 'immunity', label: 'Protected roles', icon: ShieldCheck },
     { id: 'server-logs', label: 'Server logs', icon: ScrollText },
   ] },
   { title: 'Welcome & Goodbye', items: [
-    { id: 'verification', label: 'Verification', icon: ShieldCheck },
+    { id: 'verification', label: 'Verification', icon: Fingerprint },
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
     { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
     { id: 'welcome-dm', label: 'Welcome DMs', icon: Mail },
@@ -88,12 +91,13 @@ const groups = [
     { id: 'music', label: 'Music & DJ role', icon: Headphones },
     { id: 'economy', label: 'Credits, cards & levels', icon: Coins },
     { id: 'tickets', label: 'Tickets', icon: Ticket },
-    { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
+    { id: 'levels', label: 'Light · Levels', icon: TrendingUp, MousePointerClick, UserCog, Fingerprint, Pin, ContactRound },
     { id: 'events', label: 'Events', icon: CalendarDays },
     { id: 'polls', label: 'Polls', icon: Vote },
     { id: 'giveaways', label: 'Giveaways', icon: Gift },
     { id: 'custom-commands', label: 'Rays · Custom commands', icon: Zap },
     { id: 'autoresponders', label: 'Rays · Autoresponders', icon: MessageCircleReply },
+    { id: 'sticky-messages', label: 'Sticky messages', icon: Pin },
     { id: 'club', label: 'Prism Club', icon: Crown },
   ] },
 ] as const
@@ -270,14 +274,14 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           <Decorator />
         </GuildSection>}
         {active.id === 'verification' && <GuildSection id="verification" title="Verification"
-          description="Publish a rules acceptance panel that grants a member role through Discord." icon={ShieldCheck}>
+          description="Publish a rules acceptance panel that grants a member role through Discord." icon={active.icon}>
           <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} kind="verification" />
         </GuildSection>}
-        {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={Tags}>
+        {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={active.icon}>
           <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} />
         </GuildSection>}
         {active.id === 'member-actions' && <GuildSection id="member-actions" title="Moderate a member"
-          description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action." icon={Shield}>
+          description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action." icon={active.icon}>
           <ModerationActions guildId={selectedGuild.id} />
         </GuildSection>}
         {active.id === 'cases' && <GuildSection id="cases" title="Moderation cases"
@@ -327,6 +331,14 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description={active.id === 'custom-commands' ? 'Add server slash commands that reply with your text and can give a role.'
             : 'Reply to messages that match a trigger, or give a role. Requires the Member Worker and the Message Content intent.'} icon={active.icon}>
           {!preview && <AutomationPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
+        </GuildSection>}
+        {active.id === 'bot-profile' && <GuildSection id={active.id} title={active.label}
+          description="Set Prism’s nickname, bio, avatar, and banner for this Discord server." icon={active.icon}>
+          {!preview && <BotProfileEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'sticky-messages' && <GuildSection id={active.id} title={active.label}
+          description="Keep an important message near the bottom of an active Discord channel." icon={active.icon}>
+          {!preview && <StickyEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {['music', 'economy'].includes(active.id) && (
           settings ? <GuildSection id={active.id} title={active.label}

@@ -140,7 +140,8 @@ client.on(Events.MessageCreate, message => {
     xp = rules.xpCooldownSeconds !== null && messageGate.ready('xp:' + guildId + ':' + message.author.id, rules.xpCooldownSeconds)
     const rule = messageContent ? matchTrigger(rules.triggers, message.content, message.channelId, parentId) : undefined
     if (rule && (rule.cooldownSeconds === 0 || messageGate.ready('rays:' + guildId + ':' + rule.id + ':' + message.channelId, rule.cooldownSeconds))) triggerId = rule.id
-    if (!xp && !triggerId) return
+    const sticky = rules.sticky?.find(item => item.channelId === message.channelId)
+    if (!xp && !triggerId && (!sticky || !messageGate.ready('sticky:' + guildId + ':' + message.channelId, sticky.cooldownSeconds))) return
   }
   void send(guildId, message.guild.name, {
     kind: 'message', id: message.id, channelId: message.channelId, parentId, userId: message.author.id,

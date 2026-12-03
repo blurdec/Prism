@@ -6,13 +6,24 @@
 
 <a id="verification-panel"></a>
 
+<a id="blockd-dashboard-additions"></a>
+
+## 3 ธันวาคม 2026 · Blockd Dashboard additions
+
+- **Bot Profile** · เปิดจากเมนูจัดการเซิร์ฟเวอร์เพื่อแก้ชื่อเล่น ประวัติ รูปโปรไฟล์และแบนเนอร์รายเซิร์ฟเวอร์ ใช้ Discord REST API และตรวจ Manage Server จาก OAuth และสิทธิ์ล่าสุดของกิลด์ การแก้ชื่อเล่นต้องให้ Prism มี Change Nickname การอัปโหลดรับ PNG หรือ JPEG ไม่เกิน 1 MB และตรวจรูปแบบและขนาดที่ API ด้วย ฟิลด์ว่างคืนค่าเริ่มต้น ถ้า Discord ไม่ส่ง bio ปัจจุบันกลับมา มีปุ่ม Reset bio แยก ภาพและข้อความถูกส่งไป Discord โดยตรง บริการนี้ใช้การเชื่อมต่อเดิมและไม่ต้องลง Member Worker [Discord API](https://discord.com/developers/docs/resources/guild#modify-current-member)
+- **Sticky Messages** · ตั้งหนึ่งข้อความต่อห้อง และช่วงพักระหว่าง 60–3,600 วินาที Worker ส่งเฉพาะกิจกรรมแชทจากสมาชิก ไม่ต้องเปิด Message Content Intent สำหรับ Sticky อย่างเดียว ฐานข้อมูล claim แบบ atomic ข้าม Worker กันเหตุการณ์ซ้ำและข้ามกิลด์ แล้วส่ง Discord ด้วย nonce และปิด mentions ลบข้อความเดิมของ Prism หลัง Discord ยืนยันข้อความใหม่เท่านั้น การปิดจะเก็บโพสต์ล่าสุดไว้ ข้อความที่ส่งอยู่ขณะกดปิดอาจส่งสำเร็จได้ ถ้า Discord ปฏิเสธการลบ ผู้ดูแลลบโพสต์เดิมใน Discord ได้
+- **Navigation** · Button roles ใช้รูปเคอร์เซอร์ Member actions ใช้รูปผู้ใช้พร้อมเฟือง Verification ใช้ลายนิ้วมือ และแต่ละเมนูใช้ไอคอน Lucide คนละตัวบนเดสก์ท็อปและมือถือ
+- **ตรวจแล้ว** · TypeScript, ESLint, production build, 92 unit tests, 52 integration tests และ Worker 19 tests ผ่าน ทดสอบ schema, การแยกกิลด์, การ replay, การเก็บโพสต์เดิมเมื่อ Discord ปฏิเสธ และการปิด Sticky กับ PostgreSQL ในเครื่อง ตรวจฟอร์มทั้งสองด้วย Chromium และ API fixture ที่ 320, 390, 768 และ 1,440 px ลง migration `supabase/migrations/20261203000900_prism_sticky_messages.sql` บน Supabase แล้วและตรวจว่าเปิด RLS และ role ของ Data API อ่านตารางไม่ได้
+- **งานเปิดใช้จริง** · Vercel Production ไม่มี `PRISM_MEMBER_EVENTS_TOKEN` ตรวจเฉพาะชื่อคีย์ ทดสอบ Bot Profile ในกิลด์ทดสอบด้วยบัญชี Manage Server และบทบาท Prism ที่ให้ Change Nickname ตั้ง token เดียวกันใน Vercel และโฮสต์ตาม [คู่มือ Worker](../apps/voice-worker/README.md#owner-setup-checklist) แล้ว redeploy เว็บและรัน `npm run start:members` ด้วย Worker รุ่นนี้ ตรวจ Overview ว่าเชื่อมแล้ว จากนั้นบันทึก Sticky ให้สมาชิกส่งข้อความหลังครบ cooldown และตรวจว่ามีข้อความ Prism เพียงสำเนาล่าสุด
+- **งานที่เหลือจาก Blockd** · Profile Bot ยังเหลือพรีวิวแบนเนอร์ การตั้งค่าห้องเสียง และรูปแบบชื่อขั้นสูง หลังเชื่อม Worker ให้ทำ Invite Tracking ก่อนและเก็บสถานะไม่ทราบแหล่งเชิญเมื่อ Discord ระบุไม่ได้ จากนั้นทำ Voice XP, Counters, Pick / Reaction Roles และ Auto Reacts แยกงาน Custom Panel templates, Shop Status, FAQ ใน Discord, Honeypot, Tickets analytics / History, Suggestions และ Scheduled Announcements ตามผลสำรวจด้านล่าง ตรวจสี่หน้าอ้างอิงที่ยังเปิดไม่ได้ก่อนสรุปความเทียบเท่าทั้งชุด
+
 ## 3 ธันวาคม 2026 · Verification Panel
 
 Dashboard → Welcome & Goodbye → Verification ใช้ตัวเลือกห้องและยศพร้อมตัวตรวจสิทธิ์เดิมของ Button Roles มีข้อความและพรีวิวตามธีม Prism เผยแพร่ปุ่ม Accept rules ที่เซ็นสำหรับการเพิ่มยศอย่างเดียว แผง Button Roles เดิมยังสร้างปุ่มรับและถอดยศได้ทั้งคู่ การเพิ่มยศใช้ Discord Interactions เดิมและมีการตรวจสิทธิ์ยศซ้ำตอนกด
 
 ผลตรวจบน Node 24 มี build, TypeScript, lint, unit 87 และ integration 50 ผ่าน รวมตรวจแผงยืนยันมีปุ่มเดียวและแผงเดิมมีสองปุ่ม งานที่ค้างคือทดสอบเผยแพร่ในห้องทดสอบ Discord แล้วใช้บัญชีสมาชิกกด Accept rules และตรวจว่าได้ยศที่กำหนด หากต้องการใช้ยศเพื่อเปิดห้อง ให้ตั้งสิทธิ์แต่ละห้องใน Discord และคงสิทธิ์อ่านห้องยืนยันของสมาชิกใหม่
 
-Sticky Messages และ Invite Tracking ยังอยู่ในแผน ดูผลเทียบเมนู Blockd ด้านล่าง
+เพิ่ม Sticky Messages ในรอบถัดมาแล้ว Invite Tracking ยังอยู่ในแผน ดูผลเทียบเมนู Blockd ด้านล่าง
 
 <a id="blockd-dashboard-review"></a>
 
@@ -41,7 +52,7 @@ Sticky Messages และ Invite Tracking ยังอยู่ในแผน �
 | Messages | เปิด Welcome & Leave, Auto Responder, FAQ, Sticky Messages และ Auto Reacts แล้ว ใช้ Greetings และ Rays เดิมต่อ FAQ แบบกำหนดคำตอบ และแยก Sticky / Auto Reacts เป็นตัวเลือกเฉพาะเมื่อมี Worker พร้อม |
 | Tickets / Engagement | เปิด Panels, History, Giveaways, Events, Polls & Suggestions และ Announcements แล้ว Prism มีทิกเก็ตและ Transcript, Giveaways, Events, Polls และ Announcement embeds อยู่แล้ว พิจารณาคิวทีมและประวัติในระบบเดิม |
 
-ลำดับที่เสนอ (1) ต่อยอด Button Roles เป็น Verification Panel เพื่อให้สมาชิกกดรับกฎและรับยศที่ตรวจลำดับแล้ว (2) ประเมิน Sticky Messages ในห้องที่เลือกพร้อม cooldown และเงื่อนไขส่งซ้ำ (3) ประเมิน Invite Tracking พร้อมสถานะไม่ทราบแหล่งเชิญ กรณีเหตุการณ์ระบุลิงก์ไม่ได้ Verification ใช้ระบบ Button Roles เดิมแล้วตามบันทึกด้านบน ส่วน Sticky Messages และ Invite Tracking ยังอยู่ในแผน
+Prism มี Verification Panel และ Sticky Messages แล้ว ขั้นต่อไปคือเปิด Member Worker บน Production ทดสอบเผยแพร่ในกิลด์ทดสอบ และเริ่ม Invite Tracking โดยแสดงสถานะไม่ทราบแหล่งเชิญเมื่อ Discord ระบุลิงก์ไม่ได้
 
 <a id="member-worker-health"></a>
 

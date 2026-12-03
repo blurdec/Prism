@@ -14,6 +14,7 @@ export const permissionBits = {
   CONNECT: 1n << 20n,
   SPEAK: 1n << 21n,
   USE_VAD: 1n << 25n,
+  CHANGE_NICKNAME: 1n << 26n,
   MANAGE_ROLES: 1n << 28n,
   MANAGE_WEBHOOKS: 1n << 29n,
   USE_APPLICATION_COMMANDS: 1n << 31n,
