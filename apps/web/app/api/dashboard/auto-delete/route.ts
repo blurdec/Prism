@@ -3,6 +3,7 @@ import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { permissionBits as p } from '@/lib/discord/permissions'
 import { discordFetch, listVisibleGuildChannels } from '@/lib/notifications/discord'
 import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/request'
+import { isRecord } from '@/lib/notifications/template'
 import * as db from '@/lib/community/database'
 import { relayConfigured } from '@/lib/community/request'
 import { parseCommunityChange, toolLimits } from '@/lib/community/settings'
@@ -20,13 +21,17 @@ export async function GET(request: NextRequest) {
   if (auth instanceof Response) return auth
   const { config, bot, guildId, viewer } = auth
   try {
-    const [context, channels, settings] = await Promise.all([
+    const [context, channels, settings, raw] = await Promise.all([
       readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id), db.readCommunitySettings(config, guildId).catch(() => undefined),
+      discordFetch(bot, `/guilds/${guildId}/channels`).then(response => response.ok ? response.json() : null).catch(() => null) as Promise<unknown>,
     ])
     if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    // Current slowmode per channel, read from the same Discord channel list.
+    const slowmode = new Map(Array.isArray(raw) ? raw.flatMap(item => isRecord(item) && typeof item.id === 'string' && typeof item.rate_limit_per_user === 'number'
+      ? [[item.id, item.rate_limit_per_user] as const] : []) : [])
     return json({
       settings: settingsOrDefault(settings).autoDelete, databaseAvailable: settings !== undefined, relayConfigured: relayConfigured(),
-      channels: channels.filter(channel => textTypes.includes(channel.type)).map(({ id, name, type, parentId, slowmode }) => ({ id, name, type, parentId, slowmode })),
+      channels: channels.filter(channel => textTypes.includes(channel.type)).map(({ id, name, type, parentId }) => ({ id, name, type, parentId, slowmode: slowmode.get(id) ?? 0 })),
       slowmodeValues, limits: { rules: toolLimits.autoDeleteRules, minutes: toolLimits.autoDeleteMinutes },
       permissions: {
         manageMessages: { you: context.owner || has(context.viewerBits, p.MANAGE_MESSAGES), prism: has(context.botBits, p.MANAGE_MESSAGES) },

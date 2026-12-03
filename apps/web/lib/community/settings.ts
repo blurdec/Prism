@@ -283,27 +283,26 @@ function subset<T extends string>(value: unknown, allowed: readonly T[]): T[] | 
 }
 
 function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown) => ServerToolSettings[K] | null } {
-  const l = toolLimits
   return {
     shards(value) {
       const keys = ['enabled', 'dailyAmount', 'workMin', 'workMax', 'workCooldownMinutes', 'games', 'maxBet']
       if (!isRecord(value) || !exactKeys(value, keys)) return null
       const v = value
-      if (typeof v.enabled !== 'boolean' || typeof v.games !== 'boolean' || !inRange(v.dailyAmount, l.shardAmount)
-        || !inRange(v.workMin, l.shardAmount) || !inRange(v.workMax, l.shardAmount) || v.workMax < v.workMin
-        || !inRange(v.workCooldownMinutes, l.workCooldownMinutes) || !inRange(v.maxBet, l.maxBet)) return null
+      if (typeof v.enabled !== 'boolean' || typeof v.games !== 'boolean' || !inRange(v.dailyAmount, toolLimits.shardAmount)
+        || !inRange(v.workMin, toolLimits.shardAmount) || !inRange(v.workMax, toolLimits.shardAmount) || v.workMax < v.workMin
+        || !inRange(v.workCooldownMinutes, toolLimits.workCooldownMinutes) || !inRange(v.maxBet, toolLimits.maxBet)) return null
       return { enabled: v.enabled, dailyAmount: v.dailyAmount, workMin: v.workMin, workMax: v.workMax, workCooldownMinutes: v.workCooldownMinutes, games: v.games, maxBet: v.maxBet }
     },
     profiles(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled', 'facets']) || typeof value.enabled !== 'boolean'
-        || !Array.isArray(value.facets) || value.facets.length > l.facets) return null
+        || !Array.isArray(value.facets) || value.facets.length > toolLimits.facets) return null
       const facets: Facet[] = []
       for (const item of value.facets) {
         if (!isRecord(item) || !exactKeys(item, ['id', 'name', 'emoji', 'description', 'autoLevel'])) return null
-        const name = text(item.name, l.facetName)
-        const description = item.description === '' ? '' : text(item.description, l.facetDescription)
+        const name = text(item.name, toolLimits.facetName)
+        const description = item.description === '' ? '' : text(item.description, toolLimits.facetDescription)
         if (!shortId(item.id) || facets.some(facet => facet.id === item.id) || !name || description === null
-          || (item.emoji !== '' && !isUnicodeEmoji(item.emoji)) || (item.autoLevel !== null && !inRange(item.autoLevel, l.facetLevel))
+          || (item.emoji !== '' && !isUnicodeEmoji(item.emoji)) || (item.autoLevel !== null && !inRange(item.autoLevel, toolLimits.facetLevel))
           || facets.some(facet => facet.name.toLowerCase() === name.toLowerCase())) return null
         facets.push({ id: item.id, name, emoji: item.emoji as string, description, autoLevel: item.autoLevel as number | null })
       }
@@ -312,17 +311,17 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
     chambers(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled', 'lobbyChannelId', 'categoryId', 'nameTemplate', 'userLimit'])) return null
       const v = value
-      const nameTemplate = text(v.nameTemplate, l.chamberName)
+      const nameTemplate = text(v.nameTemplate, toolLimits.chamberName)
       if (typeof v.enabled !== 'boolean' || !optionalId(v.lobbyChannelId) || !optionalId(v.categoryId) || !nameTemplate
-        || !inRange(v.userLimit, l.userLimit)) return null
+        || !inRange(v.userLimit, toolLimits.userLimit)) return null
       if (v.enabled && (!v.lobbyChannelId || !v.categoryId)) return null
       return { enabled: v.enabled, lobbyChannelId: v.lobbyChannelId, categoryId: v.categoryId, nameTemplate, userLimit: v.userLimit }
     },
     starboard(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled', 'channelId', 'emoji', 'threshold', 'ignoredChannelIds'])) return null
       const v = value
-      const ignoredChannelIds = idList(v.ignoredChannelIds, l.starIgnored)
-      if (typeof v.enabled !== 'boolean' || !optionalId(v.channelId) || !isUnicodeEmoji(v.emoji) || !inRange(v.threshold, l.starThreshold)
+      const ignoredChannelIds = idList(v.ignoredChannelIds, toolLimits.starIgnored)
+      if (typeof v.enabled !== 'boolean' || !optionalId(v.channelId) || !isUnicodeEmoji(v.emoji) || !inRange(v.threshold, toolLimits.starThreshold)
         || !ignoredChannelIds) return null
       if (v.enabled && !v.channelId) return null
       if (v.channelId && ignoredChannelIds.includes(v.channelId)) return null
@@ -330,22 +329,22 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
     },
     reminders(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled', 'maxPerMember']) || typeof value.enabled !== 'boolean'
-        || !inRange(value.maxPerMember, l.remindersPerMember)) return null
+        || !inRange(value.maxPerMember, toolLimits.remindersPerMember)) return null
       return { enabled: value.enabled, maxPerMember: value.maxPerMember }
     },
     autoDelete(value) {
-      if (!isRecord(value) || !exactKeys(value, ['rules']) || !Array.isArray(value.rules) || value.rules.length > l.autoDeleteRules) return null
+      if (!isRecord(value) || !exactKeys(value, ['rules']) || !Array.isArray(value.rules) || value.rules.length > toolLimits.autoDeleteRules) return null
       const rules: AutoDeleteRule[] = []
       for (const item of value.rules) {
         if (!isRecord(item) || !exactKeys(item, ['id', 'channelId', 'afterMinutes', 'keepPinned']) || !shortId(item.id)
-          || !isSnowflake(item.channelId) || !inRange(item.afterMinutes, l.autoDeleteMinutes) || typeof item.keepPinned !== 'boolean'
+          || !isSnowflake(item.channelId) || !inRange(item.afterMinutes, toolLimits.autoDeleteMinutes) || typeof item.keepPinned !== 'boolean'
           || rules.some(rule => rule.id === item.id || rule.channelId === item.channelId)) return null
         rules.push({ id: item.id, channelId: item.channelId, afterMinutes: item.afterMinutes, keepPinned: item.keepPinned })
       }
       return { rules }
     },
     staff(value) {
-      if (!isRecord(value) || !exactKeys(value, ['managers']) || !Array.isArray(value.managers) || value.managers.length > l.managers) return null
+      if (!isRecord(value) || !exactKeys(value, ['managers']) || !Array.isArray(value.managers) || value.managers.length > toolLimits.managers) return null
       const managers: StaffManager[] = []
       for (const item of value.managers) {
         if (!isRecord(item) || !exactKeys(item, ['roleId', 'modules']) || !isSnowflake(item.roleId)) return null
@@ -360,10 +359,10 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
       if (!isRecord(value) || !exactKeys(value, keys)) return null
       const v = value
       const actions = subset(v.actions, antiNukeActions)
-      const trustedUserIds = idList(v.trustedUserIds, l.trusted)
-      const trustedRoleIds = idList(v.trustedRoleIds, l.trusted)
+      const trustedUserIds = idList(v.trustedUserIds, toolLimits.trusted)
+      const trustedRoleIds = idList(v.trustedRoleIds, toolLimits.trusted)
       if (typeof v.enabled !== 'boolean' || (v.mode !== 'alert' && v.mode !== 'strip') || !optionalId(v.logChannelId)
-        || !inRange(v.threshold, l.antiNukeThreshold) || !inRange(v.windowSeconds, l.antiNukeWindow) || !actions || !trustedUserIds || !trustedRoleIds) return null
+        || !inRange(v.threshold, toolLimits.antiNukeThreshold) || !inRange(v.windowSeconds, toolLimits.antiNukeWindow) || !actions || !trustedUserIds || !trustedRoleIds) return null
       if (v.enabled && (!v.logChannelId || !actions.length)) return null
       return {
         enabled: v.enabled, mode: v.mode, logChannelId: v.logChannelId, threshold: v.threshold, windowSeconds: v.windowSeconds,

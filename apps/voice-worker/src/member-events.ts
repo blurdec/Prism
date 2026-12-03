@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import {
   Client, Events, GatewayIntentBits, Options, Partials,
-  type GuildMember, type Message, type NonThreadGuildBasedChannel, type PartialGuildMember, type PartialMessage,
+  type GuildMember, type Message, type MessageReaction, type NonThreadGuildBasedChannel, type PartialGuildMember, type PartialMessage,
+  type PartialMessageReaction,
 } from 'discord.js'
-import { FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readOutcome, roleChanges } from './member-relay.js'
+import {
+  FeatureGate, FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readOutcome, roleChanges, voiceForward, watchedAuditActions,
+} from './member-relay.js'
 
 const token = process.env.DISCORD_BOT_TOKEN?.trim()
 const relaySecret = process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim()
@@ -15,10 +18,12 @@ if (!token || !relaySecret || relaySecret.length < 32 || !origin) throw new Erro
 const endpoint = new URL('/api/webhooks/member-events', origin)
 if (endpoint.protocol !== 'https:') throw new Error('Member events relay requires HTTPS.')
 
-const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages]
+// Voice states (Chambers), reactions (Starboard) and moderation (audit log entries for Anti-nuke) are not privileged.
+const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages,
+  GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildModeration]
 if (messageContent) intents.push(GatewayIntentBits.MessageContent)
 const client = new Client({
-  intents, partials: [Partials.GuildMember, Partials.Message, Partials.Channel],
+  intents, partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.Reaction, Partials.User],
   makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 100 }),
 })
 
@@ -28,6 +33,9 @@ const gate = new LogGate()
 const messageGate = new MessageGate()
 const messageWindows = new RateWindows(120)
 const followUps = new FollowUps()
+const features = new FeatureGate()
+const featureWindows = new RateWindows(120)
+const starDebounce = new FollowUps(5_000, 60_000)
 let inFlight = 0
 
 async function send(guildId: string, server: string, changes: Record<string, unknown>, windows: RateWindows) {
@@ -48,6 +56,7 @@ async function send(guildId: string, server: string, changes: Record<string, unk
     if (!outcome) return
     gate.remember(guildId, outcome.logEvents)
     if (outcome.messages) messageGate.remember(guildId, outcome.messages)
+    if (outcome.features) features.remember(guildId, outcome.features)
     const followUp = outcome.followUp
     if (followUp) {
       followUps.schedule(guildId + ':' + followUp.userId, followUp.delaySeconds * 1_000, () => {
@@ -148,7 +157,54 @@ client.on(Events.MessageCreate, message => {
   }, messageWindows)
 })
 
-// Ends giveaways whose time is up, about once a minute.
+// ---------- Wave 3: Chambers, Starboard and Anti-nuke ----------
+
+// Until a guild's rules are known, forward one event as a probe and hold the rest for 30 seconds.
+function probe(guildId: string) {
+  const rules = features.rules(guildId)
+  if (rules === undefined) features.remember(guildId, null, Date.now(), 30_000)
+  return rules
+}
+
+client.on(Events.VoiceStateUpdate, (before, after) => {
+  if (before.channelId === after.channelId || !after.member || after.member.user.bot) return
+  const guild = after.guild
+  const leftEmpty = !!before.channel && before.channel.members.size === 0
+  const rules = probe(guild.id)
+  if (!voiceForward(rules, after.channelId, before.channelId, leftEmpty)) return
+  void send(guild.id, guild.name, {
+    kind: 'voice', id: eventKey('voice', after.id, Date.now()), userId: after.id,
+    name: (after.member.displayName || after.member.user.username).slice(0, 100),
+    joinedId: after.channelId, leftId: before.channelId, leftEmpty,
+  }, featureWindows)
+})
+
+function reactionEvent(reaction: MessageReaction | PartialMessageReaction) {
+  const message = reaction.message
+  if (!message.guildId || !message.guild) return
+  const rules = probe(message.guildId)
+  if (rules === null || (rules && rules.starEmoji !== reaction.emoji.name)) return
+  const guild = message.guild
+  const parentId = message.channel.isThread() ? message.channel.parentId : null
+  // Wait for reactions to settle, then forward once; the relay counts them from Discord.
+  starDebounce.schedule('star:' + message.id, 3_000, () => {
+    void send(guild.id, guild.name, { kind: 'reaction', id: eventKey('star', message.id, Date.now()), channelId: message.channelId, messageId: message.id, parentId }, featureWindows)
+  })
+}
+
+client.on(Events.MessageReactionAdd, reaction => reactionEvent(reaction))
+client.on(Events.MessageReactionRemove, reaction => reactionEvent(reaction))
+
+client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => {
+  if (!watchedAuditActions.has(entry.action) || !entry.executorId) return
+  const rules = probe(guild.id)
+  if (rules === null || (rules && !rules.antiNuke)) return
+  void send(guild.id, guild.name, {
+    kind: 'audit', id: entry.id, actionType: entry.action, actorId: entry.executorId, targetId: typeof entry.targetId === 'string' ? entry.targetId : null,
+  }, featureWindows)
+})
+
+// Ends giveaways whose time is up, sends scheduled messages and reminders, and runs auto delete, about once a minute.
 const tickEndpoint = new URL('/api/webhooks/community-tick', origin)
 const tick = setInterval(() => {
   void fetch(tickEndpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { Authorization: 'Bearer ' + relaySecret } })
@@ -159,5 +215,5 @@ tick.unref()
 
 client.once(Events.ClientReady, () => console.info('Prism member worker connected.'))
 client.on(Events.Error, () => console.warn('Prism member gateway reported an error.'))
-for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { followUps.clear(); clearInterval(tick); void client.destroy() })
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { followUps.clear(); starDebounce.clear(); clearInterval(tick); void client.destroy() })
 await client.login(token).catch(() => { console.error('Prism could not sign in to the member gateway.'); process.exitCode = 1 })

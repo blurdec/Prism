@@ -67,10 +67,13 @@ export class FollowUps {
 
 export type TriggerRule = { id: string; trigger: string; match: 'exact' | 'contains' | 'starts'; cooldownSeconds: number; channelIds: string[] }
 export type MessageRules = { xpCooldownSeconds: number | null; triggers: TriggerRule[] }
+// Wave 3: what to forward for Chambers (voice), Starboard (reactions) and Anti-nuke (audit log entries).
+export type FeatureRules = { lobbyChannelId: string | null; chambers: boolean; starEmoji: string | null; antiNuke: boolean }
 export type RelayOutcome = {
   logEvents: boolean
   followUp?: { kind: 'autorole'; userId: string; delaySeconds: number }
   messages?: MessageRules
+  features?: FeatureRules
 }
 
 const snowflake = (value: unknown): value is string => typeof value === 'string' && /^[1-9][0-9]{16,19}$/.test(value)
@@ -94,12 +97,21 @@ export function readMessageRules(value: unknown): MessageRules | undefined {
   return { xpCooldownSeconds, triggers: rules }
 }
 
+export function readFeatureRules(value: unknown): FeatureRules | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { lobbyChannelId, chambers, starEmoji, antiNuke } = value as Record<string, unknown>
+  if ((lobbyChannelId !== null && !snowflake(lobbyChannelId)) || typeof chambers !== 'boolean' || typeof antiNuke !== 'boolean'
+    || (starEmoji !== null && (typeof starEmoji !== 'string' || !/^[^\x00-\x7f]{1,8}$/.test(starEmoji)))) return undefined
+  return { lobbyChannelId, chambers, starEmoji, antiNuke }
+}
+
 export function readOutcome(value: unknown): RelayOutcome | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
-  const { logEvents, followUp, messages: rawMessages } = value as Record<string, unknown>
+  const { logEvents, followUp, messages: rawMessages, features: rawFeatures } = value as Record<string, unknown>
   if (typeof logEvents !== 'boolean') return null
   const messages = readMessageRules(rawMessages)
-  const base: RelayOutcome = messages ? { logEvents, messages } : { logEvents }
+  const features = readFeatureRules(rawFeatures)
+  const base: RelayOutcome = { logEvents, ...(messages ? { messages } : {}), ...(features ? { features } : {}) }
   if (followUp === undefined || followUp === null || typeof followUp !== 'object') return base
   const { kind, userId, delaySeconds } = followUp as Record<string, unknown>
   return kind === 'autorole' && snowflake(userId)
@@ -168,4 +180,35 @@ export function roleChanges(before: readonly string[], after: readonly string[],
 
 export function eventKey(...parts: (string | number)[]) {
   return parts.join(':').toLowerCase().replace(/[^a-z0-9:-]/g, '-').slice(0, 96)
+}
+
+// Remembers each guild's Wave 3 feature rules for five minutes. Until a guild has answered, one event is
+// forwarded as a probe so the relay can reply with its rules.
+export class FeatureGate {
+  readonly #guilds = new Map<string, { rules: FeatureRules | null; expires: number }>()
+  constructor(readonly ttlMs = 5 * 60_000, readonly capacity = 10_000) {}
+
+  // undefined: unknown (forward a probe); null: probe in flight (hold); otherwise the rules.
+  rules(guildId: string, now = Date.now()): FeatureRules | null | undefined {
+    const known = this.#guilds.get(guildId)
+    return known && known.expires > now ? known.rules : undefined
+  }
+
+  remember(guildId: string, rules: FeatureRules | null, now = Date.now(), ttlMs = this.ttlMs) {
+    if (this.#guilds.size >= this.capacity && !this.#guilds.has(guildId)) {
+      for (const [id, entry] of this.#guilds) if (entry.expires <= now) this.#guilds.delete(id)
+      if (this.#guilds.size >= this.capacity) return
+    }
+    this.#guilds.set(guildId, { rules, expires: now + ttlMs })
+  }
+}
+
+// Audit log actions Anti-nuke counts: channel delete, member kick, member ban, bot add, role delete, webhook create.
+export const watchedAuditActions = new Set([12, 20, 22, 28, 32, 50])
+
+// Whether a voice change matters: joining the Chambers lobby, or leaving a channel that is now empty.
+export function voiceForward(rules: FeatureRules | null | undefined, joinedId: string | null, leftId: string | null, leftEmpty: boolean) {
+  if (rules === undefined) return true
+  if (rules === null || !rules.chambers) return false
+  return (!!joinedId && joinedId === rules.lobbyChannelId) || (!!leftId && leftEmpty)
 }

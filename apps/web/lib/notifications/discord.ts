@@ -138,7 +138,6 @@ export async function listVisibleGuildChannels(config: DiscordBotConfig, guildId
     if (!visible(viewerId, context.viewerRoles) || !visible(config.discordBotId, context.botRoles)) return []
     return [{ id: channel.id, name: channel.name, type: channel.type,
       parentId: isSnowflake(channel.parent_id) ? channel.parent_id : null,
-      slowmode: typeof channel.rate_limit_per_user === 'number' ? channel.rate_limit_per_user : 0,
     }]
   })
 }
