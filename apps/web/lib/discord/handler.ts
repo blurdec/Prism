@@ -47,6 +47,7 @@ type Options = {
   applicationId: string | undefined
   schedule: (job: () => Promise<void>) => void
   edit: (target: InteractionTarget, body: MessageBody) => Promise<void>
+  changeRole?: (input: { customId: string; guildId: string; userId: string }) => Promise<'added' | 'removed' | 'unavailable'>
   now?: () => number
 }
 
@@ -190,6 +191,23 @@ export async function handleInteraction(request: Request, options: Options): Pro
       && typeof input.value === 'string' && (input.value.toLowerCase() === 'prism'
         || (interaction.customId === LEGACY_SUBMIT_MODAL_ID && input.value.toLowerCase() === 'neon'))
     return privateReply(confirmed ? copy.confirmed : copy.invalid)
+  }
+
+  if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId.startsWith('prism:role:')) {
+    const guildId = recordPayload?.guild_id
+    const member = record(recordPayload?.member)
+    const user = record(member?.user)
+    const userId = user?.id
+    const change = options.changeRole
+    const unavailable = locale === 'th' ? 'ปุ่มบทบาทนี้ใช้ไม่ได้ โปรดติดต่อผู้ดูแลเซิร์ฟเวอร์' : 'This role is unavailable. Contact a server manager.'
+    if (!change || !isSnowflake(guildId) || !isSnowflake(userId) || user?.bot === true || member?.pending === true) return privateReply(unavailable)
+    const copy = locale === 'th' ? { added: 'เพิ่มบทบาทให้แล้ว', removed: 'นำบทบาทออกแล้ว', unavailable }
+      : { added: 'Role added.', removed: 'Role removed.', unavailable }
+    options.schedule(async () => {
+      const result = await change({ customId: interaction.customId, guildId, userId }).catch(() => 'unavailable' as const)
+      await options.edit(interaction, { content: copy[result], allowed_mentions: { parse: [] } }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
   }
 
   const statusCommand = interaction.type === 2 && interaction.commandType === 1 && ['prism-status', 'neon-status'].includes(interaction.command)

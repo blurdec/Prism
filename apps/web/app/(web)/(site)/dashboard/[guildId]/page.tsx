@@ -9,6 +9,7 @@ import { AuditList, ClubComparison, GuildSection } from '@/components/dashboard/
 import { EmbedEditor } from '@/components/dashboard/embed-editor'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
+import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { Decorator } from '@/components/demo/decorator'
 import { ServerMark } from '@/components/dashboard/server-mark'
@@ -35,6 +36,7 @@ const groups = [
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
     { id: 'channels', label: 'Discord channels', icon: Hash },
     { id: 'roles', label: 'Discord roles', icon: Tags },
+    { id: 'button-roles', label: 'Button roles', icon: Tags },
     { id: 'activity', label: 'Activity log', icon: History },
   ] },
   { title: 'Messaging & tools', items: [
@@ -160,6 +162,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             {active.id === 'commands' && <GuildSection id="commands" title="Command guide" description="Search commands and check their permissions and availability." icon={Terminal}><CommandDirectory /></GuildSection>}
             {active.id === 'decorator' && <GuildSection id="decorator" title="Room templates" description="Try layouts with sample channels before setting up your server in Discord." icon={Boxes}>
               <Decorator />
+            </GuildSection>}
+            {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={Tags}>
+              <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} />
             </GuildSection>}
             {active.id === 'embeds' && embedSection}
             {active.id === 'notifications' && notificationSection}

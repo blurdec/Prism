@@ -43,7 +43,7 @@ export const guides: [Guide, ...Guide[]] = [
     "sections": [
       {
         "title": "Pick a module",
-        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, and Prism Club each open independently. You can bookmark a module’s URL."
+        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, and Prism Club each open independently. You can bookmark a module’s URL."
       },
       {
         "title": "Switch servers",
@@ -114,6 +114,17 @@ export const guides: [Guide, ...Guide[]] = [
         "href": "/dashboard?view=embeds"
       }
     ]
+  },
+  {
+    "slug": "button-roles",
+    "title": "Button roles",
+    "summary": "Let members opt in to a role from a Discord message.",
+    "sections": [
+      { "title": "Enable permissions", "body": "Give Prism Manage Roles, place its role above the ordinary role to offer, and make sure your account can manage that role." },
+      { "title": "Publish a panel", "body": "Open your server in Dashboard and select Button roles. Pick a channel and role, enter the message, and publish." },
+      { "title": "Test with a member", "body": "Click Get role and Remove role in the posted message. Delete the message in Discord to stop new selections." }
+    ],
+    "links": [{ "label": "Open Dashboard", "href": "/dashboard" }]
   },
   {
     "slug": "live-alerts",
@@ -230,7 +241,7 @@ export const guides: [Guide, ...Guide[]] = [
       },
       {
         "title": "Roadmap",
-        "body": "Join and leave messages, reaction and button roles, automatic role assignment, invite tracking, and automated tickets and private voice rooms still require bot integration."
+        "body": "Join and leave messages, emoji reaction roles, automatic role assignment, invite tracking, and automated tickets and private voice rooms still require bot integration."
       }
     ],
     "links": [
@@ -313,6 +324,7 @@ export const guideGroups = [
     "title": "Feature guides",
     "slugs": [
       "embeds",
+      "button-roles",
       "live-alerts",
       "music",
       "rooms",

@@ -52,6 +52,7 @@ function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: 
 const guildSections = [
   { hash: 'overview', title: { th: 'ภาพรวมสถิติเซิร์ฟเวอร์', en: 'Server overview' }, keywords: 'overview analytics กราฟ', icon: Activity },
   { hash: 'channels', title: { th: 'ห้อง Discord', en: 'Discord channels' }, keywords: 'channels text voice', icon: Boxes },
+  { hash: 'button-roles', title: { th: 'รับบทบาทด้วยปุ่ม', en: 'Button roles' }, keywords: 'discord self assign opt-in', icon: Shield },
   { hash: 'roles', title: { th: 'บทบาท Discord', en: 'Discord roles' }, keywords: 'roles permissions', icon: Shield },
   { hash: 'activity', title: { th: 'บันทึกกิจกรรม', en: 'Activity log' }, keywords: 'audit activity', icon: Activity },
   { hash: 'commands', title: { th: 'คำสั่ง', en: 'Server command guide' }, keywords: 'slash prefix commands', icon: Terminal },
