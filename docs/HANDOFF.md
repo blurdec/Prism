@@ -56,7 +56,7 @@
 | PASS | ตรวจในเครื่อง | Node 24.23.0: lint, typecheck, build, unit 58 (+10) และ integration 39 (+3) ผ่าน ครอบคลุมกรณีไม่มีข้อมูล อ่านข้อมูลไม่ได้ ไม่ได้ตั้งค่า และกิลด์ที่ผู้ใช้ไม่มีสิทธิ์ (ไม่ query) SQL ใหม่ทดลองรันบน Supabase ด้วย SELECT แบบอ่านอย่างเดียว และรันกับ PostgreSQL ในเครื่องที่ใช้ migrations ของรีโป |
 | PASS | เบราว์เซอร์ในเครื่อง | Chrome ที่ 320, 390 และ 1280px ด้วย Discord API จำลอง สองชุดข้อมูล (มีปัญหา/ปกติ) ไม่มีส่วนล้นแนวนอนหรือ console error drawer มือถือเปิดได้ และลิงก์จากการ์ดพาไปหน้าที่ถูกต้อง ข้อมูลของกิลด์อื่นและเหตุการณ์ ticket ไม่ถูกแสดง |
 | NOT CONFIGURED | ข้อมูลจริง | Production ยังไม่มี relay token, shard token และผู้ให้บริการ Live alerts หลัง deploy การ์ดจะแสดง Needs setup/Not reported ตามจริง |
-| ยังไม่ตรวจ | Preview/Production | ยังไม่ merge และยังไม่ deploy Production ต้องตรวจ Preview ของ PR ด้วยบัญชีที่มี Manage Server ในกิลด์ทดสอบ |
+| PASS (บางส่วน) | Production | PR #10 merge แล้ว Production `ab34554` Ready หน้า Dashboard แบบไม่ล็อกอินตอบ 200 ยังต้องตรวจด้วยบัญชีที่มี Manage Server ในกิลด์ทดสอบ |
 
 **API ใหม่** ไม่มี ข้อมูลทั้งหมดโหลดฝั่งเซิร์ฟเวอร์ในหน้า Dashboard หลังจาก `getDashboard` ยืนยันจาก Discord OAuth ว่าผู้ใช้จัดการกิลด์นั้นได้ `loadOverviewInsights` ตรวจซ้ำและไม่ query เมื่อกิลด์ไม่อยู่ในรายการของผู้ใช้
 
@@ -87,6 +87,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-03 | Overview บนมือถือแบบกะทัดรัด | เพิ่ม `components/dashboard/mobile-collapse.tsx` และตัวเลือก `compact`/`mobileSummary` ใน `GuildSection` ใช้เฉพาะ Overview ต่ำกว่า `sm` (640px) เดสก์ท็อปไม่เปลี่ยน ความสูงหน้า 390px ลดจากประมาณ 3,800px เหลือ 1,940px (กรณีมีปัญหา) และ 1,710px (กรณีมีข้อมูล) ตรวจ lint, typecheck, build, unit 58, integration 39 และ Chrome 320/390/1280px ผ่าน PR #10 merge แล้วและ Production `ab34554` Ready ส่วนรอบนี้ยังไม่ merge |
 | 2026-12-03 | Overview · Needs attention | เพิ่ม Needs attention, ผลตรวจสิทธิ์ร่วมกับ Setup, Recent changes by admins, ผลส่งรายบัญชี และ joins/leaves บนการ์ด Members ผลตรวจในเครื่องผ่าน เปิด PR แล้ว ยังไม่ deploy ดู [รายละเอียด](#overview-needs-attention) |
 | 2026-12-03 | Dashboard Upgrade · Live alerts | เพิ่มรายชื่อห้องและผลส่งรายบัญชีจากข้อมูลคิวเดิม ตรวจ PostgreSQL กับข้อมูลทดสอบและ Chromium 390px ผ่าน ขึ้น [Vercel](https://vercel.com/blurdecs-projects/prism-bot/HvY3kVsZdVTAqxBw9yCkyHj7rpeP) แล้ว ตรวจเส้นทางและ API 401 ก่อนล็อกอิน ส่วนส่งข้อความทดสอบและการรับ LIVE จริงยังค้าง |
 | 2026-12-03 | Dashboard Upgrade · ข้อมูลสดและจัดการ Discord | เพิ่ม Overview, Analytics, Search, Roles, Channels และ Member actions ตรวจ SQL ด้วย PGlite ว่าแยกกิลด์ กัน join/leave ซ้ำ และจำกัด rename ได้ Apply migration และตรวจ RLS บน Supabase Production แล้ว Build, lint, unit 48, integration 36 และ Chromium 320–1280px ผ่านด้วยการตอบกลับ Discord จำลอง ตรวจ [Vercel](https://vercel.com/blurdecs-projects/prism-bot/BQVY3HijWD2A41HQKzFS2Kzrnomf) ว่าลิงก์ Analytics, Roles, Channels และ Member Actions พากลับหมวดหลังล็อกอิน และ API ปฏิเสธคำขอไม่มี session งานเขียน Discord จริงยังรอกิลด์ทดสอบ งานค้างของ Community, Automation, Music, Tickets, Economy และ Club อยู่ใน [Dashboard Roadmap](DASHBOARD-ROADMAP.md) |
