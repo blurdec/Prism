@@ -44,8 +44,8 @@ export async function applyShards(config: DashboardConfig, guildId: string, name
     if (prior) return { status: 'duplicate', amount: Number(prior.amount), balance: Number(prior.balance_after ?? balance) }
     const guard = change.guard
     if (guard.kind === 'daily' && wallet!.last_daily && wallet!.last_daily >= guard.day) {
-      const [{ next }] = await tx<{ next: string }[]>`select ((${guard.day}::date + 1)::timestamp at time zone 'Asia/Bangkok')::text as next`
-      return { status: 'cooldown', balance, availableAt: new Date(next).toISOString() }
+      const [row] = await tx<{ next: string }[]>`select ((${guard.day}::date + 1)::timestamp at time zone 'Asia/Bangkok')::text as next`
+      return { status: 'cooldown', balance, availableAt: new Date(row!.next).toISOString() }
     }
     if (guard.kind === 'work' && wallet!.work_ready_at && Date.parse(wallet!.work_ready_at) > Date.now())
       return { status: 'cooldown', balance, availableAt: new Date(wallet!.work_ready_at).toISOString() }
@@ -270,12 +270,12 @@ export async function createScheduled(config: DashboardConfig, guildId: string, 
     await tx`select pg_advisory_xact_lock(hashtext(${'prism-schedule:' + guildId + ':' + (input.kind === 'reminder' ? input.userId : 'guild')}))`
     const [existing] = await tx<{ id: string }[]>`select id::text from prism_community.scheduled_messages where guild_id = ${guildId} and request_key = ${input.requestKey}`
     if (existing) return { status: 'duplicate' as const, id: existing.id }
-    const [{ active }] = await tx<{ active: number }[]>`
+    const [counted] = await tx<{ active: number }[]>`
       select count(*)::int as active from prism_community.scheduled_messages
       where guild_id = ${guildId} and kind = ${input.kind} and status = 'scheduled'
         and (${input.kind} = 'message' or user_id = ${input.userId})
     `
-    if (active >= limit) return { status: 'limit' as const }
+    if ((counted?.active ?? 0) >= limit) return { status: 'limit' as const }
     const [row] = await tx<ScheduledRow[]>`
       insert into prism_community.scheduled_messages (guild_id, request_key, kind, channel_id, user_id, content, repeat_hours, next_run_at, created_by)
       values (${guildId}, ${input.requestKey}, ${input.kind}, ${input.channelId}, ${input.userId}, ${input.content}, ${input.repeatHours}, ${input.runAt}, ${input.createdBy})

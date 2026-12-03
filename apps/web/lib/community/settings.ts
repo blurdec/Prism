@@ -95,7 +95,7 @@ const levelKeys = ['enabled', 'announce', 'announceChannelId', 'minXp', 'maxXp',
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank']
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank', 'shards', 'profile', 'chamber', 'remind']
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),

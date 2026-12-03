@@ -1,0 +1,377 @@
+import 'server-only'
+import { randomInt } from 'node:crypto'
+import { reserveChannelRename } from '@/lib/dashboard/channel-cooldown'
+import { roleAbove } from '@/lib/dashboard/role-hierarchy'
+import { permissionBits as p } from '@/lib/discord/permissions'
+import { nonceFor, readBotContext } from '@/lib/safety/engine'
+import { isSnowflake } from '@/types/discord'
+import * as db from './database'
+import type { InteractionContext, Runtime } from './runtime'
+import { isRecord, type CommunitySettings } from './settings'
+import * as tdb from './tools-db'
+import {
+  antiNukeAlert, auditActionTypes, bangkokDay, chamberBotPermissions, chamberName, chamberOverwrites, coinflip, commandInput, countStars,
+  dangerousPermissions, dice, expiredMessages, heldFacets, plainText, profileText, shardText, starboardPayload, validBet, windowKey, workAmount,
+  type AuditEntryEvent,
+} from './tools'
+
+// Discord-facing work for Wave 3: /shards, /profile, /chamber and /remind, voice and reaction events from the
+// Member Worker (Chambers, Starboard), the once-a-minute tick (scheduled messages, reminders, auto delete),
+// and Anti-nuke audit log entries.
+
+async function body(response: Response | null): Promise<unknown> {
+  if (!response?.ok) { await response?.body?.cancel().catch(() => {}); return null }
+  return response.json().catch(() => null)
+}
+
+const send = (rt: Runtime, path: string, method: string, payload?: unknown, reason?: string) => rt.discord(path, {
+  method,
+  headers: { ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }), ...(reason ? { 'X-Audit-Log-Reason': encodeURIComponent(reason) } : {}) },
+  body: payload === undefined ? undefined : JSON.stringify(payload),
+}).catch(() => null)
+
+async function done(response: Response | null) {
+  await response?.body?.cancel().catch(() => {})
+  return response?.ok ?? false
+}
+
+export const deferredToolCommands = ['shards', 'profile', 'chamber', 'remind']
+
+// ---------- Commands ----------
+
+export async function handleToolCommand(rt: Runtime, ctx: InteractionContext, name: string, payload: Record<string, unknown>, settings: CommunitySettings): Promise<string | null> {
+  if (!deferredToolCommands.includes(name)) return null
+  if (ctx.member.bot) return 'Bots cannot use this command.'
+  const input = commandInput(payload.data)
+  const interactionId = isSnowflake(payload.id) ? payload.id : null
+  if (!interactionId) return 'Discord sent an incomplete command. Try again.'
+  if (name === 'shards') return shardsCommand(rt, ctx, input, interactionId, settings)
+  if (name === 'profile') return profileCommand(rt, ctx, input, settings)
+  if (name === 'chamber') return chamberCommand(rt, ctx, input, settings)
+  return remindCommand(rt, ctx, input, interactionId, settings)
+}
+
+type Input = ReturnType<typeof commandInput>
+
+async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {
+  const shards = settings.shards
+  if (!shards.enabled) return 'Shards are turned off in this server.'
+  const base = { userId: ctx.member.userId, actorId: ctx.member.userId, key: 'cmd:' + interactionId }
+  const apply = (change: Omit<tdb.ShardChange, 'userId' | 'actorId' | 'key'> & { key?: string }) =>
+    tdb.applyShards(rt.config, ctx.guildId, ctx.guildName, { ...base, ...change, key: change.key ?? base.key }).catch(() => null)
+  const later = (iso: string) => `<t:${Math.floor(Date.parse(iso) / 1000)}:R>`
+  switch (input.sub) {
+    case 'balance': {
+      const wallet = await tdb.readWallet(rt.config, ctx.guildId, ctx.member.userId).catch(() => null)
+      if (!wallet) return 'Prism could not load your Shards right now.'
+      return `You have **${shardText(wallet.balance)}**${wallet.rank ? ` · rank #${wallet.rank} in this server` : ''}.`
+    }
+    case 'daily': {
+      const day = bangkokDay()
+      const result = await apply({ type: 'daily', amount: shards.dailyAmount, key: `daily:${ctx.member.userId}:${day}`, guard: { kind: 'daily', day } })
+      if (!result) return 'Prism could not reach the Shards database. Try again shortly.'
+      if (result.status === 'ok') return `You collected **${shardText(result.amount)}**. Balance: ${shardText(result.balance)}.`
+      if (result.status === 'cooldown') return `You already collected today’s Shards. Come back ${later(result.availableAt)}.`
+      return `You already collected today’s Shards. Balance: ${shardText(result.balance)}.`
+    }
+    case 'work': {
+      const amount = workAmount(shards, randomInt(0, 1_000_000) / 1_000_000)
+      const result = await apply({ type: 'work', amount, guard: { kind: 'work', cooldownMinutes: shards.workCooldownMinutes } })
+      if (!result) return 'Prism could not reach the Shards database. Try again shortly.'
+      if (result.status === 'cooldown') return `You’re resting. You can work again ${later(result.availableAt)}.`
+      if (result.status === 'insufficient') return 'Prism could not pay you right now.'
+      return `You worked and earned **${shardText(result.amount)}**. Balance: ${shardText(result.balance)}.`
+    }
+    case 'coinflip':
+    case 'dice': {
+      if (!shards.games) return 'Shards games are turned off in this server.'
+      const bet = input.values.bet
+      if (!validBet(bet, shards)) return `Bet between 10 and ${shardText(shards.maxBet)}.`
+      let outcome
+      if (input.sub === 'coinflip') {
+        const side = input.values.side
+        if (side !== 'heads' && side !== 'tails') return 'Choose heads or tails.'
+        outcome = coinflip(bet, side, randomInt(0, 2) === 0 ? 0.25 : 0.75)
+      } else {
+        const guess = input.values.number
+        if (typeof guess !== 'number' || !Number.isInteger(guess) || guess < 1 || guess > 6) return 'Guess a number from 1 to 6.'
+        outcome = dice(bet, guess, randomInt(1, 7))
+      }
+      const result = await apply({ type: input.sub, amount: outcome.amount, guard: { kind: 'stake', stake: bet }, details: { bet, won: outcome.won } })
+      if (!result) return 'Prism could not reach the Shards database. Try again shortly.'
+      if (result.status === 'insufficient') return `You need at least ${shardText(bet)} to place that bet. Balance: ${shardText(result.balance)}.`
+      if (result.status === 'cooldown') return 'Try again shortly.'
+      const won = result.amount > 0
+      return `${outcome.detail} ${won ? `You won **${shardText(result.amount)}**!` : `You lost ${shardText(-result.amount)}.`} Balance: ${shardText(result.balance)}.`
+    }
+  }
+  return 'Choose a /shards subcommand.'
+}
+
+async function profileCommand(rt: Runtime, ctx: InteractionContext, input: Input, settings: CommunitySettings) {
+  if (!settings.profiles.enabled) return 'Profiles are turned off in this server.'
+  if (input.sub === 'bio') {
+    const bio = typeof input.values.text === 'string' ? plainText(input.values.text, 160) : ''
+    return tdb.setBio(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, bio)
+      .then(() => bio ? 'Your bio is saved.' : 'Your bio is cleared.', () => 'Prism could not save your bio right now.')
+  }
+  const target = typeof input.values.member === 'string' && isSnowflake(input.values.member) ? input.values.member : ctx.member.userId
+  const profile = await tdb.readProfile(rt.config, ctx.guildId, target).catch(() => null)
+  if (!profile) return 'Prism could not load that profile right now.'
+  return profileText({ userId: target, ...profile, facets: heldFacets(settings.profiles.facets, profile.facets, profile.level),
+    light: settings.levels.enabled, shards: settings.shards.enabled })
+}
+
+async function chamberCommand(rt: Runtime, ctx: InteractionContext, input: Input, settings: CommunitySettings) {
+  if (!settings.chambers.enabled) return 'Chambers are turned off in this server.'
+  const chamber = await tdb.readChamber(rt.config, ctx.guildId, { ownerId: ctx.member.userId }).catch(() => undefined)
+  if (chamber === undefined) return 'Prism could not reach the Chambers database. Try again shortly.'
+  if (!chamber?.channelId) return `You don’t have a Chamber. Join the lobby voice channel to create one.`
+  const path = `/channels/${chamber.channelId}`
+  if (input.sub === 'name') {
+    const name = typeof input.values.name === 'string' ? plainText(input.values.name, 40).replace(/[\r\n]/g, ' ') : ''
+    if (!name) return 'Choose a name.'
+    // Discord allows two renames per channel every 10 minutes; Prism allows one, shared with the dashboard.
+    const allowed = await reserveChannelRename(chamber.channelId).catch(() => null)
+    if (allowed === null) return 'Prism could not check the rename cooldown. Try again shortly.'
+    if (!allowed) return 'You can rename your Chamber once every 10 minutes.'
+    return await done(await send(rt, path, 'PATCH', { name }, 'Prism Chamber rename')) ? `Renamed your Chamber to **${name}**.` : 'Discord did not accept the new name.'
+  }
+  if (input.sub === 'limit') {
+    const members = input.values.members
+    if (typeof members !== 'number' || !Number.isInteger(members) || members < 0 || members > 99) return 'Choose a limit from 0 to 99.'
+    return await done(await send(rt, path, 'PATCH', { user_limit: members }, 'Prism Chamber limit'))
+      ? members ? `Your Chamber now fits ${members} members.` : 'Your Chamber has no member limit now.' : 'Discord did not accept the limit.'
+  }
+  if (input.sub === 'lock' || input.sub === 'unlock') {
+    const locked = input.sub === 'lock'
+    const context = await readBotContext(rt, ctx.guildId).catch(() => null)
+    if (!context || (context.botBits & p.MANAGE_ROLES) === 0n) return 'Prism needs Manage Roles to lock or unlock Chambers.'
+    const changed = await done(await send(rt, path, 'PATCH', { permission_overwrites: chamberOverwrites(ctx.guildId, ctx.member.userId, rt.botId, locked) }, `Prism Chamber ${input.sub}`))
+    if (!changed) return 'Discord did not accept the change.'
+    await tdb.setChamberLocked(rt.config, ctx.guildId, chamber.id, locked).catch(() => {})
+    return locked ? 'Your Chamber is locked. Nobody new can join.' : 'Your Chamber is open again.'
+  }
+  return 'Choose a /chamber subcommand.'
+}
+
+async function remindCommand(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {
+  if (!settings.reminders.enabled) return 'Reminders are turned off in this server.'
+  if (input.sub === 'list') {
+    const rows = await tdb.listScheduled(rt.config, ctx.guildId, 'reminder', ctx.member.userId).catch(() => null)
+    if (!rows) return 'Prism could not load your reminders right now.'
+    const active = rows.filter(row => row.status === 'scheduled')
+    return active.length ? ['Your reminders:', ...active.map(row => `**#${row.id}** <t:${Math.floor(Date.parse(row.nextRunAt) / 1000)}:R> · ${row.content.slice(0, 80)}`)].join('\n')
+      : 'You have no reminders.'
+  }
+  if (input.sub === 'cancel') {
+    const id = input.values.id
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return 'Use a reminder number from /remind list.'
+    const row = await tdb.cancelScheduled(rt.config, ctx.guildId, String(id), ctx.member.userId).catch(() => undefined)
+    if (row === undefined) return 'Prism could not cancel the reminder right now.'
+    return row ? `Cancelled reminder #${id}.` : 'That reminder was not found, or it was already sent or cancelled.'
+  }
+  const minutes = input.values.minutes
+  const text = typeof input.values.text === 'string' ? plainText(input.values.text, 300) : ''
+  if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > 43_200) return 'Choose from 1 to 43,200 minutes (30 days).'
+  if (!text) return 'Tell Prism what to remind you about.'
+  const runAt = new Date(Date.now() + minutes * 60_000)
+  const result = await tdb.createScheduled(rt.config, ctx.guildId, ctx.guildName, {
+    requestKey: 'remind:' + interactionId, kind: 'reminder', channelId: ctx.channelId, userId: ctx.member.userId, content: text,
+    repeatHours: 0, runAt, createdBy: ctx.member.userId,
+  }, settings.reminders.maxPerMember).catch(() => null)
+  if (!result) return 'Prism could not save the reminder right now.'
+  if (result.status === 'limit') return `You can have up to ${settings.reminders.maxPerMember} reminders at a time. Cancel one with /remind cancel.`
+  return `Reminder **#${result.id}** set for <t:${Math.floor(runAt.getTime() / 1000)}:f> in this channel.`
+}
+
+// ---------- Voice events: Chambers ----------
+
+export type VoiceEvent = { kind: 'voice'; id: string; userId: string; name: string; joinedId: string | null; leftId: string | null; leftEmpty: boolean }
+
+export function parseVoiceEvent(value: unknown): VoiceEvent | null {
+  if (!isRecord(value) || value.kind !== 'voice' || typeof value.id !== 'string' || value.id.length > 96 || !isSnowflake(value.userId)
+    || typeof value.name !== 'string' || (value.joinedId !== null && !isSnowflake(value.joinedId))
+    || (value.leftId !== null && !isSnowflake(value.leftId)) || typeof value.leftEmpty !== 'boolean') return null
+  return { kind: 'voice', id: value.id, userId: value.userId, name: value.name.slice(0, 100), joinedId: value.joinedId as string | null,
+    leftId: value.leftId as string | null, leftEmpty: value.leftEmpty }
+}
+
+export async function handleVoiceEvent(rt: Runtime, guildId: string, guildName: string, event: VoiceEvent, settings: CommunitySettings) {
+  const chambers = settings.chambers
+  const result: { created?: string; moved?: boolean; removed?: string; problem?: string } = {}
+  if (event.leftId && event.leftEmpty && event.leftId !== chambers.lobbyChannelId) {
+    const chamber = await tdb.readChamber(rt.config, guildId, { channelId: event.leftId })
+    if (chamber) {
+      const response = await send(rt, `/channels/${event.leftId}`, 'DELETE', undefined, 'Prism Chamber is empty')
+      if (await done(response) || response?.status === 404) {
+        await tdb.discardChamber(rt.config, guildId, chamber.id)
+        result.removed = event.leftId
+      }
+    }
+  }
+  if (!chambers.enabled || !chambers.lobbyChannelId || !chambers.categoryId || event.joinedId !== chambers.lobbyChannelId) return result
+  const move = async (channelId: string) => done(await send(rt, `/guilds/${guildId}/members/${event.userId}`, 'PATCH', { channel_id: channelId }, 'Prism Chamber'))
+  let reserved = await tdb.reserveChamber(rt.config, guildId, guildName, event.userId)
+  if (!reserved) return result
+  if (!reserved.created) {
+    const channelId = reserved.chamber.channelId
+    if (!channelId) return result // Another request is creating it.
+    const existing = await send(rt, `/channels/${channelId}`, 'GET')
+    if (existing?.ok) { await existing.body?.cancel().catch(() => {}); result.moved = await move(channelId); return result }
+    await existing?.body?.cancel().catch(() => {})
+    if (existing?.status !== 404) return result
+    // The channel was deleted by hand: start over.
+    await tdb.discardChamber(rt.config, guildId, reserved.chamber.id)
+    reserved = await tdb.reserveChamber(rt.config, guildId, guildName, event.userId)
+    if (!reserved?.created) return result
+  }
+  const id = reserved.chamber.id
+  const context = await readBotContext(rt, guildId).catch(() => null)
+  if (!context || (context.botBits & chamberBotPermissions) !== chamberBotPermissions) {
+    await tdb.discardChamber(rt.config, guildId, id)
+    result.problem = 'Prism needs View Channels, Manage Channels, Move Members and Connect to create Chambers.'
+    await db.audit(rt.config, guildId, guildName, null, 'chamber.failed', { targetId: event.userId, reason: result.problem }).catch(() => {})
+    return result
+  }
+  const channel = await body(await send(rt, `/guilds/${guildId}/channels`, 'POST', {
+    name: chamberName(chambers.nameTemplate, event.name), type: 2, parent_id: chambers.categoryId, user_limit: chambers.userLimit,
+  }, 'Prism Chamber'))
+  if (!isRecord(channel) || !isSnowflake(channel.id)) {
+    await tdb.discardChamber(rt.config, guildId, id)
+    result.problem = 'Discord did not let Prism create the Chamber. Check Prism’s permissions in the Chamber category.'
+    await db.audit(rt.config, guildId, guildName, null, 'chamber.failed', { targetId: event.userId, reason: result.problem }).catch(() => {})
+    return result
+  }
+  await tdb.attachChamber(rt.config, id, channel.id)
+  result.created = channel.id
+  result.moved = await move(channel.id)
+  if (!result.moved) {
+    // The member left the lobby before the channel was ready.
+    await done(await send(rt, `/channels/${channel.id}`, 'DELETE', undefined, 'Prism Chamber owner left'))
+    await tdb.discardChamber(rt.config, guildId, id)
+  }
+  return result
+}
+
+// ---------- Reaction events: Starboard ----------
+
+export type ReactionEvent = { kind: 'reaction'; id: string; channelId: string; messageId: string; parentId: string | null }
+
+export function parseReactionEvent(value: unknown): ReactionEvent | null {
+  if (!isRecord(value) || value.kind !== 'reaction' || typeof value.id !== 'string' || value.id.length > 96 || !isSnowflake(value.channelId)
+    || !isSnowflake(value.messageId) || (value.parentId !== null && !isSnowflake(value.parentId))) return null
+  return { kind: 'reaction', id: value.id, channelId: value.channelId, messageId: value.messageId, parentId: value.parentId as string | null }
+}
+
+export async function handleReactionEvent(rt: Runtime, guildId: string, guildName: string, event: ReactionEvent, settings: CommunitySettings) {
+  const star = settings.starboard
+  if (!star.enabled || !star.channelId || event.channelId === star.channelId) return null
+  if (star.ignoredChannelIds.includes(event.channelId) || (event.parentId && star.ignoredChannelIds.includes(event.parentId))) return null
+  const [source, board, message] = await Promise.all([
+    body(await send(rt, `/channels/${event.parentId ?? event.channelId}`, 'GET')),
+    body(await send(rt, `/channels/${star.channelId}`, 'GET')),
+    body(await send(rt, `/channels/${event.channelId}/messages/${event.messageId}`, 'GET')),
+  ])
+  if (!isRecord(source) || !isRecord(board) || !isRecord(message) || source.guild_id !== guildId || board.guild_id !== guildId) return null
+  // Never copy an age-restricted channel into a channel that is not age-restricted.
+  if (source.nsfw === true && board.nsfw !== true) return null
+  const authorId = isRecord(message.author) && isSnowflake(message.author.id) ? message.author.id : null
+  if (isRecord(message.author) && message.author.bot === true) return null
+  const users = await body(await send(rt, `/channels/${event.channelId}/messages/${event.messageId}/reactions/${encodeURIComponent(star.emoji)}?limit=100`, 'GET'))
+  const stars = countStars(users, authorId)
+  const tracked = await tdb.trackStars(rt.config, guildId, guildName, event.messageId, event.channelId, stars)
+  const payload = starboardPayload({ guildId, channelId: event.channelId, messageId: event.messageId, emoji: star.emoji, stars, message })
+  if (tracked.claimed) {
+    if (stars < star.threshold) { await tdb.setStarMessage(rt.config, guildId, event.messageId, null); return { stars, posted: false } }
+    const posted = await body(await send(rt, `/channels/${star.channelId}/messages`, 'POST', { ...payload, nonce: nonceFor(guildId, 'star', event.messageId), enforce_nonce: true }))
+    await tdb.setStarMessage(rt.config, guildId, event.messageId, isRecord(posted) && isSnowflake(posted.id) ? posted.id : null)
+    return { stars, posted: isRecord(posted) }
+  }
+  if (tracked.starMessageId) await done(await send(rt, `/channels/${star.channelId}/messages/${tracked.starMessageId}`, 'PATCH', { content: payload.content, allowed_mentions: { parse: [] } }))
+  return { stars, posted: false }
+}
+
+// ---------- Tick: scheduled messages, reminders and auto delete ----------
+
+export async function runScheduled(rt: Runtime) {
+  const due = await tdb.claimDueScheduled(rt.config)
+  let sent = 0
+  for (const row of due) {
+    const content = row.kind === 'reminder' ? `⏰ <@${row.userId}> Reminder: ${row.content}`.slice(0, 2000) : row.content
+    const posted = await body(await send(rt, `/channels/${row.channelId}/messages`, 'POST', {
+      content, allowed_mentions: row.kind === 'reminder' && row.userId ? { users: [row.userId] } : { parse: [] },
+      nonce: nonceFor(row.guildId, 'scheduled', row.id, row.dueAt), enforce_nonce: true,
+    }))
+    const messageId = isRecord(posted) && isSnowflake(posted.id) ? posted.id : null
+    await tdb.finishScheduled(rt.config, row, messageId).catch(() => {})
+    if (messageId) sent++
+    else if (row.attempts >= 3) await db.audit(rt.config, row.guildId, '', null, 'scheduled.failed', { scheduledId: row.id, channelId: row.channelId }).catch(() => {})
+  }
+  return sent
+}
+
+export async function runAutoDelete(rt: Runtime) {
+  const guilds = await tdb.autoDeleteGuilds(rt.config)
+  let deleted = 0
+  for (const { guildId, rules } of guilds) {
+    for (const rule of rules.slice(0, 10)) {
+      if (!isRecord(rule) || !isSnowflake(rule.channelId) || typeof rule.afterMinutes !== 'number') continue
+      const messages = await body(await send(rt, `/channels/${rule.channelId}/messages?limit=100`, 'GET'))
+      const { bulk, single } = expiredMessages(messages, rule.afterMinutes, rule.keepPinned !== false)
+      if (bulk.length >= 2) {
+        if (await done(await send(rt, `/channels/${rule.channelId}/messages/bulk-delete`, 'POST', { messages: bulk }, 'Prism auto delete'))) deleted += bulk.length
+      } else single.unshift(...bulk)
+      for (const id of single) if (await done(await send(rt, `/channels/${rule.channelId}/messages/${id}`, 'DELETE', undefined, 'Prism auto delete'))) deleted++
+    }
+    void guildId
+  }
+  return deleted
+}
+
+// ---------- Anti-nuke ----------
+
+export async function handleAuditEvent(rt: Runtime, guildId: string, guildName: string, event: AuditEntryEvent, settings: CommunitySettings) {
+  const guard = settings.antiNuke
+  const action = auditActionTypes[event.actionType]
+  if (!guard.enabled || !action || !guard.actions.includes(action) || !guard.logChannelId) return null
+  if (event.actorId === rt.botId || guard.trustedUserIds.includes(event.actorId)) return null
+  if (!await tdb.recordNukeAction(rt.config, guildId, guildName, { key: event.id, actorId: event.actorId, action, targetId: event.targetId })) return null
+  const count = await tdb.countNukeActions(rt.config, guildId, event.actorId, guard.actions, guard.windowSeconds)
+  if (count < guard.threshold) return { count, triggered: false }
+  if (!await tdb.claimNukeTrigger(rt.config, guildId, 'trigger:' + windowKey(event.actorId, guard.windowSeconds), { actorId: event.actorId, action, count, mode: guard.mode }))
+    return { count, triggered: false }
+
+  const stripped: string[] = []
+  let note: string | null = null
+  if (guard.mode === 'strip') {
+    const [context, member] = await Promise.all([
+      readBotContext(rt, guildId).catch(() => null),
+      body(await send(rt, `/guilds/${guildId}/members/${event.actorId}`, 'GET')),
+    ])
+    const memberRoles = isRecord(member) && Array.isArray(member.roles) ? member.roles.filter(isSnowflake) : null
+    if (!context || !memberRoles) note = 'Prism could not read the member or the server roles.'
+    else if (context.ownerId === event.actorId) note = 'The server owner cannot be restricted.'
+    else if (memberRoles.some(id => guard.trustedRoleIds.includes(id))) note = 'The member has a trusted role, so Prism only sent this alert.'
+    else if ((context.botBits & p.MANAGE_ROLES) === 0n) note = 'Prism needs Manage Roles to remove roles.'
+    else {
+      const removable = context.roles.filter(role => memberRoles.includes(role.id) && !role.managed && role.id !== guildId
+        && (role.permissions & dangerousPermissions) !== 0n && roleAbove(context.botTop, role))
+      const blocked = context.roles.some(role => memberRoles.includes(role.id) && (role.permissions & dangerousPermissions) !== 0n
+        && (role.managed || !roleAbove(context.botTop, role)))
+      if (removable.length) {
+        const keep = memberRoles.filter(id => !removable.some(role => role.id === id))
+        if (await done(await send(rt, `/guilds/${guildId}/members/${event.actorId}`, 'PATCH', { roles: keep }, 'Prism Anti-nuke')))
+          stripped.push(...removable.map(role => role.id))
+        else note = 'Discord did not let Prism remove the roles.'
+      }
+      if (blocked) note = [note, 'Some dangerous roles are above Prism or managed by an integration, so Prism could not remove them.'].filter(Boolean).join(' ')
+    }
+  }
+  await done(await send(rt, `/channels/${guard.logChannelId}/messages`, 'POST', {
+    ...antiNukeAlert({ actorId: event.actorId, action, count, windowSeconds: guard.windowSeconds, stripped, note }),
+    nonce: nonceFor(guildId, 'antinuke', windowKey(event.actorId, guard.windowSeconds)), enforce_nonce: true,
+  }))
+  await db.audit(rt.config, guildId, guildName, null, 'antinuke.response', { targetId: event.actorId, action, count, stripped: stripped.length, mode: guard.mode }).catch(() => {})
+  return { count, triggered: true, stripped }
+}

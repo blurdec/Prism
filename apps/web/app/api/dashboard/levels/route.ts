@@ -64,7 +64,7 @@ export async function PATCH(request: NextRequest) {
       return fail(403, 'Choose an announcement channel where you and Prism can view and send messages.')
     const stored = await db.readCommunitySettings(config, guildId)
     await db.saveCommunityModule(config, guildId, guildName, viewer.id, change)
-    const notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ levels, customCommands: stored?.customCommands ?? [] }))
+    const notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ ...(stored ?? defaultCommunity()), levels }))
       .catch(() => 'Saved, but Prism could not update the /rank command. Save again to retry.')
     return json({ settings: levels, notice })
   } catch {

@@ -68,7 +68,7 @@ export async function PATCH(request: NextRequest) {
     await db.saveCommunityModule(config, guildId, guildName, viewer.id, change)
     let notice: string | null = null
     if (change.module === 'customCommands') {
-      notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ levels: stored?.levels ?? defaultCommunity().levels, customCommands: change.settings }))
+      notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ ...(stored ?? defaultCommunity()), customCommands: change.settings }))
         .catch(() => 'Saved, but Prism could not update the server’s commands. Save again to retry.')
     }
     return json({ settings: change.settings, notice })
