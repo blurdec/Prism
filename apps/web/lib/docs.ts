@@ -6,7 +6,7 @@ export type Guide = {
   links: { label: string; href: string }[]
 }
 
-export const guides: Guide[] = [
+export const guides: [Guide, ...Guide[]] = [
   {
     "slug": "getting-started",
     "title": "Getting started",
@@ -329,4 +329,4 @@ export const guideGroups = [
   }
 ]
 
-export const guidePath = (slug: string) => slug === 'getting-started' ? '/docs' : `/docs/${slug}`
+export const guidePath = (slug: string): `/${string}` => slug === 'getting-started' ? '/docs' : `/docs/${slug}`
