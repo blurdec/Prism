@@ -4,6 +4,8 @@
 
 [เว็บไซต์ Prism](https://prism-bot-community.vercel.app/)
 
+ก่อนเริ่มหรือส่งต่องาน ให้อ่าน [กติกาการทำงาน](AGENTS.md) และอัปเดต [สถานะฟีเจอร์และงานค้าง](docs/HANDOFF.md) ใน GitHub
+
 ## เริ่มใช้งาน
 
 ใช้ Node.js 24 แล้วรันจาก `apps/web`
