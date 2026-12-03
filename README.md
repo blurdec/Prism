@@ -32,7 +32,7 @@
 
 **3 ธันวาคม 2026 UTC · รีเสิร์ช Dashboard** เทียบเอกสาร Carl-bot, ProBot, Dyno, Streamcord, Ticket Tool และ Discord กับซอร์สปัจจุบัน ตรวจ `/dashboard` และ `/docs/dashboard` แบบไม่ล็อกอินแล้วได้ HTTP 200 ทั้งคู่ แนะนำให้เริ่ม Quick Setup แบบอ่านสถานะ แล้วปรับ Live alerts ให้เห็นผลส่งรายบัญชี ดู [ผลรีเสิร์ชและเกณฑ์ทดสอบ](docs/DASHBOARD-ROADMAP.md)
 
-**3 ธันวาคม 2026 UTC · Quick Setup และ Feature library** เพิ่ม Overview ตรวจสถานะเบื้องต้นและทางลัดเข้าเครื่องมือ คลังแสดง 45 ฟีเจอร์ใน 6 หมวด มีค้นหาและกรองตามความพร้อม ส่วน Planned เป็นรายการรอหลังบ้าน Build, lint, unit 48 และ integration 33 ผ่าน ทดสอบเบราว์เซอร์ด้วยบัญชีจำลองที่ 320–1280px งานต่อคือเติมการตรวจจริงใน Quick Setup และจัดการสถานะ Live alerts รายบัญชี [Dashboard Roadmap](docs/DASHBOARD-ROADMAP.md)
+**3 ธันวาคม 2026 UTC · Quick Setup และ Feature library** เพิ่ม Overview ตรวจสถานะเบื้องต้นและทางลัดเข้าเครื่องมือ คลังแสดง 45 ฟีเจอร์ใน 6 หมวด มีค้นหาและกรองตามความพร้อม ส่วน Planned เป็นรายการรอหลังบ้าน Build, lint, unit 48 และ integration 33 ผ่าน ทดสอบเบราว์เซอร์ด้วยบัญชีจำลองที่ 320–1280px ขึ้น [Vercel](https://vercel.com/blurdecs-projects/prism-bot/6hjZEzTZHHmTUNNewshyNcnBGSSx) แล้ว ตรวจลิงก์เข้าคลังและเส้นทางกลับหลังล็อกอินจากหน้า Production แบบยังไม่ล็อกอิน งานต่อคือเติมการตรวจจริงใน Quick Setup และจัดการสถานะ Live alerts รายบัญชี [Dashboard Roadmap](docs/DASHBOARD-ROADMAP.md)
 
 ## เริ่มใช้งาน
 
