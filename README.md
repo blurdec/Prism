@@ -8,6 +8,8 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**3 ธันวาคม 2026 · เตรียมเปิด Member Worker** เพิ่ม Docker Compose แยกสำหรับ Member Worker และขั้นตอนทดสอบ Verification กับ Sticky Messages ในกิลด์เดียวกัน ตรวจ Compose ว่ารันเฉพาะ Worker และปฏิเสธเมื่อขาด token ที่จำเป็น ผ่านชุดทดสอบ Worker 19 และเว็บเฉพาะส่วน 14 รายการ Production ยังตอบ 503 ที่ member relay และยังไม่มีโฮสต์ถาวรที่เข้าถึงได้ ขั้นถัดไปคือเชื่อมโฮสต์ ตั้ง token ให้ตรงกับ Vercel แล้วทดสอบใน Discord จริง [บันทึกการเปิดใช้งาน](docs/HANDOFF.md#member-worker-rollout)
+
 **3 ธันวาคม 2026 · Blockd Dashboard additions** เพิ่ม Bot Profile สำหรับตั้งชื่อเล่น ประวัติ รูปโปรไฟล์ และแบนเนอร์ของ Prism รายเซิร์ฟเวอร์ผ่าน Discord REST เพิ่ม Sticky Messages แบบตั้งคูลดาวน์รายห้องและปิดการ Mention และเปลี่ยนไอคอนเมนูที่ซ้ำกัน ตรวจ TypeScript, lint, production build, เว็บ unit 92 และ integration 52, Worker 19 และทดสอบ migration กับ PostgreSQL ในเครื่อง เพิ่มตาราง private บน Supabase และตรวจ RLS แล้ว Production ยังไม่มี relay token สำหรับ Sticky Messages ต้องตั้งค่าทั้งสองฝั่งและอัปเดต Member Worker ก่อนทดสอบส่งใน Discord จริง ทดสอบ Bot Profile ในกิลด์ทดสอบก่อนประกาศว่าผ่านการใช้งานจริง รายการงานที่ยังเหลือและขั้นตอนส่งต่ออยู่ใน [บันทึก Blockd Dashboard additions](docs/HANDOFF.md#blockd-dashboard-additions)
 
 **3 ธันวาคม 2026 · Verification Panel** เพิ่มใน Dashboard → Welcome & Goodbye ให้ผู้ดูแลเลือกห้องและยศ เขียนข้อความรับกฎ ดูพรีวิว และเผยแพร่ปุ่ม Accept rules ผ่านระบบ Button Roles เดิม ทดสอบเว็บ 87 unit และ 50 integration ผ่าน ให้ทดสอบเผยแพร่และกดรับยศในเซิร์ฟเวอร์ทดสอบจริงต่อ [วิธีทดสอบ](docs/HANDOFF.md#verification-panel)

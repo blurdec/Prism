@@ -75,7 +75,15 @@ Generate the token on your own machine and paste it straight into Vercel and the
 
 The member worker needs a host that stays online and keeps an outbound WebSocket open. Vercel functions cannot host it. Any small always-on container or VM with Node.js 24 works.
 
-- **Docker:** build the image from this directory and override the command, because the image's default command starts the music worker, which needs Lavalink: `docker build -t prism-worker . && docker run -d --restart unless-stopped --env-file .env --read-only --init prism-worker node dist/src/member-events.js`. The included `compose.yaml` only defines the music worker and Lavalink.
+- **Docker Compose:** store the Worker settings from the checklist in a file readable only by the deployment account, such as `/etc/prism/member-worker.env`. From `apps/voice-worker`, run:
+
+  ```sh
+  docker compose -p prism-members --env-file /etc/prism/member-worker.env -f compose.members.yaml up -d --build
+  docker compose -p prism-members --env-file /etc/prism/member-worker.env -f compose.members.yaml logs --tail=50 members
+  ```
+
+  The service uses no public ports. Enable `PRISM_MEMBER_MESSAGE_CONTENT=true` and the corresponding Discord intent only for features that read chat text.
+
 - **Node directly:** `npm ci && npm run build`, then run `npm run start:members` under systemd, pm2 or the host's process manager.
 
 Run exactly one member worker for the bot. Two copies would forward every join twice; the web relay stores each join once by its event key, but leaves use a random key and would be counted twice.
@@ -86,6 +94,15 @@ Run exactly one member worker for the bot. Two copies would forward every join t
 2. Open Dashboard → Overview → Server status. **Member Worker** shows **Needs setup** until Vercel has the relay token. The current worker reports its Discord connection on the existing authenticated giveaway check every minute. After starting it, allow one minute and reload the page. **Awaiting first report** means a configured relay has received no health sample. **Disconnected** means the worker reported a lost Discord connection. **Report expired** means its last sample is over three minutes old. **Unavailable** means the dashboard could not read the report. Older worker builds can continue to send events but must be updated to report their health. The report covers the worker process. Verify delivery in the target guild separately.
 3. Save and enable a Welcome rule and a Goodbye rule pointing at a test channel, then join and leave the test server with an ordinary account. Check the welcome DM with a separate rule and an account that allows DMs from server members.
 4. Overview → Members should show the join and the leave for the last 7 days.
+
+### Verify Verification and Sticky Messages in the same guild
+
+1. Use a test text channel and a standard role named `Verified`. Give Prism **Manage Roles** and put its highest role above `Verified`. The person publishing the panel also needs permission to grant that role. Both Prism and the publisher need access to the test channel.
+2. In **Verification**, publish an **Accept rules** panel for `Verified`. Use a regular member without that role to click the button, then check the member's roles in Discord. Click a second time and confirm the role remains assigned.
+3. In **Sticky Messages**, save a test message in the same channel with a 60-second cooldown. Send a message from the regular member and confirm Prism posts a copy. Send another message during the cooldown and verify it does not create a copy. After the cooldown, send a third message and verify that Prism posts a new copy and removes the previous one. A newly configured rule can take up to five minutes to reach the worker's cache.
+4. Disable the test sticky and remove the test messages or test role if the guild no longer needs them.
+
+### Troubleshooting
 
 | Worker log message | Meaning |
 | --- | --- |

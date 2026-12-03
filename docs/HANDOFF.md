@@ -4,6 +4,15 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="member-worker-rollout"></a>
+
+## 3 ธันวาคม 2026 · เตรียมเปิด Member Worker
+
+- เพิ่ม `apps/voice-worker/compose.members.yaml` เพื่อเริ่ม Worker แยกจาก Music Worker และ Lavalink ใช้ Dockerfile เดิมและรับเฉพาะตัวแปรที่ Member Worker ใช้
+- ตรวจ Compose ด้วยค่าทดสอบแล้ว มีเฉพาะ service `members` และปฏิเสธเมื่อขาด token อย่างใดอย่างหนึ่ง ทดสอบ Worker 19 รายการ ผ่านเว็บ integration ของ Verification และ Community 11 รายการ และ unit ของ Sticky และไอคอน 3 รายการ ตรวจ Node ว่าหยุดก่อนเชื่อม Discord เมื่อขาด token หรือ origin เป็น HTTP ส่วน Docker image build ใน Cloud หยุดเพราะพื้นที่ดิสก์ไม่พอ ให้ build ซ้ำบนโฮสต์จริง
+- ตรวจ Production แล้ว `/api/webhooks/member-events` ยังตอบ 503 และ Vercel ไม่มี `PRISM_MEMBER_EVENTS_TOKEN` จากการตรวจชื่อคีย์ สภาพแวดล้อมที่เข้าถึงได้ไม่มี Worker ที่รันอยู่หรือโฮสต์ถาวรที่เชื่อมไว้ ยังไม่ได้เปิด Gateway หรือทดสอบกดรับยศและโพสต์ Sticky ใน Discord จริง
+- รับชื่อโฮสต์และสิทธิ์เข้าถึงจากเจ้าของ แล้วตั้ง secret ให้ตรงกันบนโฮสต์กับ Vercel ตรวจ Server Members Intent เริ่ม Compose และ redeploy Vercel รอรายงาน Member Worker ใน Overview แล้วทดสอบกดรับยศและโพสต์ซ้ำตามคูลดาวน์ในห้องทดสอบ [คู่มือเปิดและทดสอบ Worker](../apps/voice-worker/README.md#verify-verification-and-sticky-messages-in-the-same-guild)
+
 <a id="verification-panel"></a>
 
 <a id="blockd-dashboard-additions"></a>
