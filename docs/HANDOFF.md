@@ -40,6 +40,27 @@
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
 
+<a id="audit-community-platform"></a>
+
+## 3 ธันวาคม 2026 · ตรวจระบบก่อนขยาย Prism
+
+ตรวจ GitHub และ Vercel Production ที่ commit `71fd788` เทียบกับ Supabase และโค้ด Worker รอบนี้แก้เฉพาะข้อความ Recent activity เมื่อโหลดข้อมูลไม่ได้ วิดีโอตัวอย่าง MEE6 ใช้อ้างอิงการจัดหมวดและการเปิดโมดูลตามความพร้อม
+
+| สถานะ | ขอบเขตที่ตรวจ | ผลและขั้นต่อไป |
+| --- | --- | --- |
+| PASS | Build และการตรวจโค้ด | Node 24.22.3, เว็บ build, typecheck, lint, unit 48 และ integration 36 ผ่าน Worker typecheck, build และ unit 9 ผ่าน รัน unit ผ่าน `node --import tsx --test tests/*.test.ts` เพราะ sandbox ปฏิเสธ IPC ของ tsx CLI ชุด integration ใช้บริการ Discord จำลอง |
+| PASS | API และสิทธิ์ | Production Dashboard, Docs, Status และ API สถานะตอบ 200, API AutoMod, Greetings, Notifications และ Embeds ตอบ 401 เมื่อไม่มี session ส่วน GET resources ตอบ 405 ตาม method ตรวจโค้ดที่คัดกิลด์จาก OAuth, สิทธิ์ห้องและลำดับยศของผู้ใช้/บอท, การตรวจลายเซ็น Interactions และสิทธิ์ห้องเสียง ผลครอบคลุมเฉพาะเส้นทางที่ตรวจ การทำงานจริงด้วยผู้ดูแลและสมาชิกสิทธิ์ต่ำยังรอทดสอบ |
+| PASS | ข้อมูลและสิทธิ์ตาราง | 21 ตารางในหก schema ของ Prism เปิด RLS ทั้งหมด บทบาท anon และ authenticated ไม่มี SELECT บนตารางเหล่านี้และ compatibility views เก้ารายการ พบ migrations ของ Greetings, Activity, Live alerts, Embeds, Gateway และ cooldown แล้ว ใช้ฐานเดิมสำหรับ tickets, wallets, transactions, member_levels และ audit_logs |
+| FAIL | ความเร็ว DB probe | สองตัวอย่าง 13:13 และ 13:15 UTC ใช้ 1,318 และ 1,270 ms เกินเกณฑ์ 1,200 ms ของแอป แม้ query สำเร็จ ให้จับเวลาแยก cold/warm connection กับ query ของ Overview ก่อนปรับดัชนี Supabase แจ้ง FK ที่ [ยังไม่มี covering index](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys) ใน prism.user_cards ยังไม่มีหลักฐานว่าเกี่ยวกับเวลานี้ |
+| FAIL → แก้ในรอบนี้ | Recent activity | เดิม Overview ส่งรายการว่างเมื่ออ่าน stats ไม่ได้ แก้ Overview และ Activity log ให้ใช้สถานะที่ตรงกัน ตรวจ render สามกรณีคือไม่มีข้อมูลจากแหล่งที่มา ผลอ่านสำเร็จแต่รายการว่าง และมีเหตุการณ์ |
+| NOT CONFIGURED | Member Worker และ Music | Vercel มีค่าตั้ง Discord OAuth, Interactions, Bot และ DB แต่ขาด relay token สำหรับสมาชิก ตรวจชื่อคีย์เท่านั้น Status รายงาน Shard และ Lavalink probe เป็น unconfigured สถานะ process บนโฮสต์และ Server Members Intent ยังไม่ยืนยัน เปิด Member Worker แล้วทดสอบ join/leave/DM และการบันทึก 1 event ต่อครั้ง ทดสอบ voice แยก |
+| NOT CONFIGURED | การแจ้งเตือนไลฟ์ | มีตัวแก้กฎต่อบัญชีแล้ว ยังขาดชุดค่าตั้ง EventSub, YouTube scheduler และ TikTok relay บน Vercel ต้องทดสอบกับห้องทดสอบแยกตามแพลตฟอร์ม |
+| NOT CONFIGURED | สถิติและคำสั่งที่ยังไม่มีแหล่งข้อมูล | Member Insights ใช้เหตุการณ์ที่ Worker ส่งมาเท่านั้น Worker จำกัดการส่งต่อกิลด์และอาจข้ามเหตุการณ์ในช่วงที่คนเข้ามาก ยังใช้สรุปจำนวนเข้าออกทั้งหมดไม่ได้ เก็บปริมาณเหตุการณ์ที่ข้ามและออกแบบคิวก่อนเพิ่ม automation จำนวนมาก ข้อมูลข้อความ/ระยะเวลาเสียงและคำสั่งยังต้องมีตัวเก็บจริง |
+
+**PR ที่เปิดอยู่ก่อนรอบนี้** ตรวจ #1 ชุดบอทหลายระบบ, #2 robots, #4 Message Studio, #7 เปลี่ยนชื่อ Neon และ #8 Web Analytics ทั้งห้ารายการ GitHub รายงาน mergeable=false ขณะตรวจ และทุกตัวเป็น draft ยกเว้น #2 ตรวจ diff รายส่วนก่อนนำมาใช้ โดยเฉพาะ #1 สำหรับ Ticket/Voice, #7 กับ compatibility views, #4 และ #8 ที่ทับกับระบบบน main การทดสอบจริงยังต้องมีเซิร์ฟเวอร์ที่ติดตั้งบอทและบัญชีที่มีสิทธิ์เหมาะสม
+
+**ลำดับที่เสนอหลัง Audit** (1) เชื่อม Member Worker และตรวจ Welcome/Goodbye/DM แบบต้นทางถึงปลายทาง (2) ปรับ Overview และ Server Analytics เดิมให้เห็นสุขภาพระบบ สถานะเพลง เหตุการณ์ล่าสุด และช่วงเวลาที่มีข้อมูล จากนั้นเพิ่ม Auto Role โดยใช้กฎลำดับยศเดิม (3) Staff & Moderation เพิ่มเคส เหตุผล ผู้รับผิดชอบและประวัติ แล้วเชื่อม Ticket/Transcript ที่จำกัดผู้เปิดดู (4) Automation รวม triggers/conditions/actions โดยใช้กฎ Welcome และ Live เดิม เพิ่ม Events/Polls (5) เชื่อม Music Control และ Private Voice Rooms หลังทดสอบ Worker/Lavalink (6) Member Profile/Badge/XP และ Economy ใช้ตารางเดิม เพิ่มการป้องกันให้รางวัลซ้ำและ leaderboard ที่ใช้ข้อมูลจริง เปิดทีละส่วนหลัง build, lint, typecheck และ integration ผ่าน
+
 ## บันทึกงานล่าสุด
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |

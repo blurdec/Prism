@@ -32,13 +32,13 @@ const auditLabels: Record<string, Localized> = {
   'moderation.timeout': { th: 'จำกัดสิทธิ์สมาชิกชั่วคราว', en: 'Timed out a member' },
 }
 
-export function AuditList({ activity, locale }: { activity: Stats['activity']; locale: Locale }) {
+export function AuditList({ activity, locale }: { activity: Stats['activity'] | undefined; locale: Locale }) {
   const t = (th: string, en: string) => localize(locale, th, en)
   const auditDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
   return (
     <div className="rounded-xl border border-white/10 bg-black/25 p-4 sm:p-5">
       <h3 className="text-base font-semibold">{t('บันทึกกิจกรรมล่าสุด', 'Recent activity')}</h3>
-      {activity.length === 0 ? <p className="muted mt-2 text-sm">{t('ยังไม่มีบันทึกสำหรับเซิร์ฟเวอร์นี้', 'No activity has been recorded for this server.')}</p> : (
+      {activity === undefined ? <p className="muted mt-2 text-sm">{t('ยังไม่มีข้อมูลให้แสดงจากบันทึกกิจกรรม', 'Activity data is unavailable.')}</p> : activity.length === 0 ? <p className="muted mt-2 text-sm">{t('ยังไม่มีบันทึกสำหรับเซิร์ฟเวอร์นี้', 'No activity has been recorded for this server.')}</p> : (
         <ul className="mt-2 divide-y divide-white/10">
           {activity.map(entry => (
             <li key={entry.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm">

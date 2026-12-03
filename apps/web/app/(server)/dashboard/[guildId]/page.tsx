@@ -215,7 +215,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
               <MemberInsights guildId={selectedGuild.id} compact={active.id === 'overview'} />
             </Suspense>
             {stats && <ActivityChart stats={stats} />}
-            {active.id === 'overview' && <AuditList activity={stats?.activity ?? []} locale={locale} />}
+            {active.id === 'overview' && <AuditList activity={stats?.activity} locale={locale} />}
             {active.id === 'analytics' && <p className="muted rounded-lg border border-white/10 p-4 text-sm">
               Message counts, active channels and members, command usage, and voice duration are unavailable until those events are collected.
             </p>}
@@ -231,7 +231,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <ChannelAccessCheck guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'activity' && <GuildSection id="activity" title="Activity log" description="Review recorded Prism events for this server." icon={History}>
-          {stats ? <AuditList activity={stats.activity} locale={locale} /> : <p className="muted">No activity data is available yet.</p>}
+          <AuditList activity={stats?.activity} locale={locale} />
         </GuildSection>}
         {active.id === 'commands' && <GuildSection id="commands" title="Command guide" description="Search commands and check their permissions and availability." icon={Terminal}><CommandDirectory /></GuildSection>}
         {active.id === 'decorator' && <GuildSection id="decorator" title="Room templates" description="Try layouts with sample channels before setting up your server in Discord." icon={Boxes}>
