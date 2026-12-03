@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Gavel, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BellRing, Boxes, ChartNoAxesCombined, Coins, Crown, Gavel, Hash, Headphones, History, House, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -52,8 +52,8 @@ export async function generateMetadata({ params }: { params: GuildParams }) {
 
 const groups = [
   { title: 'Server', items: [
-    { id: 'overview', label: 'Overview', icon: Activity },
-    { id: 'analytics', label: 'Analytics & insights', icon: Activity },
+    { id: 'overview', label: 'Overview', icon: House },
+    { id: 'analytics', label: 'Analytics & insights', icon: ChartNoAxesCombined },
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
     { id: 'features', label: 'Feature library', icon: LayoutGrid },
     { id: 'channels', label: 'Discord channels', icon: Hash },

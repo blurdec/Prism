@@ -4,6 +4,22 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="blockd-dashboard-review"></a>
+
+## 3 ธันวาคม 2026 · เทียบเมนู Blockd จากภาพอ้างอิง
+
+เปลี่ยนไอคอนเมนู Prism เป็นรูปบ้านสำหรับ Overview และกราฟสำหรับ Analytics & insights รายการนำทางเดิมส่งไอคอนให้ทั้งเดสก์ท็อปและมือถือ ตรวจ build, TypeScript, lint, unit 87 และ integration 49 ผ่าน
+
+| เมนูที่เห็นในภาพ Blockd | ส่วนที่เกี่ยวข้องใน Prism และงานค้าง |
+| --- | --- |
+| Overview และ Analytics | มี Overview, Analytics & insights และ Setup & permissions |
+| All Settings และ Audit Logs | มีหน้าตั้งค่าแยกตามโมดูลและ Activity log ใช้ระบบเดิม |
+| Embed Builder และ Custom Panel | มี Announcement embeds, Live alerts & embeds และ Button roles ตรวจความต่างของ Custom Panel เมื่อเปิดหน้าอ้างอิงได้ |
+| Auto Reply | มี Rays · Autoresponders การตอบข้อความจริงต้องตั้ง Member Worker และ Message Content Intent |
+| Profile Bot, Shop Status และ Verification | ภาพแสดงเมนูเท่านั้น ต้องตรวจขอบเขต การตั้งค่า และสิทธิ์ของแต่ละเมนูจากเว็บก่อนเพิ่ม |
+
+Cloud Browser ไม่พร้อมใช้งานในเซสชัน และเว็บค้นหาเปิด Blockd ไม่ได้ งานถัดไปคือเปิดหน้าอ้างอิงผ่าน Cloud Browser ที่เข้าถึงเซิร์ฟเวอร์ได้ แล้วตรวจทุกเมนูและการตั้งค่าเทียบกับ Prism ก่อนออกแบบฟีเจอร์ใหม่ในธีม Prism [Blockd Dashboard](https://blockd.online/dashboard/948612446829027389)
+
 <a id="member-worker-health"></a>
 
 ## 3 ธันวาคม 2026 · รายงานสถานะ Member Worker
