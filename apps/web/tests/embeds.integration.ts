@@ -6,6 +6,7 @@ import { GET as channels } from '../app/api/embeds/channels/route'
 import { POST } from '../app/api/embeds/send/route'
 import { discordOAuthConfig } from '../lib/dashboard/config'
 import { cookieName, seal } from '../lib/dashboard/session'
+import { listVisibleGuildChannels } from '../lib/notifications/discord'
 import { embedMessagePayload, parseEmbedInput, parseEmbedSendInput } from '../lib/embeds/template'
 
 const origin = 'https://prism-bot-community.vercel.app'
@@ -88,4 +89,29 @@ test('limits the channel selector to channels the signed-in manager and bot can 
   }))
   assert.equal(wrongChannel.status, 400)
   assert.deepEqual(await wrongChannel.json(), { code: 'invalid_channel' })
+})
+
+test('the server directory shows voice channels and respects both Discord channel visibility checks', async t => {
+  const view = String(1n << 10n)
+  const role = { id: guildId, permissions: view }
+  const hide = (id: string) => ({ id, type: 1, deny: view, allow: '0' })
+  const voice = { id: channelId, name: 'Voice', type: 2 }
+  const fixture: Record<string, unknown> = {
+    [`/api/v10/guilds/${guildId}`]: { owner_id: '1100000000000000099' },
+    [`/api/v10/guilds/${guildId}/roles`]: [role],
+    [`/api/v10/guilds/${guildId}/members/${actorId}`]: { roles: [] },
+    [`/api/v10/guilds/${guildId}/members/${botId}`]: { roles: [] },
+    [`/api/v10/guilds/${guildId}/channels`]: [
+      { ...voice, permission_overwrites: [] },
+      { id: hiddenChannel, name: 'Hidden from viewer', type: 0, permission_overwrites: [hide(actorId)] },
+      { id: '1100000000000000006', name: 'Hidden from Prism', type: 0, permission_overwrites: [hide(botId)] },
+    ],
+  }
+
+  t.mock.method(globalThis, 'fetch', async (url: string | URL | Request) => {
+    const path = new URL(String(url)).pathname
+    if (Object.hasOwn(fixture, path)) return Response.json(fixture[path])
+    throw new Error('Unexpected mocked Discord path: ' + path)
+  })
+  assert.deepEqual(await listVisibleGuildChannels({ discordBotId: botId, discordBotToken: 'fixture' }, guildId, actorId), [voice])
 })

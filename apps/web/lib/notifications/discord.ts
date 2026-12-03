@@ -117,6 +117,33 @@ export async function listEmbedChannels(config: DiscordBotConfig, guildId: strin
   })
 }
 
+export async function listVisibleGuildChannels(config: DiscordBotConfig, guildId: string, viewerId: string) {
+  const [channels, context] = await Promise.all([
+    discordRead(config, `/guilds/${guildId}/channels`),
+    readChannelPermissionContext(config, guildId, viewerId),
+  ])
+  if (!Array.isArray(channels) || !context) return null
+
+  return channels.flatMap(channel => {
+    if (!isRecord(channel) || !isSnowflake(channel.id) || typeof channel.name !== 'string'
+      || typeof channel.type !== 'number' || !Array.isArray(channel.permission_overwrites)) return []
+    const overrides: unknown[] = channel.permission_overwrites
+    const visible = (id: string, roles: unknown[]) => context.ownerId === id
+      || (channelPermissions(guildId, id, roles, context.roles, overrides) & viewChannel) !== 0n
+    if (!visible(viewerId, context.viewerRoles) || !visible(config.discordBotId, context.botRoles)) return []
+    return [{ id: channel.id, name: channel.name, type: channel.type }]
+  })
+}
+
+export async function listGuildRoles(config: DiscordBotConfig, guildId: string) {
+  const roles = await discordRead(config, `/guilds/${guildId}/roles`)
+  if (!Array.isArray(roles)) return null
+  return roles.flatMap(role => isRecord(role) && isSnowflake(role.id) && typeof role.name === 'string'
+    && typeof role.position === 'number' && typeof role.managed === 'boolean'
+    ? [{ id: role.id, name: role.name, position: role.position, managed: role.managed }] : [])
+    .sort((a, b) => b.position - a.position)
+}
+
 function escapeDiscordText(value: string) {
   return value.replace(/[\\`*_{}\[\]()<>~|#]/g, '\\$&')
 }

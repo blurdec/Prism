@@ -1,0 +1,332 @@
+export type Guide = {
+  slug: string
+  title: string
+  summary: string
+  sections: { title: string; body: string }[]
+  links: { label: string; href: string }[]
+}
+
+export const guides: Guide[] = [
+  {
+    "slug": "getting-started",
+    "title": "Getting started",
+    "summary": "Invite Prism and open your server dashboard.",
+    "sections": [
+      {
+        "title": "Add Prism to Discord",
+        "body": "Open the invite and choose a server you own or manage. Review the permissions in Discord before authorizing."
+      },
+      {
+        "title": "Sign in and choose a server",
+        "body": "Sign in with Discord. Pick a server you manage, then choose a module from the sidebar."
+      },
+      {
+        "title": "Start with a permissions check",
+        "body": "Open Setup & permissions. Check which channels your account and Prism can use to send an embed."
+      }
+    ],
+    "links": [
+      {
+        "label": "Add to Discord",
+        "href": "/invite"
+      },
+      {
+        "label": "Open Dashboard",
+        "href": "/dashboard"
+      }
+    ]
+  },
+  {
+    "slug": "dashboard",
+    "title": "Server dashboard",
+    "summary": "Find the right workspace for each server task.",
+    "sections": [
+      {
+        "title": "Pick a module",
+        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, and Prism Club each open independently. You can bookmark a module’s URL."
+      },
+      {
+        "title": "Switch servers",
+        "body": "Use Switch server in the sidebar to return to your server list. Every server view checks your Discord access."
+      },
+      {
+        "title": "Find server resources",
+        "body": "Channels and Roles read from Discord. The channel directory only includes rooms that both your account and Prism can view."
+      }
+    ],
+    "links": [
+      {
+        "label": "Open Dashboard",
+        "href": "/dashboard"
+      }
+    ]
+  },
+  {
+    "slug": "permissions",
+    "title": "Bot permissions",
+    "summary": "Check what Prism can do in your Discord server.",
+    "sections": [
+      {
+        "title": "Check embed access",
+        "body": "Open Setup & permissions and run the check. Embed delivery requires View Channel, Send Messages, and Embed Links where appropriate."
+      },
+      {
+        "title": "Review the right channel",
+        "body": "Discord channel overrides affect access. Check both the Prism role and your account before troubleshooting a failed publish."
+      },
+      {
+        "title": "Start with limited access",
+        "body": "Grant the permissions needed by the feature and keep bot tokens private."
+      }
+    ],
+    "links": [
+      {
+        "label": "Permissions & FAQ",
+        "href": "/faq"
+      },
+      {
+        "label": "Privacy policy",
+        "href": "/privacy"
+      }
+    ]
+  },
+  {
+    "slug": "embeds",
+    "title": "Publish an embed",
+    "summary": "Compose, save and send a Discord message.",
+    "sections": [
+      {
+        "title": "Create a draft",
+        "body": "In your server dashboard, open Embed editor. Select a channel Prism can write to and fill in the message details."
+      },
+      {
+        "title": "Preview the message",
+        "body": "Check the rendered title, description and links, then save your draft."
+      },
+      {
+        "title": "Send it to Discord",
+        "body": "Choose Send when the preview is ready. Test in a channel you control before publishing a public announcement."
+      }
+    ],
+    "links": [
+      {
+        "label": "Open Embed editor",
+        "href": "/dashboard?view=embeds"
+      }
+    ]
+  },
+  {
+    "slug": "live-alerts",
+    "title": "Live alerts",
+    "summary": "Set up separate destinations for Twitch, YouTube and TikTok.",
+    "sections": [
+      {
+        "title": "Add an account",
+        "body": "Select a platform, enter its account or channel ID, choose a Discord destination and customize the embed. Each server supports up to five accounts per platform."
+      },
+      {
+        "title": "Connect the platform",
+        "body": "Twitch uses EventSub. YouTube checks periodically and uses a channel ID beginning with UC. TikTok requires an authorized LIVE event relay."
+      },
+      {
+        "title": "Review before enabling",
+        "body": "Save the rule and verify the provider is configured before enabling delivery. Each rule can route to a different channel."
+      }
+    ],
+    "links": [
+      {
+        "label": "Open Dashboard",
+        "href": "/dashboard"
+      }
+    ]
+  },
+  {
+    "slug": "music",
+    "title": "Music & voice",
+    "summary": "Listen on the website or set up Discord voice playback.",
+    "sections": [
+      {
+        "title": "Play the home-page tracks",
+        "body": "The homepage player streams original Prism instrumentals. Select a track or use Play, Pause, Previous, Next and the seek bar."
+      },
+      {
+        "title": "Connect the Voice Worker",
+        "body": "Discord voice playback requires Lavalink and a running Voice Worker. Give Prism Connect and Speak in the intended voice channel."
+      },
+      {
+        "title": "Run a voice command",
+        "body": "Join a voice channel and enter !prism play followed by a song title or a catalog ID. Use !prism queue and !prism skip to manage playback."
+      }
+    ],
+    "links": [
+      {
+        "label": "Play the homepage tracks",
+        "href": "/#music-player"
+      },
+      {
+        "label": "Voice Worker setup",
+        "href": "https://github.com/blurdec/Prism/tree/main/apps/voice-worker"
+      },
+      {
+        "label": "Music commands",
+        "href": "/commands"
+      }
+    ]
+  },
+  {
+    "slug": "rooms",
+    "title": "Room templates",
+    "summary": "Try a channel layout before setting up Discord.",
+    "sections": [
+      {
+        "title": "Open the template preview",
+        "body": "Pick a template in Room templates in the Dashboard or the public demo. Review the sample channels it proposes."
+      },
+      {
+        "title": "Check the scope",
+        "body": "The layout uses sample channels. Automated room creation and temporary private voice rooms require additional bot integration."
+      }
+    ],
+    "links": [
+      {
+        "label": "Try room templates",
+        "href": "/demo?tab=rooms"
+      }
+    ]
+  },
+  {
+    "slug": "commands",
+    "title": "Commands",
+    "summary": "Find command syntax, permissions and availability.",
+    "sections": [
+      {
+        "title": "Search the guide",
+        "body": "Use the command library to find a command by name or category. The guide labels commands by availability."
+      },
+      {
+        "title": "Check the transport",
+        "body": "Slash commands run through Discord interactions. Worker music commands use the prefix configured by the server, such as !prism."
+      }
+    ],
+    "links": [
+      {
+        "label": "Search commands",
+        "href": "/commands"
+      }
+    ]
+  },
+  {
+    "slug": "availability",
+    "title": "Feature availability",
+    "summary": "See which tools are available or require additional setup.",
+    "sections": [
+      {
+        "title": "Web features",
+        "body": "The Discord-authenticated dashboard, role and channel directories, embed workflow, command guides, original music player and demos are available."
+      },
+      {
+        "title": "Host and provider dependencies",
+        "body": "Discord music and live Shard status require a Voice Worker. Live notifications require the relevant platform credentials, scheduler or relay."
+      },
+      {
+        "title": "Roadmap",
+        "body": "Join and leave messages, reaction and button roles, automatic role assignment, invite tracking, and automated tickets and private voice rooms still require bot integration."
+      }
+    ],
+    "links": [
+      {
+        "label": "Features",
+        "href": "/features"
+      },
+      {
+        "label": "Project work log",
+        "href": "https://github.com/blurdec/Prism#สถานะงานและงานค้าง"
+      }
+    ]
+  },
+  {
+    "slug": "support",
+    "title": "Support & troubleshooting",
+    "summary": "Find help with login, permissions, and unavailable services.",
+    "sections": [
+      {
+        "title": "Check service status",
+        "body": "Open Status to see current service checks. Shard monitoring displays an unconfigured state until a Voice Worker begins sending reports."
+      },
+      {
+        "title": "Collect what happened",
+        "body": "Write down the command or dashboard section and the time. Leave account tokens and private Discord content out of public reports."
+      }
+    ],
+    "links": [
+      {
+        "label": "Status",
+        "href": "/status"
+      },
+      {
+        "label": "FAQ",
+        "href": "/faq"
+      },
+      {
+        "label": "Report an issue",
+        "href": "https://github.com/blurdec/Prism/issues"
+      }
+    ]
+  },
+  {
+    "slug": "changelog",
+    "title": "Changelog",
+    "summary": "Review Prism’s recent releases and development work.",
+    "sections": [
+      {
+        "title": "What changed",
+        "body": "Prism’s dashboard is organized into individual modules. Docs have their own topics, and the homepage includes a playable track queue."
+      },
+      {
+        "title": "Follow development",
+        "body": "Review GitHub history for individual changes and README for completed work, pending dependencies and verification."
+      }
+    ],
+    "links": [
+      {
+        "label": "Commit history",
+        "href": "https://github.com/blurdec/Prism/commits/main/"
+      },
+      {
+        "label": "Project README",
+        "href": "https://github.com/blurdec/Prism#readme"
+      }
+    ]
+  }
+]
+
+export const guideGroups = [
+  {
+    "title": "Start here",
+    "slugs": [
+      "getting-started",
+      "dashboard",
+      "permissions"
+    ]
+  },
+  {
+    "title": "Feature guides",
+    "slugs": [
+      "embeds",
+      "live-alerts",
+      "music",
+      "rooms",
+      "commands"
+    ]
+  },
+  {
+    "title": "Help & releases",
+    "slugs": [
+      "availability",
+      "support",
+      "changelog"
+    ]
+  }
+]
+
+export const guidePath = (slug: string) => slug === 'getting-started' ? '/docs' : `/docs/${slug}`

@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
-import { getLocale, localize, localizePath, type Locale } from '@/lib/i18n'
-import { Activity, ArrowUpRight, BellRing, Boxes, Coins, Crown, Headphones, LogIn, MessageSquareText, Shield, Ticket } from 'lucide-react'
+import { getLocale, localize, localizePath } from '@/lib/i18n'
+import { Activity, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Shield, Tags, Terminal, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
@@ -12,6 +12,9 @@ import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { Decorator } from '@/components/demo/decorator'
 import { ServerMark } from '@/components/dashboard/server-mark'
+import { CommandDirectory } from '@/components/commands/command-directory'
+import { ServerDirectory } from '@/components/dashboard/server-directory'
+import { DashboardSectionPicker, LegacyDashboardLink } from '@/components/dashboard/legacy-dashboard-link'
 import { getDashboard } from '@/lib/dashboard'
 
 type GuildParams = Promise<{ guildId: string }>
@@ -26,28 +29,32 @@ export async function generateMetadata({ params }: { params: GuildParams }) {
   })
 }
 
-function getSections(locale: Locale, ready: boolean) {
-  const t = (th: string, en: string) => localize(locale, th, en)
-  return [
-    { title: t('เซิร์ฟเวอร์', 'Server'), items: [
-      ...(ready ? [{ id: 'overview', label: t('ภาพรวมกิจกรรม', 'Activity overview'), icon: Activity }] : []),
-      { id: 'setup', label: t('ตั้งค่าและสิทธิ์', 'Setup & permissions'), icon: Shield },
-      { id: 'decorator', label: t('ห้องเสียงและเทมเพลต', 'Rooms & templates'), icon: Boxes },
-    ] },
-    { title: t('ฟีเจอร์ของบอท', 'Bot features'), items: [
-      ...(ready ? [
-        { id: 'music', label: t('เพลงและ DJ Role', 'Music & DJ role'), icon: Headphones },
-        { id: 'economy', label: t('เครดิต การ์ด และเลเวล', 'Credits, cards & levels'), icon: Coins },
-        { id: 'tickets', label: t('ทิกเก็ตและบันทึก', 'Tickets & activity log'), icon: Ticket },
-      ] : []),
-      { id: 'embeds', label: t('ตัวแก้ Embed', 'Embed editor'), icon: MessageSquareText },
-      { id: 'notifications', label: t('แจ้งเตือนไลฟ์', 'Live alerts'), icon: BellRing },
-      ...(ready ? [{ id: 'club', label: 'Prism Club', icon: Crown }] : []),
-    ] },
-  ]
-}
+const groups = [
+  { title: 'Server', items: [
+    { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'setup', label: 'Setup & permissions', icon: Shield },
+    { id: 'channels', label: 'Discord channels', icon: Hash },
+    { id: 'roles', label: 'Discord roles', icon: Tags },
+    { id: 'activity', label: 'Activity log', icon: History },
+  ] },
+  { title: 'Messaging & tools', items: [
+    { id: 'embeds', label: 'Embed editor', icon: MessageSquareText },
+    { id: 'notifications', label: 'Live alerts', icon: BellRing },
+    { id: 'commands', label: 'Command guide', icon: Terminal },
+    { id: 'decorator', label: 'Room templates', icon: Boxes },
+  ] },
+  { title: 'Community', items: [
+    { id: 'music', label: 'Music & DJ role', icon: Headphones },
+    { id: 'economy', label: 'Credits, cards & levels', icon: Coins },
+    { id: 'tickets', label: 'Tickets', icon: Ticket },
+    { id: 'club', label: 'Prism Club', icon: Crown },
+  ] },
+] as const
 
-export default async function GuildDashboardPage({ params }: { params: GuildParams }) {
+type Section = (typeof groups)[number]['items'][number]
+const sections: Section[] = groups.flatMap(group => [...group.items] as Section[])
+
+export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<{ view?: string | string[] }> }) {
   const { guildId } = await params
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
@@ -57,8 +64,10 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
   const inviteBase = data.inviteUrl ?? '/invite'
   const inviteUrl = selectedGuild && localizePath(preview ? inviteBase : `${inviteBase}?guild_id=${encodeURIComponent(selectedGuild.id)}`, locale)
 
-  const dashboardReady = status === 'ready' && selectedGuild && stats && settings
-  const sections = getSections(locale, Boolean(dashboardReady))
+  const { view: request } = await searchParams
+  const active: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
+  const serverPath = `/dashboard/${guildId}`
+  const viewLink = (id: string) => `${serverPath}?view=${id}`
   const embedSection = selectedGuild && data.viewer && (
     <GuildSection id="embeds" title={t('ตัวแก้ Embed', 'Embed editor')} description={t('สร้างข้อความประกาศ บันทึกแบบร่าง และส่งผ่าน Prism ไปยังห้อง Discord ที่คุณเลือก', 'Compose an announcement, save a draft, and send it through Prism to a Discord channel you select.')} icon={MessageSquareText}>
       {preview ? (
@@ -103,56 +112,73 @@ export default async function GuildDashboardPage({ params }: { params: GuildPara
       )}
 
       {selectedGuild && data.viewer && (
-        <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-6">
-          <nav aria-label={t('ส่วนต่าง ๆ ของแดชบอร์ด', 'Dashboard sections')} className={`panel ${styles.consolePanel} self-start p-3! lg:sticky lg:top-24`}>
-            {sections.map(({ title, items }) => (
-              <div key={title} className="mb-3 last:mb-0">
-                <p className="muted px-2 pt-1 pb-1.5 text-sm font-semibold">{title}</p>
-                <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
-                  {items.map(({ id, label, icon: Icon }) => (
-                    <li key={id}>
-                      <a className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-zinc-200 hover:bg-indigo-400/15 focus-visible:bg-indigo-400/15" href={`#${id}`}>
-                        <Icon size={16} aria-hidden className="shrink-0 text-indigo-300" /><span>{label}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+        <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
+          <LegacyDashboardLink path={serverPath} views={sections.map(item => item.id)} />
+          <DashboardSectionPicker path={serverPath} active={active.id} groups={groups.map(group => ({
+            title: group.title, items: group.items.map(({ id, label }) => ({ id, label })),
+          }))} />
+          <nav className="hidden min-w-0 self-start lg:sticky lg:top-24 lg:block" aria-label="Dashboard sections">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                <Link href="/dashboard" className="mb-4 flex items-center gap-2 rounded-lg border border-white/10 p-2 text-sm hover:bg-white/5">
+                  <ServerMark iconUrl={selectedGuild.iconUrl} />
+                  <span className="min-w-0"><span className="block truncate font-semibold">{selectedGuild.name}</span><span className="muted block text-xs">Switch server</span></span>
+                </Link>
+                {groups.map(group => <div key={group.title} className="mb-4 last:mb-0">
+                  <p className="muted mb-1 px-2 text-xs font-semibold">{group.title}</p>
+                  <ul className="grid grid-cols-2 gap-1 lg:grid-cols-1">
+                    {group.items.map(({ id, label, icon: Icon }) => <li key={id}>
+                      <Link href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
+                        className="flex min-h-10 items-center gap-2 rounded-lg border border-transparent px-2 text-sm hover:bg-indigo-400/10 aria-[current=page]:border-indigo-300/25 aria-[current=page]:bg-indigo-400/15 aria-[current=page]:text-white">
+                        <Icon size={16} aria-hidden className="shrink-0 text-indigo-300" />{label}
+                      </Link>
+                    </li>)}
+                  </ul>
+                </div>)}
               </div>
-            ))}
           </nav>
-          <div className="min-w-0 space-y-5">
-            {dashboardReady && <ActivityChart stats={stats} />}
-
-            <GuildSection id="setup" title={t('ตั้งค่าและสิทธิ์', 'Setup & permissions')} description={t('ตรวจว่าห้องไหนพร้อมส่ง Embed และเปิดเซิร์ฟเวอร์ใน Discord', 'Check which channels are ready for embeds and open your server in Discord.')} icon={Shield}>
-              <a href={`https://discord.com/channels/${selectedGuild.id}`} target="_blank" rel="noopener noreferrer" className="button">
-                {t('เปิดใน Discord', 'Open in Discord')} <ArrowUpRight size={15} aria-hidden />
-              </a>
-              {!preview && <ChannelAccessCheck key={selectedGuild.id} guildId={selectedGuild.id} />}
-            </GuildSection>
-
-            <GuildSection id="decorator" title={t('ห้องเสียงและเทมเพลต', 'Rooms & templates')} description={t('ดูตัวอย่างการจัดหมวดหมู่และห้อง Discord ก่อนตั้งค่า', 'Try templates with sample channels before setting up Discord.')} icon={Boxes}>
-              <details>
-                <summary className="w-fit font-semibold text-indigo-100">{t('ลองจัดห้องตัวอย่าง', 'Try a channel layout')}</summary>
-                <div className="mt-4"><Decorator /></div>
-              </details>
-            </GuildSection>
-
-            {dashboardReady && <>
-              <GuildSection id="music" title={t('เพลงและ DJ Role', 'Music and DJ role')} description={t('กำหนดบทบาทผู้ควบคุมเพลง แล้วลองเล่น หยุด ข้าม และปรับระดับเสียงในเครื่องเล่นตัวอย่าง', 'Configure the music module and DJ role.')} icon={Headphones}>
-                <GuildSettings key={`${selectedGuild.id}:music`} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
+          <div key={active.id} className="min-w-0 space-y-5">
+            {(active.id === 'channels' || active.id === 'roles') && (
+              <GuildSection id={active.id} title={active.label}
+                description={active.id === 'channels' ? 'Find channels Prism and your account can see.' : 'Inspect roles configured in Discord.'} icon={active.icon}>
+                <ServerDirectory guildId={selectedGuild.id} viewerId={data.viewer.id} view={active.id} />
               </GuildSection>
-              <GuildSection id="economy" title={t('เครดิต การ์ด และเลเวล', 'Credits, cards, and levels')} description={t('ดูคูลดาวน์และรางวัล ปรับ XP จากแชต และกำหนดบทบาทเมื่อสมาชิกถึงเลเวลที่ตั้งไว้', 'Configure chat XP and leveling settings.')} icon={Coins}>
-                <GuildSettings key={`${selectedGuild.id}:economy`} guildId={selectedGuild.id} settings={settings} feature="economy" preview={preview} />
-                <Link className="button min-h-11" href="/cards">{t('เปิดคลังการ์ด Prism', 'Open the Prism card codex')} <ArrowUpRight size={15} aria-hidden="true" /></Link>
-              </GuildSection>
-              <GuildSection id="tickets" title={t('ทิกเก็ตและบันทึก', 'Tickets and activity log')} description={t('ตั้งค่าบทบาททีมช่วยเหลือ ห้องบันทึกการดูแล และดูประวัติกิจกรรมของเซิร์ฟเวอร์', 'Review support role settings, configure the moderation log channel, and see recent server activity.')} icon={Ticket}>
-                <GuildSettings key={`${selectedGuild.id}:tickets`} guildId={selectedGuild.id} settings={settings} feature="tickets" preview={preview} />
-                <AuditList activity={stats.activity} locale={locale} />
-              </GuildSection>
-            </>}
-            {embedSection}
-            {notificationSection}
-            {dashboardReady && <ClubComparison locale={locale} />}
+            )}
+            {active.id === 'overview' && (stats ? <ActivityChart stats={stats} /> : <GuildSection id="overview" title="Server overview" description="Choose a tool for this server." icon={Activity}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {sections.filter(item => ['channels', 'embeds', 'notifications', 'commands'].includes(item.id)).map(item => (
+                  <Link key={item.id} href={viewLink(item.id)} className="rounded-xl border border-white/10 p-4 text-indigo-100 hover:bg-indigo-400/10">{item.label}</Link>
+                ))}
+              </div>
+            </GuildSection>)}
+            {active.id === 'setup' && <GuildSection id="setup" title="Setup & permissions" description="Check where your account and Prism can send embeds." icon={Shield}>
+              <a href={`https://discord.com/channels/${selectedGuild.id}`} target="_blank" rel="noopener noreferrer" className="button">Open in Discord <ArrowUpRight size={15} aria-hidden /></a>
+              {!preview && <ChannelAccessCheck guildId={selectedGuild.id} />}
+            </GuildSection>}
+            {active.id === 'activity' && <GuildSection id="activity" title="Activity log" description="Review recorded Prism events for this server." icon={History}>
+              {stats ? <AuditList activity={stats.activity} locale={locale} /> : <p className="muted">No activity data is available yet.</p>}
+            </GuildSection>}
+            {active.id === 'commands' && <GuildSection id="commands" title="Command guide" description="Search commands and check their permissions and availability." icon={Terminal}><CommandDirectory /></GuildSection>}
+            {active.id === 'decorator' && <GuildSection id="decorator" title="Room templates" description="Try layouts with sample channels before setting up your server in Discord." icon={Boxes}>
+              <Decorator />
+            </GuildSection>}
+            {active.id === 'embeds' && embedSection}
+            {active.id === 'notifications' && notificationSection}
+            {active.id === 'club' && <ClubComparison locale={locale} />}
+            {['music', 'economy', 'tickets'].includes(active.id) && (
+              settings ? <GuildSection id={active.id} title={active.label}
+                description={active.id === 'music' ? 'Configure music settings and the DJ role. Voice playback requires the Voice Worker.'
+                  : active.id === 'tickets' ? 'Configure ticket preferences and a moderation log channel.'
+                    : 'Configure XP and level notifications.'} icon={active.icon}>
+                {active.id === 'music' && <GuildSettings key={`${selectedGuild.id}:music`} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />}
+                {active.id === 'economy' && <GuildSettings key={`${selectedGuild.id}:economy`} guildId={selectedGuild.id} settings={settings} feature="economy" preview={preview} />}
+                {active.id === 'tickets' && <GuildSettings key={`${selectedGuild.id}:tickets`} guildId={selectedGuild.id} settings={settings} feature="tickets" preview={preview} />}
+                <Link className="button" href={active.id === 'economy' ? '/cards' : active.id === 'music' ? '/docs/music' : '/docs/availability'}>
+                  {active.id === 'economy' ? 'Open card collection' : 'Read the setup guide'}
+                </Link>
+              </GuildSection> : <DashboardNotice title={active.label}><p>Prism hasn’t loaded settings for this server yet.</p>
+                <Link href={active.id === 'music' ? '/docs/music' : '/docs/availability'} className="mt-3 inline-block text-indigo-200 underline">Check setup and availability</Link>
+              </DashboardNotice>
+            )}
           </div>
         </div>
       )}

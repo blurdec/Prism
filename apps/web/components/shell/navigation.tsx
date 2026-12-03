@@ -51,6 +51,10 @@ function PrimaryLinks({ pathname, onNavigate }: { pathname: string; onNavigate: 
 
 const guildSections = [
   { hash: 'overview', title: { th: 'ภาพรวมสถิติเซิร์ฟเวอร์', en: 'Server overview' }, keywords: 'overview analytics กราฟ', icon: Activity },
+  { hash: 'channels', title: { th: 'ห้อง Discord', en: 'Discord channels' }, keywords: 'channels text voice', icon: Boxes },
+  { hash: 'roles', title: { th: 'บทบาท Discord', en: 'Discord roles' }, keywords: 'roles permissions', icon: Shield },
+  { hash: 'activity', title: { th: 'บันทึกกิจกรรม', en: 'Activity log' }, keywords: 'audit activity', icon: Activity },
+  { hash: 'commands', title: { th: 'คำสั่ง', en: 'Server command guide' }, keywords: 'slash prefix commands', icon: Terminal },
   { hash: 'setup', title: { th: 'ตั้งค่าและสิทธิ์', en: 'Setup & permissions' }, keywords: 'discord channel access embed บอท', icon: Shield },
   { hash: 'decorator', title: { th: 'จัดโครงสร้างห้อง', en: 'Room setup' }, keywords: 'decorator theme cooldown', icon: Boxes },
   { hash: 'music', title: { th: 'เพลงและบทบาทดีเจ', en: 'Music & DJ roles' }, keywords: 'music dj player คิว', icon: Headphones },
@@ -114,7 +118,7 @@ export function Navigation() {
   const active = activeRoute(pathname)
   const palettePages = [
     ...pages,
-    ...(pathname.startsWith('/dashboard/') ? guildSections.map(({ hash, ...section }) => ({ ...section, href: `${pathname}#${hash}` })) : []),
+    ...(pathname.startsWith('/dashboard/') ? guildSections.map(({ hash, ...section }) => ({ ...section, href: `${pathname}?view=${hash}` })) : []),
   ]
   const matches = palettePages.filter((item) => (item.title[locale] + ' ' + item.keywords).toLowerCase().includes(query.trim().toLowerCase()))
 

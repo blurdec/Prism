@@ -4,6 +4,7 @@ import { getLocale, localize, localizePath } from '@/lib/i18n'
 import { questions } from '@/lib/product'
 import { siteUrl } from '@/lib/site-metadata'
 import { previewDashboard } from '@/lib/dashboard/preview'
+import { HomeMusicPlayer } from '@/components/home/home-music-player'
 import { DiscordPreview } from '@/components/home/discord-preview'
 import { FeatureGrid } from '@/components/product/feature-grid'
 import { ProductShowcase } from '@/components/product/showcase'
@@ -38,6 +39,10 @@ export default function Home() {
       <div className="product-section-heading"><h2 id="features-title">{t('เครื่องมือสำหรับเซิร์ฟเวอร์', 'Tools for your server')}</h2><a href={href('/features')} className="prism-text-link">{t('ดูทุกฟีเจอร์', 'All features')} <ArrowRight size={16} aria-hidden /></a></div>
       <FeatureGrid locale={locale} />
     </section>
+    <section className="page-shell product-section" id="music-player" aria-labelledby="home-music-title">
+      <div className="product-section-heading"><div><h2 id="home-music-title">Prism Sound Lab</h2><p>Play three original tracks right here.</p></div><a className="prism-text-link" href="/docs/music">Discord music guide <ArrowRight size={16} aria-hidden /></a></div>
+      <HomeMusicPlayer />
+    </section>
     <section className="page-shell product-section" aria-labelledby="dashboard-title">
       <div className="product-section-heading"><div><h2 id="dashboard-title">{t('ลองใช้แดชบอร์ด Prism', 'Explore the Prism dashboard')}</h2><p>{t('สลับมุมมองและลองปรับการตั้งค่าในตัวอย่างแบบโต้ตอบ', 'Switch views and try settings in an interactive preview.')}</p></div><a href={href('/dashboard')} className="prism-text-link">{t('เปิดแดชบอร์ด', 'Open Dashboard')} <ArrowRight size={16} aria-hidden /></a></div>
       {stats && settings && <ProductShowcase stats={stats} settings={settings} guildId={demoGuildId} />}
@@ -45,13 +50,13 @@ export default function Home() {
     <section className="page-shell prism-preview-section" aria-labelledby="community-title">
       <div className="prism-preview-copy"><h2 id="community-title">{t('Prism ในชุมชน Discord', 'Prism in your community')}</h2>
         <p>{t('ดูตัวอย่างการใช้งานใน Discord หรือหาคำตอบและติดต่อทีม Prism', 'See what Prism looks like inside Discord, or find answers and reach the Prism team.')}</p>
-        {support ? <DiscordSupportLink href={support} className="button">{t('เข้าร่วมชุมชน', 'Join the community')}</DiscordSupportLink> : <a href={href('/docs#support')} className="button">{t('ศูนย์ช่วยเหลือ', 'Support center')}</a>}
+        {support ? <DiscordSupportLink href={support} className="button">{t('เข้าร่วมชุมชน', 'Join the community')}</DiscordSupportLink> : <a href={href('/docs/support')} className="button">{t('ศูนย์ช่วยเหลือ', 'Support center')}</a>}
       </div><div className="prism-discord-frame"><DiscordPreview locale={locale} /></div>
     </section>
     <section className="page-shell product-section" aria-labelledby="homepage-faq">
       <div className="product-section-heading"><h2 id="homepage-faq">{t('คำถามที่พบบ่อย', 'Frequently asked questions')}</h2><a className="prism-text-link" href={href('/faq')}>{t('ดู FAQ ทั้งหมด', 'See all FAQs')} <ArrowRight size={16} aria-hidden /></a></div>
       <div className="product-questions">{questions.map(([question, answer]) => <details key={question.en}><summary>{question[locale]}</summary><p>{answer[locale]}</p></details>)}</div>
     </section>
-    <section className="page-shell prism-final"><h2>{t('เริ่มตั้งค่า Prism สำหรับชุมชนของคุณ', 'Set up Prism for your community')}</h2><div className="product-cta-row">{invite}<a href={href('/docs#getting-started')} className="button"><BookOpen size={17} aria-hidden />{t('คู่มือเริ่มต้น', 'Getting started')}</a></div></section>
+    <section className="page-shell prism-final"><h2>{t('เริ่มตั้งค่า Prism สำหรับชุมชนของคุณ', 'Set up Prism for your community')}</h2><div className="product-cta-row">{invite}<a href={href('/docs')} className="button"><BookOpen size={17} aria-hidden />{t('คู่มือเริ่มต้น', 'Getting started')}</a></div></section>
   </main>
 }

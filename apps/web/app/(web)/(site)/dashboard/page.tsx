@@ -75,7 +75,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <p className="mt-1 break-words text-sm text-cyan-50">{invitedGuild.name}</p>
               </div>
             </div>
-            <Link className="button button-primary min-h-11" href={`/dashboard/${invitedGuild.id}${embedView ? '#embeds' : ''}`}>{t('เปิดเซิร์ฟเวอร์ที่เชิญ', 'Open the server dashboard')} <ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link className="button button-primary min-h-11" href={`/dashboard/${invitedGuild.id}${embedView ? '?view=embeds' : ''}`}>{t('เปิดเซิร์ฟเวอร์ที่เชิญ', 'Open the server dashboard')} <ArrowRight size={17} aria-hidden="true" /></Link>
           </section>
         ) : verifiedInvite ? (
           <DashboardNotice title={t('Discord ยืนยันการเชิญ Prism แล้ว', 'Discord confirmed your invite')}>
@@ -118,7 +118,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
               {orderedGuilds.map(guild => (
                 <li key={guild.id} className="min-w-0">
-                  <Link href={`/dashboard/${guild.id}${embedView ? '#embeds' : ''}`} className={`${styles.serverCard} ${guild.id === invitedGuild?.id ? styles.inviteResult : ''} group`}>
+                  <Link href={`/dashboard/${guild.id}${embedView ? '?view=embeds' : ''}`} className={`${styles.serverCard} ${guild.id === invitedGuild?.id ? styles.inviteResult : ''} group`}>
                     <ServerMark iconUrl={guild.iconUrl} />
                     <span className="min-w-0 break-words text-lg font-semibold">{guild.name}</span>
                     {guild.id === invitedGuild?.id && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}
