@@ -52,6 +52,8 @@ type Options = {
   community?: {
     component: (customId: string, payload: Record<string, unknown>) => Promise<string>
     command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; after?: () => Promise<void> } | null>
+    // Wave 3: commands that use the database for longer (Shards, profiles, Chambers, reminders) reply privately after a deferral.
+    deferred?: readonly string[]
   }
   now?: () => number
 }
@@ -182,6 +184,14 @@ export async function handleInteraction(request: Request, options: Options): Pro
   if (interaction.type === 2 && interaction.commandType === 1 && !builtIn.includes(interaction.command)) {
     const command = options.community?.command
     if (!command || !recordPayload) return privateReply(copy.unsupported)
+    if (options.community?.deferred?.includes(interaction.command)) {
+      options.schedule(async () => {
+        const reply = await command(interaction.command, recordPayload).catch(() => null)
+        await options.edit(interaction, { content: reply?.content ?? 'Prism could not finish that command. Try again shortly.', allowed_mentions: { parse: [] } }).catch(() => {})
+        if (reply?.after) await reply.after().catch(() => {})
+      })
+      return json({ type: 5, data: { flags: 64 } })
+    }
     // Discord allows three seconds for the first response.
     const reply = await Promise.race([
       command(interaction.command, recordPayload).catch(() => null),

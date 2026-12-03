@@ -138,7 +138,8 @@ test('relay answers message events and giveaway checks safely without the databa
   assert.equal((await relay(post('/api/webhooks/member-events', { guildId, changes: message }, 'wrong'.repeat(10)))).status, 401)
   const answered = await relay(post('/api/webhooks/member-events', { guildId, changes: message }))
   assert.equal(answered.status, 200)
-  assert.deepEqual(await answered.json(), { logEvents: false, messages: { xpCooldownSeconds: null, triggers: [] } })
+  assert.deepEqual(await answered.json(), { logEvents: false, messages: { xpCooldownSeconds: null, triggers: [] },
+    features: { lobbyChannelId: null, chambers: false, starEmoji: null, antiNuke: false } })
   assert.equal((await relay(post('/api/webhooks/member-events', { guildId, changes: { ...message, triggerId: 'BAD' } }))).status, 400)
   assert.equal((await tick(post('/api/webhooks/community-tick', {}, 'wrong'.repeat(10)))).status, 401)
   const invalidHealth = post('/api/webhooks/community-tick', {})

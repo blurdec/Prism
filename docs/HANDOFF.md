@@ -113,9 +113,9 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 | เพลง Discord ผ่าน Lavalink | มี Dedicated Worker และ Docker Compose ยังไม่ยืนยันว่าโฮสต์ Production ทำงาน | ทดสอบโฮสต์ที่เปิดต่อเนื่อง จากนั้นใช้ `!prism play`, `queue`, `skip` และ `stop` ในห้องเสียงทดสอบ เชื่อมการตรวจสุขภาพเมื่อมีปลายทางที่เหมาะสม [คู่มือ Voice Worker](../apps/voice-worker/README.md) |
 | Twitch LIVE และข้อความแจ้งเตือน | Editor รองรับช่อง Twitch สูงสุด 5 ช่องต่อเซิร์ฟเวอร์ Vercel Production ยังไม่มีค่าตั้ง EventSub | ตรวจค่าตั้ง Twitch/EventSub และ scheduler ตาม README จากนั้นทดสอบการ subscribe, แจ้งเตือนในห้องทดสอบ และ retry เริ่มที่ `apps/web/app/api/webhooks/twitch` กับ `apps/web/app/api/notifications` |
 | YouTube และ TikTok LIVE | ขึ้น Production แล้ว มีตัวเลือกใน Dashboard เพิ่มได้สูงสุด 5 บัญชีต่อแพลตฟอร์มต่อเซิร์ฟเวอร์ และ migration Supabase แล้ว | ตั้ง `YOUTUBE_DATA_API_KEY`, `CRON_SECRET` และ scheduler ให้ YouTube ตรวจตามเวลา เชื่อมตัวส่งเหตุการณ์ TikTok LIVE ที่ได้รับอนุญาตพร้อม `TIKTOK_LIVE_RELAY_SECRET` แล้วทดสอบบัญชีจริงในห้อง Discord ทดสอบ ดู [ขั้นตอนตั้งค่า](../README.md#แจ้งเตือน-youtube-และ-tiktok-live) |
-| คลังการ์ด กาชา เครดิต และมินิเกม | คลังการ์ดกับเดโมเปิดได้ ระบบเก็บข้อมูลผู้เล่นจริงยังอยู่ในแผน (Wave 3) | ออกแบบ PostgreSQL wallet, การสุ่มพร้อม idempotency, ประวัติธุรกรรม, inventory และย่อยการ์ดซ้ำ เริ่มจาก `apps/web/components/cards` |
+| คลังการ์ด กาชา เครดิต และมินิเกม | Wave 3: Shards แบบ atomic พร้อม idempotency key ประวัติธุรกรรม daily/work และ coinflip/dice คลังการ์ดและกาชายังเป็นเดโม | ทดสอบในกิลด์ทดสอบ จากนั้นค่อยต่อ inventory การ์ดกับ `prism.transactions` [รายละเอียด](#wave-3-server-tools) |
 | Light · Levels | Wave 2: XP จากข้อความพร้อม cooldown ในฐานข้อมูล ยศรางวัล ประกาศเลเวล `/rank` และ leaderboard แบบไม่ระบุตัวตนจาก `prism.member_levels` | เชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-2-community) |
-| จัดห้อง ห้องเสียงส่วนตัว และงานม็อด | มีหน้าแนะนำและพรีวิว งาน Discord จริงยังค้าง | เชื่อม Worker และทดสอบ permissions, การรันซ้ำ, batching และ cooldown การเปลี่ยนชื่อช่อง |
+| จัดห้อง ห้องเสียงส่วนตัว และงานม็อด | Wave 3: Chambers (ห้องเสียงส่วนตัว), Starboard, Scheduled messages, Auto delete/Slowmode, Staff managers และ Anti-nuke | เชื่อม Member Worker แล้วทดสอบ permissions, การรันซ้ำ และ cooldown การเปลี่ยนชื่อ [รายละเอียด](#wave-3-server-tools) |
 | Ticket และ Transcript | Wave 2: Panel แบบ Components V2 หนึ่งหมวด เปิด → รับเรื่อง → ปิด ผ่าน Discord Interactions และ Transcript v2 เก็บใน `prism_community.ticket_transcripts` เปิดผ่านลิงก์ 60 วินาทีหลังตรวจสิทธิ์ | ทดสอบวงจรในกิลด์ทดสอบ จากนั้นค่อยเพิ่มหลายหมวด รายการสำหรับทีม และรายงาน [รายละเอียด](#wave-2-community) |
 | Events, Polls, Giveaways และ Rays | Wave 2: สร้าง Scheduled Event, โพสต์ Poll แบบ native, Giveaway หนึ่งสิทธิ์ต่อคน สุ่มครั้งเดียว และ Custom commands / Autoresponders | ทดสอบในกิลด์ทดสอบ Autoresponders ต้องเปิด Message Content [รายละเอียด](#wave-2-community) |
 | กระดานอันดับ | หน้าเว็บเปิดได้ การเผยแพร่ข้อมูลจริงต้องกำหนดเซิร์ฟเวอร์ | ตรวจ schema `neon` และตั้ง `PRISM_PUBLIC_LEADERBOARD_GUILDS` เมื่อมีเซิร์ฟเวอร์ยินยอม จากนั้นตรวจว่าข้อมูลสาธารณะปกปิดตัวตน |
@@ -129,6 +129,31 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 - [`feature/full-systems-foundation`](https://github.com/blurdec/Prism/tree/feature/full-systems-foundation) มี Message Studio รุ่นทดลอง เว็บจริงใช้สิทธิ์ของตัวแก้ Embed ในแดชบอร์ดผ่านทางลัด `/message-studio`
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
+
+<a id="wave-3-server-tools"></a>
+
+## 3 ธันวาคม 2026 · Wave 3: Shards, Profiles, Chambers, เครื่องมือเซิร์ฟเวอร์, Staff และ Anti-nuke
+
+ก่อนเริ่มตรวจ `main` และ Production (Wave 2) ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ `/api/status` บน Production รายงาน Lavalink `unconfigured` จึงข้ามข้อ e) Music control จาก Dashboard ตามเงื่อนไขของงาน ใช้ตารางเดิม `prism.wallets`, `prism.transactions`, `prism.member_levels` และ `prism.audit_logs` ไม่สร้างตารางซ้ำ Anti-nuke ทำเป็นงานสุดท้ายหลังเจ้าของอนุมัติ ค่าเริ่มต้นแจ้งเตือนอย่างเดียว
+
+**ข้อมูล** migration `20261203001000_prism_wave3.sql` รันซ้ำได้ · `prism.wallets` เพิ่ม `last_daily`, `last_work_at`, `updated_at` · `prism.transactions` เพิ่ม `idempotency_key` (unique ต่อกิลด์), `balance_after`, `actor_id`, `details` · ตารางใหม่ใน `prism_community`: `member_profiles` (bio ≤160 ตัว), `member_facets`, `chambers` (เจ้าของหนึ่งห้องต่อกิลด์), `starboard_posts`, `scheduled_messages` (request key ไม่ซ้ำ, ทำซ้ำ 0/24/168 ชั่วโมง, ล้มเหลวหลัง 3 ครั้ง) · Anti-nuke บันทึกใน `prism.audit_logs` ด้วย partial unique index กันซ้ำ · ค่าตั้งใน `prism.guilds.settings_json` คีย์ `shards`, `profiles`, `chambers`, `starboard`, `reminders`, `autoDelete`, `staff`, `antiNuke` · เปิด RLS และ revoke จาก anon/authenticated ทุกตาราง
+
+**โค้ด** `lib/community/` (`tools.ts` ฟังก์ชันล้วน, `tools-db.ts` SQL, `tools-runtime.ts` คำสั่งและเหตุการณ์, `staff.ts`, `tool-requests.ts`, `tool-routes.ts`) · API `app/api/dashboard/{shards,profiles,chambers,starboard,scheduled,auto-delete,staff,anti-nuke}` · คำสั่ง `/shards`, `/profile`, `/chamber`, `/remind` ตอบแบบ deferred (ephemeral) · relay รับ voice, reaction และ audit log และส่งกฎฟีเจอร์กลับให้ Worker · `community-tick` รัน Giveaway, Scheduled และ Auto delete คู่ขนาน · `authorize(..., module)` ให้ Manager เข้าเฉพาะโมดูลที่อนุญาต · UI `shards-panel`, `profiles-panel`, `chambers-panel`, `server-tools-panel`, `staff-panel`, `anti-nuke-panel` · Worker เพิ่ม intent GuildVoiceStates, GuildMessageReactions, GuildModeration
+
+| สถานะ | รายการ | รายละเอียด |
+| --- | --- | --- |
+| PASS | เว็บ | Node 24.23.0: lint, typecheck, build, unit 104 และ integration 58 (รวมกับ main ล่าสุด) ผ่าน ครอบคลุมไม่มีสิทธิ์ (ไม่มี Manage Channels/Manage Messages, Prism ไม่มี Move Members/View Audit Log/Manage Roles, Manager เข้าโมดูลที่ไม่ได้รับไม่ได้, Manager แก้ Staff/Anti-nuke ไม่ได้), ข้อมูลว่าง (ไม่มีกระเป๋า, ไม่มีโปรไฟล์, ไม่มีรายการตั้งเวลา) และการรันซ้ำ (daily วันเดียวกัน, interaction id เดิม, request key เดิม, เข้า lobby ซ้ำ, เปลี่ยนชื่อห้องภายใน 10 นาที) |
+| PASS | Worker | typecheck และ 22 tests ผ่าน (รวม Sticky จาก main) |
+| PASS | SQL | PGlite: migration รันซ้ำได้, daily/work/เดิมพัน/ปรับยอด, เดิมพันพร้อมกันไม่ติดลบ, แยกกิลด์, Facets, Chambers, Starboard claim และ retry, Scheduled จำกัดจำนวน lease ทำซ้ำ และล้มเหลวหลัง 3 ครั้ง, Anti-nuke กันซ้ำและนับในช่วงเวลา |
+| PASS | หน้าจอ | Chrome ที่ 390 และ 1280px ด้วย API จำลอง ทั้ง 8 หน้า ไม่มีส่วนล้นแนวนอนหรือ console error |
+| NOT CONFIGURED | Member Worker | ยังไม่มี `PRISM_MEMBER_EVENTS_TOKEN` และโฮสต์ Worker: Chambers, Starboard, Anti-nuke, Scheduled และ Auto delete ยังไม่ทำงาน (คำสั่ง slash ทำงานได้เมื่อมี Interactions endpoint) |
+| NOT CONFIGURED | Music control | Lavalink บน Production ยังไม่ตั้งค่า ไม่ได้ทำในรอบนี้ |
+| NOT CONFIGURED | Interactions endpoint | ยังไม่ได้ยืนยัน Interactions Endpoint URL ใน Developer Portal |
+| NOT CONFIGURED | สิทธิ์ของ Prism | ต้องให้ Move Members, Manage Channels, View Audit Log, Manage Messages และ Read Message History ในกิลด์ทดสอบ |
+
+**ต้องทดสอบจริงในกิลด์ทดสอบ** (1) `/shards daily` สองครั้ง ต้องได้ครั้งเดียว (2) เดิมพันสองครั้งพร้อมกันด้วยยอดเกือบหมด ต้องไม่ติดลบ (3) แจก Facet แล้วดู `/profile` (4) Chamber: เข้า lobby สองครั้ง, เปลี่ยนชื่อสองครั้งใน 10 นาที, lock/unlock, ออกจนห้องว่าง (5) Starboard: ถึงเกณฑ์และติดดาวข้อความตัวเอง (ต้องไม่นับ) (6) ตั้งข้อความรายสัปดาห์และ `/remind` (7) Auto delete กับข้อความที่ปักหมุด (ต้องไม่ลบ) และตั้ง Slowmode (8) ยศ Manager เห็นเฉพาะโมดูลที่อนุญาต (9) Anti-nuke โหมดแจ้งเตือน ลบห้องทดสอบ 3 ห้องภายในช่วงเวลา
+
+**ข้อจำกัด** Leaderboard ของ Shards และ Profiles ไม่แสดงชื่อ · Chamber เปลี่ยนชื่อได้ครั้งเดียวต่อ 10 นาที (ตามขีดจำกัด Discord) · Starboard นับผู้กดสูงสุด 100 คนและต้องเปิด Message Content เพื่อคัดลอกข้อความ · Auto delete สแกน 100 ข้อความล่าสุดต่อห้องต่อนาที · Anti-nuke ไม่แบนเอง โหมด strip ถอดเฉพาะยศอันตรายที่ต่ำกว่า Prism · Music control ยังไม่ทำ
 
 <a id="wave-2-community"></a>
 
@@ -245,6 +270,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-03 | Wave 3 · Server tools | Shards, Profiles + Facets, Chambers, Starboard, Scheduled/`/remind`, Auto delete + Slowmode, Staff managers และ Anti-nuke (แจ้งเตือน) ทุกการตรวจผ่าน Music control ข้ามเพราะ Lavalink ยังไม่ตั้งค่า ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-3-server-tools) |
 | 2026-12-03 | Wave 2 · Community | Tickets + Transcript v2, Events, Polls, Giveaways, Light · Levels และ Rays ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker/Interactions แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-2-community) |
 | 2026-12-03 | Wave 1 · Moderation และความปลอดภัย | Cases, Protected roles, Refract · Auto roles, Raid protection + lockdown และ Server logs บนตารางเดิม ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-1-moderation-safety) |
 | 2026-12-03 | Wave 0 · เตรียมเชื่อม Member Worker | แก้เอกสารเท่านั้น เพิ่ม Owner setup checklist ในคู่มือ Worker Vercel ยังขาด `PRISM_MEMBER_EVENTS_TOKEN` เว็บและ Worker ผ่านทุกการตรวจ ขั้นต่อไปคือเจ้าของตั้งค่าและทดสอบ join/leave/DM [รายละเอียด](#wave-0-member-worker) |

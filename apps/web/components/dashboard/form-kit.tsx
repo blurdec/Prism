@@ -119,3 +119,41 @@ export function LoadState({ error, retry }: { error: string; retry: () => void }
 }
 
 export const newRequestId = () => crypto.randomUUID()
+
+// ---------- Wave 3 helpers ----------
+
+export const shortId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), byte => 'abcdefghijklmnopqrstuvwxyz0123456789'[byte % 36]).join('')
+export const number = new Intl.NumberFormat('en')
+
+// Saves one settings module through PATCH and reports the result, including any slash-command notice.
+export function useModuleSave<T>(endpoint: string, guildId: string, module: string, onSaved: (settings: T) => void) {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<Result>(null)
+  async function save(settings: T) {
+    if (busy) return
+    setBusy(true)
+    setResult(null)
+    try {
+      const body = await send<{ settings?: T; reminders?: T; notice?: string | null }>(endpoint, 'PATCH', guildId, { module, settings })
+      onSaved((body.settings ?? body.reminders ?? settings) as T)
+      setResult(body.notice ? { tone: 'warn', text: 'Saved. ' + body.notice } : { tone: 'ok', text: 'Saved.' })
+    } catch (cause) {
+      setResult({ tone: 'error', text: errorText(cause, 'Could not confirm the save. Refresh before retrying.') })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, result, setResult, save }
+}
+
+export function SaveButton({ busy, disabled, label = 'Save' }: { busy: boolean; disabled?: boolean; label?: string }) {
+  return <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || disabled}>{busy ? 'Saving…' : label}</button>
+}
+
+export function Stats({ items }: { items: [string, string | number][] }) {
+  return <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+    {items.map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border border-white/10 p-3">
+      <dt className="muted text-xs">{label}</dt><dd className="break-words text-lg font-semibold">{typeof value === 'number' ? number.format(value) : value}</dd>
+    </div>)}
+  </dl>
+}

@@ -34,7 +34,7 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await authorize(request, false, reads)
+  const auth = await authorize(request, false, reads, 4096, undefined, 'community')
   if (auth instanceof Response) return auth
   const { config, bot, viewer, guildId } = auth
   try {
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await authorize(request, true, writes, 4096, changes => parseCommunityPost(changes) ? null : 'Check the highlighted fields and their limits.')
+  const auth = await authorize(request, true, writes, 4096, changes => parseCommunityPost(changes) ? null : 'Check the highlighted fields and their limits.', 'community')
   if (auth instanceof Response) return auth
   const post = parseCommunityPost(auth.changes)
   if (!post) return fail(400, 'Check the highlighted fields and their limits.')

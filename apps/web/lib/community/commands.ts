@@ -2,14 +2,18 @@ import 'server-only'
 import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord'
 import { isSnowflake } from '@/types/discord'
 import { isRecord, type CommunitySettings } from './settings'
+import { commandShape, toolCommands, type GuildCommand } from './tools'
 
-export type GuildCommand = { name: string; description: string }
+export type { GuildCommand } from './tools'
+export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders'>
 
-// Prism's guild-scoped commands: /rank when Light is on, plus each Rays custom command.
-export function desiredGuildCommands(settings: Pick<CommunitySettings, 'levels' | 'customCommands'>): GuildCommand[] {
+// Prism's guild-scoped commands: /rank when Light is on, each Rays custom command, and the Wave 3
+// /shards, /profile, /chamber and /remind commands for the modules that are turned on.
+export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] {
   return [
     ...(settings.levels.enabled ? [{ name: 'rank', description: 'Show your Light level and rank in this server' }] : []),
     ...settings.customCommands.map(({ name, description }) => ({ name, description })),
+    ...toolCommands(settings),
   ]
 }
 
@@ -25,15 +29,16 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
   }
   const existing = ((await listed.json().catch(() => [])) as unknown[]).flatMap(item =>
     isRecord(item) && isSnowflake(item.id) && typeof item.name === 'string' && item.type === 1
-      ? [{ id: item.id, name: item.name, description: typeof item.description === 'string' ? item.description : '' }] : [])
+      ? [{ id: item.id, name: item.name, shape: commandShape(item) }] : [])
   const calls: Promise<Response>[] = []
   const write = (path: string, method: string, body?: unknown) => discordFetch(bot, path, {
     method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined,
   })
   for (const command of desired) {
     const current = existing.find(item => item.name === command.name)
-    if (!current) calls.push(write(base, 'POST', { type: 1, name: command.name, description: command.description, contexts: [0] }))
-    else if (current.description !== command.description) calls.push(write(`${base}/${current.id}`, 'PATCH', { description: command.description }))
+    const definition = { description: command.description, options: command.options ?? [] }
+    if (!current) calls.push(write(base, 'POST', { type: 1, name: command.name, ...definition, contexts: [0] }))
+    else if (current.shape !== commandShape(definition)) calls.push(write(`${base}/${current.id}`, 'PATCH', definition))
   }
   for (const item of existing) if (!desired.some(command => command.name === item.name)) calls.push(write(`${base}/${item.id}`, 'DELETE'))
   const results = await Promise.allSettled(calls)

@@ -56,7 +56,9 @@ function discordImage(kind: 'icons' | 'avatars', id: string, hash: unknown) {
     ? `https://cdn.discordapp.com/${kind}/${id}/${hash}.webp?size=64` : null
 }
 
-export async function readDiscordIdentity(accessToken: string): Promise<{ viewer: DashboardIdentity; guilds: DashboardGuild[] }> {
+// guilds: servers the viewer can manage (Manage Server or Administrator). memberGuilds: every server the viewer is in,
+// used only to look up Prism Manager roles (Wave 3 staff management), which are then checked through the bot.
+export async function readDiscordIdentity(accessToken: string): Promise<{ viewer: DashboardIdentity; guilds: DashboardGuild[]; memberGuilds: DashboardGuild[] }> {
   const headers = { Authorization: `Bearer ${accessToken}` }
   const [user, guilds] = await Promise.all([
     discordJson<{ id: unknown; username: unknown; global_name?: unknown; avatar?: unknown }>('/users/@me', { headers }),
@@ -67,6 +69,8 @@ export async function readDiscordIdentity(accessToken: string): Promise<{ viewer
   return {
     viewer: { id: user.id, name: typeof user.global_name === 'string' ? user.global_name : user.username, avatarUrl: discordImage('avatars', user.id, user.avatar) },
     guilds: guilds.flatMap(guild => isSnowflake(guild.id) && typeof guild.name === 'string' && canManageGuild(guild.permissions)
+      ? [{ id: guild.id, name: guild.name, iconUrl: discordImage('icons', guild.id, guild.icon) }] : []),
+    memberGuilds: guilds.flatMap(guild => isSnowflake(guild.id) && typeof guild.name === 'string'
       ? [{ id: guild.id, name: guild.name, iconUrl: discordImage('icons', guild.id, guild.icon) }] : []),
   }
 }

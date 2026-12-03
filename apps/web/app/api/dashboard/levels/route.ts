@@ -16,7 +16,7 @@ const reads = createSettingsRateLimiter(30, 60_000, 1024)
 const writes = createSettingsRateLimiter(10, 60_000, 1024)
 
 export async function GET(request: NextRequest) {
-  const auth = await authorize(request, false, reads)
+  const auth = await authorize(request, false, reads, 4096, undefined, 'levels')
   if (auth instanceof Response) return auth
   const { config, bot, viewer, guildId } = auth
   try {
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 4096,
-    changes => parseCommunityChange(changes, 'levels') ? null : 'Check the highlighted level settings and their limits.')
+    changes => parseCommunityChange(changes, 'levels') ? null : 'Check the highlighted level settings and their limits.', 'levels')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes, 'levels')
   if (!change || change.module !== 'levels') return fail(400, 'Check the highlighted level settings and their limits.')
@@ -64,7 +64,7 @@ export async function PATCH(request: NextRequest) {
       return fail(403, 'Choose an announcement channel where you and Prism can view and send messages.')
     const stored = await db.readCommunitySettings(config, guildId)
     await db.saveCommunityModule(config, guildId, guildName, viewer.id, change)
-    const notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ levels, customCommands: stored?.customCommands ?? [] }))
+    const notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ ...(stored ?? defaultCommunity()), levels }))
       .catch(() => 'Saved, but Prism could not update the /rank command. Save again to retry.')
     return json({ settings: levels, notice })
   } catch {
