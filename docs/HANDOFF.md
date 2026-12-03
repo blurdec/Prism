@@ -6,6 +6,7 @@
 
 ## สถานะ Production ที่ยืนยันล่าสุด
 
+- 3 ธันวาคม 2026 14:14 UTC: Production รุ่น `0396678` (PR #11) สถานะ Ready ตรงกับ `main` `/api/status` ตอบ 200 Web และ Interactions up ฐานข้อมูล degraded (1,340 ms) Shards, Lavalink และ Supabase Auth ยังไม่ได้ตั้งค่า
 - เวอร์ชันโค้ดล่าสุดที่ตรวจบน Production คือ [`28e41e4`](https://github.com/blurdec/Prism/commit/28e41e4df48457c2e4b183b9a6d18a32226050d9) ในโครงการ `prism-bot` โดยใช้ Root Directory `apps/web` [Deployment](https://vercel.com/blurdecs-projects/prism-bot/BRGKK2peBrZAuJXFeySjdZjx1E6B)
 - Navbar คืนเมนู **Features, Commands, Docs** แล้ว ตรวจเมนูเดสก์ท็อป 1024px เมนูมือถือ 390px และทางลัดค้นหาบนเว็บจริง ฉบับนี้เป็นฐานสำหรับแก้ Navbar ครั้งถัดไป
 - หน้าแรกและ `/demo` ตอบ HTTP 200 ส่วน `/message-studio` ตอบ 307 ไป `/dashboard?view=embeds` การบันทึกและส่ง Embed ด้วยบัญชีแอดมินจริงยังรอทดสอบ
@@ -39,6 +40,27 @@
 - [`feature/full-systems-foundation`](https://github.com/blurdec/Prism/tree/feature/full-systems-foundation) มี Message Studio รุ่นทดลอง เว็บจริงใช้สิทธิ์ของตัวแก้ Embed ในแดชบอร์ดผ่านทางลัด `/message-studio`
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
+
+<a id="wave-0-member-worker"></a>
+
+## 3 ธันวาคม 2026 · Wave 0: เตรียมเชื่อม Member Worker
+
+แก้เอกสารเท่านั้น ตรวจ `main` และ Vercel Production ที่ `0396678` ตรงกัน ตรวจชื่อคีย์ env บน Vercel โดยไม่อ่านค่า
+
+| สถานะ | ส่วนที่ตรวจ | ผลและขั้นต่อไป |
+| --- | --- | --- |
+| PASS | เว็บ | Node 24.23.0: lint, typecheck, build, unit 58 และ integration 39 ผ่าน |
+| PASS | Worker | typecheck, build และ `npm test` 9/9 ผ่าน `member-events.js` หยุดทันทีพร้อมข้อความชัดเมื่อขาดค่าตั้งหรือ origin ไม่ใช่ HTTPS |
+| FAIL (คำสั่งทดสอบ) | `node --import tsx --test tests/*.test.ts` ใน `apps/voice-worker` | หา package `tsx` ไม่พบในโคลนใหม่ เพราะ Worker ไม่มี tsx ใน devDependencies ใช้ `npm test` (tsc แล้ว `node --test`) แทน หรือเพิ่ม tsx ใน Wave ที่แก้ Worker |
+| NOT CONFIGURED | Vercel | ไม่มี `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` และ `CRON_SECRET` ใน Production relay จึงตอบ 503 และ `/api/status` รายงาน shards `unconfigured` |
+| NOT CONFIGURED | Discord และโฮสต์ | ยังไม่ยืนยัน Server Members Intent และยังไม่มีโฮสต์ที่รัน Member Worker |
+| ข้อสังเกต | Docker | `compose.yaml` มีเฉพาะ Music Worker และ Lavalink และ `CMD` ของ image เริ่ม Music Worker ต้อง override เป็น `node dist/src/member-events.js` |
+| ข้อสังเกต | Overview | การ์ด Needs attention ตรวจได้เฉพาะว่า Vercel มี token ยังไม่รู้ว่า Worker ออนไลน์จริงหรือไม่ ถ้าต้องการให้ต่อ heartbeat เข้ากับ `prism_status` ใน Wave ถัดไป |
+| ข้อสังเกต | รัน Worker ซ้ำ | join ใช้ event key `userId:joinedTimestamp` จึงกันซ้ำได้ แต่ leave ใช้ UUID สุ่ม รัน Worker สองตัวจะนับและส่ง Goodbye ซ้ำ ให้รันตัวเดียว |
+
+**PR ที่เปิดอยู่** #1, #2, #4, #7, #8 GitHub ยังรายงาน mergeable=false (dirty) ไม่มีรายการใดแก้ไฟล์ใน `apps/voice-worker` หรือ Welcome/Greetings จึงไม่ทับงานนี้
+
+**ขั้นตั้งค่าของเจ้าของ** ดู [Owner setup checklist](../apps/voice-worker/README.md#owner-setup-checklist) สรุป: (1) เปิด Server Members Intent (2) สร้าง token สุ่มอย่างน้อย 32 อักขระ ใส่ `PRISM_MEMBER_EVENTS_TOKEN` บน Vercel Production แล้ว redeploy (3) ตั้ง `DISCORD_BOT_TOKEN`, token เดียวกัน และ `PRISM_MEMBER_EVENTS_ORIGIN=https://prism-bot-community.vercel.app` บนโฮสต์ (4) รัน `node dist/src/member-events.js` หนึ่งตัว (5) ทดสอบ join, leave และ DM ในกิลด์ทดสอบ
 
 <a id="overview-needs-attention"></a>
 
@@ -87,6 +109,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-03 | Wave 0 · เตรียมเชื่อม Member Worker | แก้เอกสารเท่านั้น เพิ่ม Owner setup checklist ในคู่มือ Worker Vercel ยังขาด `PRISM_MEMBER_EVENTS_TOKEN` เว็บและ Worker ผ่านทุกการตรวจ ขั้นต่อไปคือเจ้าของตั้งค่าและทดสอบ join/leave/DM [รายละเอียด](#wave-0-member-worker) |
 | 2026-12-03 | Overview บนมือถือแบบกะทัดรัด | เพิ่ม `components/dashboard/mobile-collapse.tsx` และตัวเลือก `compact`/`mobileSummary` ใน `GuildSection` ใช้เฉพาะ Overview ต่ำกว่า `sm` (640px) เดสก์ท็อปไม่เปลี่ยน ความสูงหน้า 390px ลดจากประมาณ 3,800px เหลือ 1,940px (กรณีมีปัญหา) และ 1,710px (กรณีมีข้อมูล) ตรวจ lint, typecheck, build, unit 58, integration 39 และ Chrome 320/390/1280px ผ่าน PR #10 merge แล้วและ Production `ab34554` Ready ส่วนรอบนี้ยังไม่ merge |
 | 2026-12-03 | Overview · Needs attention | เพิ่ม Needs attention, ผลตรวจสิทธิ์ร่วมกับ Setup, Recent changes by admins, ผลส่งรายบัญชี และ joins/leaves บนการ์ด Members ผลตรวจในเครื่องผ่าน เปิด PR แล้ว ยังไม่ deploy ดู [รายละเอียด](#overview-needs-attention) |
 | 2026-12-03 | Dashboard Upgrade · Live alerts | เพิ่มรายชื่อห้องและผลส่งรายบัญชีจากข้อมูลคิวเดิม ตรวจ PostgreSQL กับข้อมูลทดสอบและ Chromium 390px ผ่าน ขึ้น [Vercel](https://vercel.com/blurdecs-projects/prism-bot/HvY3kVsZdVTAqxBw9yCkyHj7rpeP) แล้ว ตรวจเส้นทางและ API 401 ก่อนล็อกอิน ส่วนส่งข้อความทดสอบและการรับ LIVE จริงยังค้าง |
