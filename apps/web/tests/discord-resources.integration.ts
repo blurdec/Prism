@@ -85,5 +85,9 @@ test('checks hierarchy, permissions, destination guild and name before modifying
   await assert.rejects(apply(config, ids.guild, ids.viewer, { kind: 'moderation', action: 'kick', userId: ids.member, minutes: 0, reason: 'Test' }), deny(403))
   await apply(config, ids.guild, ids.viewer, { kind: 'moderation', action: 'timeout', userId: ids.member, minutes: 0, reason: 'Test' })
   assert.deepEqual(writes[2], { path: root + '/members/' + ids.member, method: 'PATCH', payload: { communication_disabled_until: null } })
+  // Protected roles block dashboard moderation before Discord is called.
+  await assert.rejects(apply(config, ids.guild, ids.viewer, { kind: 'moderation', action: 'timeout', userId: ids.member, minutes: 10, reason: 'Test' },
+    { immunityRoleIds: [ids.memberRole] }), deny(403))
+  assert.equal(writes.length, 3)
 
 })

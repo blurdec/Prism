@@ -72,7 +72,7 @@ export async function readGuildDashboard(config: DashboardConfig, guildId: strin
         from days d left join transactions_daily tx using (day) left join tickets_daily t using (day)) as daily,
       (select coalesce(jsonb_agg(jsonb_build_object('id', a.id::text, 'eventType', a.event_type, 'createdAt', a.created_at)
         order by a.created_at desc, a.id desc), '[]'::jsonb)
-        from (select id, event_type, created_at from neon.audit_logs where guild_id = g.guild_id order by created_at desc, id desc limit 8) a) as activity
+        from (select id, event_type, created_at from neon.audit_logs where guild_id = g.guild_id and event_type not like 'serverlog.%' order by created_at desc, id desc limit 8) a) as activity
     from neon.guilds g where g.guild_id = ${guildId}::neon.snowflake
   `
   if (!row) return null

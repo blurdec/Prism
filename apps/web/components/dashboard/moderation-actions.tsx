@@ -28,7 +28,10 @@ export function ModerationActions({ guildId }: { guildId: string }) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ guildId, changes: change }), signal: AbortSignal.timeout(15_000),
       })
-      if (response.ok) setResult({ ok: true, message: 'Discord confirmed the moderation action.' })
+      if (response.ok) {
+        const data = response.status === 200 ? await response.json().catch(() => null) as { warning?: string } | null : null
+        setResult({ ok: true, message: data?.warning ?? 'Discord confirmed the moderation action and Prism recorded a case.' })
+      }
       else {
         const data = await response.json().catch(() => null) as { error?: string } | null
         setResult({ ok: false, message: data?.error ?? 'Discord did not confirm the moderation action.' })

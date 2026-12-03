@@ -177,3 +177,20 @@ test('Discord OAuth popup fallback keeps the module and appends the result to it
   assert.ok(body.includes('href="' + returnTo + '"'))
   assert.ok(body.includes(JSON.stringify(returnTo + '&auth=failed')))
 })
+
+test('protected roles sync only to AutoMod rules that Prism created', async t => {
+  const { syncAutoModExemptRoles } = await import('../lib/discord/automod')
+  const patched: { path: string; body: unknown }[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname.replace('/api/v10', '')
+    if (!init?.method) return Response.json([
+      { id: ruleId, name: 'Prism · Mention spam', creator_id: botId, trigger_type: 5, enabled: true, actions: [{ type: 1 }], trigger_metadata: {} },
+      { id: '1100000000000000005', name: 'Discord keyword', creator_id: viewerId, trigger_type: 3, enabled: true, actions: [{ type: 1 }], trigger_metadata: {} },
+    ])
+    patched.push({ path, body: JSON.parse(String(init.body)) })
+    return Response.json({})
+  })
+  const count = await syncAutoModExemptRoles({ discordBotId: botId, discordBotToken: 'fixture-bot' }, guildId, viewerId, [viewerId])
+  assert.equal(count, 1)
+  assert.deepEqual(patched, [{ path: endpoint + '/' + ruleId, body: { exempt_roles: [viewerId] } }])
+})

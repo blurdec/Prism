@@ -41,6 +41,29 @@
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
 
+<a id="wave-1-moderation-safety"></a>
+
+## 3 ธันวาคม 2026 · Wave 1: Moderation และความปลอดภัยของเซิร์ฟเวอร์
+
+ก่อนเริ่มตรวจ `main` และ Production ที่ `b610c56` ตรงกัน PR #1, #2, #4, #7, #8 ยัง mergeable=false และไม่แตะไฟล์ moderation, member relay หรือ worker ตาราง `prism.guilds`, `prism.audit_logs` และ `prism.member_levels` บน Supabase ยังว่าง (0 แถว) `prism.audit_logs` มี FK ไป `prism.guilds` จึงสร้างแถวกิลด์ (ชื่อจาก Discord) ก่อนบันทึกครั้งแรก
+
+**ข้อมูล** ไม่มีตารางใหม่ ค่าตั้ง 4 คีย์ใน `prism.guilds.settings_json` (`serverLogs`, `joinRoles`, `immunityRoles`, `raidProtection`) บันทึกทีละคีย์ด้วย `||` เคส `moderation.warn|timeout|timeout_removed|kick|ban` เหตุการณ์ `raid.*`, `autorole.failed` และ `serverlog.*` อยู่ใน `prism.audit_logs` (serverlog เก็บเฉพาะ event type, member ID, channel ID, HTTP status และถูกลบตาม `retentionDays`) migration `20261203000600_prism_safety_audit_indexes.sql` เพิ่ม index สองตัว ยืนยัน RLS และ revoke จาก anon/authenticated
+
+**โค้ด** `lib/safety/` (settings, risk, events, roles, cases, engine, database, request) · API `app/api/dashboard/safety` (GET/PATCH รวม lockdown) และ `app/api/dashboard/cases` (GET filter/page, POST warn) · relay `app/api/webhooks/member-events` รับ `member-roles`, `message-delete`, `message-edit`, `channel`, `autorole` และตอบ `{ logEvents, followUp }` · Member actions ตรวจ Protected roles แบบ fail closed และบันทึกเคส · AutoMod ใส่ `exempt_roles` ให้กฎใหม่และ sync เมื่อบันทึก Protected roles · UI `components/dashboard/safety-editor.tsx`, `cases-panel.tsx` · Worker `src/member-relay.ts` และ `src/member-events.ts`
+
+| สถานะ | รายการ | รายละเอียด |
+| --- | --- | --- |
+| PASS | เว็บ | Node 24.23.0: lint, typecheck, build, unit 76 (+18) และ integration 44 (+5) ผ่าน ครอบคลุมไม่มีสิทธิ์ (ผู้ใช้ไม่มี Manage Server, ไม่มี Timeout Members, Prism ไม่มี Manage Roles/Ban), ข้อมูลว่าง (ไม่มีแถวกิลด์, ค่าเสีย) และการรันซ้ำ (join ซ้ำไม่ให้ยศซ้ำ, log ใช้ nonce เดิม, warn ซ้ำภายใน 120 วินาทีไม่สร้างเคสซ้ำ, lockdown ที่เปิดอยู่ไม่ถูกต่อเวลา) |
+| PASS | Worker | typecheck และ 15 tests (+6) ผ่านทั้ง `npm test` และ `node --import tsx --test tests/*.test.ts` (เพิ่ม tsx ใน devDependencies) |
+| PASS | SQL | รันฟังก์ชันจริงใน `lib/safety/database.ts` กับ PGlite ผ่าน socket: สร้างกิลด์ก่อน FK, บันทึกโมดูลแยกกัน, กันเคสซ้ำ, ตัวกรองและหน้า 2, แยกกิลด์, ลบ serverlog เก่าแต่เก็บ raid, นับ join ตามช่วงเวลา, ไม่มีสิทธิ์ anon/authenticated |
+| PASS | หน้าจอ | Chrome ที่ 390 และ 1280px ด้วย API จำลอง ทั้ง 5 หน้า ไม่มีส่วนล้นแนวนอน บันทึก auto role ส่ง payload ถูกต้อง ยศที่สูงกว่า Prism ถูกปิดไว้ ข้อผิดพลาดของ warn แสดงชัด |
+| NOT CONFIGURED | Member Worker | Vercel ยังไม่มี `PRISM_MEMBER_EVENTS_TOKEN` และยังไม่มีโฮสต์ Worker Server logs, Auto roles และ Raid protection จึงยังไม่รับเหตุการณ์จริง และคงป้าย Needs setup |
+| NOT CONFIGURED | Message Content | ข้อความในบันทึกต้องเปิด Message Content Intent และตั้ง `PRISM_MEMBER_MESSAGE_CONTENT=true` |
+
+**ต้องทดสอบจริงในกิลด์ทดสอบ** (หลังเชื่อม Worker) (1) บันทึก Protected roles แล้วดูว่ากฎ AutoMod ของ Prism มี exempt roles และ Member actions ปฏิเสธสมาชิกที่มียศนั้น (2) Warn สมาชิกพร้อม DM แล้วดูในรายการเคสและ Activity log, kick/ban/timeout แล้วดูว่าเป็นเคส (3) Auto role แบบทันทีและหน่วง 1 นาที ด้วยบัญชีทดสอบ และลองยศที่อยู่เหนือ Prism เพื่อดูข้อความผิดพลาด (4) Raid protection แบบ Record only ด้วยบัญชีใหม่ที่ไม่มีรูป ดูคะแนนใน Recent raid activity แล้วลอง timeout (5) Pause invites และ Lift lockdown จาก Dashboard ดูผลใน Server Settings ของ Discord (6) Server logs ทุกประเภท ทดสอบ ignore list ห้อง/ยศ และดูว่าไม่มีเนื้อหาข้อความใน `prism.audit_logs`
+
+**ข้อจำกัด** auto role แบบหน่วงเวลาถือ timer ในหน่วยความจำของ Worker ถ้า Worker restart ระหว่างรอจะไม่ได้ยศ · Discord incident actions ตั้งได้ไม่เกิน 24 ชั่วโมง · คำสั่ง slash สำหรับ warn ยังไม่มี ใช้ผ่าน Dashboard เท่านั้น
+
 <a id="wave-0-member-worker"></a>
 
 ## 3 ธันวาคม 2026 · Wave 0: เตรียมเชื่อม Member Worker
@@ -109,6 +132,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-03 | Wave 1 · Moderation และความปลอดภัย | Cases, Protected roles, Refract · Auto roles, Raid protection + lockdown และ Server logs บนตารางเดิม ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-1-moderation-safety) |
 | 2026-12-03 | Wave 0 · เตรียมเชื่อม Member Worker | แก้เอกสารเท่านั้น เพิ่ม Owner setup checklist ในคู่มือ Worker Vercel ยังขาด `PRISM_MEMBER_EVENTS_TOKEN` เว็บและ Worker ผ่านทุกการตรวจ ขั้นต่อไปคือเจ้าของตั้งค่าและทดสอบ join/leave/DM [รายละเอียด](#wave-0-member-worker) |
 | 2026-12-03 | Overview บนมือถือแบบกะทัดรัด | เพิ่ม `components/dashboard/mobile-collapse.tsx` และตัวเลือก `compact`/`mobileSummary` ใน `GuildSection` ใช้เฉพาะ Overview ต่ำกว่า `sm` (640px) เดสก์ท็อปไม่เปลี่ยน ความสูงหน้า 390px ลดจากประมาณ 3,800px เหลือ 1,940px (กรณีมีปัญหา) และ 1,710px (กรณีมีข้อมูล) ตรวจ lint, typecheck, build, unit 58, integration 39 และ Chrome 320/390/1280px ผ่าน PR #10 merge แล้วและ Production `ab34554` Ready ส่วนรอบนี้ยังไม่ merge |
 | 2026-12-03 | Overview · Needs attention | เพิ่ม Needs attention, ผลตรวจสิทธิ์ร่วมกับ Setup, Recent changes by admins, ผลส่งรายบัญชี และ joins/leaves บนการ์ด Members ผลตรวจในเครื่องผ่าน เปิด PR แล้ว ยังไม่ deploy ดู [รายละเอียด](#overview-needs-attention) |

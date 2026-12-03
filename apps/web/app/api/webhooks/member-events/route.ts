@@ -1,4 +1,3 @@
-import { after } from 'next/server'
 import { recordMemberActivity } from '@/lib/dashboard/member-activity'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { dashboardConfig } from '@/lib/dashboard/config'
@@ -8,8 +7,13 @@ import { greetingPayload } from '@/lib/greetings/template'
 import { discordFetch } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 import { isSnowflake } from '@/types/discord'
+import { countRecentJoins, readSafetySettings, recordAudit } from '@/lib/safety/database'
+import { handleJoin, handleSafetyEvent, type SafetyDeps, type SafetyOutcome } from '@/lib/safety/engine'
+import { parseSafetyEvent } from '@/lib/safety/events'
+import type { DashboardConfig } from '@/lib/dashboard/config'
 
 export const runtime = 'nodejs'
+export const maxDuration = 30
 
 function hash(value: string) {
   return createHash('sha256').update(value).digest()
@@ -22,9 +26,19 @@ export async function POST(request: Request) {
   if (!config || !token || token.length < 32 || !discordBotToken) return new Response(null, { status: 503 })
   if (!timingSafeEqual(hash('Bearer ' + token), hash(request.headers.get('authorization') || '')))
     return new Response(null, { status: 401 })
-  const parsed = await readSettingsRequest(request, 4096)
+  const parsed = await readSettingsRequest(request, 8192)
   if ('error' in parsed) return new Response(null, { status: parsed.error === 'request_too_large' ? 413 : 400 })
   const { guildId, changes: event } = parsed.body
+  const bot = { discordBotId: config.clientId, discordBotToken }
+  const deps = safetyDeps(config, bot, guildId, isRecord(event) && typeof event.server === 'string' ? event.server : '')
+
+  // Log-only and follow-up events from the worker: server logs and delayed auto roles.
+  const safetyEvent = parseSafetyEvent(event)
+  if (safetyEvent) {
+    const outcome = await handleSafetyEvent(deps, guildId, safetyEvent).catch(() => null)
+    return outcome ? Response.json(outcome) : new Response(null, { status: 502 })
+  }
+
   if (!isRecord(event) || (event.kind !== 'join' && event.kind !== 'leave')
     || typeof event.id !== 'string' || !/^[a-z0-9:-]{1,96}$/.test(event.id)
     || !isSnowflake(event.userId) || typeof event.username !== 'string' || event.username.length > 100
@@ -34,16 +48,19 @@ export async function POST(request: Request) {
     return new Response(null, { status: 400 })
 
   const activity = { id: event.id, kind: event.kind, count: event.count } as const
-  after(async () => {
-    try {
-      await recordMemberActivity(config, guildId, activity)
-    } catch {
-      console.error('Prism could not record a member activity event.')
-    }
-  })
+  // Record the join before raid scoring so the join-burst count includes it.
+  await recordMemberActivity(config, guildId, activity).catch(() => console.error('Prism could not record a member activity event.'))
+
+  let outcome: SafetyOutcome = { logEvents: false }
+  try {
+    outcome = event.kind === 'join'
+      ? await handleJoin(deps, guildId, { id: event.id, userId: event.userId, bot: event.bot, avatar: event.avatar })
+      : await handleSafetyEvent(deps, guildId, { kind: 'leave', id: event.id, userId: event.userId, bot: event.bot })
+  } catch {
+    console.error('Prism could not run member safety checks.')
+  }
 
   const member = { userId: event.userId, username: event.username, server: event.server, count: event.count, avatar: event.avatar }
-  const bot = { discordBotId: config.clientId, discordBotToken }
   try {
     const rules = await readGreetings(config, guildId, event.kind === 'leave' ? 'goodbye' : undefined)
     const active = rules.filter(rule => rule.enabled && (!event.bot || rule.includeBots)
@@ -67,8 +84,19 @@ export async function POST(request: Request) {
     }))
     // Closed DMs and removed channel permissions are terminal for the individual delivery.
     const retryable = results.some(item => item.status === 'rejected' || item.value >= 500 || item.value === 429)
-    return new Response(null, { status: retryable ? 502 : 204 })
+    return Response.json(outcome, { status: retryable ? 502 : 200 })
   } catch {
-    return new Response(null, { status: 502 })
+    return Response.json(outcome, { status: 502 })
+  }
+}
+
+function safetyDeps(config: DashboardConfig, bot: { discordBotId: string; discordBotToken: string }, guildId: string, server: string): SafetyDeps {
+  return {
+    botId: bot.discordBotId,
+    discord: (path, init) => discordFetch(bot, path, init),
+    settings: id => readSafetySettings(config, id),
+    recentJoins: (id, seconds) => countRecentJoins(config, id, seconds),
+    record: (id, entry, retentionDays) => recordAudit(config, id, server.slice(0, 100) || guildId, entry, retentionDays),
+    now: Date.now,
   }
 }

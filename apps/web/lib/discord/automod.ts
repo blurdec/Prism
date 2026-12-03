@@ -90,7 +90,7 @@ export async function readAutoMod(config: DiscordBotConfig, guildId: string) {
   return autoModKinds.map(kind => summarize(kind, config.discordBotId, rules.find(rule => rule.trigger_type === policies[kind].trigger)))
 }
 
-export async function saveAutoMod(config: DiscordBotConfig, guildId: string, actorId: string, change: AutoModChange) {
+export async function saveAutoMod(config: DiscordBotConfig, guildId: string, actorId: string, change: AutoModChange, exemptRoles: string[] = []) {
   const path = '/guilds/' + guildId + '/auto-moderation/rules'
   const policy = policies[change.kind]
   const rules = await list(config, path)
@@ -109,7 +109,7 @@ export async function saveAutoMod(config: DiscordBotConfig, guildId: string, act
   }
 
   if (!existing) {
-    Object.assign(changes, { name: policy.name, trigger_type: policy.trigger, event_type: 1, actions: [{ type: 1 }] })
+    Object.assign(changes, { name: policy.name, trigger_type: policy.trigger, event_type: 1, actions: [{ type: 1 }], ...(exemptRoles.length && { exempt_roles: exemptRoles.slice(0, 20) }) })
   } else if (change.enabled && !existing.actions.some(action => action.type === 1)) {
     changes.actions = [...existing.actions, { type: 1 }]
   }
@@ -123,4 +123,20 @@ export async function saveAutoMod(config: DiscordBotConfig, guildId: string, act
     body: JSON.stringify(changes),
   })
   return summarize(change.kind, config.discordBotId, parseRule(saved))
+}
+
+// Keeps Prism-created AutoMod rules in step with the dashboard's protected roles. Rules created in
+// Discord by someone else are left alone. Returns how many Prism rules were updated.
+export async function syncAutoModExemptRoles(config: DiscordBotConfig, guildId: string, actorId: string, roleIds: string[]) {
+  const path = '/guilds/' + guildId + '/auto-moderation/rules'
+  const rules = await list(config, path)
+  const owned = rules.filter(rule => autoModKinds.some(kind => rule.trigger_type === policies[kind].trigger && isPrismRule(rule, kind, config.discordBotId)))
+  for (const rule of owned) {
+    await request(config, path + '/' + rule.id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': encodeURIComponent('Prism protected roles updated by Discord user ' + actorId) },
+      body: JSON.stringify({ exempt_roles: roleIds.slice(0, 20) }),
+    })
+  }
+  return owned.length
 }
