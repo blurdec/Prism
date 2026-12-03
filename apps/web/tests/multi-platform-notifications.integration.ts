@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import test from 'node:test'
 import { NextRequest } from 'next/server.js'
-import { GET } from '../app/api/notifications/route'
+import { DELETE, GET } from '../app/api/notifications/route'
 import { POST } from '../app/api/webhooks/tiktok/route'
 import { liveUrl, parseExternalRule, sourceId } from '../lib/notifications/platforms'
 import { parseTikTokRelay, verifyTikTokRelay } from '../lib/notifications/tiktok-relay'
@@ -68,6 +68,9 @@ test('protects external rule reads and returns controlled errors for an unconfig
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
   })
   assert.equal((await GET(new NextRequest(origin + '/api/notifications?guildId=' + guildId + '&platform=youtube'))).status, 401)
+  const removeUrl = origin + '/api/notifications?guildId=' + guildId + '&platform=youtube&source=' + source
+  assert.equal((await DELETE(new NextRequest(removeUrl, { method: 'DELETE' }))).status, 403)
+  assert.equal((await DELETE(new NextRequest(removeUrl, { method: 'DELETE', headers: { Origin: origin } }))).status, 401)
   assert.equal((await POST(request())).status, 503)
   process.env.TIKTOK_LIVE_RELAY_SECRET = secret
   assert.equal((await POST(request())).status, 403)

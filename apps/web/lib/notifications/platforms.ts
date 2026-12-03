@@ -1,6 +1,7 @@
 import { isSnowflake } from '../../types/discord'
 import { isRecord, parseDiscordMessageTemplate, type NotificationTemplate } from './template'
 
+export const notificationAccountLimit = 5
 export const notificationPlatforms = ['twitch', 'youtube', 'tiktok'] as const
 export type NotificationPlatform = (typeof notificationPlatforms)[number]
 export type ExternalPlatform = Exclude<NotificationPlatform, 'twitch'>

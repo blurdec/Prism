@@ -5,12 +5,12 @@ import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discor
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { notificationBaseConfig, notificationConfig } from '@/lib/notifications/config'
-import { readNotificationRule, saveNotificationRule } from '@/lib/notifications/database'
-import { readExternalRule, saveExternalRule } from '@/lib/notifications/external-database'
-import { notificationPlatforms, parseExternalRule, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
+import { deleteNotificationRule, readNotificationRules, saveNotificationRule } from '@/lib/notifications/database'
+import { deleteExternalRule, readExternalRules, saveExternalRule } from '@/lib/notifications/external-database'
+import { notificationAccountLimit, notificationPlatforms, parseExternalRule, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { canUseNotificationChannel } from '@/lib/notifications/discord'
 import { NotificationBodyError, notificationRequestBytes, parseJsonBytes } from '@/lib/notifications/request-body'
-import { isRecord, parseNotificationRuleInput, type NotificationRuleInput } from '@/lib/notifications/template'
+import { isRecord, isTwitchLogin, parseNotificationRuleInput, type NotificationRuleInput } from '@/lib/notifications/template'
 import { ensureTwitchSubscription, findBroadcaster } from '@/lib/notifications/twitch'
 import { isSnowflake } from '@/types/discord'
 
@@ -31,6 +31,8 @@ const failures = {
   rate_limited: { status: 429, th: 'ส่งคำขอบ่อยเกินไป รอสักครู่แล้วลองอีกครั้ง', en: 'Too many requests. Wait a moment and try again.' },
   invalid_channel: { status: 400, th: 'เลือกห้องข้อความที่คุณและ Prism มีสิทธิ์ใช้งาน', en: 'Choose a text channel that you and Prism can use.' },
   twitch_user_not_found: { status: 404, th: 'ไม่พบช่อง Twitch นี้', en: 'That Twitch channel was not found.' },
+  account_exists: { status: 409, th: 'มีบัญชีนี้อยู่แล้ว', en: 'This account is already configured.' },
+  account_limit: { status: 409, th: 'ถึงจำนวนบัญชีสูงสุดของแพลตฟอร์มแล้ว', en: 'This platform has reached its account limit.' },
   upstream_failed: { status: 503, th: 'เชื่อมต่อบริการแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง', en: 'Could not connect to the notification services. Try again.' },
 } as const
 
@@ -48,23 +50,23 @@ function handleFailure() {
   }
 }
 
-async function handle(request: NextRequest, write: boolean) {
+async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete') {
   const fail = handleFailure()
   const dashboard = dashboardConfig()
   const base = notificationBaseConfig()
   if (!dashboard || !base) return fail('unavailable')
   if (request.nextUrl.origin !== dashboard.origin
-    || (write && request.headers.get('origin') !== dashboard.origin)) return fail('invalid_origin')
+    || (operation !== 'read' && request.headers.get('origin') !== dashboard.origin)) return fail('invalid_origin')
 
   const session = readSession(dashboard, request.cookies.get(cookieName(dashboard, 'session'))?.value)
   if (!session) return fail('unauthorized')
 
-  const limiter = write ? throttleWrite : throttleRead
+  const limiter = operation === 'read' ? throttleRead : throttleWrite
   const retryAfter = limiter(createHash('sha256').update(session.accessToken).digest('hex'))
   if (retryAfter !== null) return fail('rate_limited', retryAfter)
 
   let rule: NotificationRuleInput | ExternalRule | null = null
-  if (write) {
+  if (operation === 'save') {
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return fail('invalid_content_type')
     try {
       const body = parseJsonBytes(await notificationRequestBytes(request, 48 * 1024))
@@ -76,13 +78,19 @@ async function handle(request: NextRequest, write: boolean) {
   }
 
   const guildId = rule?.guildId ?? request.nextUrl.searchParams.get('guildId')
-  if (!isSnowflake(guildId) || (!write && request.nextUrl.searchParams.getAll('guildId').length !== 1)) return fail('invalid_request')
+  if (!isSnowflake(guildId) || (!rule && request.nextUrl.searchParams.getAll('guildId').length !== 1)) return fail('invalid_request')
 
   const requested = request.nextUrl.searchParams.getAll('platform')
   if (requested.length > 1 || (requested.length && !notificationPlatforms.some(platform => platform === requested[0]))) {
     return fail('invalid_request')
   }
   const platform = (rule ? ('platform' in rule ? rule.platform : 'twitch') : requested[0] ?? 'twitch') as NotificationPlatform
+  const createOnly = operation === 'save' && request.nextUrl.searchParams.get('create') === 'true'
+  const sourceParameter = request.nextUrl.searchParams.get('source')
+  const deleteSource = operation === 'delete' && request.nextUrl.searchParams.getAll('source').length === 1
+    ? platform === 'twitch' ? (isTwitchLogin(sourceParameter) ? sourceParameter.toLowerCase() : null) : sourceId(platform, sourceParameter)
+    : null
+  if (operation === 'delete' && (!deleteSource || requested.length !== 1)) return fail('invalid_request')
   const config = notificationConfig(base)
   const providerReady = {
     twitch: !!config,
@@ -94,53 +102,69 @@ async function handle(request: NextRequest, write: boolean) {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
     if (!guilds.some(guild => guild.id === guildId)) return fail('forbidden')
 
+    if (deleteSource) {
+      if (platform === 'twitch') await deleteNotificationRule(base, guildId, deleteSource)
+      else await deleteExternalRule(base, guildId, platform, deleteSource)
+      return new Response(null, { status: 204, headers: responseHeaders })
+    }
+
     if (platform !== 'twitch') {
-      const stored = await readExternalRule(base, guildId, platform)
-      if (!rule) return NextResponse.json({ rule: stored, providerReady }, { headers: responseHeaders })
+      const rules = await readExternalRules(base, guildId, platform)
+      if (!rule) return NextResponse.json({ rules, rule: rules[0] ?? null, providerReady }, { headers: responseHeaders })
       if (!('platform' in rule)) return fail('invalid_request')
+      const stored = rules.find(item => item.source === rule.source)
+      if (createOnly && stored) return fail('account_exists')
+      if (!stored && rules.length >= notificationAccountLimit) return fail('account_limit')
       if (rule.enabled && !providerReady) return fail('unavailable')
 
-      const canPause = !rule.enabled && stored?.channelId === rule.channelId && stored.source === rule.source
+      const canPause = !rule.enabled && stored?.channelId === rule.channelId
       if (!canPause && !await canUseNotificationChannel(
         base, guildId, rule.channelId, viewer.id, !!(rule.template.title.trim() || rule.template.description.trim()),
       )) return fail('invalid_channel')
 
-      const saved = await saveExternalRule(base, rule)
+      const saved = await saveExternalRule(base, rule, createOnly)
+      if (!saved) return fail('account_exists')
       return NextResponse.json({ rule: saved, providerReady }, { headers: responseHeaders })
     }
 
-    const stored = await readNotificationRule(base, guildId)
-    if (!rule) return NextResponse.json({ rule: stored, providerReady }, { headers: responseHeaders })
+    const rules = await readNotificationRules(base, guildId)
+    if (!rule) return NextResponse.json({ rules, rule: rules[0] ?? null, providerReady }, { headers: responseHeaders })
     if ('platform' in rule) return fail('invalid_request')
+    const stored = rules.find(item => item.twitchLogin === rule.twitchLogin)
+    if (createOnly && stored) return fail('account_exists')
+    if (!stored && rules.length >= notificationAccountLimit) return fail('account_limit')
     if (rule.enabled && !config) return fail('unavailable')
-    // A moderator must still be able to pause an existing rule if the destination was removed.
-    const keepingDisabledDestination = !rule.enabled && stored?.channelId === rule.channelId && stored.twitchLogin === rule.twitchLogin
+    // Allow pausing an existing account even when its destination was removed.
+    const keepingDisabledDestination = !rule.enabled && stored?.channelId === rule.channelId
     if (!keepingDisabledDestination && !await canUseNotificationChannel(
       base, guildId, rule.channelId, viewer.id, !!(rule.template.title.trim() || rule.template.description.trim()),
     )) return fail('invalid_channel')
 
-    if (!config) {
-      if (!keepingDisabledDestination) return fail('unavailable')
-      const saved = await saveNotificationRule(base, rule, stored.broadcasterId, null)
-      return NextResponse.json({ rule: saved, providerReady }, { headers: responseHeaders })
-    }
     const broadcaster = keepingDisabledDestination
       ? { id: stored.broadcasterId, login: stored.twitchLogin }
-      : await findBroadcaster(config, rule.twitchLogin)
-    if (!broadcaster) return fail('twitch_user_not_found')
-    const subscription = rule.enabled ? await ensureTwitchSubscription(config, broadcaster.id) : null
-    const saved = await saveNotificationRule(base, rule, broadcaster.id, subscription)
+      : config ? await findBroadcaster(config, rule.twitchLogin) : null
+    if (!broadcaster) return fail(config ? 'twitch_user_not_found' : 'unavailable')
+    if (rules.some(item => item.broadcasterId === broadcaster.id && item.twitchLogin !== broadcaster.login)) return fail('account_exists')
+    const subscription = rule.enabled && config ? await ensureTwitchSubscription(config, broadcaster.id) : null
+    const saved = await saveNotificationRule(base, { ...rule, twitchLogin: broadcaster.login }, broadcaster.id, subscription, createOnly)
+    if (!saved) return fail('account_exists')
     return NextResponse.json({ rule: saved, providerReady }, { headers: responseHeaders })
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return fail('unauthorized')
+    if (isRecord(error) && error.code === 'PZ001') return fail('account_limit')
+    if (isRecord(error) && error.code === '23505') return fail('account_exists')
     return fail('upstream_failed')
   }
 }
 
 export function GET(request: NextRequest) {
-  return handle(request, false)
+  return handle(request, 'read')
 }
 
 export function PUT(request: NextRequest) {
-  return handle(request, true)
+  return handle(request, 'save')
+}
+
+export function DELETE(request: NextRequest) {
+  return handle(request, 'delete')
 }

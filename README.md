@@ -36,7 +36,7 @@ npm run dev
 
 ## แจ้งเตือน Twitch
 
-แดชบอร์ดรายเซิร์ฟเวอร์มีตัวแก้ข้อความ สี และตัวแปร พร้อมพรีวิว Discord ในโหมดทดลอง แบบร่างจะอยู่ในเบราว์เซอร์ การเปิดใช้งานจริงรองรับช่อง Twitch หนึ่งช่องต่อเซิร์ฟเวอร์ Discord
+แดชบอร์ดรายเซิร์ฟเวอร์มีตัวแก้ข้อความ สี และตัวแปร พร้อมพรีวิว Discord ในโหมดทดลอง แบบร่างจะอยู่ในเบราว์เซอร์ ตั้งค่าช่อง Twitch ได้สูงสุด 5 ช่องต่อเซิร์ฟเวอร์ Discord
 
 1. เชื่อม Discord OAuth2 ให้ผู้ดูแลเข้าสู่ระบบด้วยบัญชี Discord ของตัวเอง คุณสามารถใช้ OAuth2 เพื่อดูเซิร์ฟเวอร์ที่จัดการได้ก่อนเชื่อมฐานข้อมูล
 2. รัน migration [Prism Twitch notifications](supabase/migrations/20261202000100_prism_twitch_notifications.sql) บน Supabase โครงการที่ใช้กับ Prism แล้วตรวจว่า `SUPABASE_DATABASE_URL` เชื่อมโครงการนั้นสำเร็จ
@@ -48,9 +48,9 @@ npm run dev
 
 ## แจ้งเตือน YouTube และ TikTok LIVE
 
-หลังล็อกอิน ให้เปิด **Dashboard → เซิร์ฟเวอร์ → Live alerts** แล้วเลือก Twitch, YouTube หรือ TikTok แต่ละแพลตฟอร์มบันทึกได้หนึ่งบัญชีต้นทางและหนึ่งห้อง Discord ต่อเซิร์ฟเวอร์ พร้อมข้อความและสีแยกกัน เปิดใช้พร้อมกันได้เมื่อเชื่อมต่อครบ ระบบเดิมของ Twitch ใช้การตั้งค่าเดิมได้
+หลังล็อกอิน ให้เปิด **Dashboard → เซิร์ฟเวอร์ → Live alerts** แล้วเลือก Twitch, YouTube หรือ TikTok กด **Add account** เพื่อบันทึกได้สูงสุด 5 บัญชีต่อแพลตฟอร์มต่อเซิร์ฟเวอร์ ตั้งห้อง Discord ข้อความ และสีแยกกันได้ เปิดใช้พร้อมกันได้เมื่อเชื่อมต่อครบ ระบบเดิมของ Twitch ใช้การตั้งค่าเดิมได้
 
-- ฐานข้อมูลใช้ [migration สำหรับแจ้งเตือนหลายแพลตฟอร์ม](supabase/migrations/20261203000100_prism_multi_platform_live_alerts.sql) ต่อจาก migration ของ Twitch
+- ฐานข้อมูลใช้ [migration สำหรับแจ้งเตือนหลายแพลตฟอร์ม](supabase/migrations/20261203000100_prism_multi_platform_live_alerts.sql) ต่อจาก migration ของ Twitch แล้วรัน [migration สำหรับหลายบัญชี](supabase/migrations/20261203000200_prism_multiple_alert_accounts.sql) เพื่อเก็บกฎเดิมและเพิ่มบัญชีได้
 - **YouTube** ตั้ง `YOUTUBE_DATA_API_KEY` ที่จำกัดให้ใช้เฉพาะ YouTube Data API v3 ฝั่งเซิร์ฟเวอร์ ใส่รหัสช่องรูปแบบ `UC…` ในแดชบอร์ด ตั้ง `CRON_SECRET` และให้ scheduler เรียก `GET /api/notifications/drain` พร้อม Bearer token ทุก 5 นาที ตัวตรวจเลือกหนึ่งช่องต่อรอบ มีช่วงพักอย่างน้อย 30 นาทีต่อช่อง และจำกัดการค้นหารวม 80 ครั้งต่อวันตามเวลา Pacific การแจ้งเตือนอาจล่าช้าตามจำนวนช่องและโควตา ตรวจเฉพาะไลฟ์สาธารณะที่เริ่มแล้วในช่วง 2 ชั่วโมงล่าสุด
 - **TikTok LIVE** ใช้ตัวเชื่อมต่อเหตุการณ์ LIVE ที่ได้รับอนุญาต ตั้งค่า `TIKTOK_LIVE_RELAY_SECRET` เป็นค่าสุ่ม 64 ตัวอักษร hex ทั้งในตัวเชื่อมต่อและฝั่ง Prism ใช้ชื่อผู้ใช้ TikTok ในแดชบอร์ด ตั้ง scheduler ตัวเดียวกันเพื่อส่งซ้ำเมื่อ Discord ตอบ 429
 - **ตัวเชื่อมต่อ TikTok** ส่ง `POST /api/webhooks/tiktok` เป็น JSON โดยมี `type: "live.started"`, `username`, `liveId` (สตริงตัวเลข), `displayName`, `title` และ `startedAt` (เวลา ISO 8601) ตั้ง header `X-Prism-Relay-Signature: t=<Unix seconds>,v1=<hex HMAC-SHA256>` โดยเซ็นข้อความ `timestamp + "." + rawBody` ด้วย secret แบบสตริง ใช้ timestamp ของคำขอใหม่เมื่อ retry และคง `liveId` เดิมไว้ Prism ตอบ 204 หลังบันทึกเข้าคิว

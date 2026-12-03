@@ -8,25 +8,25 @@ const returningRule = (sql: ReturnType<typeof notificationDatabase>) => sql`
   guild_id as "guildId", platform, source, channel_id as "channelId", enabled, template
 `
 
-export async function readExternalRule(config: NotificationBaseConfig, guildId: string, platform: ExternalPlatform) {
+export async function readExternalRules(config: NotificationBaseConfig, guildId: string, platform: ExternalPlatform) {
   const sql = notificationDatabase(config)
-  const [rule] = await sql<ExternalRule[]>`
+  return sql<ExternalRule[]>`
     select ${returningRule(sql)} from prism_notifications.external_rules
-    where guild_id = ${guildId} and platform = ${platform}
+    where guild_id = ${guildId} and platform = ${platform} order by source
   `
-  return rule ?? null
 }
 
-export async function saveExternalRule(config: NotificationBaseConfig, rule: ExternalRule) {
+export async function saveExternalRule(config: NotificationBaseConfig, rule: ExternalRule, createOnly: boolean) {
   const sql = notificationDatabase(config)
   const [saved] = await sql<ExternalRule[]>`
     with saved as (
       insert into prism_notifications.external_rules (guild_id, platform, source, channel_id, enabled, template)
       values (${rule.guildId}, ${rule.platform}, ${rule.source}, ${rule.channelId},
         ${rule.enabled}, ${sql.json(rule.template)}::jsonb)
-      on conflict (guild_id, platform) do update
-        set source = excluded.source, channel_id = excluded.channel_id, enabled = excluded.enabled,
+      on conflict (guild_id, platform, source) do update
+        set channel_id = excluded.channel_id, enabled = excluded.enabled,
           template = excluded.template, updated_at = now()
+      where not ${createOnly}
       returning *
     ), schedule as (
       insert into prism_notifications.youtube_sources (source)
@@ -35,8 +35,19 @@ export async function saveExternalRule(config: NotificationBaseConfig, rule: Ext
     )
     select ${returningRule(sql)} from saved
   `
-  if (!saved) throw new Error('External notification rule was not saved')
-  return saved
+  return saved ?? null
+}
+
+export async function deleteExternalRule(config: NotificationBaseConfig, guildId: string, platform: ExternalPlatform, source: string) {
+  const sql = notificationDatabase(config)
+  await sql`
+    with removed as (
+      delete from prism_notifications.external_rules where guild_id = ${guildId} and platform = ${platform} and source = ${source}
+      returning guild_id, platform, source
+    )
+    update prism_notifications.external_deliveries d set state = 'failed', updated_at = now()
+    from removed where d.guild_id = removed.guild_id and d.platform = removed.platform and d.source = removed.source and d.state = 'pending'
+  `
 }
 
 export async function enqueueExternalEvent(config: NotificationBaseConfig, event: ExternalLiveEvent) {

@@ -21,18 +21,18 @@ export function notificationDatabase(config: NotificationBaseConfig) {
   return connection
 }
 
-export async function readNotificationRule(config: NotificationBaseConfig, guildId: string) {
+export async function readNotificationRules(config: NotificationBaseConfig, guildId: string) {
   const sql = notificationDatabase(config)
-  const [rule] = await sql<NotificationRule[]>`
+  return sql<NotificationRule[]>`
     select guild_id as "guildId", channel_id as "channelId", broadcaster_id as "broadcasterId",
       twitch_login as "twitchLogin", enabled, template, subscription_status as "subscriptionStatus"
-    from prism_notifications.twitch_rules where guild_id = ${guildId}
+    from prism_notifications.twitch_rules where guild_id = ${guildId} order by twitch_login
   `
-  return rule ?? null
 }
 
 export async function saveNotificationRule(
-  config: NotificationBaseConfig, rule: NotificationRuleInput, broadcasterId: string, subscription: { id: string; status: string } | null,
+  config: NotificationBaseConfig, rule: NotificationRuleInput, broadcasterId: string,
+  subscription: { id: string; status: string } | null, createOnly: boolean,
 ) {
   const sql = notificationDatabase(config)
   const [saved] = await sql<NotificationRule[]>`
@@ -40,15 +40,27 @@ export async function saveNotificationRule(
       (guild_id, channel_id, broadcaster_id, twitch_login, enabled, template, subscription_id, subscription_status)
     values (${rule.guildId}, ${rule.channelId}, ${broadcasterId}, ${rule.twitchLogin},
       ${rule.enabled}, ${sql.json(rule.template)}::jsonb, ${subscription?.id ?? null}, ${subscription?.status ?? null})
-    on conflict (guild_id) do update set
+    on conflict (guild_id, twitch_login) do update set
       channel_id = excluded.channel_id, broadcaster_id = excluded.broadcaster_id,
-      twitch_login = excluded.twitch_login, enabled = excluded.enabled, template = excluded.template,
+      enabled = excluded.enabled, template = excluded.template,
       subscription_id = excluded.subscription_id, subscription_status = excluded.subscription_status, updated_at = now()
+    where not ${createOnly}
     returning guild_id as "guildId", channel_id as "channelId", broadcaster_id as "broadcasterId",
       twitch_login as "twitchLogin", enabled, template, subscription_status as "subscriptionStatus"
   `
-  if (!saved) throw new Error('Notification rule was not saved')
-  return saved
+  return saved ?? null
+}
+
+export async function deleteNotificationRule(config: NotificationBaseConfig, guildId: string, login: string) {
+  const sql = notificationDatabase(config)
+  await sql`
+    with removed as (
+      delete from prism_notifications.twitch_rules where guild_id = ${guildId} and twitch_login = ${login}
+      returning guild_id, broadcaster_id
+    )
+    update prism_notifications.twitch_deliveries d set state = 'failed', updated_at = now()
+    from removed where d.guild_id = removed.guild_id and d.broadcaster_id = removed.broadcaster_id and d.state = 'pending'
+  `
 }
 
 type TwitchEvent = {
