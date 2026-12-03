@@ -65,18 +65,88 @@ export class FollowUps {
   }
 }
 
-export type RelayOutcome = { logEvents: boolean; followUp?: { kind: 'autorole'; userId: string; delaySeconds: number } }
+export type TriggerRule = { id: string; trigger: string; match: 'exact' | 'contains' | 'starts'; cooldownSeconds: number; channelIds: string[] }
+export type MessageRules = { xpCooldownSeconds: number | null; triggers: TriggerRule[] }
+export type RelayOutcome = {
+  logEvents: boolean
+  followUp?: { kind: 'autorole'; userId: string; delaySeconds: number }
+  messages?: MessageRules
+}
+
+const snowflake = (value: unknown): value is string => typeof value === 'string' && /^[1-9][0-9]{16,19}$/.test(value)
+
+export function readMessageRules(value: unknown): MessageRules | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { xpCooldownSeconds, triggers } = value as Record<string, unknown>
+  if (xpCooldownSeconds !== null && (typeof xpCooldownSeconds !== 'number' || !Number.isInteger(xpCooldownSeconds)
+    || xpCooldownSeconds < 30 || xpCooldownSeconds > 3_600)) return undefined
+  if (!Array.isArray(triggers) || triggers.length > 20) return undefined
+  const rules: TriggerRule[] = []
+  for (const item of triggers) {
+    if (item === null || typeof item !== 'object') return undefined
+    const { id, trigger, match, cooldownSeconds, channelIds } = item as Record<string, unknown>
+    if (typeof id !== 'string' || !/^[a-z0-9]{8}$/.test(id) || typeof trigger !== 'string' || !trigger || trigger.length > 100
+      || (match !== 'exact' && match !== 'contains' && match !== 'starts') || typeof cooldownSeconds !== 'number'
+      || !Number.isInteger(cooldownSeconds) || cooldownSeconds < 0 || cooldownSeconds > 3_600
+      || !Array.isArray(channelIds) || channelIds.length > 25 || !channelIds.every(snowflake)) return undefined
+    rules.push({ id, trigger, match, cooldownSeconds, channelIds })
+  }
+  return { xpCooldownSeconds, triggers: rules }
+}
 
 export function readOutcome(value: unknown): RelayOutcome | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
-  const { logEvents, followUp } = value as Record<string, unknown>
+  const { logEvents, followUp, messages: rawMessages } = value as Record<string, unknown>
   if (typeof logEvents !== 'boolean') return null
-  if (followUp === undefined) return { logEvents }
-  if (followUp === null || typeof followUp !== 'object') return { logEvents }
+  const messages = readMessageRules(rawMessages)
+  const base: RelayOutcome = messages ? { logEvents, messages } : { logEvents }
+  if (followUp === undefined || followUp === null || typeof followUp !== 'object') return base
   const { kind, userId, delaySeconds } = followUp as Record<string, unknown>
-  return kind === 'autorole' && typeof userId === 'string' && /^[1-9][0-9]{16,19}$/.test(userId)
+  return kind === 'autorole' && snowflake(userId)
     && typeof delaySeconds === 'number' && Number.isInteger(delaySeconds) && delaySeconds >= 0 && delaySeconds <= 3_600
-    ? { logEvents, followUp: { kind, userId, delaySeconds } } : { logEvents }
+    ? { ...base, followUp: { kind, userId, delaySeconds } } : base
+}
+
+// Trigger matching is case-insensitive and ignores surrounding whitespace.
+export function matchTrigger(rules: readonly TriggerRule[], content: string, channelId: string, parentId: string | null) {
+  const text = content.trim().toLowerCase()
+  if (!text) return undefined
+  return rules.find(rule => {
+    if (rule.channelIds.length && !rule.channelIds.includes(channelId) && !(parentId && rule.channelIds.includes(parentId))) return false
+    const trigger = rule.trigger.trim().toLowerCase()
+    return rule.match === 'exact' ? text === trigger : rule.match === 'starts' ? text.startsWith(trigger) : text.includes(trigger)
+  })
+}
+
+// Remembers each guild's message rules for five minutes. Until a guild has answered, one message is
+// forwarded as a probe; after that only messages due for XP or matching a trigger are forwarded.
+export class MessageGate {
+  readonly #guilds = new Map<string, { rules: MessageRules; expires: number }>()
+  readonly #cooldowns = new Map<string, number>()
+  constructor(readonly ttlMs = 5 * 60_000, readonly capacity = 10_000) {}
+
+  rules(guildId: string, now = Date.now()) {
+    const known = this.#guilds.get(guildId)
+    return known && known.expires > now ? known.rules : null
+  }
+
+  remember(guildId: string, rules: MessageRules, now = Date.now(), ttlMs = this.ttlMs) {
+    if (this.#guilds.size >= this.capacity && !this.#guilds.has(guildId)) {
+      for (const [id, entry] of this.#guilds) if (entry.expires <= now) this.#guilds.delete(id)
+      if (this.#guilds.size >= this.capacity) return
+    }
+    this.#guilds.set(guildId, { rules, expires: now + ttlMs })
+  }
+
+  // True once per key per cooldown. The web relay checks the XP cooldown again in the database.
+  ready(key: string, seconds: number, now = Date.now()) {
+    const until = this.#cooldowns.get(key)
+    if (until !== undefined && until > now) return false
+    if (this.#cooldowns.size >= 50_000) for (const [id, expiry] of this.#cooldowns) if (expiry <= now) this.#cooldowns.delete(id)
+    if (this.#cooldowns.size >= 50_000) return false
+    this.#cooldowns.set(key, now + seconds * 1_000)
+    return true
+  }
 }
 
 export const maxForwardedText = 1_000

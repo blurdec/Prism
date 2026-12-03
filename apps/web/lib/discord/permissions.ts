@@ -18,7 +18,10 @@ export const permissionBits = {
   MANAGE_WEBHOOKS: 1n << 29n,
   USE_APPLICATION_COMMANDS: 1n << 31n,
   SEND_MESSAGES_IN_THREADS: 1n << 38n,
+  MANAGE_EVENTS: 1n << 33n,
   MODERATE_MEMBERS: 1n << 40n,
+  CREATE_EVENTS: 1n << 44n,
+  SEND_POLLS: 1n << 49n,
 } as const
 
 export type Permission = keyof typeof permissionBits

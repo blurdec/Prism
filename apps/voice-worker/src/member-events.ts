@@ -3,7 +3,7 @@ import {
   Client, Events, GatewayIntentBits, Options, Partials,
   type GuildMember, type Message, type NonThreadGuildBasedChannel, type PartialGuildMember, type PartialMessage,
 } from 'discord.js'
-import { FollowUps, LogGate, RateWindows, clipText, eventKey, readOutcome, roleChanges } from './member-relay.js'
+import { FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readOutcome, roleChanges } from './member-relay.js'
 
 const token = process.env.DISCORD_BOT_TOKEN?.trim()
 const relaySecret = process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim()
@@ -25,6 +25,8 @@ const client = new Client({
 const memberWindows = new RateWindows(12)
 const logWindows = new RateWindows(60)
 const gate = new LogGate()
+const messageGate = new MessageGate()
+const messageWindows = new RateWindows(120)
 const followUps = new FollowUps()
 let inFlight = 0
 
@@ -45,6 +47,7 @@ async function send(guildId: string, server: string, changes: Record<string, unk
     if (!response.ok) console.warn('Prism could not confirm a member message delivery.')
     if (!outcome) return
     gate.remember(guildId, outcome.logEvents)
+    if (outcome.messages) messageGate.remember(guildId, outcome.messages)
     const followUp = outcome.followUp
     if (followUp) {
       followUps.schedule(guildId + ':' + followUp.userId, followUp.delaySeconds * 1_000, () => {
@@ -121,7 +124,40 @@ client.on(Events.ChannelUpdate, (before, after) => {
   if (before.name !== after.name || before.parentId !== after.parentId) channelEvent(after, 'update')
 })
 
+// Light XP and Rays autoresponders. Only messages that are due for XP or match a trigger are forwarded.
+// Matching triggers needs the Message Content intent; without it Discord sends empty text.
+client.on(Events.MessageCreate, message => {
+  if (!message.guild || message.author.bot || message.webhookId || message.system) return
+  const guildId = message.guild.id
+  const parentId = message.channel.isThread() ? message.channel.parentId : null
+  const rules = messageGate.rules(guildId)
+  let xp = true
+  let triggerId: string | null = null
+  if (!rules) {
+    // Probe once; hold further messages for up to 30 seconds until the relay answers.
+    messageGate.remember(guildId, { xpCooldownSeconds: null, triggers: [] }, Date.now(), 30_000)
+  } else {
+    xp = rules.xpCooldownSeconds !== null && messageGate.ready('xp:' + guildId + ':' + message.author.id, rules.xpCooldownSeconds)
+    const rule = messageContent ? matchTrigger(rules.triggers, message.content, message.channelId, parentId) : undefined
+    if (rule && (rule.cooldownSeconds === 0 || messageGate.ready('rays:' + guildId + ':' + rule.id + ':' + message.channelId, rule.cooldownSeconds))) triggerId = rule.id
+    if (!xp && !triggerId) return
+  }
+  void send(guildId, message.guild.name, {
+    kind: 'message', id: message.id, channelId: message.channelId, parentId, userId: message.author.id,
+    roles: authorRoles(message).slice(0, 250), xp, triggerId,
+  }, messageWindows)
+})
+
+// Ends giveaways whose time is up, about once a minute.
+const tickEndpoint = new URL('/api/webhooks/community-tick', origin)
+const tick = setInterval(() => {
+  void fetch(tickEndpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { Authorization: 'Bearer ' + relaySecret } })
+    .then(response => { if (!response.ok && response.status !== 503) console.warn('Prism giveaway check failed.') })
+    .catch(() => console.warn('Prism could not reach the giveaway check.'))
+}, 60_000)
+tick.unref()
+
 client.once(Events.ClientReady, () => console.info('Prism member worker connected.'))
 client.on(Events.Error, () => console.warn('Prism member gateway reported an error.'))
-for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { followUps.clear(); void client.destroy() })
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { followUps.clear(); clearInterval(tick); void client.destroy() })
 await client.login(token).catch(() => { console.error('Prism could not sign in to the member gateway.'); process.exitCode = 1 })

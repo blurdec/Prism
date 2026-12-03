@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { NextRequest } from 'next/server.js'
+import { GET as readTickets, PATCH as saveTickets, POST as ticketAction } from '../app/api/dashboard/tickets/route'
+import { GET as readCommunity, POST as postCommunity } from '../app/api/dashboard/community/route'
+import { PATCH as saveLevels } from '../app/api/dashboard/levels/route'
+import { PATCH as saveAutomation } from '../app/api/dashboard/automation/route'
+import { GET as readTranscriptLink } from '../app/api/transcripts/[ticketId]/route'
+import { POST as relay } from '../app/api/webhooks/member-events/route'
+import { POST as tick } from '../app/api/webhooks/community-tick/route'
+import { discordOAuthConfig } from '../lib/dashboard/config'
+import { cookieName, nowSeconds, seal } from '../lib/dashboard/session'
+import { defaultCommunity } from '../lib/community/settings'
+import { signTranscriptLink } from '../lib/community/tickets'
+
+const origin = 'https://prism-bot-community.vercel.app'
+const botId = '1400000000000000001'
+const guildId = '1400000000000000002'
+const viewerId = '1400000000000000003'
+const staffRole = '1400000000000000004'
+const category = '1400000000000000005'
+const highRole = '1400000000000000006'
+const relayToken = 'test-relay-token'.repeat(3)
+const sessionSecret = 'a1'.repeat(32)
+Object.assign(process.env, {
+  DISCORD_APPLICATION_ID: botId,
+  DISCORD_REDIRECT_URI: origin + '/api/auth/callback',
+  DISCORD_BOT_TOKEN: 'fixture-bot',
+  DISCORD_CLIENT_SECRET: 'fixture-secret',
+  DASHBOARD_SESSION_SECRET: sessionSecret,
+  // Unreachable on purpose: these tests cover every path that must stop before the database.
+  SUPABASE_DATABASE_URL: 'postgresql://fixture:test@127.0.0.1:1/fixture',
+  PRISM_MEMBER_EVENTS_TOKEN: relayToken,
+})
+const auth = discordOAuthConfig()!
+const cookie = (token: string) => cookieName(auth, 'session') + '=' + seal(auth, 'session', { accessToken: token, expiresAt: nowSeconds() + 600 })
+
+function write(path: string, method: string, changes: unknown, token: string, requestOrigin = origin) {
+  return new NextRequest(origin + path, {
+    method, body: JSON.stringify({ guildId, changes }),
+    headers: { 'Content-Type': 'application/json', Origin: requestOrigin, Cookie: cookie(token) },
+  })
+}
+
+// Discord fixture: the viewer manages the server; Prism's role has only View Channels and Send Messages
+// and sits below `highRole`.
+function discord(url: string, viewerPermissions: string) {
+  const path = new URL(url).pathname.replace('/api/v10', '')
+  if (path === '/users/@me') return Response.json({ id: viewerId, username: 'fixture' })
+  if (path === '/users/@me/guilds') return Response.json([{ id: guildId, name: 'Test server', permissions: viewerPermissions }])
+  if (path === `/guilds/${guildId}`) return Response.json({ id: guildId, owner_id: '1400000000000000099' })
+  if (path === `/guilds/${guildId}/roles`) return Response.json([
+    { id: guildId, name: '@everyone', position: 0, permissions: '0', managed: false },
+    { id: staffRole, name: 'Staff', position: 1, permissions: '0', managed: false },
+    { id: '1400000000000000007', name: 'Prism', position: 2, permissions: String((1n << 10n) | (1n << 11n)), managed: true },
+    { id: highRole, name: 'Admins', position: 5, permissions: '8', managed: false },
+  ])
+  if (path === `/guilds/${guildId}/members/${viewerId}`) return Response.json({ roles: [highRole] })
+  if (path === `/guilds/${guildId}/members/${botId}`) return Response.json({ roles: ['1400000000000000007'] })
+  if (path === `/channels/${category}`) return Response.json({ id: category, guild_id: guildId, name: 'Tickets', type: 4, permission_overwrites: [] })
+  if (path === `/guilds/${guildId}/channels`) return Response.json([{ id: category, name: 'Tickets', type: 4, permission_overwrites: [] }])
+  return null
+}
+
+test('Wave 2 dashboard routes require a session, same origin and valid input before any Discord request', async t => {
+  assert.equal((await readTickets(new NextRequest(origin + '/api/dashboard/tickets?guildId=' + guildId))).status, 401)
+  assert.equal((await readCommunity(new NextRequest(origin + '/api/dashboard/community?guildId=' + guildId))).status, 401)
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('No request may run for invalid input') })
+  const tickets = defaultCommunity().tickets
+  assert.equal((await saveTickets(write('/api/dashboard/tickets', 'PATCH', { module: 'tickets', settings: tickets }, 'origin', 'https://evil.test'))).status, 403)
+  assert.equal((await saveTickets(write('/api/dashboard/tickets', 'PATCH', { module: 'tickets', settings: { ...tickets, enabled: true } }, 'bad-1'))).status, 400)
+  assert.equal((await saveTickets(write('/api/dashboard/tickets', 'PATCH', { module: 'levels', settings: defaultCommunity().levels }, 'bad-2'))).status, 400, 'wrong module for the route')
+  assert.equal((await ticketAction(write('/api/dashboard/tickets', 'POST', { action: 'delete' }, 'bad-3'))).status, 400)
+  assert.equal((await postCommunity(write('/api/dashboard/community', 'POST', { kind: 'poll', requestId: 'req-00000001', channelId: guildId, question: '', answers: ['a'], hours: 1, multiselect: false }, 'bad-4'))).status, 400)
+  assert.equal((await saveLevels(write('/api/dashboard/levels', 'PATCH', { module: 'levels', settings: { ...defaultCommunity().levels, cooldownSeconds: 1 } }, 'bad-5'))).status, 400)
+  assert.equal((await saveAutomation(write('/api/dashboard/automation', 'PATCH', { module: 'customCommands', settings: [{ name: 'help', description: 'x', response: 'x', private: false, roleId: null }] }, 'bad-6'))).status, 400)
+  assert.equal(fetchMock.mock.callCount(), 0)
+})
+
+test('members without Manage Server are refused without bot or database requests', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const path = new URL(url).pathname
+    assert.ok(path.endsWith('/users/@me') || path.endsWith('/users/@me/guilds'), 'only identity requests: ' + path)
+    return Response.json(path.endsWith('/guilds') ? [] : { id: viewerId, username: 'fixture' })
+  })
+  assert.equal((await readTickets(new NextRequest(origin + '/api/dashboard/tickets?guildId=' + guildId, { headers: { Cookie: cookie('member-1') } }))).status, 403)
+  assert.equal((await saveLevels(write('/api/dashboard/levels', 'PATCH', { module: 'levels', settings: defaultCommunity().levels }, 'member-2'))).status, 403)
+  assert.equal((await postCommunity(write('/api/dashboard/community', 'POST', { kind: 'giveaway-end', giveawayId: '1' }, 'member-3'))).status, 403)
+  assert.ok(fetchMock.mock.callCount() > 0)
+})
+
+test('Prism’s missing permissions and role position are refused before saving', async t => {
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const response = discord(url, String(1n << 5n))
+    assert.ok(response, 'unexpected request ' + url)
+    return response
+  })
+  const tickets = { ...defaultCommunity().tickets, enabled: true, categoryId: category, staffRoleId: staffRole }
+  const refused = await saveTickets(write('/api/dashboard/tickets', 'PATCH', { module: 'tickets', settings: tickets }, 'perm-1'))
+  assert.equal(refused.status, 403)
+  assert.match((await refused.json()).error, /Manage Channels and Manage Roles/)
+  const reward = await saveLevels(write('/api/dashboard/levels', 'PATCH', { module: 'levels', settings: { ...defaultCommunity().levels, rewards: [{ level: 5, roleId: staffRole }] } }, 'perm-2'))
+  assert.equal(reward.status, 403)
+  assert.match((await reward.json()).error, /Manage Roles/)
+  const command = { name: 'vip', description: 'Get VIP', response: 'Done', private: true, roleId: staffRole }
+  assert.equal((await saveAutomation(write('/api/dashboard/automation', 'PATCH', { module: 'customCommands', settings: [command] }, 'perm-3'))).status, 403)
+  const poll = { kind: 'poll', requestId: 'req-00000002', channelId: category, question: 'Q?', answers: ['A', 'B'], hours: 1, multiselect: false }
+  assert.equal((await postCommunity(write('/api/dashboard/community', 'POST', poll, 'perm-4'))).status, 403, 'not a text channel the viewer and Prism can use')
+  const event = { kind: 'event', requestId: 'req-00000003', name: 'Night', description: '', location: 'Online', channelId: null,
+    startsAt: new Date(Date.now() + 3_600_000).toISOString(), endsAt: new Date(Date.now() + 7_200_000).toISOString() }
+  const eventResponse = await postCommunity(write('/api/dashboard/community', 'POST', event, 'perm-5'))
+  assert.equal(eventResponse.status, 403)
+  assert.match((await eventResponse.json()).error, /Create Events or Manage Events/)
+})
+
+test('transcript links are refused when unsigned, tampered or expired', async () => {
+  const params = (url: string) => ({ params: Promise.resolve({ ticketId: new URL(url).pathname.split('/').pop()! }) })
+  const unsigned = origin + '/api/transcripts/7?guild=' + guildId
+  assert.equal((await readTranscriptLink(new NextRequest(unsigned), params(unsigned))).status, 404)
+  const expired = signTranscriptLink(origin, sessionSecret, guildId, '7', Date.now() - 120_000).url
+  assert.equal((await readTranscriptLink(new NextRequest(expired), params(expired))).status, 404)
+  const other = signTranscriptLink(origin, sessionSecret, guildId, '7').url.replace('/7?', '/8?')
+  const response = await readTranscriptLink(new NextRequest(other), params(other))
+  assert.equal(response.status, 404)
+  assert.equal(response.headers.get('cache-control'), 'no-store, private')
+})
+
+test('relay answers message events and giveaway checks safely without the database', async t => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('No Discord request is expected') })
+  const post = (url: string, body: unknown, token = relayToken) => new Request(origin + url, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  const message = { kind: 'message', id: '1400000000000000050', channelId: category, parentId: null, userId: viewerId, roles: [], xp: true, triggerId: null, server: 'Test' }
+  assert.equal((await relay(post('/api/webhooks/member-events', { guildId, changes: message }, 'wrong'.repeat(10)))).status, 401)
+  const answered = await relay(post('/api/webhooks/member-events', { guildId, changes: message }))
+  assert.equal(answered.status, 200)
+  assert.deepEqual(await answered.json(), { logEvents: false, messages: { xpCooldownSeconds: null, triggers: [] } })
+  assert.equal((await relay(post('/api/webhooks/member-events', { guildId, changes: { ...message, triggerId: 'BAD' } }))).status, 400)
+  assert.equal((await tick(post('/api/webhooks/community-tick', {}, 'wrong'.repeat(10)))).status, 401)
+  assert.equal((await tick(post('/api/webhooks/community-tick', {}))).status, 502, 'database unavailable is reported for a retry')
+})
