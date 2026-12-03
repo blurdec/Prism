@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { NextRequest } from 'next/server.js'
+import { GET as readTicketInsights } from '../app/api/dashboard/ticket-insights/route'
+import { GET as readInviteInsights } from '../app/api/dashboard/invite-insights/route'
 import { GET as readStickies, POST as writeSticky } from '../app/api/dashboard/sticky-messages/route'
 import { GET as readBotProfile, POST as updateBotProfile } from '../app/api/dashboard/bot-profile/route'
 import { GET as readTickets, PATCH as saveTickets, POST as ticketAction } from '../app/api/dashboard/tickets/route'
@@ -186,4 +188,40 @@ test('Bot Profile patches only Prism’s current member and preserves Discord pe
   assert.equal(saved.status, 200)
   assert.deepEqual(await saved.json(), { nick: '', bio: 'Community bot', hasAvatar: false, hasBanner: false, canChangeNickname: false })
   assert.equal(patches, 1)
+})
+
+
+test('insights require server management and invite summaries do not return codes', async t => {
+  const ticketUrl = origin + '/api/dashboard/ticket-insights?guildId=' + guildId
+  const inviteUrl = origin + '/api/dashboard/invite-insights?guildId=' + guildId
+  assert.equal((await readTicketInsights(new NextRequest(ticketUrl))).status, 401)
+  assert.equal((await readInviteInsights(new NextRequest(inviteUrl))).status, 401)
+  assert.equal((await readTicketInsights(new NextRequest(ticketUrl + '&days=90&days=7'))).status, 400)
+
+  let viewerPermissions = '0'
+  let metadata = true
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (new URL(url).pathname.endsWith('/guilds/' + guildId + '/invites')) {
+      assert.equal(viewerPermissions, '32')
+      return Response.json([{ code: 'never-return', inviter: { id: viewerId, username: 'fixture' }, ...(metadata ? { uses: 6 } : {}) }])
+    }
+    const response = discord(url, viewerPermissions)
+    assert.ok(response)
+    return response
+  })
+  const browserRequest = (url: string) => new NextRequest(url, { headers: { Cookie: cookie('analytics') } })
+  assert.equal((await readTicketInsights(browserRequest(ticketUrl))).status, 403)
+  assert.equal((await readInviteInsights(browserRequest(inviteUrl))).status, 403)
+
+  viewerPermissions = '32'
+  const response = await readInviteInsights(browserRequest(inviteUrl))
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  const report = await response.json()
+  assert.equal(report.uses, 6)
+  assert.equal(report.inviters[0].uses, 6)
+  assert.ok(!JSON.stringify(report).includes('never-return'))
+
+  metadata = false
+  assert.equal((await readInviteInsights(browserRequest(inviteUrl))).status, 403)
 })

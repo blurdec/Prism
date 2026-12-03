@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ArrowLeftRight, ArrowUpRight, BellRing, Boxes, ChartNoAxesCombined, Coins, Crown, Gavel, Hash, Headphones, History, House, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp, MousePointerClick, UserCog, Fingerprint, Pin, ContactRound } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BellRing, Boxes, ChartNoAxesCombined, Coins, Crown, Gavel, Hash, Headphones, History, House, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp, MousePointerClick, UserCog, Fingerprint, Pin, ContactRound, ChartColumnIncreasing, Link2 } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -33,6 +33,7 @@ import { getDashboard } from '@/lib/dashboard'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
 import { PrismMark } from '@/components/shell/prism-mark'
+import { InviteInsightsPanel, TicketInsightsPanel } from '@/components/dashboard/insight-panels'
 import { TicketsPanel } from '@/components/dashboard/tickets-panel'
 import { CommunityPanel } from '@/components/dashboard/community-panel'
 import { LevelsPanel } from '@/components/dashboard/levels-panel'
@@ -73,6 +74,7 @@ const groups = [
     { id: 'server-logs', label: 'Server logs', icon: ScrollText },
   ] },
   { title: 'Welcome & Goodbye', items: [
+    { id: 'invite-insights', label: 'Invite insights', icon: Link2 },
     { id: 'verification', label: 'Verification', icon: Fingerprint },
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
     { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
@@ -91,7 +93,8 @@ const groups = [
     { id: 'music', label: 'Music & DJ role', icon: Headphones },
     { id: 'economy', label: 'Credits, cards & levels', icon: Coins },
     { id: 'tickets', label: 'Tickets', icon: Ticket },
-    { id: 'levels', label: 'Light · Levels', icon: TrendingUp, MousePointerClick, UserCog, Fingerprint, Pin, ContactRound },
+    { id: 'ticket-insights', label: 'Ticket analytics', icon: ChartColumnIncreasing },
+    { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
     { id: 'events', label: 'Events', icon: CalendarDays },
     { id: 'polls', label: 'Polls', icon: Vote },
     { id: 'giveaways', label: 'Giveaways', icon: Gift },
@@ -311,6 +314,14 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'embeds' && embedSection}
         {active.id === 'notifications' && notificationSection}
         {active.id === 'club' && <ClubComparison locale={locale} />}
+        {active.id === 'invite-insights' && <GuildSection id={active.id} title={active.label}
+          description="See current Discord invite link usage by inviter." icon={active.icon}>
+          {!preview && <InviteInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'ticket-insights' && <GuildSection id={active.id} title={active.label}
+          description="Review ticket volume, the current queue and how long tickets take to close." icon={active.icon}>
+          {!preview && <TicketInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
         {active.id === 'tickets' && <GuildSection id="tickets" title="Tickets"
           description="Members open a private ticket from a panel, staff claim it, and either side closes it. Closed tickets keep a private transcript." icon={Ticket}>
           {!preview && <TicketsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}

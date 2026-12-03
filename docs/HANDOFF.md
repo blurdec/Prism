@@ -4,6 +4,15 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="dashboard-ticket-invite-insights"></a>
+
+## 3 ธันวาคม 2026 · Ticket Analytics และ Invite Insights
+
+- **Community → Ticket analytics** แสดงยอดเปิดและปิดรายวันเป็น UTC ช่วง 7, 30 และ 90 วัน คิวที่รอรับหรือมีผู้รับแล้ว และค่ามัธยฐานเวลาปิดของทิกเก็ตที่ปิดในช่วงนั้น อ่านจาก `prism.tickets` ด้วยคิวรีที่กำหนดกิลด์ตามสิทธิ์ ไม่อ่านเนื้อหา Transcript และไม่มี migration ใหม่
+- **Welcome & Goodbye → Invite insights** อ่านลิงก์ปัจจุบันจาก Discord และสรุปยอดใช้ตามผู้สร้าง เก็บกลุ่มผู้สร้างที่ไม่ทราบ และตัดลิงก์หมดอายุหรือใช้ครบออก ไม่ส่งรหัสเชิญไปเบราว์เซอร์ ต้องให้ Prism มี Manage Server เพื่อให้ Discord ส่งข้อมูลจำนวนครั้งที่ใช้ รายงานไม่มีประวัติลิงก์ที่ถูกลบ และไม่เก็บเหตุการณ์ว่าแต่ละสมาชิกมาจากลิงก์ไหน [Discord Get Guild Invites](https://discord.com/developers/docs/resources/guild#get-guild-invites)
+- **ผลตรวจ** · TypeScript, ESLint, Production Build, 94 unit tests และ 53 integration tests ผ่าน ตรวจชนิดคอลัมน์ Production แบบอ่านอย่างเดียว และทดสอบคิวรีกับข้อมูล fixture ใน PostgreSQL สำหรับ timezone, backlog, median, ช่วงเวลา, ข้อมูลว่าง และการแยกกิลด์ ตรวจ Chromium ด้วยข้อมูลทดสอบที่ 320, 390, 768 และ 1,440 px ครอบคลุมการเปลี่ยนช่วงเวลา การแสดงข้อมูลว่าง การลองใหม่เมื่อสิทธิ์ไม่พอ และการล้นหน้าจอ
+- **ทดสอบจริงและงานค้าง** · ในกิลด์ทดสอบ ให้ผู้มี Manage Server เปิดรายงานทิกเก็ตและเทียบกับทิกเก็ตที่ปิดแล้ว จากนั้นให้ Prism มี Manage Server แล้วเทียบยอด Invite Insights กับ Server Settings → Invites การติดตามการเข้ารายบุคคลยังต้องใช้ Member Worker ฟีเจอร์อื่นที่ค้าง ได้แก่ Voice XP, Reaction Roles, Counters, Shop Status, FAQ ใน Discord, Auto Reacts, Custom Panel templates, Honeypot, Suggestions และ Scheduled Announcements
+
 <a id="member-worker-rollout"></a>
 
 ## 3 ธันวาคม 2026 · เตรียมเปิด Member Worker
@@ -24,7 +33,7 @@
 - **Navigation** · Button roles ใช้รูปเคอร์เซอร์ Member actions ใช้รูปผู้ใช้พร้อมเฟือง Verification ใช้ลายนิ้วมือ และแต่ละเมนูใช้ไอคอน Lucide คนละตัวบนเดสก์ท็อปและมือถือ
 - **ตรวจแล้ว** · TypeScript, ESLint, production build, 92 unit tests, 52 integration tests และ Worker 19 tests ผ่าน ทดสอบ schema, การแยกกิลด์, การ replay, การเก็บโพสต์เดิมเมื่อ Discord ปฏิเสธ และการปิด Sticky กับ PostgreSQL ในเครื่อง ตรวจฟอร์มทั้งสองด้วย Chromium และ API fixture ที่ 320, 390, 768 และ 1,440 px ลง migration `supabase/migrations/20261203000900_prism_sticky_messages.sql` บน Supabase แล้วและตรวจว่าเปิด RLS และ role ของ Data API อ่านตารางไม่ได้
 - **งานเปิดใช้จริง** · Vercel Production ไม่มี `PRISM_MEMBER_EVENTS_TOKEN` ตรวจเฉพาะชื่อคีย์ ทดสอบ Bot Profile ในกิลด์ทดสอบด้วยบัญชี Manage Server และบทบาท Prism ที่ให้ Change Nickname ตั้ง token เดียวกันใน Vercel และโฮสต์ตาม [คู่มือ Worker](../apps/voice-worker/README.md#owner-setup-checklist) แล้ว redeploy เว็บและรัน `npm run start:members` ด้วย Worker รุ่นนี้ ตรวจ Overview ว่าเชื่อมแล้ว จากนั้นบันทึก Sticky ให้สมาชิกส่งข้อความหลังครบ cooldown และตรวจว่ามีข้อความ Prism เพียงสำเนาล่าสุด
-- **งานที่เหลือจาก Blockd** · Profile Bot ยังเหลือพรีวิวแบนเนอร์ การตั้งค่าห้องเสียง และรูปแบบชื่อขั้นสูง หลังเชื่อม Worker ให้ทำ Invite Tracking ก่อนและเก็บสถานะไม่ทราบแหล่งเชิญเมื่อ Discord ระบุไม่ได้ จากนั้นทำ Voice XP, Counters, Pick / Reaction Roles และ Auto Reacts แยกงาน Custom Panel templates, Shop Status, FAQ ใน Discord, Honeypot, Tickets analytics / History, Suggestions และ Scheduled Announcements ตามผลสำรวจด้านล่าง ตรวจสี่หน้าอ้างอิงที่ยังเปิดไม่ได้ก่อนสรุปความเทียบเท่าทั้งชุด
+- **งานที่เหลือจาก Blockd** · Profile Bot ยังเหลือพรีวิวแบนเนอร์ การตั้งค่าห้องเสียง และรูปแบบชื่อขั้นสูง เพิ่ม Invite Insights และ Ticket Analytics แล้วตามบันทึกด้านบน หลังเชื่อม Worker ให้ทำ Invite Tracking ก่อนและเก็บสถานะไม่ทราบแหล่งเชิญเมื่อ Discord ระบุไม่ได้ จากนั้นทำ Voice XP, Counters, Pick / Reaction Roles และ Auto Reacts แยกงาน Custom Panel templates, Shop Status, FAQ ใน Discord, Honeypot, Tickets analytics / History, Suggestions และ Scheduled Announcements ตามผลสำรวจด้านล่าง ตรวจสี่หน้าอ้างอิงที่ยังเปิดไม่ได้ก่อนสรุปความเทียบเท่าทั้งชุด
 
 ## 3 ธันวาคม 2026 · Verification Panel
 

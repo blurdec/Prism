@@ -40,6 +40,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Welcome messages', description: 'Write a message or embed for new members. Delivery uses the Member Worker.', state: 'setup', view: 'welcome' },
     { title: 'Goodbye messages', description: 'Configure a separate message for members who leave.', state: 'setup', view: 'goodbye' },
     { title: 'Welcome DMs', description: 'Preview a welcome DM and configure its member-event delivery.', state: 'setup', view: 'welcome-dm' },
+    { title: 'Invite insights', description: 'Review active Discord invite links and usage totals by inviter.', state: 'setup', view: 'invite-insights' },
     { title: 'Verification', description: 'Let members accept the server rules to receive a role.', state: 'setup', view: 'verification' },
     { title: 'Button roles', description: 'Publish a panel so members can opt into roles you approve.', state: 'setup', view: 'button-roles' },
     { title: 'Refract · Auto roles', description: 'Give up to five roles when a member joins, immediately or after a delay, with role position checks. Requires the Member Worker.', state: 'setup', view: 'join-roles' },
@@ -69,6 +70,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
   { title: 'Support & progression', features: [
     { title: 'Ticket preferences', description: 'Choose the ticket category, staff role, log channel, and transcript retention.', state: 'setup', view: 'tickets' },
     { title: 'Ticket panels', description: 'Post a Components V2 panel. Members open a private ticket, staff claim it, and either side closes it.', state: 'setup', view: 'tickets' },
+    { title: 'Ticket analytics', description: 'Review ticket volume, current backlog and median resolution time.', state: 'available', view: 'ticket-insights' },
     { title: 'Support inbox', description: 'See open tickets, assign staff, and track whether a ticket is waiting for a reply.', state: 'planned' },
     { title: 'Private transcripts', description: 'Open closed-ticket transcripts through a link that expires after 60 seconds, issued after a permission check.', state: 'setup', view: 'tickets' },
     { title: 'Card collection', description: 'Explore Prism cards, rarity tiers, and drop rates.', state: 'available', href: '/cards' },
