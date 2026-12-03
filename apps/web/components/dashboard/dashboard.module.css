@@ -5,15 +5,42 @@
   background: linear-gradient(108deg, #111219, #161a29);
 }
 
+.workspace {
+  display: grid;
+  min-height: 100dvh;
+  align-content: start;
+}
+
+.workspaceContent {
+  min-width: 0;
+  width: min(100%, 86rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.workspaceContent:focus {
+  outline: none;
+}
+
 .guildSidebar {
   min-width: 0;
-  border: 1px solid rgb(255 255 255 / .11);
-  border-radius: 14px;
+  border-bottom: 1px solid rgb(255 255 255 / .11);
   background: #11131c;
+}
+
+.workspaceBrand {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.75rem;
+  padding: .4rem 1rem 0;
+  font-size: 1rem;
+  font-weight: 750;
 }
 
 .serverSwitch {
   display: flex;
+  flex-shrink: 0;
   min-width: 0;
   align-items: center;
   gap: .65rem;
@@ -36,13 +63,27 @@
 }
 
 @media (min-width: 1024px) {
+  .workspace {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-content: stretch;
+    align-items: start;
+  }
+
   .guildSidebar {
     position: sticky;
-    top: 5rem;
+    top: 0;
     display: flex;
     flex-direction: column;
-    height: min(49rem, calc(100dvh - 9rem));
+    height: 100dvh;
     min-height: 12rem;
+    border-right: 1px solid rgb(255 255 255 / .11);
+    border-bottom: 0;
+  }
+
+  .workspaceBrand {
+    flex: none;
+    padding-block: .5rem;
+    min-height: 3.25rem;
   }
 
   .guildNav {

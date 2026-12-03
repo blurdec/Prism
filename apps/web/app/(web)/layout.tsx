@@ -13,7 +13,7 @@ import { Footer, Navigation } from '@/components/shell/navigation'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { readVoteUrl } from '@/lib/discord/vote-url'
 import { getLocale, localize } from '@/lib/i18n'
-import { pageMetadata } from '@/lib/site-metadata'
+import { pageMetadata, prismIcons } from '@/lib/site-metadata'
 
 type LayoutProps = { children: ReactNode }
 
@@ -27,13 +27,7 @@ export function generateMetadata(): Metadata {
       locale,
     }),
     title: { default: 'Prism', template: '%s | Prism' },
-    icons: {
-      icon: [
-        { url: '/favicon.ico', sizes: 'any' },
-        { url: '/prism-tab.png', type: 'image/png', sizes: '32x32' },
-      ],
-      apple: { url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' },
-    },
+    icons: prismIcons,
   }
 }
 

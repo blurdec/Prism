@@ -16,6 +16,14 @@ function resolveSiteUrl() {
 
 export const siteUrl = resolveSiteUrl()
 
+export const prismIcons: Metadata['icons'] = {
+  icon: [
+    { url: '/favicon.ico', sizes: 'any' },
+    { url: '/prism-tab.png', type: 'image/png', sizes: '32x32' },
+  ],
+  apple: { url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' },
+}
+
 export function pageMetadata({ title, description, path, locale = 'en', index = true }: {
   title: string
   description: string
