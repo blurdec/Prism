@@ -103,7 +103,7 @@ export async function listTransactions(config: DashboardConfig, guildId: string,
   const filter = () => userId ? sql`and user_id = ${userId}` : sql``
   const [rows, [count]] = await Promise.all([
     sql<TransactionRow[]>`
-      select id::text, user_id as "userId", type, amount::text, balance_after::text as "balanceAfter", actor_id as "actorId", created_at::text as "createdAt"
+      select id::text, user_id as "userId", type, amount::text, balance_after::text as "balanceAfter", actor_id as "actorId", to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"
       from prism.transactions where guild_id = ${guildId} ${filter()} order by id desc limit ${size} offset ${(page - 1) * size}
     `.signal(timeout()),
     sql<{ total: number }[]>`select count(*)::int as total from prism.transactions where guild_id = ${guildId} ${filter()}`.signal(timeout()),
@@ -168,7 +168,7 @@ export async function pruneFacets(config: DashboardConfig, guildId: string, keep
 
 export type ChamberRow = { id: string; ownerId: string; channelId: string | null; locked: boolean; createdAt: string }
 const chamberColumns = (sql: ReturnType<typeof database>) =>
-  sql`id::text, owner_id as "ownerId", channel_id as "channelId", locked, created_at::text as "createdAt"`
+  sql`id::text, owner_id as "ownerId", channel_id as "channelId", locked, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"`
 
 // Reserves the member's chamber. created is false when the member already has one (or one is being made).
 export async function reserveChamber(config: DashboardConfig, guildId: string, name: string, ownerId: string) {
@@ -238,7 +238,7 @@ export async function setStarMessage(config: DashboardConfig, guildId: string, m
 export async function starboardStats(config: DashboardConfig, guildId: string) {
   const sql = database(config)
   const [row] = await sql<{ posts: number; last: string | null }[]>`
-    select count(*) filter (where star_message_id is not null)::int as posts, max(updated_at)::text as last
+    select count(*) filter (where star_message_id is not null)::int as posts, to_char(max(updated_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as last
     from prism_community.starboard_posts where guild_id = ${guildId}
   `.signal(timeout())
   return { posts: row?.posts ?? 0, lastActivity: row?.last ?? null }
@@ -253,8 +253,8 @@ export type ScheduledRow = {
   nextRunAt: string; status: 'scheduled' | 'sent' | 'cancelled' | 'failed'; createdBy: string; createdAt: string; lastMessageId: string | null
 }
 const scheduledColumns = (sql: ReturnType<typeof database>) => sql`
-  id::text, kind, channel_id as "channelId", user_id as "userId", content, repeat_hours as "repeatHours", next_run_at::text as "nextRunAt",
-  status, created_by as "createdBy", created_at::text as "createdAt", last_message_id as "lastMessageId"`
+  id::text, kind, channel_id as "channelId", user_id as "userId", content, repeat_hours as "repeatHours", to_char(next_run_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "nextRunAt",
+  status, created_by as "createdBy", to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt", last_message_id as "lastMessageId"`
 
 export type ScheduleInput = {
   requestKey: string; kind: 'message' | 'reminder'; channelId: string; userId: string | null; content: string; repeatHours: 0 | 24 | 168
@@ -319,8 +319,8 @@ export async function claimDueScheduled(config: DashboardConfig, limit = 20) {
     update prism_community.scheduled_messages s set attempts = s.attempts + 1, next_run_at = now() + interval '2 minutes'
     from due where s.id = due.id
     returning s.id::text, s.kind, s.channel_id as "channelId", s.user_id as "userId", s.content, s.repeat_hours as "repeatHours",
-      s.next_run_at::text as "nextRunAt", s.status, s.created_by as "createdBy", s.created_at::text as "createdAt",
-      s.last_message_id as "lastMessageId", s.guild_id as "guildId", due.due_at::text as "dueAt", s.attempts
+      to_char(s.next_run_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "nextRunAt", s.status, s.created_by as "createdBy", to_char(s.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
+      s.last_message_id as "lastMessageId", s.guild_id as "guildId", to_char(due.due_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "dueAt", s.attempts
   `.signal(timeout(5_000))
 }
 
@@ -394,7 +394,7 @@ export async function claimNukeTrigger(config: DashboardConfig, guildId: string,
 export async function recentNukeTriggers(config: DashboardConfig, guildId: string) {
   const sql = database(config)
   return sql<{ createdAt: string; details: Record<string, unknown> }[]>`
-    select created_at::text as "createdAt", details from prism.audit_logs
+    select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt", details from prism.audit_logs
     where guild_id = ${guildId} and event_type = 'antinuke.triggered' order by created_at desc limit 10
   `.signal(timeout())
 }

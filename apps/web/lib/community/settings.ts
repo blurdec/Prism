@@ -351,7 +351,7 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
         if (!isRecord(item) || !exactKeys(item, ['roleId', 'modules']) || !isSnowflake(item.roleId)) return null
         const modules = subset(item.modules, staffModules)
         if (!modules || !modules.length || managers.some(manager => manager.roleId === item.roleId)) return null
-        managers.push({ roleId: item.roleId, modules: staffModules.filter(module => modules.includes(module)) })
+        managers.push({ roleId: item.roleId, modules: staffModules.filter(key => modules.includes(key)) })
       }
       return { managers }
     },
@@ -376,6 +376,6 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
 // Which staff modules a member's roles open in the dashboard. Admins are handled separately.
 export function managerModules(staff: StaffSettings, roleIds: readonly string[]): StaffModule[] {
   const granted = new Set<StaffModule>()
-  for (const manager of staff.managers) if (roleIds.includes(manager.roleId)) for (const module of manager.modules) granted.add(module)
-  return staffModules.filter(module => granted.has(module))
+  for (const manager of staff.managers) if (roleIds.includes(manager.roleId)) for (const key of manager.modules) granted.add(key)
+  return staffModules.filter(key => granted.has(key))
 }
