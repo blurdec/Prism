@@ -16,7 +16,8 @@ import { Decorator } from '@/components/demo/decorator'
 import { ServerMark } from '@/components/dashboard/server-mark'
 import { CommandDirectory } from '@/components/commands/command-directory'
 import { ServerDirectory } from '@/components/dashboard/server-directory'
-import { DashboardSectionPicker, LegacyDashboardLink } from '@/components/dashboard/legacy-dashboard-link'
+import { MobileDashboardMenu } from '@/components/dashboard/mobile-dashboard-menu'
+import { LegacyDashboardLink } from '@/components/dashboard/legacy-dashboard-link'
 import { getDashboard } from '@/lib/dashboard'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
@@ -120,42 +121,53 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     )
   }
 
+  const brand = (
+    <Link href="/" className={styles.workspaceBrand} aria-label="Prism home">
+      <span className={styles.workspaceBrandMark}><PrismMark size={26} /></span>
+      <span>Prism<span className="text-cyan-200">.</span></span>
+    </Link>
+  )
+  const serverSwitch = (
+    <Link href="/dashboard" className={styles.serverSwitch} title={selectedGuild.name}>
+      <ServerMark iconUrl={selectedGuild.iconUrl} compact />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{selectedGuild.name}</span>
+        <span className="muted block text-xs">Switch server</span>
+      </span>
+      <ArrowLeftRight size={16} aria-hidden className="shrink-0 text-indigo-200" />
+    </Link>
+  )
+  const navigation = groups.map(group => (
+    <div key={group.title} className={styles.navigationGroup}>
+      <p className={styles.navigationHeading}>{group.title}</p>
+      <ul className="space-y-0.5">
+        {group.items.map(({ id, label, icon: Icon }) => (
+          <li key={id}>
+            <Link href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
+              className={styles.sectionLink}>
+              <Icon size={16} aria-hidden className="shrink-0 text-indigo-300" />{label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))
+  const account = !preview && <DashboardAccount viewer={data.viewer} locale={locale} />
+
   return (
     <div className={styles.workspace}>
       <LegacyDashboardLink path={serverPath} views={sections.map(item => item.id)} />
+      <header className={styles.mobileWorkspaceBar}>
+        <MobileDashboardMenu header={brand} account={account}>{navigation}</MobileDashboardMenu>
+        {serverSwitch}
+      </header>
       <aside className={styles.guildSidebar} aria-label="Server controls">
-        <Link href="/" className={styles.workspaceBrand} aria-label="Prism home">
-          <PrismMark size={25} /><span>Prism<span className="text-cyan-200">.</span></span>
-        </Link>
-        <Link href="/dashboard" className={styles.serverSwitch} title={selectedGuild.name}>
-          <ServerMark iconUrl={selectedGuild.iconUrl} compact />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{selectedGuild.name}</span>
-            <span className="muted mt-0.5 block text-xs">Switch server</span>
-          </span>
-          <ArrowLeftRight size={16} aria-hidden className="shrink-0 text-indigo-200" />
-        </Link>
-        <div className="px-2 pb-2 lg:hidden">
-          <DashboardSectionPicker path={serverPath} active={active.id} groups={groups.map(group => ({
-            title: group.title, items: group.items.map(({ id, label }) => ({ id, label })),
-          }))} />
-        </div>
+        {brand}
+        {serverSwitch}
         <nav className={styles.guildNav} aria-label="Dashboard sections">
-          {groups.map(group => <div key={group.title} className="mb-3 last:mb-0">
-            <p className="muted mb-1 px-2 text-xs font-semibold">{group.title}</p>
-            <ul className="space-y-0.5">
-              {group.items.map(({ id, label, icon: Icon }) => <li key={id}>
-                <Link href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
-                  className="flex min-h-9 items-center gap-2 rounded-lg border border-transparent px-2 py-1 text-sm hover:bg-indigo-400/10 aria-[current=page]:border-indigo-300/25 aria-[current=page]:bg-indigo-400/15 aria-[current=page]:text-white">
-                  <Icon size={15} aria-hidden className="shrink-0 text-indigo-300" />{label}
-                </Link>
-              </li>)}
-            </ul>
-          </div>)}
+          {navigation}
         </nav>
-        {!preview && <div className={styles.sidebarAccount}>
-          <DashboardAccount viewer={data.viewer} locale={locale} />
-        </div>}
+        {account && <div className={styles.sidebarAccount}>{account}</div>}
       </aside>
       <main id="main-content" tabIndex={-1} className={styles.workspaceContent}>
         <h1 className="sr-only">{selectedGuild.name}</h1>
@@ -169,7 +181,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <ServerDirectory guildId={selectedGuild.id} viewerId={data.viewer.id} view={active.id} />
           </GuildSection>
         )}
-        {active.id === 'overview' && (stats ? <ActivityChart stats={stats} /> : <GuildSection id="overview" title="Server overview" description={status === 'empty' ? 'No activity has been recorded for this server yet.' : 'Manage this server from the sidebar.'} icon={Activity}>
+        {active.id === 'overview' && (stats ? <ActivityChart stats={stats} /> : <GuildSection id="overview" title="Server overview" description={status === 'empty' ? 'No activity has been recorded for this server yet.' : 'Use the dashboard menu to manage this server.'} icon={Activity}>
           <div className="flex flex-wrap gap-2">
             {sections.filter(item => ['channels', 'welcome', 'anti-spam', 'notifications', 'commands'].includes(item.id)).map(item => (
               <Link key={item.id} href={viewLink(item.id)} className="inline-flex min-h-10 items-center rounded-lg border border-white/10 px-3 text-sm text-indigo-100 hover:bg-indigo-400/10">{item.label}</Link>
@@ -220,9 +232,6 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           </DashboardNotice>
         )}
       </main>
-      {!preview && <div className="border-t border-white/10 bg-white/5 px-3 lg:hidden">
-        <DashboardAccount viewer={data.viewer} locale={locale} />
-      </div>}
     </div>
   )
 }
