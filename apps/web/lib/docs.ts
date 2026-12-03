@@ -43,7 +43,7 @@ export const guides: [Guide, ...Guide[]] = [
     "sections": [
       {
         "title": "Pick a module",
-        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, Anti-spam, and Prism Club each open independently. You can bookmark a module’s URL."
+        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, Anti-spam, Welcome, Goodbye, Welcome DMs, and Prism Club each open independently. You can bookmark a module’s URL."
       },
       {
         "title": "Switch servers",
@@ -138,13 +138,24 @@ export const guides: [Guide, ...Guide[]] = [
     "links": [{ "label": "Open Dashboard", "href": "/dashboard" }, { "label": "Discord AutoMod help", "href": "https://support.discord.com/hc/en-us/articles/4421269296535-AutoMod-FAQ" }]
   },
   {
+    "slug": "welcome-goodbye",
+    "title": "Welcome and goodbye messages",
+    "summary": "Choose a preset, edit the message, and preview what new or departing members will see.",
+    "sections": [
+      { "title": "Choose where to send", "body": "Open your server Dashboard and pick Welcome messages, Goodbye messages or Welcome DMs. Each has separate settings and an enable switch. For channel messages, select a room where Prism can post." },
+      { "title": "Edit the text or embed", "body": "Use a preset or write a message. Insert {member}, {username}, {server} or {count}. Embeds can show a title, accent color, avatar, image and footer. Welcome channel messages can optionally notify the joining member." },
+      { "title": "Connect the member worker", "body": "Automatic delivery requires an online Prism Member Worker with the Discord Server Members Intent and a configured relay on the web host. Test by joining and leaving a test server with an ordinary account. Discord may block delivery when the member’s DMs are closed." }
+    ],
+    "links": [{ "label": "Open Dashboard", "href": "/dashboard" }]
+  },
+  {
     "slug": "live-alerts",
     "title": "Live alerts",
     "summary": "Set up separate destinations for Twitch, YouTube and TikTok.",
     "sections": [
       {
         "title": "Add an account",
-        "body": "Select a platform, enter its account or channel ID, choose a Discord destination and customize the embed. Each server supports up to five accounts per platform."
+        "body": "In Dashboard → Live → Live alerts & embeds, select a platform, enter its account or channel ID, choose a Discord destination and customize the embed. Each server supports up to five accounts per platform."
       },
       {
         "title": "Connect the platform",
@@ -337,6 +348,7 @@ export const guideGroups = [
       "embeds",
       "button-roles",
       "live-alerts",
+      "welcome-goodbye",
       "music",
       "rooms",
       "commands"

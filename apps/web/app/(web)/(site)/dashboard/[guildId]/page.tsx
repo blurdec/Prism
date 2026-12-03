@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
+import { Activity, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LogIn, MessageSquareText, Mail, Radio, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
@@ -18,6 +18,8 @@ import { CommandDirectory } from '@/components/commands/command-directory'
 import { ServerDirectory } from '@/components/dashboard/server-directory'
 import { DashboardSectionPicker, LegacyDashboardLink } from '@/components/dashboard/legacy-dashboard-link'
 import { getDashboard } from '@/lib/dashboard'
+import { GreetingEditor } from '@/components/dashboard/greeting-editor'
+import { isGreetingKind } from '@/lib/greetings/template'
 
 type GuildParams = Promise<{ guildId: string }>
 
@@ -43,9 +45,16 @@ const groups = [
   { title: 'Moderation', items: [
     { id: 'anti-spam', label: 'Anti-spam', icon: ShieldAlert },
   ] },
-  { title: 'Messaging & tools', items: [
-    { id: 'embeds', label: 'Embed editor', icon: MessageSquareText },
-    { id: 'notifications', label: 'Live alerts', icon: BellRing },
+  { title: 'Welcome & Goodbye', items: [
+    { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
+    { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
+    { id: 'welcome-dm', label: 'Welcome DMs', icon: Mail },
+  ] },
+  { title: 'Live', items: [
+    { id: 'notifications', label: 'Live alerts & embeds', icon: Radio },
+    { id: 'embeds', label: 'Announcement embeds', icon: MessageSquareText },
+  ] },
+  { title: 'Tools', items: [
     { id: 'commands', label: 'Command guide', icon: Terminal },
     { id: 'decorator', label: 'Room templates', icon: Boxes },
   ] },
@@ -151,7 +160,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             )}
             {active.id === 'overview' && (stats ? <ActivityChart stats={stats} /> : <GuildSection id="overview" title="Server overview" description="Choose a tool for this server." icon={Activity}>
               <div className="grid gap-3 sm:grid-cols-2">
-                {sections.filter(item => ['channels', 'anti-spam', 'embeds', 'notifications', 'commands'].includes(item.id)).map(item => (
+                {sections.filter(item => ['channels', 'welcome', 'anti-spam', 'notifications', 'commands'].includes(item.id)).map(item => (
                   <Link key={item.id} href={viewLink(item.id)} className="rounded-xl border border-white/10 p-4 text-indigo-100 hover:bg-indigo-400/10">{item.label}</Link>
                 ))}
               </div>
@@ -173,6 +182,13 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             {active.id === 'anti-spam' && <GuildSection id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam and excessive mentions before messages appear." icon={ShieldAlert}>
               <AutoModEditor key={selectedGuild.id} guildId={selectedGuild.id} />
               <Link className="button" href="/docs/anti-spam">Read the AutoMod setup guide</Link>
+            </GuildSection>}
+            {isGreetingKind(active.id) && <GuildSection id={active.id} title={active.label}
+              description={active.id === 'welcome-dm' ? 'Send a private welcome message when a new member joins.' :
+                active.id === 'welcome' ? 'Choose how Prism welcomes new members in Discord.' : 'Choose what Prism posts when a member leaves.'}
+              icon={active.icon}>
+              <GreetingEditor key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} guildName={selectedGuild.name} kind={active.id} />
+              <Link className="button" href="/docs/welcome-goodbye">Read the setup guide</Link>
             </GuildSection>}
             {active.id === 'embeds' && embedSection}
             {active.id === 'notifications' && notificationSection}

@@ -10,7 +10,8 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test dist/tests/*.test.js",
-    "start": "node dist/src/index.js"
+    "start": "node dist/src/index.js",
+    "start:members": "node dist/src/member-events.js"
   },
   "dependencies": {
     "discord.js": "14.28.1",

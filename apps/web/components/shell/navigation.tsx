@@ -63,7 +63,10 @@ const guildSections = [
   { hash: 'economy', title: { th: 'เครดิต การ์ด และเลเวล', en: 'Credits, cards & leveling' }, keywords: 'economy cards leveling xp', icon: Coins },
   { hash: 'tickets', title: { th: 'Ticket และบันทึกเหตุการณ์', en: 'Tickets & logs' }, keywords: 'transcript logs ซัพพอร์ต', icon: Ticket },
   { hash: 'embeds', title: { th: 'ตัวแก้ Embed', en: 'Embed editor' }, keywords: 'announcements discord ประกาศ ข้อความ embed', icon: MessageSquareText },
-  { hash: 'notifications', title: { th: 'แจ้งเตือนไลฟ์', en: 'Live alerts' }, keywords: 'twitch youtube tiktok embeds notifications ไลฟ์', icon: BellRing },
+  { hash: 'notifications', title: { th: 'แจ้งเตือนไลฟ์และ Embed', en: 'Live alerts & embeds' }, keywords: 'twitch youtube tiktok embeds notifications ไลฟ์', icon: BellRing },
+  { hash: 'welcome', title: { th: 'ข้อความต้อนรับ', en: 'Welcome messages' }, keywords: 'join new members greetings', icon: UserPlus },
+  { hash: 'goodbye', title: { th: 'ข้อความเมื่อสมาชิกออก', en: 'Goodbye messages' }, keywords: 'leave farewell members', icon: MessageSquareText },
+  { hash: 'welcome-dm', title: { th: 'ข้อความส่วนตัวต้อนรับ', en: 'Welcome DMs' }, keywords: 'join direct message private', icon: MessageSquareText },
   { hash: 'club', title: { th: 'สิทธิ์ Prism Club', en: 'Prism Club benefits' }, keywords: 'free premium entitlement subscription', icon: Shield },
 ] as const
 

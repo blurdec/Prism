@@ -7,7 +7,7 @@ import { readSettings } from './settings'
 
 let connection: ReturnType<typeof postgres> | undefined
 
-function database(config: DashboardConfig) {
+export function database(config: DashboardConfig) {
   connection ??= postgres(config.databaseUrl, {
     prepare: false,
     fetch_types: false,

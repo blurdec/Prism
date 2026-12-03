@@ -6,7 +6,7 @@ The worker keeps a Discord Gateway connection on a persistent host and hands voi
 
 1. Enable **Message Content Intent** in Discord Developer Portal → Bot. Add Prism to the servers you want to use, with **View Channel**, **Send Messages**, **Read Message History**, **Connect**, and **Speak** in the relevant channels.
 2. In `apps/voice-worker`, copy `.env.example` to `.env`. Set the worker's `DISCORD_BOT_TOKEN`, the permitted guild IDs in `PRISM_MUSIC_GUILD_IDS`, and one strong `LAVALINK_PASSWORD` shared by both containers. You can generate a URL-safe password with `openssl rand -hex 24`. For Compose, keep `LAVALINK_URL=http://lavalink:2333`.
-3. Run `docker compose up -d --build`. Run one Gateway worker for this bot token on a host with outbound HTTPS, WebSocket, and voice UDP access. The worker checks the Lavalink version before starting and allows stable v4 releases from 4.2.2 onward.
+3. Run `docker compose up -d --build`. Run one music worker for this bot token on a host with outbound HTTPS, WebSocket, and voice UDP access. The worker checks the Lavalink version before starting and allows stable v4 releases from 4.2.2 onward.
 4. Join a Discord voice channel and type `!prism play <song title>` to search and play a SoundCloud match. Use `docker compose logs worker lavalink` to check startup failures.
 
 The Compose service keeps Lavalink on the project network and publishes no host port. Keep port 2333 private. For a separately hosted node, set `LAVALINK_URL` to its HTTP(S) origin and use TLS for access outside a trusted network. The supplied Lavalink configuration enables SoundCloud search and local files. Arbitrary HTTP media and user-supplied URLs are excluded by the configuration and command parser.
@@ -45,3 +45,14 @@ For development with Node.js 24.17 or newer, run `npm ci && npm test`, then `nod
 Apply `supabase/migrations/20261202000300_prism_gateway_status.sql` to the same database used by the website. Set `PRISM_SHARD_STATUS_TOKEN` to the same random 64-character hexadecimal value on the worker and website. Set `PRISM_SHARD_STATUS_ORIGIN` on the worker to the website’s HTTPS origin.
 
 The single Gateway worker reports its shard IDs, connection state, heartbeat latency, and available server counts every 30 seconds. The status page marks a snapshot stale after 90 seconds. Server ID lookup runs in the browser. No guild IDs, names or member records are published.
+
+## Welcome, goodbye and welcome DMs
+
+The member worker is a separate process and can run without Lavalink. Run one member worker for the Prism bot.
+
+1. Enable **Server Members Intent** in Discord Developer Portal → Bot. Ensure Prism can view and send in the chosen channels. Grant Embed Links for embed messages.
+2. Set a shared random relay secret of at least 32 characters as `PRISM_MEMBER_EVENTS_TOKEN` on the web deployment and the member worker. Set `PRISM_MEMBER_EVENTS_ORIGIN` on the worker to the HTTPS Prism web origin and set `DISCORD_BOT_TOKEN` to Prism's token.
+3. On Node.js 24 run `npm ci && npm run build` from this directory, then launch `npm run start:members` under your host's process manager. With the included Dockerfile, use `node dist/src/member-events.js` as the container command.
+4. Save a rule in **Dashboard → Welcome & Goodbye**. Verify join and leave delivery with a test member and verify welcome DM separately with DMs enabled for the test account.
+
+The worker forwards join and leave events with no database credential. It caps forwarding at 12 events per server in a minute and 24 concurrent requests to avoid a notification flood. Discord may reject DMs when the recipient limits them.

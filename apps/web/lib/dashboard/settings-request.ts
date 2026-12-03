@@ -1,10 +1,9 @@
 import { isSnowflake } from '../../types/discord'
 
-const maxBodyBytes = 2048
 type SettingsRequestResult = { body: { guildId: string; changes: unknown } }
   | { error: 'invalid_request' | 'request_too_large' }
 
-export async function readSettingsRequest(request: Request): Promise<SettingsRequestResult> {
+export async function readSettingsRequest(request: Request, maxBodyBytes = 2048): Promise<SettingsRequestResult> {
   if (Number(request.headers.get('content-length')) > maxBodyBytes) return { error: 'request_too_large' }
   const reader = request.body?.getReader()
   if (!reader) return { error: 'invalid_request' }

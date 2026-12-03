@@ -102,7 +102,7 @@ export async function canUseNotificationChannel(
   return !!context && hasChannelAccess(config, guildId, viewerId, channel.overwrites, context, requiresEmbed, requireViewerEmbed)
 }
 
-export async function listEmbedChannels(config: DiscordBotConfig, guildId: string, viewerId: string) {
+export async function listMessageChannels(config: DiscordBotConfig, guildId: string, viewerId: string) {
   const [channels, context] = await Promise.all([
     discordRead(config, `/guilds/${guildId}/channels`),
     readChannelPermissionContext(config, guildId, viewerId),
@@ -112,9 +112,14 @@ export async function listEmbedChannels(config: DiscordBotConfig, guildId: strin
   return channels.flatMap(entry => {
     const channel = supportsTextMessages(entry, guildId, true)
     if (!channel || !isSnowflake(channel.id) || typeof channel.name !== 'string' || !channel.name
-      || !hasChannelAccess(config, guildId, viewerId, channel.overwrites, context, true, true)) return []
-    return [{ id: channel.id, name: channel.name }]
+      || !hasChannelAccess(config, guildId, viewerId, channel.overwrites, context, false, false)) return []
+    return [{ id: channel.id, name: channel.name, canEmbed: hasChannelAccess(config, guildId, viewerId, channel.overwrites, context, true, true) }]
   })
+}
+
+export async function listEmbedChannels(config: DiscordBotConfig, guildId: string, viewerId: string) {
+  const channels = await listMessageChannels(config, guildId, viewerId)
+  return channels.filter(channel => channel.canEmbed).map(({ id, name }) => ({ id, name }))
 }
 
 export async function listVisibleGuildChannels(config: DiscordBotConfig, guildId: string, viewerId: string) {

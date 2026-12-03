@@ -1,0 +1,158 @@
+'use client'
+
+import Image from 'next/image'
+import { useEffect, useState, type FormEvent } from 'react'
+import { defaultGreeting, greetingPayload, templateOptions, type Greeting, type GreetingKind } from '@/lib/greetings/template'
+
+type Channel = { id: string; name: string; canEmbed: boolean }
+type State = 'loading' | 'ready' | 'saving' | 'error'
+
+async function responseJson(response: Response) {
+  const body = await response.json()
+  if (!response.ok) throw new Error(body.error || 'Could not load message settings.')
+  return body
+}
+
+export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; guildName: string; kind: GreetingKind }) {
+  const [rule, setRule] = useState<Greeting>(() => defaultGreeting(kind))
+  const [channels, setChannels] = useState<Channel[]>([])
+  const [state, setState] = useState<State>('loading')
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [relayConfigured, setRelayConfigured] = useState(false)
+  const dm = kind === 'welcome-dm'
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch('/api/dashboard/greetings?guildId=' + encodeURIComponent(guildId), { cache: 'no-store', signal: controller.signal })
+      .then(responseJson)
+      .then((data: { rules: Greeting[]; channels: Channel[]; relayConfigured: boolean }) => {
+        if (controller.signal.aborted) return
+        setRule(data.rules.find(item => item.kind === kind) ?? defaultGreeting(kind))
+        setChannels(data.channels)
+        setRelayConfigured(data.relayConfigured)
+        setState('ready')
+      })
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return
+        setError(failure instanceof Error ? failure.message : 'Could not load message settings.')
+        setState('error')
+      })
+    return () => controller.abort()
+  }, [guildId, kind, revision])
+
+  function update(changes: Partial<Greeting>) {
+    setRule(current => ({ ...current, ...changes }))
+    setSaved(false)
+    setError('')
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (state !== 'ready') return
+    setState('saving')
+    setError('')
+    setSaved(false)
+    try {
+      const response = await fetch('/api/dashboard/greetings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guildId, changes: rule }),
+      })
+      const result: { rule: Greeting } = await responseJson(response)
+      setRule(result.rule)
+      setSaved(true)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not save message settings.')
+    } finally { setState('ready') }
+  }
+
+  if (state === 'loading') return <p className="muted text-sm" role="status">Loading message settings…</p>
+  if (state === 'error') return <div className="space-y-3">
+    <p role="alert" className="text-sm text-rose-200">{error}</p>
+    <button className="button" onClick={() => { setState('loading'); setError(''); setRevision(value => value + 1) }}>Try again</button>
+  </div>
+
+  const sample = greetingPayload({ ...rule, ping: false }, {
+    username: 'Nina', server: guildName, count: 128, userId: '1000000000000000000',
+    avatar: 'https://cdn.discordapp.com/embed/avatars/2.png',
+  }, 'preview')
+  const embed = 'embeds' in sample ? sample.embeds[0] : undefined
+  const choices = channels.filter(channel => rule.format === 'text' || channel.canEmbed)
+  const banner = embed?.image?.url.startsWith('https://') ? embed.image.url : undefined
+
+  return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <form onSubmit={save} className="panel min-w-0 space-y-4">
+      {!relayConfigured && <p className="rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-sm text-amber-100">Settings can be saved. Automatic delivery starts when the member worker is connected.</p>}
+      <fieldset disabled={state === 'saving'} className="min-w-0 space-y-4 disabled:opacity-60">
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.enabled} onChange={event => update({ enabled: event.target.checked })} /> Enable message</label>
+          {!dm && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.includeBots} onChange={event => update({ includeBots: event.target.checked })} /> Include bot accounts</label>}
+        </div>
+        {!dm && <label className="grid gap-1 text-sm">Destination channel
+          <select className="field w-full" value={rule.channelId} required={rule.enabled} onChange={event => update({ channelId: event.target.value })}>
+            <option value="">Choose a channel</option>
+            {rule.channelId && !choices.some(channel => channel.id === rule.channelId) && <option disabled value={rule.channelId}>Previously selected channel is unavailable</option>}
+            {choices.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+          </select>
+        </label>}
+        <div>
+          <p className="mb-2 text-sm">Start from a template</p>
+          <div className="flex flex-wrap gap-2">
+            {templateOptions(kind).map(({ label, title, body }) => <button type="button" key={label} className="button" onClick={() => update({ title, body })}>{label}</button>)}
+          </div>
+        </div>
+        <label className="grid gap-1 text-sm">Message format
+          <select className="field w-full" value={rule.format} onChange={event => update({ format: event.target.value === 'text' ? 'text' : 'embed' })}>
+            <option value="text">Plain text</option><option value="embed">Embed</option>
+          </select>
+        </label>
+        {rule.format === 'embed' && <label className="grid gap-1 text-sm">Embed title
+          <input className="field w-full" maxLength={120} value={rule.title} onChange={event => update({ title: event.target.value })} />
+        </label>}
+        <label className="grid gap-1 text-sm">Message
+          <textarea className="field w-full" rows={4} required maxLength={1000} value={rule.body} onChange={event => update({ body: event.target.value })} />
+        </label>
+        <div className="flex flex-wrap gap-2" aria-label="Message variables">
+          {['member', 'username', 'server', 'count'].map(variable => <button type="button" key={variable}
+            className="rounded-lg border border-white/15 px-2 py-1 font-mono text-xs hover:border-indigo-300 disabled:opacity-50"
+            disabled={rule.body.length + variable.length + 3 > 1000}
+            onClick={() => update({ body: rule.body + (rule.body.endsWith(' ') || !rule.body ? '' : ' ') + '{' + variable + '}' })}>
+            {'{' + variable + '}'}
+          </button>)}
+        </div>
+        {kind === 'welcome' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.ping} onChange={event => update({ ping: event.target.checked })} /> Notify the new member when the message includes {'{member}'}</label>}
+        {rule.format === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
+          <label className="flex items-center gap-3 text-sm">Accent color
+            <input type="color" value={rule.color} onChange={event => update({ color: event.target.value })} />
+          </label>
+          <label className="grid gap-1 text-sm">Banner image URL
+            <input className="field w-full" type="url" placeholder="https://…" maxLength={500} value={rule.banner} onChange={event => update({ banner: event.target.value })} />
+          </label>
+          <label className="grid gap-1 text-sm">Footer
+            <input className="field w-full" maxLength={120} value={rule.footer} onChange={event => update({ footer: event.target.value })} />
+          </label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.avatar} onChange={event => update({ avatar: event.target.checked })} /> Show member avatar</label>
+        </div>}
+        <button className="button button-primary" type="submit">{state === 'saving' ? 'Saving…' : 'Save message'}</button>
+      </fieldset>
+      {error && <p role="alert" className="text-sm text-rose-200">{error}</p>}
+      {saved && <p role="status" className="text-sm text-emerald-200">Message settings saved.</p>}
+    </form>
+    <section className="panel min-w-0 space-y-3">
+      <h3 className="font-semibold">Message preview</h3>
+      <div className="rounded-lg bg-[#191925] p-3">
+        <p className="text-sm font-semibold text-indigo-200">Prism</p>
+        {embed ? <div className="mt-2 min-w-0 space-y-2 rounded border-l-4 bg-black/25 p-3" style={{ borderColor: rule.color }}>
+          {embed.thumbnail && <Image src={embed.thumbnail.url} className="float-right ml-2 rounded-lg" unoptimized width={40} height={40} alt="" />}
+          {embed.title && <p className="wrap-anywhere font-semibold">{embed.title}</p>}
+          <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-100">{embed.description}</p>
+          {banner && <Image src={banner} width={640} height={240} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded" alt="" />}
+          {embed.footer && <p className="wrap-anywhere text-xs text-zinc-400">{embed.footer.text}</p>}
+        </div> : <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm">{sample.content}</p>}
+      </div>
+      {dm && <p className="muted text-sm">Delivery depends on the member’s Discord DM settings.</p>}
+    </section>
+  </div>
+}
