@@ -3,20 +3,28 @@ import type { ReactNode } from 'react'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
 import type { DashboardData } from '@/types/dashboard'
 import styles from './dashboard.module.css'
+import { MobileCollapse } from './mobile-collapse'
 
 type Stats = NonNullable<DashboardData['stats']>
 
-export function GuildSection({ id, title, description, icon: Icon, children }: { id: string; title: string; description: string; icon: LucideIcon; children: ReactNode }) {
+export function GuildSection({ id, title, description, icon: Icon, children, compact = false, mobileSummary }: {
+  id: string; title: string; description: string; icon: LucideIcon; children: ReactNode
+  /** Tighter header on phones; the description is hidden below the `sm` breakpoint. */
+  compact?: boolean
+  /** When set, phones show this summary and keep the details collapsed until opened. */
+  mobileSummary?: ReactNode
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={`panel ${styles.consolePanel} scroll-mt-24 px-5 py-5 sm:px-6 sm:py-6`}>
-      <header className="mb-5 flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-indigo-300/20 bg-indigo-400/10 text-indigo-200"><Icon aria-hidden="true" size={19} /></span>
+      <header className={`flex items-start gap-3 ${compact ? 'mb-3 sm:mb-5' : 'mb-5'}`}>
+        <span className={`grid shrink-0 place-items-center rounded-lg border border-indigo-300/20 bg-indigo-400/10 text-indigo-200 ${compact ? 'size-8 sm:size-9' : 'size-9'}`}><Icon aria-hidden="true" size={19} /></span>
         <div className="min-w-0">
-          <h2 id={`${id}-title`} className="text-xl font-semibold">{title}</h2>
-          <p className="muted mt-1.5 text-sm leading-relaxed">{description}</p>
+          <h2 id={`${id}-title`} className={compact ? 'text-lg font-semibold sm:text-xl' : 'text-xl font-semibold'}>{title}</h2>
+          <p className={`muted mt-1.5 text-sm leading-relaxed ${compact ? 'max-sm:hidden' : ''}`}>{description}</p>
         </div>
       </header>
-      <div className="space-y-4">{children}</div>
+      {mobileSummary === undefined ? <div className="space-y-4">{children}</div>
+        : <MobileCollapse summary={mobileSummary} label={title}>{children}</MobileCollapse>}
     </section>
   )
 }

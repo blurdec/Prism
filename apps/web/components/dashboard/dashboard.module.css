@@ -363,3 +363,25 @@
     grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
   }
 }
+
+/* Overview on phones: keep paired status tiles and the three counts side by side to cut scrolling. */
+@media (max-width: 639px) {
+  .statusPair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .metricRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .metricRow > .setupCard,
+  .statusPair > .integrationPanel {
+    padding: .65rem;
+  }
+
+  .metricRow > .setupCard:first-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -14,7 +14,8 @@ export function QuickSetup({ serverPath }: { serverPath: string }) {
   ]
 
   return (
-    <GuildSection id="quick-setup" title="Quick Setup" description="Check permissions and integrations for this server." icon={Wrench}>
+    <GuildSection id="quick-setup" title="Quick Setup" compact description="Check permissions and integrations for this server." icon={Wrench}
+      mobileSummary={<span>Member Worker: {memberRelayConfigured() ? 'relay configured' : 'setup needed'} · {sources.filter(source => source.configured).length} of {sources.length} live providers set up</span>}>
       <ul className={styles.setupGrid}>
         {checks.map(({ title, detail, state, Icon, view, ok }) => (
           <li key={title} className={styles.setupCard}>

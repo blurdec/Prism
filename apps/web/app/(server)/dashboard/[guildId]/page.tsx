@@ -7,6 +7,7 @@ import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
 import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
+import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { AuditList, ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
@@ -206,7 +207,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             {active.id === 'overview' && <>
               <section className="space-y-3 rounded-xl border border-white/10 p-4" aria-labelledby="overview-actions">
                 <h2 id="overview-actions" className="text-lg font-semibold">Quick actions</h2>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   {[
                     { view: 'setup', label: 'Check permissions' }, { view: 'notifications', label: 'Manage live alerts' },
                     { view: 'embeds', label: 'Create an embed' }, { view: 'analytics', label: 'View analytics' },
@@ -221,7 +222,11 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Loading member activity…</p>}>
               <MemberInsights guildId={selectedGuild.id} compact={active.id === 'overview'} />
             </Suspense>
-            {stats && <ActivityChart stats={stats} />}
+            {stats && (active.id === 'overview' ? <div className="max-sm:rounded-xl max-sm:border max-sm:border-white/10 max-sm:px-4 max-sm:py-2">
+              <MobileCollapse label="activity overview" summary={<span className="font-semibold">Activity overview <span className="muted font-normal">· last 7 days</span></span>}>
+                <ActivityChart stats={stats} />
+              </MobileCollapse>
+            </div> : <ActivityChart stats={stats} />)}
             {active.id === 'analytics' && <p className="muted rounded-lg border border-white/10 p-4 text-sm">
               Message counts, active channels and members, command usage, and voice duration are unavailable until those events are collected.
             </p>}

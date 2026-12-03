@@ -36,7 +36,7 @@ export async function NeedsAttention({ guildId, viewerId, serverPath }: { guildI
   const summary = permissionSummaryText(permissions)
 
   return (
-    <GuildSection id="needs-attention" title="Needs attention" description="Setup gaps and issues found for this server, with a link to fix each one." icon={AlertTriangle}>
+    <GuildSection id="needs-attention" title="Needs attention" compact description="Setup gaps and issues found for this server, with a link to fix each one." icon={AlertTriangle}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-indigo-300/15 bg-[#10121c] px-3.5 py-1">
         <span className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} aria-hidden className="text-indigo-200" /> Permission check</span>
         <Link href={`${serverPath}?view=setup`} prefetch={false} className={linkClass()}>
@@ -50,13 +50,13 @@ export async function NeedsAttention({ guildId, viewerId, serverPath }: { guildI
       ) : (
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
           {items.map(item => (
-            <li key={item.id} className="grid gap-1 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+            <li key={item.id} className="grid gap-0.5 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3 sm:p-3">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                   {item.title}
                   <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${item.status === 'issue' ? 'border-amber-300/30 text-amber-200' : 'border-white/15 text-zinc-300'}`}>{statusLabels[item.status]}</span>
                 </p>
-                <p className="muted mt-1 text-sm">{item.detail}</p>
+                <p className="muted mt-1 text-sm max-sm:hidden">{item.detail}</p>
               </div>
               <Link href={item.href} prefetch={false} className={linkClass()}>{item.linkLabel} <ArrowRight size={14} aria-hidden /></Link>
             </li>
@@ -116,7 +116,10 @@ function Unloaded({ state, what }: { state: 'unconfigured' | 'unavailable'; what
 export async function AdminChanges({ guildId, serverPath, changes }: { guildId: string; serverPath: string; changes: Loaded<AdminChange[]> }) {
   const names = changes.state === 'ready' ? await getMemberNames(guildId, changes.value.map(change => change.actorId).join(',')) : {}
   return (
-    <GuildSection id="admin-changes" title="Recent changes by admins" description="The latest changes recorded in the Activity log." icon={History}>
+    <GuildSection id="admin-changes" title="Recent changes by admins" compact description="The latest changes recorded in the Activity log." icon={History}
+      mobileSummary={changes.state !== 'ready' ? <span className="muted">{changes.state === 'unconfigured' ? 'Needs setup' : 'Can’t check'}</span>
+        : changes.value.length === 0 ? <span className="muted">No changes recorded</span>
+          : <span>{changes.value.length} recent {changes.value.length === 1 ? 'change' : 'changes'} · latest {when.format(new Date(changes.value[0]!.createdAt))}</span>}>
       {changes.state !== 'ready' ? <Unloaded state={changes.state} what="recent changes" />
         : changes.value.length === 0 ? <p className="muted text-sm">No admin changes have been recorded for this server.</p>
           : <ul className="divide-y divide-white/10">
@@ -136,7 +139,10 @@ const platformLabels: Record<string, string> = { twitch: 'Twitch', youtube: 'You
 export function AlertDeliveries({ serverPath, deliveries }: { serverPath: string; deliveries: Loaded<AccountDelivery[]> }) {
   const summary = deliveries.state === 'ready' ? deliverySummary(deliveries.value) : null
   return (
-    <GuildSection id="alert-deliveries" title="Live alert deliveries" description="Latest delivery result for each account, from the alert queue." icon={BellRing}>
+    <GuildSection id="alert-deliveries" title="Live alert deliveries" compact description="Latest delivery result for each account, from the alert queue." icon={BellRing}
+      mobileSummary={deliveries.state !== 'ready' ? <span className="muted">{deliveries.state === 'unconfigured' ? 'Needs setup' : 'Can’t check'}</span>
+        : !summary || deliveries.value.length === 0 ? <span className="muted">No accounts set up</span>
+          : <span>{summary.activeAccounts} active · {summary.sent} sent · <span className={summary.failed ? 'text-rose-200' : ''}>{summary.failed} failed</span></span>}>
       {deliveries.state !== 'ready' ? <Unloaded state={deliveries.state} what="alert deliveries" />
         : deliveries.value.length === 0 ? <p className="muted text-sm">No live alert accounts are set up for this server.</p>
           : <>

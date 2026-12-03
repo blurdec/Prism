@@ -17,9 +17,9 @@ function formatCount(value: number | null) {
 
 function trendNote(trend: MemberTrend) {
   switch (trend.state) {
-    case 'needs-setup': return 'Joins/leaves: Needs setup. Set the member relay token on Vercel and the Member Worker, then enable Server Members Intent.'
-    case 'cant-check': return 'Joins/leaves: Can’t check. The member event store could not be read.'
-    case 'no-events': return 'Joins/leaves: no events received from the Member Worker in the last 7 days.'
+    case 'needs-setup': return 'Joins/leaves: Needs setup (Member Worker relay)'
+    case 'cant-check': return 'Joins/leaves: Can’t check'
+    case 'no-events': return 'Joins/leaves: no events in 7 days'
     case 'ready': return `Last 7 days: +${formatCount(trend.joined)} joined · −${formatCount(trend.left)} left`
   }
 }
@@ -38,9 +38,9 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
   ]
 
   return (
-    <GuildSection id="live-overview" title={analytics ? 'Discord snapshot' : 'Server status'}
+    <GuildSection id="live-overview" title={analytics ? 'Discord snapshot' : 'Server status'} compact={!analytics}
       description="Current server data from Discord and the Prism gateway report." icon={Activity}>
-      {!analytics && <dl className={styles.setupGrid}>
+      {!analytics && <dl className={`${styles.setupGrid} ${styles.statusPair}`}>
         <div className={styles.integrationPanel}>
           <dt className="flex items-center gap-2 text-sm font-semibold"><Radio size={16} aria-hidden /> Bot gateway</dt>
           <dd className={live.gateway.state === 'online' ? 'text-emerald-200' : 'text-zinc-200'}>
@@ -52,13 +52,13 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
           <dd className={live.connection === 'connected' ? 'text-emerald-200' : 'text-zinc-200'}>{connections[live.connection]}</dd>
         </div>
       </dl>}
-      <dl className={styles.setupGrid}>
+      <dl className={`${styles.setupGrid} ${analytics ? '' : styles.metricRow}`}>
         {metrics.map(({ label, value, note, extra, Icon }) => <div key={label} className={styles.setupCard}>
-          <Icon size={18} className="shrink-0 text-indigo-200" aria-hidden />
+          <Icon size={18} className={`shrink-0 text-indigo-200 ${analytics ? '' : 'max-sm:hidden'}`} aria-hidden />
           <div className="min-w-0">
             <dt className="text-sm font-medium">{label}</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
-            <dd className="muted mt-1 text-xs">{note}</dd>
+            <dd className={`muted mt-1 text-xs ${analytics ? '' : 'max-sm:hidden'}`}>{note}</dd>
             {extra && <dd className={`mt-1 text-xs ${trend.state === 'ready' ? 'text-cyan-100' : 'text-amber-200'}`}>{extra}</dd>}
           </div>
         </div>)}
