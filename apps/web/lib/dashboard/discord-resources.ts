@@ -1,44 +1,21 @@
 import 'server-only'
 import { channelPermissions, discordFetch, discordRead, readChannelPermissionContext, type DiscordBotConfig } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
-import { isSnowflake } from '@/types/discord'
+import { allPermissions, highestRole, memberGuildPermissions, permissionBitsFrom, roleAbove, roleList } from './role-hierarchy'
 import { permissionBits as permissions } from '@/lib/discord/permissions'
 import { reserveChannelRename } from './channel-cooldown'
 import { rolePermissionOptions, type ResourceChange } from './resource-changes'
 
-const admin = 1n << 3n
-const all = (1n << 64n) - 1n
 const editable = rolePermissionOptions.reduce((mask, option) => mask | (1n << BigInt(option[0])), 0n)
+const all = allPermissions
+const bits = permissionBitsFrom
+const above = roleAbove
+const highest = highestRole
+const guildPermissions = memberGuildPermissions
 
-type Context = NonNullable<Awaited<ReturnType<typeof readChannelPermissionContext>>>
-type Role = { id: string; name: string; position: number; managed: boolean; permissions: bigint }
 
 export class ResourceError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
-}
-
-function bits(value: unknown) {
-  return typeof value === 'string' && /^\d{1,20}$/.test(value) ? BigInt(value) : 0n
-}
-
-function roleList(context: Context): Role[] {
-  return context.roles.flatMap(role => isRecord(role) && isSnowflake(role.id) && typeof role.name === 'string'
-    && typeof role.position === 'number' && typeof role.managed === 'boolean'
-    ? [{ id: role.id, name: role.name, position: role.position, managed: role.managed, permissions: bits(role.permissions) }] : [])
-}
-
-function above(higher: Role | undefined, lower: Role | undefined) {
-  return !!higher && (!lower || higher.position > lower.position ||
-    (higher.position === lower.position && BigInt(higher.id) < BigInt(lower.id)))
-}
-
-function highest(roles: Role[], ids: unknown[]) {
-  return roles.reduce<Role | undefined>((best, role) => ids.includes(role.id) && above(role, best) ? role : best, undefined)
-}
-
-function guildPermissions(roles: Role[], member: string, owner: unknown, guildId: string, memberRoles: unknown[]) {
-  const mask = roles.reduce((value, role) => role.id === guildId || memberRoles.includes(role.id) ? value | role.permissions : value, 0n)
-  return member === owner || (mask & admin) !== 0n ? all : mask
 }
 
 function requireBits(value: bigint, required: bigint, message: string) {
@@ -62,7 +39,7 @@ async function write(config: DiscordBotConfig, path: string, actorId: string, me
 export async function changeDiscordResource(config: DiscordBotConfig, guildId: string, actorId: string, change: ResourceChange) {
   const context = await readChannelPermissionContext(config, guildId, actorId)
   if (!context) throw new ResourceError(403, 'Prism or your account cannot access this server.')
-  const roles = roleList(context)
+  const roles = roleList(context.roles)
   if (!roles.some(role => role.id === guildId)) throw new ResourceError(502, 'Discord did not return the server role hierarchy.')
   const viewerBits = guildPermissions(roles, actorId, context.ownerId, guildId, context.viewerRoles)
   const botBits = guildPermissions(roles, config.discordBotId, context.ownerId, guildId, context.botRoles)

@@ -64,7 +64,9 @@ export async function readGuildDashboard(config: DashboardConfig, guildId: strin
       (select count(*)::text from neon.member_levels m where m.guild_id = g.guild_id and m.xp > 0) as members_with_xp,
       (select count(*)::text from neon.tickets t where t.guild_id = g.guild_id and t.status in ('open', 'closing')) as open_tickets,
       (select count(*)::text from neon.user_cards c where c.guild_id = g.guild_id) as owned_cards,
-      (select count(*)::text from neon.social_alerts a where a.guild_id = g.guild_id and a.enabled) as active_alerts,
+      -- Count rules the dispatcher reads (prism_notifications); neon.social_alerts is a legacy view it never uses.
+      ((select count(*) from prism_notifications.twitch_rules r where r.guild_id = g.guild_id::text and r.enabled)
+        + (select count(*) from prism_notifications.external_rules r where r.guild_id = g.guild_id::text and r.enabled))::text as active_alerts,
       (select jsonb_agg(jsonb_build_object('date', to_char(d.day, 'YYYY-MM-DD'), 'credits', coalesce(tx.credits, 0),
         'games', coalesce(tx.games, 0), 'tickets', coalesce(t.tickets, 0), 'tracks', null) order by d.day)
         from days d left join transactions_daily tx using (day) left join tickets_daily t using (day)) as daily,

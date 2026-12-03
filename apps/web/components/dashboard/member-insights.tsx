@@ -1,14 +1,12 @@
 import { ChartNoAxesCombined, UserMinus, UserPlus } from 'lucide-react'
-import { dashboardConfig } from '@/lib/dashboard/config'
-import { readMemberActivity } from '@/lib/dashboard/member-activity'
+import { getMemberActivity } from '@/lib/dashboard/overview-health'
 import { GuildSection } from './guild-details'
 
 const number = new Intl.NumberFormat('en')
 const date = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 export async function MemberInsights({ guildId, compact = false }: { guildId: string; compact?: boolean }) {
-  const config = dashboardConfig()
-  const history = config ? await readMemberActivity(config, guildId).catch(() => null) : null
+  const history = await getMemberActivity(guildId)
   const totals = history?.reduce((result, row) => ({ joined: result.joined + row.joined, left: result.left + row.left }), { joined: 0, left: 0 })
   const peak = Math.max(1, ...(history?.map(row => Math.max(row.joined, row.left)) ?? []))
 

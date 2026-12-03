@@ -40,6 +40,28 @@
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
 
+<a id="overview-needs-attention"></a>
+
+## 3 ธันวาคม 2026 · Overview: Needs attention และสรุปสถานะ
+
+ก่อนเริ่มตรวจแล้วว่า `main` และ Vercel Production อยู่ที่ commit `cf7dcae` เดียวกัน Vercel Production มีค่าตั้ง Discord OAuth, Bot และฐานข้อมูล แต่ไม่มี `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` และค่าตั้งของ Twitch, YouTube, TikTok และ `CRON_SECRET` (ตรวจเฉพาะชื่อคีย์) ใน Supabase ตาราง `prism_notifications`, `neon.audit_logs`, `prism_greetings.member_activity` และ `prism_status.gateway_snapshot` ยังไม่มีแถวข้อมูล
+
+| สถานะ | ส่วนงาน | รายละเอียด |
+| --- | --- | --- |
+| local + pushed | Needs attention | `components/dashboard/overview-cards.tsx` และ `lib/dashboard/needs-attention.ts` รวม 5 แหล่ง ได้แก่ Gateway (`/status`), relay token ของ Member Worker (`?view=welcome`), กฎ AutoMod ที่ปิด (`?view=anti-spam`), ผู้ให้บริการ Live alerts (`?view=notifications`) และสิทธิ์ของ Prism (`?view=setup`) ถ้าอ่านข้อมูลไม่ได้จะแสดง Not reported, Needs setup หรือ Can't check ถ้าไม่พบปัญหาจะแสดงว่าปกติ |
+| local + pushed | ตรวจสิทธิ์ | `lib/dashboard/role-hierarchy.ts` ย้ายกฎลำดับยศที่ `discord-resources.ts` ใช้อยู่ออกมาเป็นโมดูลกลาง `lib/dashboard/permission-audit.ts` ตรวจสิทธิ์ที่ Prism ขาด, ยศทั่วไปที่อยู่เหนือยศ Prism, ยศ Administrator ที่มีมากกว่า 3 และยศบอทอื่นที่มีสิทธิ์เสี่ยง หน้า Setup & permissions แสดงรายการเต็ม ส่วน Overview แสดงจำนวนจาก `getPermissionAudit` ตัวเดียวกัน |
+| local + pushed | Recent changes by admins | อ่าน `neon.audit_logs` เฉพาะกิลด์นั้น 5 รายการล่าสุดที่มี actor และเป็นเหตุการณ์ dashboard, moderation, decorator, automod หรือ settings แสดงชื่อจาก Discord member และใช้ ID เมื่อหาชื่อไม่ได้ ตอนนี้มีเพียงการบันทึก Settings ที่เขียนลง audit log การเปลี่ยน Roles, Channels, AutoMod และ Embed ยังไม่ได้บันทึก |
+| local + pushed | ผลส่งแจ้งเตือน | อ่าน rule ล่าสุดของแต่ละบัญชีพร้อม delivery ล่าสุดจาก `prism_notifications` (Twitch และ External) ตัวเลข `activeAlerts` ใน `database.ts` เปลี่ยนมานับ rule ที่เปิดใน `prism_notifications` เพราะ `neon.social_alerts` เป็น view ของ `prism.social_alerts` ที่ตัวส่งไม่ได้อ่าน |
+| local + pushed | Members | คงตัวเลขประมาณจาก Discord เมื่อมี relay token จะแสดง joins/leaves 7 วัน UTC จาก `member_activity` ซึ่งใช้ primary key `(guild_id, event_key)` กันเหตุการณ์ซ้ำ ถ้ายังไม่มี token จะบอกให้ตั้ง token บน Vercel และ Worker แล้วเปิด Server Members Intent ยังไม่แสดง retention |
+| PASS | ตรวจในเครื่อง | Node 24.23.0: lint, typecheck, build, unit 58 (+10) และ integration 39 (+3) ผ่าน ครอบคลุมกรณีไม่มีข้อมูล อ่านข้อมูลไม่ได้ ไม่ได้ตั้งค่า และกิลด์ที่ผู้ใช้ไม่มีสิทธิ์ (ไม่ query) SQL ใหม่ทดลองรันบน Supabase ด้วย SELECT แบบอ่านอย่างเดียว และรันกับ PostgreSQL ในเครื่องที่ใช้ migrations ของรีโป |
+| PASS | เบราว์เซอร์ในเครื่อง | Chrome ที่ 320, 390 และ 1280px ด้วย Discord API จำลอง สองชุดข้อมูล (มีปัญหา/ปกติ) ไม่มีส่วนล้นแนวนอนหรือ console error drawer มือถือเปิดได้ และลิงก์จากการ์ดพาไปหน้าที่ถูกต้อง ข้อมูลของกิลด์อื่นและเหตุการณ์ ticket ไม่ถูกแสดง |
+| NOT CONFIGURED | ข้อมูลจริง | Production ยังไม่มี relay token, shard token และผู้ให้บริการ Live alerts หลัง deploy การ์ดจะแสดง Needs setup/Not reported ตามจริง |
+| ยังไม่ตรวจ | Preview/Production | ยังไม่ merge และยังไม่ deploy Production ต้องตรวจ Preview ของ PR ด้วยบัญชีที่มี Manage Server ในกิลด์ทดสอบ |
+
+**API ใหม่** ไม่มี ข้อมูลทั้งหมดโหลดฝั่งเซิร์ฟเวอร์ในหน้า Dashboard หลังจาก `getDashboard` ยืนยันจาก Discord OAuth ว่าผู้ใช้จัดการกิลด์นั้นได้ `loadOverviewInsights` ตรวจซ้ำและไม่ query เมื่อกิลด์ไม่อยู่ในรายการของผู้ใช้
+
+**ขั้นถัดไป** (1) review PR และตรวจ Preview ที่ 390/1280px ด้วยบัญชีแอดมินจริง (2) เพิ่มการบันทึก audit log สำหรับการเปลี่ยน Roles, Channels, AutoMod และ Embed (3) ตั้ง relay token และ Member Worker แล้วยืนยันว่า joins/leaves ขึ้นบนการ์ด Members
+
 <a id="audit-community-platform"></a>
 
 ## 3 ธันวาคม 2026 · ตรวจระบบก่อนขยาย Prism
@@ -65,6 +87,7 @@
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-03 | Overview · Needs attention | เพิ่ม Needs attention, ผลตรวจสิทธิ์ร่วมกับ Setup, Recent changes by admins, ผลส่งรายบัญชี และ joins/leaves บนการ์ด Members ผลตรวจในเครื่องผ่าน เปิด PR แล้ว ยังไม่ deploy ดู [รายละเอียด](#overview-needs-attention) |
 | 2026-12-03 | Dashboard Upgrade · Live alerts | เพิ่มรายชื่อห้องและผลส่งรายบัญชีจากข้อมูลคิวเดิม ตรวจ PostgreSQL กับข้อมูลทดสอบและ Chromium 390px ผ่าน ขึ้น [Vercel](https://vercel.com/blurdecs-projects/prism-bot/HvY3kVsZdVTAqxBw9yCkyHj7rpeP) แล้ว ตรวจเส้นทางและ API 401 ก่อนล็อกอิน ส่วนส่งข้อความทดสอบและการรับ LIVE จริงยังค้าง |
 | 2026-12-03 | Dashboard Upgrade · ข้อมูลสดและจัดการ Discord | เพิ่ม Overview, Analytics, Search, Roles, Channels และ Member actions ตรวจ SQL ด้วย PGlite ว่าแยกกิลด์ กัน join/leave ซ้ำ และจำกัด rename ได้ Apply migration และตรวจ RLS บน Supabase Production แล้ว Build, lint, unit 48, integration 36 และ Chromium 320–1280px ผ่านด้วยการตอบกลับ Discord จำลอง ตรวจ [Vercel](https://vercel.com/blurdecs-projects/prism-bot/BQVY3HijWD2A41HQKzFS2Kzrnomf) ว่าลิงก์ Analytics, Roles, Channels และ Member Actions พากลับหมวดหลังล็อกอิน และ API ปฏิเสธคำขอไม่มี session งานเขียน Discord จริงยังรอกิลด์ทดสอบ งานค้างของ Community, Automation, Music, Tickets, Economy และ Club อยู่ใน [Dashboard Roadmap](DASHBOARD-ROADMAP.md) |
 | 2026-12-03 | Quick Setup และ Feature library | เพิ่ม Overview และคลัง 45 ฟีเจอร์ใน 6 หมวด มีค้นหา กรองตามสถานะ และทางลัดไปหน้าที่มีแล้ว รายการ Planned รอหลังบ้าน Build, lint, unit 48 และ integration 33 ผ่าน Chromium ที่ 320, 390, 768 และ 1280px ผ่านการค้นหา กรอง และเปิดโมดูล ขึ้น [Vercel](https://vercel.com/blurdecs-projects/prism-bot/6hjZEzTZHHmTUNNewshyNcnBGSSx) แล้ว ตรวจลิงก์เข้าคลังและเส้นทางกลับหลังล็อกอินจากหน้า Production แบบยังไม่ล็อกอิน งานต่อคือการตรวจจริงและผลส่ง LIVE ตาม [Dashboard Roadmap](DASHBOARD-ROADMAP.md) |

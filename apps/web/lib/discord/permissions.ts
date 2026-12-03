@@ -1,5 +1,6 @@
 export const permissionBits = {
   KICK_MEMBERS: 1n << 1n,
+  ADMINISTRATOR: 1n << 3n,
   BAN_MEMBERS: 1n << 2n,
   MANAGE_CHANNELS: 1n << 4n,
   MANAGE_GUILD: 1n << 5n,
@@ -14,6 +15,7 @@ export const permissionBits = {
   SPEAK: 1n << 21n,
   USE_VAD: 1n << 25n,
   MANAGE_ROLES: 1n << 28n,
+  MANAGE_WEBHOOKS: 1n << 29n,
   USE_APPLICATION_COMMANDS: 1n << 31n,
   SEND_MESSAGES_IN_THREADS: 1n << 38n,
   MODERATE_MEMBERS: 1n << 40n,

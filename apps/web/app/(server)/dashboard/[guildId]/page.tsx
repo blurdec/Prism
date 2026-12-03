@@ -19,6 +19,7 @@ import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
 import { ModerationActions } from '@/components/dashboard/moderation-actions'
 import { AutoModEditor } from '@/components/dashboard/automod-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
+import { NeedsAttention, OverviewActivity, PermissionAudit } from '@/components/dashboard/overview-cards'
 import { Decorator } from '@/components/demo/decorator'
 import { ServerMark } from '@/components/dashboard/server-mark'
 import { CommandDirectory } from '@/components/commands/command-directory'
@@ -199,6 +200,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Checking Discord and the gateway…</p>}>
               <LiveOverview guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} analytics={active.id === 'analytics'} />
             </Suspense>
+            {active.id === 'overview' && <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Checking what needs attention…</p>}>
+              <NeedsAttention guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} />
+            </Suspense>}
             {active.id === 'overview' && <>
               <section className="space-y-3 rounded-xl border border-white/10 p-4" aria-labelledby="overview-actions">
                 <h2 id="overview-actions" className="text-lg font-semibold">Quick actions</h2>
@@ -210,12 +214,14 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
                 </div>
               </section>
               <QuickSetup serverPath={serverPath} />
+              <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Loading recent changes and alert deliveries…</p>}>
+                <OverviewActivity data={data} serverPath={serverPath} />
+              </Suspense>
             </>}
             <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Loading member activity…</p>}>
               <MemberInsights guildId={selectedGuild.id} compact={active.id === 'overview'} />
             </Suspense>
             {stats && <ActivityChart stats={stats} />}
-            {active.id === 'overview' && <AuditList activity={stats?.activity} locale={locale} />}
             {active.id === 'analytics' && <p className="muted rounded-lg border border-white/10 p-4 text-sm">
               Message counts, active channels and members, command usage, and voice duration are unavailable until those events are collected.
             </p>}
@@ -226,8 +232,11 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <FeatureLibrary serverPath={serverPath} />
           </GuildSection>
         )}
-        {active.id === 'setup' && <GuildSection id="setup" title="Setup & permissions" description="Check where your account and Prism can send embeds." icon={Shield}>
+        {active.id === 'setup' && <GuildSection id="setup" title="Setup & permissions" description="Check Prism’s roles and permissions, and where your account and Prism can send embeds." icon={Shield}>
           <a href={`https://discord.com/channels/${selectedGuild.id}`} target="_blank" rel="noopener noreferrer" className="button">Open in Discord <ArrowUpRight size={15} aria-hidden /></a>
+          {!preview && <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Checking roles and permissions…</p>}>
+            <PermissionAudit guildId={selectedGuild.id} viewerId={data.viewer.id} />
+          </Suspense>}
           {!preview && <ChannelAccessCheck guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'activity' && <GuildSection id="activity" title="Activity log" description="Review recorded Prism events for this server." icon={History}>
