@@ -1,3 +1,4 @@
+import type { MemberWorkerState } from './member-worker-health'
 import type { PermissionIssue } from './permission-audit'
 
 export type CheckResult<T> = { state: 'ready'; value: T } | { state: 'unconfigured' } | { state: 'unavailable' }
@@ -14,7 +15,7 @@ export type AttentionItem = {
 export type AttentionInput = {
   serverPath: string
   gateway: GatewayState
-  memberRelayConfigured: boolean
+  memberWorker: MemberWorkerState
   automod: CheckResult<{ kind: string; enabled: boolean }[]>
   liveProviders: { name: string; configured: boolean }[]
   permissions: CheckResult<PermissionIssue[]>
@@ -38,11 +39,23 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
     href: '/status', linkLabel: 'Open service status',
   })
 
-  if (!input.memberRelayConfigured) items.push({
+  if (input.memberWorker === 'unconfigured') items.push({
     id: 'member-relay', status: 'needs-setup', title: 'Member Worker not connected',
     detail: 'Set the member relay token on Vercel and the Member Worker, and enable Server Members Intent, before Welcome, Goodbye, and member counts can run.',
     href: view('welcome'), linkLabel: 'Open Welcome setup',
   })
+
+  if (input.memberWorker !== 'online' && input.memberWorker !== 'unconfigured') {
+    const reports = {
+      waiting: ['not-reported', 'Awaiting the first Member Worker report'],
+      stale: ['not-reported', 'Member Worker report expired'],
+      disconnected: ['issue', 'Member Worker disconnected from Discord'],
+      unavailable: ['cant-check', 'Member Worker status unavailable'],
+    } as const
+    const [status, title] = reports[input.memberWorker]
+    items.push({ id: 'member-relay', status, title, detail: 'Check the member process on the bot host and its connection to the Prism relay.',
+      href: view('welcome'), linkLabel: 'Open Welcome setup' })
+  }
 
   if (input.automod.state !== 'ready') items.push({
     id: 'automod', status: 'cant-check', title: 'AutoMod rules can’t be checked',

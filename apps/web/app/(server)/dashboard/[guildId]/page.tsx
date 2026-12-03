@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { Activity, ArrowLeftRight, ArrowUpRight, BellRing, Boxes, Coins, Crown, Gavel, Hash, Headphones, History, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp, Gem, BadgeCheck, DoorClosed, Star, Clock, Timer, UserCog, ShieldX } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BadgeCheck, BellRing, Boxes, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, Coins, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -34,9 +34,12 @@ import type { StaffModule } from '@/lib/community/settings'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
 import { PrismMark } from '@/components/shell/prism-mark'
+import { InviteInsightsPanel, TicketInsightsPanel } from '@/components/dashboard/insight-panels'
 import { TicketsPanel } from '@/components/dashboard/tickets-panel'
 import { CommunityPanel } from '@/components/dashboard/community-panel'
 import { LevelsPanel } from '@/components/dashboard/levels-panel'
+import { BotProfileEditor } from '@/components/dashboard/bot-profile-editor'
+import { StickyEditor } from '@/components/dashboard/sticky-editor'
 import { AutomationPanel } from '@/components/dashboard/automation-panel'
 import { ShardsPanel } from '@/components/dashboard/shards-panel'
 import { ProfilesPanel } from '@/components/dashboard/profiles-panel'
@@ -59,26 +62,29 @@ export async function generateMetadata({ params }: { params: GuildParams }) {
 
 const groups = [
   { title: 'Server', items: [
-    { id: 'overview', label: 'Overview', icon: Activity },
-    { id: 'analytics', label: 'Analytics & insights', icon: Activity },
+    { id: 'overview', label: 'Overview', icon: House },
+    { id: 'analytics', label: 'Analytics & insights', icon: ChartNoAxesCombined },
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
+    { id: 'bot-profile', label: 'Bot profile', icon: ContactRound },
     { id: 'features', label: 'Feature library', icon: LayoutGrid },
     { id: 'channels', label: 'Discord channels', icon: Hash },
     { id: 'roles', label: 'Discord roles', icon: Tags },
-    { id: 'button-roles', label: 'Button roles', icon: Tags },
+    { id: 'button-roles', label: 'Button roles', icon: MousePointerClick },
     { id: 'activity', label: 'Activity log', icon: History },
-    { id: 'staff', label: 'Staff & managers', icon: UserCog },
+    { id: 'staff', label: 'Staff & managers', icon: UsersRound },
   ] },
   { title: 'Moderation', items: [
     { id: 'anti-spam', label: 'Anti-spam', icon: ShieldAlert },
     { id: 'raid', label: 'Raid protection', icon: Siren },
-    { id: 'member-actions', label: 'Member actions', icon: Shield },
+    { id: 'member-actions', label: 'Member actions', icon: UserCog },
     { id: 'cases', label: 'Moderation cases', icon: Gavel },
     { id: 'immunity', label: 'Protected roles', icon: ShieldCheck },
     { id: 'server-logs', label: 'Server logs', icon: ScrollText },
     { id: 'anti-nuke', label: 'Anti-nuke', icon: ShieldX },
   ] },
   { title: 'Welcome & Goodbye', items: [
+    { id: 'invite-insights', label: 'Invite insights', icon: Link2 },
+    { id: 'verification', label: 'Verification', icon: Fingerprint },
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
     { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
     { id: 'welcome-dm', label: 'Welcome DMs', icon: Mail },
@@ -99,6 +105,7 @@ const groups = [
     { id: 'music', label: 'Music & DJ role', icon: Headphones },
     { id: 'economy', label: 'Credits, cards & levels', icon: Coins },
     { id: 'tickets', label: 'Tickets', icon: Ticket },
+    { id: 'ticket-insights', label: 'Ticket analytics', icon: ChartColumnIncreasing },
     { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
     { id: 'events', label: 'Events', icon: CalendarDays },
     { id: 'polls', label: 'Polls', icon: Vote },
@@ -108,6 +115,7 @@ const groups = [
     { id: 'shards', label: 'Shards', icon: Gem },
     { id: 'profiles', label: 'Profiles & Facets', icon: BadgeCheck },
     { id: 'chambers', label: 'Chambers', icon: DoorClosed },
+    { id: 'sticky-messages', label: 'Sticky messages', icon: Pin },
     { id: 'club', label: 'Prism Club', icon: Crown },
   ] },
 ] as const
@@ -296,11 +304,15 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'decorator' && <GuildSection id="decorator" title="Room templates" description="Try layouts with sample channels before setting up your server in Discord." icon={Boxes}>
           <Decorator />
         </GuildSection>}
-        {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={Tags}>
+        {active.id === 'verification' && <GuildSection id="verification" title="Verification"
+          description="Publish a rules acceptance panel that grants a member role through Discord." icon={active.icon}>
+          <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} kind="verification" />
+        </GuildSection>}
+        {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={active.icon}>
           <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} />
         </GuildSection>}
         {active.id === 'member-actions' && <GuildSection id="member-actions" title="Moderate a member"
-          description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action." icon={Shield}>
+          description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action." icon={active.icon}>
           <ModerationActions guildId={selectedGuild.id} />
         </GuildSection>}
         {active.id === 'cases' && <GuildSection id="cases" title="Moderation cases"
@@ -330,6 +342,14 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'embeds' && embedSection}
         {active.id === 'notifications' && notificationSection}
         {active.id === 'club' && <ClubComparison locale={locale} />}
+        {active.id === 'invite-insights' && <GuildSection id={active.id} title={active.label}
+          description="See current Discord invite link usage by inviter." icon={active.icon}>
+          {!preview && <InviteInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'ticket-insights' && <GuildSection id={active.id} title={active.label}
+          description="Review ticket volume, the current queue and how long tickets take to close." icon={active.icon}>
+          {!preview && <TicketInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
         {active.id === 'tickets' && <GuildSection id="tickets" title="Tickets"
           description="Members open a private ticket from a panel, staff claim it, and either side closes it. Closed tickets keep a private transcript." icon={Ticket}>
           {!preview && <TicketsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
@@ -372,12 +392,20 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <ServerToolsPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
         {active.id === 'staff' && <GuildSection id="staff" title="Staff & managers"
-          description="Give roles access to chosen dashboard modules without Manage Server. Discord permissions are still checked for every action." icon={UserCog}>
+          description="Give roles access to chosen dashboard modules without Manage Server. Discord permissions are still checked for every action." icon={UsersRound}>
           {!preview && <StaffPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'anti-nuke' && <GuildSection id="anti-nuke" title="Anti-nuke"
           description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles. Requires the Member Worker." icon={ShieldX}>
           {!preview && <AntiNukePanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'bot-profile' && <GuildSection id={active.id} title={active.label}
+          description="Set Prism’s nickname, bio, avatar, and banner for this Discord server." icon={active.icon}>
+          {!preview && <BotProfileEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'sticky-messages' && <GuildSection id={active.id} title={active.label}
+          description="Keep an important message near the bottom of an active Discord channel." icon={active.icon}>
+          {!preview && <StickyEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {['music', 'economy'].includes(active.id) && (
           settings ? <GuildSection id={active.id} title={active.label}

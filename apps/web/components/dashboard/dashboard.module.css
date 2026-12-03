@@ -381,6 +381,7 @@
     padding: .65rem;
   }
 
+  .statusPair > .integrationPanel:last-child,
   .metricRow > .setupCard:first-child {
     grid-column: 1 / -1;
   }

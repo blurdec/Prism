@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { NextRequest } from 'next/server.js'
+import { GET as readTicketInsights } from '../app/api/dashboard/ticket-insights/route'
+import { GET as readInviteInsights } from '../app/api/dashboard/invite-insights/route'
+import { GET as readStickies, POST as writeSticky } from '../app/api/dashboard/sticky-messages/route'
+import { GET as readBotProfile, POST as updateBotProfile } from '../app/api/dashboard/bot-profile/route'
 import { GET as readTickets, PATCH as saveTickets, POST as ticketAction } from '../app/api/dashboard/tickets/route'
 import { GET as readCommunity, POST as postCommunity } from '../app/api/dashboard/community/route'
 import { PATCH as saveLevels } from '../app/api/dashboard/levels/route'
@@ -138,5 +142,87 @@ test('relay answers message events and giveaway checks safely without the databa
     features: { lobbyChannelId: null, chambers: false, starEmoji: null, antiNuke: false } })
   assert.equal((await relay(post('/api/webhooks/member-events', { guildId, changes: { ...message, triggerId: 'BAD' } }))).status, 400)
   assert.equal((await tick(post('/api/webhooks/community-tick', {}, 'wrong'.repeat(10)))).status, 401)
+  const invalidHealth = post('/api/webhooks/community-tick', {})
+  invalidHealth.headers.set('x-prism-member-gateway', 'invalid')
+  assert.equal((await tick(invalidHealth)).status, 400)
+  invalidHealth.headers.set('Authorization', 'Bearer wrong')
+  assert.equal((await tick(invalidHealth)).status, 401)
   assert.equal((await tick(post('/api/webhooks/community-tick', {}))).status, 502, 'database unavailable is reported for a retry')
+})
+
+
+test('Sticky Messages and Bot Profile enforce a session, same origin, and Manage Server', async t => {
+  const sticky = '/api/dashboard/sticky-messages'
+  const profile = '/api/dashboard/bot-profile'
+  assert.equal((await readStickies(new NextRequest(origin + sticky + '?guildId=' + guildId))).status, 401)
+  assert.equal((await readBotProfile(new NextRequest(origin + profile + '?guildId=' + guildId))).status, 401)
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const response = discord(url, '0')
+    assert.ok(response, 'Only OAuth verification is allowed')
+    return response
+  })
+  const rule = { channelId: category, content: 'Rules', cooldownSeconds: 60 }
+  assert.equal((await writeSticky(write(sticky, 'POST', rule, 'test', 'https://example.test'))).status, 403)
+  assert.equal((await writeSticky(write(sticky, 'POST', { ...rule, cooldownSeconds: 5 }, 'test'))).status, 400)
+  assert.equal((await writeSticky(write(sticky, 'POST', rule, 'test'))).status, 403)
+  assert.equal((await updateBotProfile(write(profile, 'POST', { avatar: 'https://example.test/a.png' }, 'test'))).status, 400)
+  assert.equal((await updateBotProfile(write(profile, 'POST', { nick: 'Prism FM' }, 'test'))).status, 403)
+})
+
+test('Bot Profile patches only Prism’s current member and preserves Discord permission errors', async t => {
+  const profile = '/api/dashboard/bot-profile'
+  const path = '/guilds/' + guildId + '/members/@me'
+  let patches = 0
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    if (new URL(url).pathname === '/api/v10' + path) {
+      patches++
+      assert.equal(init?.method, 'PATCH')
+      assert.deepEqual(JSON.parse(String(init?.body)), { bio: 'Community bot' })
+      return Response.json({ nick: null })
+    }
+    const response = discord(url, '32')
+    assert.ok(response)
+    return response
+  })
+  assert.equal((await updateBotProfile(write(profile, 'POST', { nick: 'Prism FM' }, 'manager'))).status, 403)
+  const saved = await updateBotProfile(write(profile, 'POST', { bio: 'Community bot' }, 'manager'))
+  assert.equal(saved.status, 200)
+  assert.deepEqual(await saved.json(), { nick: '', bio: 'Community bot', hasAvatar: false, hasBanner: false, canChangeNickname: false })
+  assert.equal(patches, 1)
+})
+
+
+test('insights require server management and invite summaries do not return codes', async t => {
+  const ticketUrl = origin + '/api/dashboard/ticket-insights?guildId=' + guildId
+  const inviteUrl = origin + '/api/dashboard/invite-insights?guildId=' + guildId
+  assert.equal((await readTicketInsights(new NextRequest(ticketUrl))).status, 401)
+  assert.equal((await readInviteInsights(new NextRequest(inviteUrl))).status, 401)
+  assert.equal((await readTicketInsights(new NextRequest(ticketUrl + '&days=90&days=7'))).status, 400)
+
+  let viewerPermissions = '0'
+  let metadata = true
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (new URL(url).pathname.endsWith('/guilds/' + guildId + '/invites')) {
+      assert.equal(viewerPermissions, '32')
+      return Response.json([{ code: 'never-return', inviter: { id: viewerId, username: 'fixture' }, ...(metadata ? { uses: 6 } : {}) }])
+    }
+    const response = discord(url, viewerPermissions)
+    assert.ok(response)
+    return response
+  })
+  const browserRequest = (url: string) => new NextRequest(url, { headers: { Cookie: cookie('analytics') } })
+  assert.equal((await readTicketInsights(browserRequest(ticketUrl))).status, 403)
+  assert.equal((await readInviteInsights(browserRequest(inviteUrl))).status, 403)
+
+  viewerPermissions = '32'
+  const response = await readInviteInsights(browserRequest(inviteUrl))
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  const report = await response.json()
+  assert.equal(report.uses, 6)
+  assert.equal(report.inviters[0].uses, 6)
+  assert.ok(!JSON.stringify(report).includes('never-return'))
+
+  metadata = false
+  assert.equal((await readInviteInsights(browserRequest(inviteUrl))).status, 403)
 })

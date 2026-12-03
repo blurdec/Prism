@@ -149,7 +149,8 @@ client.on(Events.MessageCreate, message => {
     xp = rules.xpCooldownSeconds !== null && messageGate.ready('xp:' + guildId + ':' + message.author.id, rules.xpCooldownSeconds)
     const rule = messageContent ? matchTrigger(rules.triggers, message.content, message.channelId, parentId) : undefined
     if (rule && (rule.cooldownSeconds === 0 || messageGate.ready('rays:' + guildId + ':' + rule.id + ':' + message.channelId, rule.cooldownSeconds))) triggerId = rule.id
-    if (!xp && !triggerId) return
+    const sticky = rules.sticky?.find(item => item.channelId === message.channelId)
+    if (!xp && !triggerId && (!sticky || !messageGate.ready('sticky:' + guildId + ':' + message.channelId, sticky.cooldownSeconds))) return
   }
   void send(guildId, message.guild.name, {
     kind: 'message', id: message.id, channelId: message.channelId, parentId, userId: message.author.id,
@@ -207,7 +208,7 @@ client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => {
 // Ends giveaways whose time is up, sends scheduled messages and reminders, and runs auto delete, about once a minute.
 const tickEndpoint = new URL('/api/webhooks/community-tick', origin)
 const tick = setInterval(() => {
-  void fetch(tickEndpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { Authorization: 'Bearer ' + relaySecret } })
+  void fetch(tickEndpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { Authorization: 'Bearer ' + relaySecret, 'X-Prism-Member-Gateway': client.isReady() ? 'connected' : 'disconnected' } })
     .then(response => { if (!response.ok && response.status !== 503) console.warn('Prism giveaway check failed.') })
     .catch(() => console.warn('Prism could not reach the giveaway check.'))
 }, 60_000)

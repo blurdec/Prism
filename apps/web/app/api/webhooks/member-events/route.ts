@@ -13,6 +13,7 @@ import { parseSafetyEvent } from '@/lib/safety/events'
 import { forwardsLogEvents } from '@/lib/safety/engine'
 import { readCommunitySettings } from '@/lib/community/database'
 import { handleMessageEvent, messageRules, parseMessageEvent, type Runtime } from '@/lib/community/runtime'
+import { readStickyRules, repostSticky } from '@/lib/community/sticky-server'
 import type { DashboardConfig } from '@/lib/dashboard/config'
 import { handleAuditEvent, handleReactionEvent, handleVoiceEvent, parseReactionEvent, parseVoiceEvent } from '@/lib/community/tools-runtime'
 import { featureRules, parseAuditEvent } from '@/lib/community/tools'
@@ -39,8 +40,11 @@ export async function POST(request: Request) {
 
   // Every answer also carries the guild's message rules (Light XP cooldown and Rays triggers),
   // so the worker forwards only messages that can earn XP or match a trigger.
-  const community = await readCommunitySettings(config, guildId).catch(() => null)
-  const messages = messageRules(community)
+  const [community, sticky] = await Promise.all([
+    readCommunitySettings(config, guildId).catch(() => null),
+    readStickyRules(config, guildId).catch(() => []),
+  ])
+  const messages = { ...messageRules(community), ...(sticky.length ? { sticky } : {}) }
   const features = featureRules(community)
   const server = isRecord(event) && typeof event.server === 'string' ? event.server.slice(0, 100) : ''
   const runtime: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
@@ -63,6 +67,8 @@ export async function POST(request: Request) {
   if (messageEvent) {
     const [safety] = await Promise.all([
       readSafetySettings(config, guildId).catch(() => null),
+      sticky.some(rule => rule.channelId === messageEvent.channelId)
+        ? repostSticky(runtime, guildId, messageEvent.channelId, messageEvent.id).catch(() => console.error('Prism could not refresh a sticky message.')) : null,
       community ? handleMessageEvent(runtime, guildId, server, messageEvent, community).catch(() => console.error('Prism could not process a message event.')) : null,
     ])
     return Response.json({ logEvents: forwardsLogEvents(safety), messages, features })

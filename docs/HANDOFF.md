@@ -4,6 +4,93 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="dashboard-ticket-invite-insights"></a>
+
+## 3 ธันวาคม 2026 · Ticket Analytics และ Invite Insights
+
+- **Community → Ticket analytics** แสดงยอดเปิดและปิดรายวันเป็น UTC ช่วง 7, 30 และ 90 วัน คิวที่รอรับหรือมีผู้รับแล้ว และค่ามัธยฐานเวลาปิดของทิกเก็ตที่ปิดในช่วงนั้น อ่านจาก `prism.tickets` ด้วยคิวรีที่กำหนดกิลด์ตามสิทธิ์ ไม่อ่านเนื้อหา Transcript และไม่มี migration ใหม่
+- **Welcome & Goodbye → Invite insights** อ่านลิงก์ปัจจุบันจาก Discord และสรุปยอดใช้ตามผู้สร้าง เก็บกลุ่มผู้สร้างที่ไม่ทราบ และตัดลิงก์หมดอายุหรือใช้ครบออก ไม่ส่งรหัสเชิญไปเบราว์เซอร์ ต้องให้ Prism มี Manage Server เพื่อให้ Discord ส่งข้อมูลจำนวนครั้งที่ใช้ รายงานไม่มีประวัติลิงก์ที่ถูกลบ และไม่เก็บเหตุการณ์ว่าแต่ละสมาชิกมาจากลิงก์ไหน [Discord Get Guild Invites](https://discord.com/developers/docs/resources/guild#get-guild-invites)
+- **ผลตรวจ** · TypeScript, ESLint, Production Build, 94 unit tests และ 53 integration tests ผ่าน ตรวจชนิดคอลัมน์ Production แบบอ่านอย่างเดียว และทดสอบคิวรีกับข้อมูล fixture ใน PostgreSQL สำหรับ timezone, backlog, median, ช่วงเวลา, ข้อมูลว่าง และการแยกกิลด์ ตรวจ Chromium ด้วยข้อมูลทดสอบที่ 320, 390, 768 และ 1,440 px ครอบคลุมการเปลี่ยนช่วงเวลา การแสดงข้อมูลว่าง การลองใหม่เมื่อสิทธิ์ไม่พอ และการล้นหน้าจอ
+- **ทดสอบจริงและงานค้าง** · ในกิลด์ทดสอบ ให้ผู้มี Manage Server เปิดรายงานทิกเก็ตและเทียบกับทิกเก็ตที่ปิดแล้ว จากนั้นให้ Prism มี Manage Server แล้วเทียบยอด Invite Insights กับ Server Settings → Invites การติดตามการเข้ารายบุคคลยังต้องใช้ Member Worker ฟีเจอร์อื่นที่ค้าง ได้แก่ Voice XP, Reaction Roles, Counters, Shop Status, FAQ ใน Discord, Auto Reacts, Custom Panel templates, Honeypot, Suggestions และ Scheduled Announcements
+
+<a id="member-worker-rollout"></a>
+
+## 3 ธันวาคม 2026 · เตรียมเปิด Member Worker
+
+- เพิ่ม `apps/voice-worker/compose.members.yaml` เพื่อเริ่ม Worker แยกจาก Music Worker และ Lavalink ใช้ Dockerfile เดิมและรับเฉพาะตัวแปรที่ Member Worker ใช้
+- ตรวจ Compose ด้วยค่าทดสอบแล้ว มีเฉพาะ service `members` และปฏิเสธเมื่อขาด token อย่างใดอย่างหนึ่ง ทดสอบ Worker 19 รายการ ผ่านเว็บ integration ของ Verification และ Community 11 รายการ และ unit ของ Sticky และไอคอน 3 รายการ ตรวจ Node ว่าหยุดก่อนเชื่อม Discord เมื่อขาด token หรือ origin เป็น HTTP ส่วน Docker image build ใน Cloud หยุดเพราะพื้นที่ดิสก์ไม่พอ ให้ build ซ้ำบนโฮสต์จริง
+- ตรวจ Production แล้ว `/api/webhooks/member-events` ยังตอบ 503 และ Vercel ไม่มี `PRISM_MEMBER_EVENTS_TOKEN` จากการตรวจชื่อคีย์ สภาพแวดล้อมที่เข้าถึงได้ไม่มี Worker ที่รันอยู่หรือโฮสต์ถาวรที่เชื่อมไว้ ยังไม่ได้เปิด Gateway หรือทดสอบกดรับยศและโพสต์ Sticky ใน Discord จริง
+- รับชื่อโฮสต์และสิทธิ์เข้าถึงจากเจ้าของ แล้วตั้ง secret ให้ตรงกันบนโฮสต์กับ Vercel ตรวจ Server Members Intent เริ่ม Compose และ redeploy Vercel รอรายงาน Member Worker ใน Overview แล้วทดสอบกดรับยศและโพสต์ซ้ำตามคูลดาวน์ในห้องทดสอบ [คู่มือเปิดและทดสอบ Worker](../apps/voice-worker/README.md#verify-verification-and-sticky-messages-in-the-same-guild)
+
+<a id="verification-panel"></a>
+
+<a id="blockd-dashboard-additions"></a>
+
+## 3 ธันวาคม 2026 · Blockd Dashboard additions
+
+- **Bot Profile** · เปิดจากเมนูจัดการเซิร์ฟเวอร์เพื่อแก้ชื่อเล่น ประวัติ รูปโปรไฟล์และแบนเนอร์รายเซิร์ฟเวอร์ ใช้ Discord REST API และตรวจ Manage Server จาก OAuth และสิทธิ์ล่าสุดของกิลด์ การแก้ชื่อเล่นต้องให้ Prism มี Change Nickname การอัปโหลดรับ PNG หรือ JPEG ไม่เกิน 1 MB และตรวจรูปแบบและขนาดที่ API ด้วย ฟิลด์ว่างคืนค่าเริ่มต้น ถ้า Discord ไม่ส่ง bio ปัจจุบันกลับมา มีปุ่ม Reset bio แยก ภาพและข้อความถูกส่งไป Discord โดยตรง บริการนี้ใช้การเชื่อมต่อเดิมและไม่ต้องลง Member Worker [Discord API](https://discord.com/developers/docs/resources/guild#modify-current-member)
+- **Sticky Messages** · ตั้งหนึ่งข้อความต่อห้อง และช่วงพักระหว่าง 60–3,600 วินาที Worker ส่งเฉพาะกิจกรรมแชทจากสมาชิก ไม่ต้องเปิด Message Content Intent สำหรับ Sticky อย่างเดียว ฐานข้อมูล claim แบบ atomic ข้าม Worker กันเหตุการณ์ซ้ำและข้ามกิลด์ แล้วส่ง Discord ด้วย nonce และปิด mentions ลบข้อความเดิมของ Prism หลัง Discord ยืนยันข้อความใหม่เท่านั้น การปิดจะเก็บโพสต์ล่าสุดไว้ ข้อความที่ส่งอยู่ขณะกดปิดอาจส่งสำเร็จได้ ถ้า Discord ปฏิเสธการลบ ผู้ดูแลลบโพสต์เดิมใน Discord ได้
+- **Navigation** · Button roles ใช้รูปเคอร์เซอร์ Member actions ใช้รูปผู้ใช้พร้อมเฟือง Verification ใช้ลายนิ้วมือ และแต่ละเมนูใช้ไอคอน Lucide คนละตัวบนเดสก์ท็อปและมือถือ
+- **ตรวจแล้ว** · TypeScript, ESLint, production build, 92 unit tests, 52 integration tests และ Worker 19 tests ผ่าน ทดสอบ schema, การแยกกิลด์, การ replay, การเก็บโพสต์เดิมเมื่อ Discord ปฏิเสธ และการปิด Sticky กับ PostgreSQL ในเครื่อง ตรวจฟอร์มทั้งสองด้วย Chromium และ API fixture ที่ 320, 390, 768 และ 1,440 px ลง migration `supabase/migrations/20261203000900_prism_sticky_messages.sql` บน Supabase แล้วและตรวจว่าเปิด RLS และ role ของ Data API อ่านตารางไม่ได้
+- **งานเปิดใช้จริง** · Vercel Production ไม่มี `PRISM_MEMBER_EVENTS_TOKEN` ตรวจเฉพาะชื่อคีย์ ทดสอบ Bot Profile ในกิลด์ทดสอบด้วยบัญชี Manage Server และบทบาท Prism ที่ให้ Change Nickname ตั้ง token เดียวกันใน Vercel และโฮสต์ตาม [คู่มือ Worker](../apps/voice-worker/README.md#owner-setup-checklist) แล้ว redeploy เว็บและรัน `npm run start:members` ด้วย Worker รุ่นนี้ ตรวจ Overview ว่าเชื่อมแล้ว จากนั้นบันทึก Sticky ให้สมาชิกส่งข้อความหลังครบ cooldown และตรวจว่ามีข้อความ Prism เพียงสำเนาล่าสุด
+- **งานที่เหลือจาก Blockd** · Profile Bot ยังเหลือพรีวิวแบนเนอร์ การตั้งค่าห้องเสียง และรูปแบบชื่อขั้นสูง เพิ่ม Invite Insights และ Ticket Analytics แล้วตามบันทึกด้านบน หลังเชื่อม Worker ให้ทำ Invite Tracking ก่อนและเก็บสถานะไม่ทราบแหล่งเชิญเมื่อ Discord ระบุไม่ได้ จากนั้นทำ Voice XP, Counters, Pick / Reaction Roles และ Auto Reacts แยกงาน Custom Panel templates, Shop Status, FAQ ใน Discord, Honeypot, Tickets analytics / History, Suggestions และ Scheduled Announcements ตามผลสำรวจด้านล่าง ตรวจสี่หน้าอ้างอิงที่ยังเปิดไม่ได้ก่อนสรุปความเทียบเท่าทั้งชุด
+
+## 3 ธันวาคม 2026 · Verification Panel
+
+Dashboard → Welcome & Goodbye → Verification ใช้ตัวเลือกห้องและยศพร้อมตัวตรวจสิทธิ์เดิมของ Button Roles มีข้อความและพรีวิวตามธีม Prism เผยแพร่ปุ่ม Accept rules ที่เซ็นสำหรับการเพิ่มยศอย่างเดียว แผง Button Roles เดิมยังสร้างปุ่มรับและถอดยศได้ทั้งคู่ การเพิ่มยศใช้ Discord Interactions เดิมและมีการตรวจสิทธิ์ยศซ้ำตอนกด
+
+ผลตรวจบน Node 24 มี build, TypeScript, lint, unit 87 และ integration 50 ผ่าน รวมตรวจแผงยืนยันมีปุ่มเดียวและแผงเดิมมีสองปุ่ม งานที่ค้างคือทดสอบเผยแพร่ในห้องทดสอบ Discord แล้วใช้บัญชีสมาชิกกด Accept rules และตรวจว่าได้ยศที่กำหนด หากต้องการใช้ยศเพื่อเปิดห้อง ให้ตั้งสิทธิ์แต่ละห้องใน Discord และคงสิทธิ์อ่านห้องยืนยันของสมาชิกใหม่
+
+เพิ่ม Sticky Messages ในรอบถัดมาแล้ว Invite Tracking ยังอยู่ในแผน ดูผลเทียบเมนู Blockd ด้านล่าง
+
+<a id="blockd-dashboard-review"></a>
+
+## 3 ธันวาคม 2026 · เทียบเมนู Blockd จากภาพอ้างอิง
+
+เปลี่ยนไอคอนเมนู Prism เป็นรูปบ้านสำหรับ Overview และกราฟสำหรับ Analytics & insights รายการนำทางเดิมส่งไอคอนให้ทั้งเดสก์ท็อปและมือถือ ตรวจ build, TypeScript, lint, unit 87 และ integration 49 ผ่าน
+
+| เมนูที่เห็นในภาพ Blockd | ส่วนที่เกี่ยวข้องใน Prism และงานค้าง |
+| --- | --- |
+| Overview และ Analytics | มี Overview, Analytics & insights และ Setup & permissions |
+| All Settings และ Audit Logs | มีหน้าตั้งค่าแยกตามโมดูลและ Activity log ใช้ระบบเดิม |
+| Embed Builder และ Custom Panel | มี Announcement embeds, Live alerts & embeds และ Button roles ตรวจความต่างของ Custom Panel เมื่อเปิดหน้าอ้างอิงได้ |
+| Auto Reply | มี Rays · Autoresponders การตอบข้อความจริงต้องตั้ง Member Worker และ Message Content Intent |
+| Profile Bot, Shop Status และ Verification | ภาพแสดงเมนูเท่านั้น ต้องตรวจขอบเขต การตั้งค่า และสิทธิ์ของแต่ละเมนูจากเว็บก่อนเพิ่ม |
+
+### ตรวจจาก Chrome ที่เข้าถึง Dashboard แล้ว
+
+ตรวจเมนูหลัก 33 รายการและเปิดดู 29 หน้า ขอบเขตเป็นการอ่านหน้าจอ การบันทึก การส่งข้อความ และการเปิดใช้โมดูลยังไม่ได้ทดสอบ จากข้อผิดพลาดของการควบคุมแท็บยังเปิดยืนยัน Moderation Settings, Ticket Settings, Premium Ticket Analytics และ Documentation ไม่ได้ [Blockd Dashboard](https://blockd.online/dashboard/948612446829027389)
+
+| กลุ่ม | สิ่งที่เห็นและแนวทางสำหรับ Prism |
+| --- | --- |
+| Server | Overview มีตรวจสิทธิ์ กราฟ สมาชิก บอท กิจกรรม ผลของแต่ละระบบ และจำนวนวันที่สังเกตได้ Audit Logs แยกการแก้ไขในเว็บกับเหตุการณ์ Discord พร้อมช่วงวันที่ ต่อจาก Overview และ Activity log เดิม |
+| Customization และ Shop | Profile Bot มีพรีวิวแบนเนอร์ รูปแบบชื่อและการตั้งค่าห้องเสียง Custom Panel รวมเทมเพลตของหลายโมดูล Shop Status มีเวลาเปิดปิด ประกาศแยกสถานะ และเลือกเปลี่ยนชื่อห้อง Auto Reply มีรูปแบบ Plain Text กับ Embed ใช้ Embed editor และ Rays เดิมเมื่อขยาย |
+| Security | Verification มีแผงกดปุ่ม แจกยศ และตั้งค่าการบันทึกเหตุการณ์ AutoMod มีตัวกรองและข้อยกเว้นรายช่อง/ยศ Secure Protection มีการเตือนการเข้าเซิร์ฟเวอร์จำนวนมากและการเปลี่ยนแปลงใน Discord Honeypot มีห้องตรวจจับ ข้อยกเว้น และประวัติ ให้ประเมิน AutoMod และ Raid Protection เดิมก่อนเพิ่มกฎ |
+| Growth และ Roles | Invite Tracking แสดงอันดับกับประวัติเข้า Levels & EXP แยก XP จากข้อความกับเสียงและตั้งข้อยกเว้นได้ Server Statistics มี Discord Counters เปิดหน้า Pick Role และ Reaction Roles แล้ว Prism มี Button Roles และ Light XP จากข้อความ |
+| Messages | เปิด Welcome & Leave, Auto Responder, FAQ, Sticky Messages และ Auto Reacts แล้ว ใช้ Greetings และ Rays เดิมต่อ FAQ แบบกำหนดคำตอบ และแยก Sticky / Auto Reacts เป็นตัวเลือกเฉพาะเมื่อมี Worker พร้อม |
+| Tickets / Engagement | เปิด Panels, History, Giveaways, Events, Polls & Suggestions และ Announcements แล้ว Prism มีทิกเก็ตและ Transcript, Giveaways, Events, Polls และ Announcement embeds อยู่แล้ว พิจารณาคิวทีมและประวัติในระบบเดิม |
+
+Prism มี Verification Panel และ Sticky Messages แล้ว ขั้นต่อไปคือเปิด Member Worker บน Production ทดสอบเผยแพร่ในกิลด์ทดสอบ และเริ่ม Invite Tracking โดยแสดงสถานะไม่ทราบแหล่งเชิญเมื่อ Discord ระบุลิงก์ไม่ได้
+
+<a id="member-worker-health"></a>
+
+## 3 ธันวาคม 2026 · รายงานสถานะ Member Worker
+
+- ตรวจฐาน `94f4715` ตรงกับ Vercel Production และพบตาราง Wave 2 แล้ว มีโค้ด Tickets, Events/Polls, Giveaways, Auto Roles และ XP อยู่บน main ผลตรวจนี้ครอบคลุมโค้ดและ schema การทดสอบในกิลด์จริงยังค้าง
+- ใช้คำขอ community-tick เดิมที่ยืนยันตัวตนด้วย relay token รายงาน Discord client readiness ทุกนาที แยกจาก Voice Worker รุ่นเก่ายังเรียก tick ได้ เก็บเฉพาะเวลาฝั่งเซิร์ฟเวอร์และ boolean ในตารางแถวเดียว รายงานหมดอายุหลัง 3 นาที Overview มีสถานะ Needs setup, Awaiting first report, Connected, Disconnected, Report expired และ Unavailable
+- เว็บ build, lint, TypeScript, unit 87 และ integration 49 ผ่าน Worker typecheck, build และ 18 tests ผ่านบน Node 24.23 ใช้ TMPDIR ที่เป็น canonical path สำหรับเทสต์ catalog บน macOS ตรวจ query ด้วย PGlite ครอบคลุมตารางว่าง, upsert, สถานะ disconnected และหมดอายุ Apply migration บน Supabase แล้ว ยืนยัน RLS และไม่มีสิทธิ์ SELECT สำหรับ anon/authenticated ฐานจริงมี 0 รายงาน
+- **NOT CONFIGURED** Vercel ไม่มีชื่อคีย์ PRISM_MEMBER_EVENTS_TOKEN ตอนตรวจ ตรวจเฉพาะชื่อ ไม่สามารถยืนยัน process บนโฮสต์หรือ intent จากภายนอกได้ ขั้นแรกตั้งค่าตาม [คู่มือ Worker](../apps/voice-worker/README.md) รัน Member Worker รุ่นนี้หนึ่งตัว แล้วตรวจรายงานสดและการส่ง Welcome, Goodbye และ DM กับกิลด์ทดสอบจริง อย่าใช้ heartbeat อย่างเดียวเป็นหลักฐานส่งข้อความสำเร็จ
+
+[PR #15](https://github.com/blurdec/Prism/pull/15) ขึ้น [Production รุ่น 9f98c81](https://vercel.com/blurdecs-projects/prism-bot/Bzc2gjtv7uruWGXHLLKYcKTFHrZU) แล้ว ตรวจหลัง deploy ว่า Dashboard และ Status ตอบ 200 และ API Greetings ตอบ 401 เมื่อยังไม่ล็อกอิน
+
+ลำดับงานส่งต่อสำหรับรอบถัดไป
+
+1. เชื่อม Member Worker แล้วใช้สมาชิกทดสอบเข้าและออก ตรวจ Welcome, DM, Auto Role, Goodbye และกราฟสมาชิกในกิลด์เดียวกัน
+2. Staff Management เป็นข้อเสนอถัดไป ใช้ Tickets และ Moderation เดิมทำคิวงาน แสดงผู้รับผิดชอบ และตรวจสิทธิ์เข้าถึง Transcript
+3. ทดสอบ Voice Worker และ Lavalink บนโฮสต์ก่อนเพิ่ม Music Control และ Private Voice Rooms ใน Dashboard
+
+Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว งานที่ค้างคือทดสอบกับ Discord จริง
+
 ## สถานะ Production ที่ยืนยันล่าสุด
 
 - 3 ธันวาคม 2026 14:14 UTC: Production รุ่น `0396678` (PR #11) สถานะ Ready ตรงกับ `main` `/api/status` ตอบ 200 Web และ Interactions up ฐานข้อมูล degraded (1,340 ms) Shards, Lavalink และ Supabase Auth ยังไม่ได้ตั้งค่า
@@ -49,14 +136,14 @@
 
 ก่อนเริ่มตรวจ `main` และ Production (Wave 2) ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ `/api/status` บน Production รายงาน Lavalink `unconfigured` จึงข้ามข้อ e) Music control จาก Dashboard ตามเงื่อนไขของงาน ใช้ตารางเดิม `prism.wallets`, `prism.transactions`, `prism.member_levels` และ `prism.audit_logs` ไม่สร้างตารางซ้ำ Anti-nuke ทำเป็นงานสุดท้ายหลังเจ้าของอนุมัติ ค่าเริ่มต้นแจ้งเตือนอย่างเดียว
 
-**ข้อมูล** migration `20261203000800_prism_wave3.sql` รันซ้ำได้ · `prism.wallets` เพิ่ม `last_daily`, `last_work_at`, `updated_at` · `prism.transactions` เพิ่ม `idempotency_key` (unique ต่อกิลด์), `balance_after`, `actor_id`, `details` · ตารางใหม่ใน `prism_community`: `member_profiles` (bio ≤160 ตัว), `member_facets`, `chambers` (เจ้าของหนึ่งห้องต่อกิลด์), `starboard_posts`, `scheduled_messages` (request key ไม่ซ้ำ, ทำซ้ำ 0/24/168 ชั่วโมง, ล้มเหลวหลัง 3 ครั้ง) · Anti-nuke บันทึกใน `prism.audit_logs` ด้วย partial unique index กันซ้ำ · ค่าตั้งใน `prism.guilds.settings_json` คีย์ `shards`, `profiles`, `chambers`, `starboard`, `reminders`, `autoDelete`, `staff`, `antiNuke` · เปิด RLS และ revoke จาก anon/authenticated ทุกตาราง
+**ข้อมูล** migration `20261203001000_prism_wave3.sql` รันซ้ำได้ · `prism.wallets` เพิ่ม `last_daily`, `last_work_at`, `updated_at` · `prism.transactions` เพิ่ม `idempotency_key` (unique ต่อกิลด์), `balance_after`, `actor_id`, `details` · ตารางใหม่ใน `prism_community`: `member_profiles` (bio ≤160 ตัว), `member_facets`, `chambers` (เจ้าของหนึ่งห้องต่อกิลด์), `starboard_posts`, `scheduled_messages` (request key ไม่ซ้ำ, ทำซ้ำ 0/24/168 ชั่วโมง, ล้มเหลวหลัง 3 ครั้ง) · Anti-nuke บันทึกใน `prism.audit_logs` ด้วย partial unique index กันซ้ำ · ค่าตั้งใน `prism.guilds.settings_json` คีย์ `shards`, `profiles`, `chambers`, `starboard`, `reminders`, `autoDelete`, `staff`, `antiNuke` · เปิด RLS และ revoke จาก anon/authenticated ทุกตาราง
 
 **โค้ด** `lib/community/` (`tools.ts` ฟังก์ชันล้วน, `tools-db.ts` SQL, `tools-runtime.ts` คำสั่งและเหตุการณ์, `staff.ts`, `tool-requests.ts`, `tool-routes.ts`) · API `app/api/dashboard/{shards,profiles,chambers,starboard,scheduled,auto-delete,staff,anti-nuke}` · คำสั่ง `/shards`, `/profile`, `/chamber`, `/remind` ตอบแบบ deferred (ephemeral) · relay รับ voice, reaction และ audit log และส่งกฎฟีเจอร์กลับให้ Worker · `community-tick` รัน Giveaway, Scheduled และ Auto delete คู่ขนาน · `authorize(..., module)` ให้ Manager เข้าเฉพาะโมดูลที่อนุญาต · UI `shards-panel`, `profiles-panel`, `chambers-panel`, `server-tools-panel`, `staff-panel`, `anti-nuke-panel` · Worker เพิ่ม intent GuildVoiceStates, GuildMessageReactions, GuildModeration
 
 | สถานะ | รายการ | รายละเอียด |
 | --- | --- | --- |
-| PASS | เว็บ | Node 24.23.0: lint, typecheck, build, unit 96 (+10) และ integration 54 (+5) ผ่าน ครอบคลุมไม่มีสิทธิ์ (ไม่มี Manage Channels/Manage Messages, Prism ไม่มี Move Members/View Audit Log/Manage Roles, Manager เข้าโมดูลที่ไม่ได้รับไม่ได้, Manager แก้ Staff/Anti-nuke ไม่ได้), ข้อมูลว่าง (ไม่มีกระเป๋า, ไม่มีโปรไฟล์, ไม่มีรายการตั้งเวลา) และการรันซ้ำ (daily วันเดียวกัน, interaction id เดิม, request key เดิม, เข้า lobby ซ้ำ, เปลี่ยนชื่อห้องภายใน 10 นาที) |
-| PASS | Worker | typecheck และ 21 tests (+3) ผ่าน |
+| PASS | เว็บ | Node 24.23.0: lint, typecheck, build, unit 104 และ integration 58 (รวมกับ main ล่าสุด) ผ่าน ครอบคลุมไม่มีสิทธิ์ (ไม่มี Manage Channels/Manage Messages, Prism ไม่มี Move Members/View Audit Log/Manage Roles, Manager เข้าโมดูลที่ไม่ได้รับไม่ได้, Manager แก้ Staff/Anti-nuke ไม่ได้), ข้อมูลว่าง (ไม่มีกระเป๋า, ไม่มีโปรไฟล์, ไม่มีรายการตั้งเวลา) และการรันซ้ำ (daily วันเดียวกัน, interaction id เดิม, request key เดิม, เข้า lobby ซ้ำ, เปลี่ยนชื่อห้องภายใน 10 นาที) |
+| PASS | Worker | typecheck และ 22 tests ผ่าน (รวม Sticky จาก main) |
 | PASS | SQL | PGlite: migration รันซ้ำได้, daily/work/เดิมพัน/ปรับยอด, เดิมพันพร้อมกันไม่ติดลบ, แยกกิลด์, Facets, Chambers, Starboard claim และ retry, Scheduled จำกัดจำนวน lease ทำซ้ำ และล้มเหลวหลัง 3 ครั้ง, Anti-nuke กันซ้ำและนับในช่วงเวลา |
 | PASS | หน้าจอ | Chrome ที่ 390 และ 1280px ด้วย API จำลอง ทั้ง 8 หน้า ไม่มีส่วนล้นแนวนอนหรือ console error |
 | NOT CONFIGURED | Member Worker | ยังไม่มี `PRISM_MEMBER_EVENTS_TOKEN` และโฮสต์ Worker: Chambers, Starboard, Anti-nuke, Scheduled และ Auto delete ยังไม่ทำงาน (คำสั่ง slash ทำงานได้เมื่อมี Interactions endpoint) |

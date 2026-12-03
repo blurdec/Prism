@@ -66,7 +66,7 @@ export class FollowUps {
 }
 
 export type TriggerRule = { id: string; trigger: string; match: 'exact' | 'contains' | 'starts'; cooldownSeconds: number; channelIds: string[] }
-export type MessageRules = { xpCooldownSeconds: number | null; triggers: TriggerRule[] }
+export type MessageRules = { xpCooldownSeconds: number | null; triggers: TriggerRule[]; sticky?: { channelId: string; cooldownSeconds: number }[] }
 // Wave 3: what to forward for Chambers (voice), Starboard (reactions) and Anti-nuke (audit log entries).
 export type FeatureRules = { lobbyChannelId: string | null; chambers: boolean; starEmoji: string | null; antiNuke: boolean }
 export type RelayOutcome = {
@@ -80,7 +80,7 @@ const snowflake = (value: unknown): value is string => typeof value === 'string'
 
 export function readMessageRules(value: unknown): MessageRules | undefined {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
-  const { xpCooldownSeconds, triggers } = value as Record<string, unknown>
+  const { xpCooldownSeconds, triggers, sticky } = value as Record<string, unknown>
   if (xpCooldownSeconds !== null && (typeof xpCooldownSeconds !== 'number' || !Number.isInteger(xpCooldownSeconds)
     || xpCooldownSeconds < 30 || xpCooldownSeconds > 3_600)) return undefined
   if (!Array.isArray(triggers) || triggers.length > 20) return undefined
@@ -94,7 +94,16 @@ export function readMessageRules(value: unknown): MessageRules | undefined {
       || !Array.isArray(channelIds) || channelIds.length > 25 || !channelIds.every(snowflake)) return undefined
     rules.push({ id, trigger, match, cooldownSeconds, channelIds })
   }
-  return { xpCooldownSeconds, triggers: rules }
+  const stickies: NonNullable<MessageRules['sticky']> = []
+  if (Array.isArray(sticky)) {
+    for (const item of sticky.slice(0, 500)) {
+      if (item === null || typeof item !== 'object') continue
+      const { channelId, cooldownSeconds } = item as Record<string, unknown>
+      if (snowflake(channelId) && typeof cooldownSeconds === 'number'
+        && Number.isInteger(cooldownSeconds) && cooldownSeconds >= 60 && cooldownSeconds <= 3600) stickies.push({ channelId, cooldownSeconds })
+    }
+  }
+  return { xpCooldownSeconds, triggers: rules, ...(stickies.length ? { sticky: stickies } : {}) }
 }
 
 export function readFeatureRules(value: unknown): FeatureRules | undefined {

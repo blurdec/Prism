@@ -4,7 +4,7 @@ import { discordOAuthConfig } from '@/lib/dashboard/config'
 import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
-import { eligibleButtonRoles, signRoleButton } from '@/lib/discord/button-roles'
+import { eligibleButtonRoles, rolePanelComponents, type RolePanelKind } from '@/lib/discord/button-roles'
 import { canUseNotificationChannel, discordFetch, listEmbedChannels } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 import { isSnowflake } from '@/types/discord'
@@ -33,7 +33,7 @@ async function handle(request: NextRequest, publish: boolean) {
 
   const guildIds = request.nextUrl.searchParams.getAll('guildId')
   let guildId = guildIds[0]
-  let input: { channelId: string; roleId: string; message: string; nonce: string } | null = null
+  let input: { channelId: string; roleId: string; message: string; nonce: string; kind?: RolePanelKind } | null = null
   if (publish) {
     if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') return fail(415, 'Expected JSON.')
     const parsed = await readSettingsRequest(request)
@@ -42,8 +42,9 @@ async function handle(request: NextRequest, publish: boolean) {
     guildId = parsed.body.guildId
     if (!isRecord(changes) || !isSnowflake(changes.channelId) || !isSnowflake(changes.roleId)
       || typeof changes.message !== 'string' || !changes.message.trim() || changes.message.length > 500
+      || (changes.kind !== undefined && changes.kind !== 'roles' && changes.kind !== 'verification')
       || typeof changes.nonce !== 'string' || !/^[0-9a-f]{24}$/.test(changes.nonce)) return fail(400, 'Choose a channel and role and enter a message of up to 500 characters.')
-    input = { channelId: changes.channelId, roleId: changes.roleId, message: changes.message.trim(), nonce: changes.nonce }
+    input = { channelId: changes.channelId, roleId: changes.roleId, message: changes.message.trim(), nonce: changes.nonce, ...(changes.kind === 'verification' ? { kind: changes.kind } : {}) }
   }
   if (!isSnowflake(guildId) || (!publish && guildIds.length !== 1)) return fail(400, 'Invalid Discord server.')
 
@@ -71,10 +72,7 @@ async function handle(request: NextRequest, publish: boolean) {
       body: JSON.stringify({
         content: input.message, allowed_mentions: { parse: [] },
         nonce: createHash('sha256').update(`${guildId}:${viewer.id}:${JSON.stringify(input)}`).digest('hex').slice(0, 24), enforce_nonce: true,
-        components: [{ type: 1, components: [
-          { type: 2, style: 1, label: 'Get role', custom_id: signRoleButton(guildId, roleId, 'add', auth.sessionSecret) },
-          { type: 2, style: 2, label: 'Remove role', custom_id: signRoleButton(guildId, roleId, 'remove', auth.sessionSecret) },
-        ] }],
+        components: rolePanelComponents(guildId, roleId, input.kind ?? 'roles', auth.sessionSecret),
       }),
     })
     if (!response.ok) {

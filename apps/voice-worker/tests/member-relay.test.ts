@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  FeatureGate, FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readFeatureRules, readOutcome, roleChanges, voiceForward, watchedAuditActions,
+  FeatureGate, FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readFeatureRules, readMessageRules, readOutcome, roleChanges, voiceForward, watchedAuditActions,
 } from '../src/member-relay.js'
 
 const guildId = '123456789012345678'
@@ -127,4 +127,11 @@ test('voice changes are forwarded only for the lobby or an emptied channel', () 
   assert.equal(voiceForward(rules, null, '323456789012345678', false), false)
   assert.equal(voiceForward({ ...rules, chambers: false }, rules.lobbyChannelId, null, false), false)
   assert.ok(watchedAuditActions.has(12) && watchedAuditActions.has(32) && !watchedAuditActions.has(1))
+})
+
+test('reads sticky channel cooldowns alongside existing message rules', () => {
+  const channelId = '1400000000000000001'
+  assert.deepEqual(readMessageRules({
+    xpCooldownSeconds: 30, triggers: [], sticky: [{ channelId, cooldownSeconds: 60 }, { channelId, cooldownSeconds: 0 }],
+  }), { xpCooldownSeconds: 30, triggers: [], sticky: [{ channelId, cooldownSeconds: 60 }] })
 })

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { NextRequest } from 'next/server.js'
 import { GET, POST } from '../app/api/dashboard/button-roles/route'
-import { changeButtonRole, eligibleButtonRoles, signRoleButton, verifyRoleButton } from '../lib/discord/button-roles'
+import { changeButtonRole, eligibleButtonRoles, rolePanelComponents, signRoleButton, verifyRoleButton } from '../lib/discord/button-roles'
 
 const guildId = '100000000000000001'
 const botId = '100000000000000002'
@@ -21,6 +21,16 @@ test('role buttons are bound to their server, role, and action', () => {
   assert.equal(verifyRoleButton(button, botId, secret), null)
   assert.equal(verifyRoleButton(button.replace(':add:', ':remove:'), guildId, secret), null)
   assert.equal(verifyRoleButton(button.replace(roleId, moderatorId), guildId, secret), null)
+})
+
+test('verification publishes one signed role grant while role panels retain both options', () => {
+  const [verification] = rolePanelComponents(guildId, roleId, 'verification', secret)
+  const [roles] = rolePanelComponents(guildId, roleId, 'roles', secret)
+  assert.ok(verification && roles)
+  assert.deepEqual(verification.components.map(button => [button.label, verifyRoleButton(button.custom_id, guildId, secret)]),
+    [['Accept rules', { roleId, action: 'add' }]])
+  assert.deepEqual(roles.components.map(button => [button.label, verifyRoleButton(button.custom_id, guildId, secret)?.action]),
+    [['Get role', 'add'], ['Remove role', 'remove']])
 })
 
 test('only ordinary roles below Prism and the publisher can be offered or changed', async t => {
