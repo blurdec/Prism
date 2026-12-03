@@ -1,5 +1,6 @@
 import { listGuildRoles, listVisibleGuildChannels } from '@/lib/notifications/discord'
 import { isSnowflake } from '@/types/discord'
+import { ResourceEditor } from './resource-editor'
 import { ServerDirectoryList } from './server-directory-list'
 
 const channelTypes: Record<number, string> = { 0: 'Text', 2: 'Voice', 4: 'Category', 5: 'Announcements', 13: 'Stage', 15: 'Forum', 16: 'Media' }
@@ -13,15 +14,15 @@ export async function ServerDirectory({ guildId, viewerId, view }: { guildId: st
   try {
     if (view === 'roles') {
       const roles = await listGuildRoles(config, guildId)
-      if (roles) return <ServerDirectoryList label="roles" rows={roles.map(role => ({
+      if (roles) return <><ResourceEditor guildId={guildId} view="roles" rows={roles.filter(role => role.id !== guildId && !role.managed)} /><ServerDirectoryList label="roles" rows={roles.map(role => ({
         id: role.id, name: role.name, type: role.managed ? 'Managed by Discord or an integration' : 'Server role',
-      }))} />
+      }))} /></>
     } else {
       const channels = await listVisibleGuildChannels(config, guildId, viewerId)
-      if (channels) return <ServerDirectoryList label="channels" rows={channels.map(channel => ({
+      if (channels) return <><ResourceEditor guildId={guildId} view="channels" rows={channels} /><ServerDirectoryList label="channels" rows={channels.map(channel => ({
         id: channel.id, name: channel.name, type: channelTypes[channel.type] ?? 'Channel',
         href: channel.type === 4 ? undefined : `https://discord.com/channels/${guildId}/${channel.id}`,
-      }))} />
+      }))} /></>
     }
   } catch {
     return <p role="alert" className="text-rose-200">Discord did not return the directory. Reload to try again.</p>

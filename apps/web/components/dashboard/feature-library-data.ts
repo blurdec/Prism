@@ -17,9 +17,10 @@ type Feature = {
 export const dashboardFeatureGroups: readonly { title: string; features: readonly Feature[] }[] = [
   { title: 'Server & permissions', features: [
     { title: 'Quick Setup', description: 'Check the selected server, channel access, and the integrations that need configuration.', state: 'available', view: 'overview' },
+    { title: 'Analytics & insights', description: 'Review the Discord snapshot and observed member joins and departures when the relay is connected.', state: 'setup', view: 'analytics' },
     { title: 'Channel access', description: 'Find text channels where your account and Prism can send embeds.', state: 'setup', view: 'setup' },
-    { title: 'Channel directory', description: 'Review Discord channels visible to your account and Prism.', state: 'setup', view: 'channels' },
-    { title: 'Role directory', description: 'Inspect roles supplied by Discord for this server.', state: 'setup', view: 'roles' },
+    { title: 'Channel directory', description: 'Review visible Discord channels and manage names, categories, slowmode, and posting locks with the required permissions.', state: 'setup', view: 'channels' },
+    { title: 'Role directory', description: 'Inspect roles and manage names, colors, selected permissions, ordering, and assignments when permitted.', state: 'setup', view: 'roles' },
     { title: 'Activity log', description: 'Review recent Prism events when server activity is available.', state: 'setup', view: 'activity' },
     { title: 'Audit filters', description: 'Find configuration changes by date, module, and administrator.', state: 'planned' },
     { title: 'Module access for staff', description: 'Delegate selected tools to a Discord role using module-level permissions.', state: 'planned' },
@@ -27,6 +28,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
   ] },
   { title: 'Moderation & safety', features: [
     { title: 'Spam protection', description: 'Configure Discord AutoMod rules for spam and excessive mentions.', state: 'setup', view: 'anti-spam' },
+    { title: 'Member moderation', description: 'Kick, ban, or time out a Discord member with role hierarchy and permission checks.', state: 'setup', view: 'member-actions' },
     { title: 'Moderation cases', description: 'Keep a record of warnings, timeouts, and bans with reasons and moderator attribution.', state: 'planned' },
     { title: 'Moderation alerts', description: 'Route configured rule alerts to a staff channel.', state: 'planned' },
     { title: 'Raid response', description: 'Give moderators a quick way to review suspicious activity and apply temporary restrictions.', state: 'planned' },

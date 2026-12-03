@@ -113,5 +113,5 @@ test('the server directory shows voice channels and respects both Discord channe
     if (Object.hasOwn(fixture, path)) return Response.json(fixture[path])
     throw new Error('Unexpected mocked Discord path: ' + path)
   })
-  assert.deepEqual(await listVisibleGuildChannels({ discordBotId: botId, discordBotToken: 'fixture' }, guildId, actorId), [voice])
+  assert.deepEqual(await listVisibleGuildChannels({ discordBotId: botId, discordBotToken: 'fixture' }, guildId, actorId), [{ ...voice, parentId: null }])
 })

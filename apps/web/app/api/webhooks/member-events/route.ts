@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { recordMemberActivity } from '@/lib/dashboard/member-activity'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { readSettingsRequest } from '@/lib/dashboard/settings-request'
@@ -27,9 +29,18 @@ export async function POST(request: Request) {
     || typeof event.id !== 'string' || !/^[a-z0-9:-]{1,96}$/.test(event.id)
     || !isSnowflake(event.userId) || typeof event.username !== 'string' || event.username.length > 100
     || typeof event.server !== 'string' || event.server.length > 100 || typeof event.bot !== 'boolean'
-    || typeof event.count !== 'number' || !Number.isSafeInteger(event.count) || event.count < 0
+    || typeof event.count !== 'number' || !Number.isSafeInteger(event.count) || event.count < 0 || event.count > 2_147_483_647
     || typeof event.avatar !== 'string' || !/^https:\/\/cdn\.discordapp\.com\/(?:avatars|embed\/avatars)\/[a-zA-Z0-9_/.-]+$/.test(event.avatar))
     return new Response(null, { status: 400 })
+
+  const activity = { id: event.id, kind: event.kind, count: event.count } as const
+  after(async () => {
+    try {
+      await recordMemberActivity(config, guildId, activity)
+    } catch {
+      console.error('Prism could not record a member activity event.')
+    }
+  })
 
   const member = { userId: event.userId, username: event.username, server: event.server, count: event.count, avatar: event.avatar }
   const bot = { discordBotId: config.clientId, discordBotToken }

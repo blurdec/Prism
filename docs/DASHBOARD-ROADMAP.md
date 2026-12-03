@@ -13,6 +13,21 @@
 | Ticket Tool | แยก Panel, หมวด Ticket, ทีมที่เข้าถึงได้ และทดสอบการเปิดและปิดก่อนใช้งานจริง | เริ่มจากหนึ่ง Panel และหนึ่งหมวดที่เปิด รับเรื่อง และปิด Ticket ได้ครบ พร้อมเข้าถึง Transcript ตามสิทธิ์ [Ticket Tool Quick Start](https://ticket-tool.app/docs/getting-started/quick-start) · [Ticket permissions](https://ticket-tool.app/docs/concepts/permissions) |
 | Discord | Community Onboarding ให้สมาชิกเลือกบทบาทและห้องได้ และ AutoMod ส่งเหตุการณ์ไปยังห้องทีมม็อดที่กำหนด | ทำ Quick Setup สำหรับแอดมิน Prism และใช้ความสามารถ native ของ Discord ในจุดที่รองรับ [Discord Community Onboarding](https://support.discord.com/hc/en-us/articles/11074987197975-Community-Onboarding-FAQ) · [Discord AutoMod guidance](https://support.discord.com/hc/en-us/articles/10989121220631-How-to-Protect-Your-Server-from-Raids-101) |
 
+## Dashboard Upgrade — ลำดับส่งมอบ
+
+| ช่วง | ขอบเขตและเกณฑ์จบ | สถานะ |
+| --- | --- | --- |
+| 1 · Overview และ Analytics | ใช้ OAuth และ Discord API เดิม ตรวจ REST แยกจาก Gateway แสดงจำนวนสมาชิกแบบประมาณการ ห้องที่มองเห็น และบทบาท อ่าน Activity เดิมและรวม join/leave จาก Member Worker โดยกันซ้ำ | ทำ Overview, Search, Analytics และ Member Growth แล้ว ต้องเปิด Worker จึงมีเหตุการณ์จริง |
+| 2 · Discord operations | ใช้สิทธิ์ของผู้ใช้และบอทจาก Discord ตรวจลำดับยศและห้องภายในกิลด์ ปิดช่องลบโดยไม่ยืนยัน ใช้ Discord Audit Log Reason และจำกัดการเปลี่ยนชื่อช่อง 10 นาที | ทำ Channel CRUD, category, ordering, slowmode และ lock ของ @everyone พร้อม Role CRUD, color, permission ที่กำหนดไว้, ordering และ assignment แล้ว ตัวแก้ permission overrides ขั้นสูงยังค้าง |
+| 3 · Moderation และ Insights | กฎ AutoMod เดิมทำงานร่วมกับคำสั่งม็อดที่ตรวจสิทธิ์ เพิ่มเคสเตือนและ log พร้อมตัวกรอง เก็บตัวนับข้อความ คำสั่ง Voice และ engagement จากแหล่งข้อมูลจริง | ทำ Kick/Ban/Timeout แล้ว ระบบเคสเตือน ประวัติทีมงาน Alerts และ metrics เพิ่มเติมยังค้าง |
+| 4 · Community, Tickets และ Events | รักษา Button Roles, Welcome และ DM เพิ่มการยืนยันสมาชิก, Auto Roles, Events และ Ticket Panel ที่เปิด/รับเรื่อง/ปิดได้ พร้อม Transcript ส่วนตัว 60 วินาที | งานใหม่ในช่วงนี้ยังค้างและต้องทดสอบในกิลด์จริง |
+| 5 · Automation และ Music | ต่อ Live alerts/Embed เดิมด้วยผลส่งรายบัญชีและทดสอบข้อความ เพิ่ม scheduled jobs และควบคุม Lavalink จาก Dashboard โดยตรวจ DJ และช่องเสียง ทำ Server Setup Wizard กับเทมเพลตที่ป้องกันการรันซ้ำ | มีตัวตั้งค่า Live, Embed, Welcome, DJ และพรีวิวเทมเพลตเดิม การส่งต่อและตัวควบคุมใหม่ยังค้าง |
+| 6 · Economy และ Club | ต่อ XP, โปรไฟล์, เครดิตและเกมเข้า PostgreSQL แบบ atomic/idempotent ตรวจ leaderboard แล้วเชื่อม Discord SKUs และ Entitlements เพื่อแสดงสิทธิ์สมาชิกจริง | ใช้หน้าตั้งค่าที่มีอยู่ ระบบเศรษฐกิจถาวรและ Subscription จริงยังค้าง |
+
+ทำแต่ละช่วงจากข้อมูลจริง เมื่อข้อมูลยังไม่มีให้แสดงสถานะตามแหล่งข้อมูลและทดสอบกิลด์แยกก่อนเปิดใช้จริง การเริ่ม Analytics จาก Member Worker เก็บเฉพาะสถิติที่ relay ได้รับ รักษาช่องทางเดิมสำหรับ Welcome/Goodbye การเก็บข้อความ คำสั่ง และเสียงต้องออกแบบขอบเขตข้อมูลและอายุการเก็บก่อน
+
+[Discord Guild API](https://docs.discord.com/developers/resources/guild) · [Discord Channel API](https://docs.discord.com/developers/resources/channel)
+
 ## รอบ UI ที่เพิ่มใน Dashboard
 
 - Overview มี Quick Setup และทางลัดเข้า Feature library มีรายการ 45 ฟีเจอร์ใน 6 หมวด พร้อมค้นและกรองตามสถานะ จากเมนูเซิร์ฟเวอร์เปิดด้วย `?view=features`

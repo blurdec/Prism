@@ -1,3 +1,7 @@
+import { Suspense } from 'react'
+import { DashboardSearch } from '@/components/dashboard/dashboard-search'
+import { LiveOverview } from '@/components/dashboard/live-overview'
+import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
@@ -12,6 +16,7 @@ import { QuickSetup } from '@/components/dashboard/quick-setup'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
+import { ModerationActions } from '@/components/dashboard/moderation-actions'
 import { AutoModEditor } from '@/components/dashboard/automod-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { Decorator } from '@/components/demo/decorator'
@@ -40,6 +45,7 @@ export async function generateMetadata({ params }: { params: GuildParams }) {
 const groups = [
   { title: 'Server', items: [
     { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'analytics', label: 'Analytics & insights', icon: Activity },
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
     { id: 'features', label: 'Feature library', icon: LayoutGrid },
     { id: 'channels', label: 'Discord channels', icon: Hash },
@@ -49,6 +55,7 @@ const groups = [
   ] },
   { title: 'Moderation', items: [
     { id: 'anti-spam', label: 'Anti-spam', icon: ShieldAlert },
+    { id: 'member-actions', label: 'Member actions', icon: Shield },
   ] },
   { title: 'Welcome & Goodbye', items: [
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
@@ -77,7 +84,7 @@ const sections: Section[] = groups.flatMap(group => [...group.items] as Section[
 export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<{ view?: string | string[] }> }) {
   const [{ guildId }, { view: request }] = await Promise.all([params, searchParams])
   const active: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
-  const needsDatabase = ['overview', 'activity', 'music', 'economy', 'tickets'].includes(active.id)
+  const needsDatabase = ['overview', 'analytics', 'activity', 'music', 'economy', 'tickets'].includes(active.id)
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const data = await getDashboard(guildId, locale, needsDatabase)
@@ -173,7 +180,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {account && <div className={styles.sidebarAccount}>{account}</div>}
       </aside>
       <main id="main-content" tabIndex={-1} className={styles.workspaceContent}>
-        <h1 className="sr-only">{selectedGuild.name}</h1>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="min-w-0 break-words text-xl font-semibold sm:text-2xl">{active.label}</h1>
+          <DashboardSearch serverPath={serverPath} sections={sections.map(({ id, label }) => ({ view: id, label }))} />
+        </div>
         {status === 'error' && <p className="mb-4 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-100" role="alert">
           {data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}{' '}
           <Link href={viewLink(active.id)} className="underline">{t('ลองอีกครั้ง', 'Try again')}</Link>
@@ -184,10 +194,31 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <ServerDirectory guildId={selectedGuild.id} viewerId={data.viewer.id} view={active.id} />
           </GuildSection>
         )}
-        {active.id === 'overview' && (
-          <div className="space-y-4">
-            <QuickSetup serverPath={serverPath} />
+        {(active.id === 'overview' || active.id === 'analytics') && (
+          <div className="min-w-0 space-y-4">
+            <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Checking Discord and the gateway…</p>}>
+              <LiveOverview guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} analytics={active.id === 'analytics'} />
+            </Suspense>
+            {active.id === 'overview' && <>
+              <section className="space-y-3 rounded-xl border border-white/10 p-4" aria-labelledby="overview-actions">
+                <h2 id="overview-actions" className="text-lg font-semibold">Quick actions</h2>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { view: 'setup', label: 'Check permissions' }, { view: 'notifications', label: 'Manage live alerts' },
+                    { view: 'embeds', label: 'Create an embed' }, { view: 'analytics', label: 'View analytics' },
+                  ].map(action => <Link key={action.view} className="button min-h-11" href={viewLink(action.view)}>{action.label}</Link>)}
+                </div>
+              </section>
+              <QuickSetup serverPath={serverPath} />
+            </>}
+            <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Loading member activity…</p>}>
+              <MemberInsights guildId={selectedGuild.id} compact={active.id === 'overview'} />
+            </Suspense>
             {stats && <ActivityChart stats={stats} />}
+            {active.id === 'overview' && <AuditList activity={stats?.activity ?? []} locale={locale} />}
+            {active.id === 'analytics' && <p className="muted rounded-lg border border-white/10 p-4 text-sm">
+              Message counts, active channels and members, command usage, and voice duration are unavailable until those events are collected.
+            </p>}
           </div>
         )}
         {active.id === 'features' && (
@@ -208,6 +239,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </GuildSection>}
         {active.id === 'button-roles' && <GuildSection id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={Tags}>
           <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} />
+        </GuildSection>}
+        {active.id === 'member-actions' && <GuildSection id="member-actions" title="Moderate a member"
+          description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action." icon={Shield}>
+          <ModerationActions guildId={selectedGuild.id} />
         </GuildSection>}
         {active.id === 'anti-spam' && <GuildSection id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam and excessive mentions before messages appear." icon={ShieldAlert}>
           <AutoModEditor key={selectedGuild.id} guildId={selectedGuild.id} />

@@ -90,6 +90,10 @@ export default function PrivacyPage() {
           <p className="muted mt-2 leading-relaxed">{t.server}</p>
           <p className="muted mt-2 leading-relaxed">{t.demo}</p>
         </section>
+        <section aria-labelledby="membership-activity-title">
+          <h2 id="membership-activity-title" className="text-xl font-semibold sm:text-2xl">Member activity</h2>
+          <p className="muted mt-2 leading-relaxed">When the Member Worker is connected, Prism records join and departure events for server analytics. An event record contains the server ID, event type, received time, reported member count, and a hashed key to avoid counting retries twice. Server administrators see aggregate counts. New events remove that server’s records older than 45 days.</p>
+        </section>
         <section aria-labelledby="tickets-title">
           <h2 id="tickets-title" className="text-xl font-semibold sm:text-2xl">{t.ticketTitle}</h2>
           <p className="muted mt-2 leading-relaxed">{t.ticket}</p>

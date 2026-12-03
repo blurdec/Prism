@@ -10,7 +10,7 @@
 
 | ส่วนงาน | ทำแล้ว | งานค้างและขั้นตอนถัดไป |
 | --- | --- | --- |
-| Dashboard | แยก 19 มุมมองตามหมวด พร้อม Quick Setup และคลัง 45 ฟีเจอร์ ใช้ลิงก์ตรงและกลับไปเลือกเซิร์ฟเวอร์ได้ เพิ่มรายการห้องและบทบาทที่อ่านจาก Discord รวมกับ Embed, Live alerts และ Activity มี Switch server และบัญชี Discord ในแถบข้าง เมื่อเลือกเซิร์ฟเวอร์จะเปิดหน้าจัดการเต็มพื้นที่ในแท็บเดิม บนมือถือมีแถบบนแบบย่อและเมนูเลื่อนด้านข้าง | ล็อกอินด้วยบัญชีที่มีสิทธิ์ Manage Server เพื่อทดสอบข้อมูลและการบันทึกบนเซิร์ฟเวอร์จริง |
+| Dashboard | แยก 21 มุมมองตามหมวด พร้อม Quick Setup และคลัง 47 ฟีเจอร์ ใช้ลิงก์ตรงและกลับไปเลือกเซิร์ฟเวอร์ได้ เพิ่มรายการห้องและบทบาทที่อ่านจาก Discord รวมกับ Embed, Live alerts และ Activity มี Switch server และบัญชี Discord ในแถบข้าง เมื่อเลือกเซิร์ฟเวอร์จะเปิดหน้าจัดการเต็มพื้นที่ในแท็บเดิม บนมือถือมีแถบบนแบบย่อและเมนูเลื่อนด้านข้าง | ล็อกอินด้วยบัญชีที่มีสิทธิ์ Manage Server เพื่อทดสอบข้อมูลและการบันทึกบนเซิร์ฟเวอร์จริง |
 | Docs | เพิ่ม 14 หัวข้อแยกหน้า ค้นหัวข้อได้ มีสารบัญในหน้าและลิงก์ย้อนกลับ/ถัดไป | อัปเดตหัวข้อเมื่อมีโมดูลหรือขั้นตอนตั้งค่าใหม่ |
 | เพลงหน้าแรก | เครื่องเล่นและคิวเล่นไฟล์บรรเลงต้นฉบับของ Prism สามเพลง มี Play, Pause, Previous, Next และแถบเลื่อนเวลา | Discord voice และข้อมูล Shard สดรอตั้ง Voice Worker และ Lavalink ดู [คู่มือ Worker](apps/voice-worker/README.md) |
 | ระบบจัดการชุมชน | ตัวแก้ Embed และตัวตั้งกฎ Live alerts ใช้ระบบเดิม รายการห้องและบทบาทอ่านข้อมูลจริง เพิ่ม Button Roles สำหรับรับและถอดบทบาทด้วยปุ่ม | Emoji Reaction Roles, Autorole, Invite Tracking, Ticket และห้องเสียงส่วนตัวอัตโนมัติยังต้องทำส่วนบอทและทดสอบจริง |
@@ -33,6 +33,8 @@
 **3 ธันวาคม 2026 UTC · รีเสิร์ช Dashboard** เทียบเอกสาร Carl-bot, ProBot, Dyno, Streamcord, Ticket Tool และ Discord กับซอร์สปัจจุบัน ตรวจ `/dashboard` และ `/docs/dashboard` แบบไม่ล็อกอินแล้วได้ HTTP 200 ทั้งคู่ แนะนำให้เริ่ม Quick Setup แบบอ่านสถานะ แล้วปรับ Live alerts ให้เห็นผลส่งรายบัญชี ดู [ผลรีเสิร์ชและเกณฑ์ทดสอบ](docs/DASHBOARD-ROADMAP.md)
 
 **3 ธันวาคม 2026 UTC · Quick Setup และ Feature library** เพิ่ม Overview ตรวจสถานะเบื้องต้นและทางลัดเข้าเครื่องมือ คลังแสดง 45 ฟีเจอร์ใน 6 หมวด มีค้นหาและกรองตามความพร้อม ส่วน Planned เป็นรายการรอหลังบ้าน Build, lint, unit 48 และ integration 33 ผ่าน ทดสอบเบราว์เซอร์ด้วยบัญชีจำลองที่ 320–1280px ขึ้น [Vercel](https://vercel.com/blurdecs-projects/prism-bot/6hjZEzTZHHmTUNNewshyNcnBGSSx) แล้ว ตรวจลิงก์เข้าคลังและเส้นทางกลับหลังล็อกอินจากหน้า Production แบบยังไม่ล็อกอิน งานต่อคือเติมการตรวจจริงใน Quick Setup และจัดการสถานะ Live alerts รายบัญชี [Dashboard Roadmap](docs/DASHBOARD-ROADMAP.md)
+
+**3 ธันวาคม 2026 UTC · Dashboard Upgrade** เพิ่มสถานะ Discord/Gateway, Quick actions, Search, Analytics จากข้อมูลสังเกตจริง, ตัวจัดการ Channels/Roles และ Kick/Ban/Timeout ใช้ OAuth เดิมและตรวจสิทธิ์ก่อนเขียน Discord Apply migration ของกิจกรรมสมาชิกและคูลดาวน์เปลี่ยนชื่อช่องบน Supabase แล้ว ตรวจ build, lint, unit 48, integration 36 และ Chromium 320–1280px ด้วยการตอบกลับ Discord จำลอง การทดสอบที่เปลี่ยนข้อมูลจริงยังรอกิลด์ทดสอบ ใช้ [Dashboard Roadmap](docs/DASHBOARD-ROADMAP.md) สำหรับลำดับงานค้างก่อนเปิดโมดูลเพิ่ม
 
 ## เริ่มใช้งาน
 

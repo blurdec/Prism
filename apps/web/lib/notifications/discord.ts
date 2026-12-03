@@ -23,7 +23,7 @@ export function discordFetch(config: DiscordBotConfig, path: string, init?: Requ
   })
 }
 
-async function discordRead(config: DiscordBotConfig, path: string): Promise<unknown> {
+export async function discordRead(config: DiscordBotConfig, path: string): Promise<unknown> {
   const response = await discordFetch(config, path)
   if (response.status === 403 || response.status === 404) return null
   if (!response.ok) throw new Error('Discord read request failed')
@@ -34,13 +34,13 @@ function bits(value: unknown) {
   return typeof value === 'string' && /^\d{1,40}$/.test(value) ? BigInt(value) : 0n
 }
 
-function channelPermissions(guildId: string, memberId: string, memberRoles: unknown[], roles: unknown[], overwrites: unknown[]) {
+export function channelPermissions(guildId: string, memberId: string, memberRoles: unknown[], roles: unknown[], overwrites: unknown[]) {
   const groups = new Set(memberRoles.filter(isSnowflake))
   const allRoles = roles.filter(isRecord)
   let permissions = allRoles.reduce((combined, role) =>
     role.id === guildId || (isSnowflake(role.id) && groups.has(role.id)) ? combined | bits(role.permissions) : combined, 0n)
 
-  if ((permissions & administrator) === administrator) return viewChannel | sendMessages | embedLinks
+  if ((permissions & administrator) === administrator) return (1n << 64n) - 1n
 
   const overrides = overwrites.filter(isRecord)
   const everyone = overrides.find(override => override.type === 0 && override.id === guildId)
@@ -59,7 +59,7 @@ function channelPermissions(guildId: string, memberId: string, memberRoles: unkn
   return member ? (permissions & ~bits(member.deny)) | bits(member.allow) : permissions
 }
 
-async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string) {
+export async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string) {
   const [guild, roles, viewer, bot] = await Promise.all([
     discordRead(config, `/guilds/${guildId}`),
     discordRead(config, `/guilds/${guildId}/roles`),
@@ -136,7 +136,9 @@ export async function listVisibleGuildChannels(config: DiscordBotConfig, guildId
     const visible = (id: string, roles: unknown[]) => context.ownerId === id
       || (channelPermissions(guildId, id, roles, context.roles, overrides) & viewChannel) !== 0n
     if (!visible(viewerId, context.viewerRoles) || !visible(config.discordBotId, context.botRoles)) return []
-    return [{ id: channel.id, name: channel.name, type: channel.type }]
+    return [{ id: channel.id, name: channel.name, type: channel.type,
+      parentId: isSnowflake(channel.parent_id) ? channel.parent_id : null,
+    }]
   })
 }
 
@@ -145,7 +147,11 @@ export async function listGuildRoles(config: DiscordBotConfig, guildId: string) 
   if (!Array.isArray(roles)) return null
   return roles.flatMap(role => isRecord(role) && isSnowflake(role.id) && typeof role.name === 'string'
     && typeof role.position === 'number' && typeof role.managed === 'boolean'
-    ? [{ id: role.id, name: role.name, position: role.position, managed: role.managed }] : [])
+    ? [{ id: role.id, name: role.name, position: role.position, managed: role.managed,
+      color: isRecord(role.colors) && typeof role.colors.primary_color === 'number' ? role.colors.primary_color
+        : typeof role.color === 'number' ? role.color : 0,
+      permissions: bits(role.permissions).toString(),
+    }] : [])
     .sort((a, b) => b.position - a.position)
 }
 
