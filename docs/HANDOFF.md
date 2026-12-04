@@ -8,6 +8,12 @@
 
 <a id="member-card-images"></a>
 
+## 4 ธันวาคม 2026 · Discord Gateway ด้วย Rust
+
+- `apps/discord-bot` ใช้ Serenity และ Tokio เชื่อม Discord Gateway แบบหนึ่ง shard และตอบ `@Prism ping` เฉพาะกิลด์ที่อยู่ใน `PRISM_RUST_GUILD_IDS` ใช้ Guild Messages โดยปิด privileged intents ข้ามข้อความจากบอทและ webhook และปิด mentions ในข้อความตอบ
+- คำสั่ง Slash และ Components ใช้ HTTP Interactions บน Vercel ตามเดิม ระบบสมาชิกใช้ Member Worker เดิม เพลงใช้ Voice Worker และ Lavalink เดิม
+- ตรวจด้วย Rust 1.100.1 ผ่าน `cargo fmt --check`, Clippy แบบปฏิเสธคำเตือน, `cargo build --locked` และเทสต์ 2 รายการ ตรวจไบนารีว่าหยุดเมื่อไม่มี token หรือรหัสกิลด์ผิด โดยยังไม่ได้ล็อกอิน Discord จริง
+- รัน Rust Worker บนโฮสต์ที่เชื่อม Discord Gateway ได้ ตั้ง `DISCORD_BOT_TOKEN` กับ `PRISM_RUST_GUILD_IDS` แล้วลองแท็กบอทและพิมพ์ `ping` ในกิลด์ทดสอบ [คู่มือรันบอท Rust](../apps/discord-bot/README.md)
 
 <a id="invites-and-activity"></a>
 
