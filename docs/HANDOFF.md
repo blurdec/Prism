@@ -15,7 +15,7 @@
 - **Token:** `--bg #09090c`, `--surface #111216`, `--raised #16171c`, `--text #ececef`, `--muted #9d9ea8`, `--faint #85868f`, `--border oklch(1 0 0/.07)`, `--ring`/`--ring-hover` (ขาว 8%/13%), `--accent #a5b4fc` ตรงกับ `dashboard.module.css`
 - **Pattern ใหม่:** `.page-head` (ใช้ `h1 + p` เป็นคำอธิบาย), `.text-link`
 - **ไม่ได้แก้โดยตั้งใจ:** `globals.css`, `landing.css`, `components/home/*`, `components/product/*` และเดโมที่หน้าแรกใช้ร่วม (`components/demo/music-player.tsx`, `decorator.tsx`, `tab-bar.tsx`, `components/dashboard/transcript-demo.tsx`)
-- **ตรวจแล้ว:** lint, typecheck, unit 142, build และภาพ Chromium 1440/390px บน `next dev` ยังไม่ได้ตรวจหน้า Production จริงเพราะเครือข่าย session บล็อก `*.vercel.app`
+- **ตรวจแล้ว:** lint, typecheck, unit 142, build และภาพ Chromium 1440/390px บน `next dev` merge เป็น PR #27 (`310414e`) และ Vercel รายงานว่า deploy Production สำเร็จ ยังไม่ได้ตรวจหน้า Production จริงเพราะเครือข่าย session บล็อก `*.vercel.app`
 
 ## 4 ธันวาคม 2026 · รีดีไซน์แดชบอร์ดรอบใหญ่
 
