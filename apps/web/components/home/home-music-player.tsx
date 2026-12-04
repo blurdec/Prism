@@ -47,6 +47,7 @@ export function HomeMusicPlayer() {
   const player = useRef<YTPlayer | null>(null)
   const [index, setIndex] = useState(0)
   const [started, setStarted] = useState(false)
+  const [ready, setReady] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -79,6 +80,12 @@ export function HomeMusicPlayer() {
         videoId: queue[next]?.id,
         playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 0, disablekb: 1, iv_load_policy: 3 },
         events: {
+          onReady: () => {
+            setReady(true)
+            // A different track picked while the player loaded wins.
+            const wanted = queue[indexRef.current]
+            if (wanted && wanted.id !== queue[next]?.id) player.current?.loadVideoById(wanted.id)
+          },
           onStateChange: ({ data }: { data: number }) => {
             setPlaying(data === 1)
             if (data === 1) setDuration(player.current?.getDuration() ?? 0)
@@ -101,7 +108,7 @@ export function HomeMusicPlayer() {
     setPosition(0)
     setDuration(0)
     setError('')
-    if (!player.current) return play ? void start(next) : undefined
+    if (!player.current) return play && !started ? void start(next) : undefined
     if (play) player.current.loadVideoById(nextTrack.id)
     else player.current.cueVideoById(nextTrack.id)
   }
@@ -118,7 +125,8 @@ export function HomeMusicPlayer() {
       <div className="sound-screen">
         {/* The YouTube player replaces this element on first play and stays visible, as YouTube's terms require. */}
         <div ref={mount} />
-        {!started && <button type="button" className="sound-poster" onClick={() => void start(index)} aria-label={`Play ${track.title} by ${track.artist}`}>
+        {/* The cover stays on top until the player is ready, then fades out. */}
+        {!ready && <button type="button" className="sound-poster" data-loading={started || undefined} disabled={started} onClick={() => void start(index)} aria-label={`Play ${track.title} by ${track.artist}`}>
           <Image unoptimized src={cover(track.id, 'maxresdefault')} alt="" fill sizes="(max-width: 670px) 100vw, 60vw" />
           <span className="sound-poster-play" aria-hidden><Play size={26} fill="currentColor" /></span>
         </button>}
@@ -129,11 +137,11 @@ export function HomeMusicPlayer() {
           <h3 id="sound-deck-heading">{track.title}</h3>
         </div>
         <div className="sound-controls">
-          <button type="button" aria-label="Previous track" disabled={index === 0} onClick={() => select(index - 1, playing)}><SkipBack size={18} aria-hidden /></button>
+          <button type="button" aria-label="Previous track" disabled={index === 0} onClick={() => select(index - 1, playing)}><SkipBack size={18} strokeWidth={2} absoluteStrokeWidth aria-hidden /></button>
           <button type="button" className="sound-play" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlayback}>
             {playing ? <Pause size={20} fill="currentColor" aria-hidden /> : <Play size={20} fill="currentColor" aria-hidden />}
           </button>
-          <button type="button" aria-label="Next track" disabled={index === queue.length - 1} onClick={() => select(index + 1, playing)}><SkipForward size={18} aria-hidden /></button>
+          <button type="button" aria-label="Next track" disabled={index === queue.length - 1} onClick={() => select(index + 1, playing)}><SkipForward size={18} strokeWidth={2} absoluteStrokeWidth aria-hidden /></button>
         </div>
       </div>
       <div className="sound-seek">
@@ -149,7 +157,7 @@ export function HomeMusicPlayer() {
       {error && <p role="alert" className="sound-error">{error}</p>}
     </section>
     <section className="sound-queue" aria-labelledby="sound-queue-heading">
-      <h3 id="sound-queue-heading" className="sound-queue-title">Up next</h3>
+      <h3 id="sound-queue-heading" className="sound-queue-title">Queue</h3>
       <ul>
         {queue.map((item, next) => (
           <li key={item.id}>
