@@ -44,3 +44,7 @@ export function buildInviteInsights(invites: unknown[], now = Date.now()): Invit
   const inviters = [...byInviter.values()].sort((a, b) => b.uses - a.uses || b.links - a.links || a.id.localeCompare(b.id))
   return { links, uses, unknownUses, unknownLinks, inviters }
 }
+
+export function ticketDailyCsv(days: TicketInsights['days']) {
+  return ['date_utc,opened,closed', ...days.map(day => [day.day, day.opened, day.closed].join(','))].join('\r\n') + '\r\n'
+}

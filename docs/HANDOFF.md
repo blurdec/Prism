@@ -4,6 +4,16 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="prism-feature-guides-and-requests"></a>
+
+## 4 ธันวาคม 2026 · Request Composer และคู่มือตามผลตรวจ Blockd
+
+- **Tools → Request composer** · ทางเลือกสำหรับรอบนี้ เลือก Order, Support หรือ Payment request ใส่รหัสอ้างอิง ตรวจพรีวิว และคัดลอกไปโพสต์เองใน Discord คำขอชำระเงินเป็น THB รอยืนยันด้วยคน แบบร่างอยู่ในเบราว์เซอร์และไม่มีการส่งข้อมูลธนาคาร ไม่มีการตรวจสลิปหรือเชื่อม SlipOK
+- **Prism Docs** · เพิ่ม /docs/tickets, /docs/moderation และ /docs/community-tools ค้นหาจากเนื้อหาได้และกรองหมวดได้ ตารางอ้างอิงแยกคำสั่ง ตัวแปร หรือการตั้งค่าตามคู่มือ ใช้ชื่อและสิทธิ์จากระบบ Prism
+- **Ticket analytics** · ดาวน์โหลด CSV ของวันในช่วงที่เลือกเป็น UTC โดยส่งออกเฉพาะวันที่กับจำนวนเปิด/ปิด ใช้สิทธิ์จากรายงานเดิม ไฟล์ไม่มีชื่อสมาชิก รหัสทิกเก็ต หรือ Transcript
+- **การตรวจ** · TypeScript, ESLint, Production Build, เว็บ unit 117 และ integration 63 ผ่าน ทดสอบ Chromium ที่ 320, 390 และ 1,440 px ผ่านสำหรับการค้นหา ตัวกรอง ตารางอ้างอิง คัดลอก และดาวน์โหลด CSV ด้วยข้อมูล fixture
+- **ค้าง** · ฟอร์มเชื่อม SlipOK, คำสั่งตรวจสลิป และการรอรับสลิปเก็บไว้ทำทีหลัง ส่วน Moderation Settings และ Ticket Settings ของ Blockd ยังไม่มีรายละเอียดที่ตรวจยืนยันได้ และ Ticket Analytics ของ Blockd ถูกจำกัดไว้ใน Premium คู่มือใหม่จึงอธิบายฟังก์ชันที่ Prism ใช้จริง [ผลตรวจ Blockd](#blockd-dashboard-review)
+
 <a id="community-automation"></a>
 
 ## 4 ธันวาคม 2026 · Community automation

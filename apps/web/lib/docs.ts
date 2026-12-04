@@ -4,6 +4,7 @@ export type Guide = {
   summary: string
   sections: { title: string; body: string }[]
   links: { label: string; href: string }[]
+  reference?: { kind: 'Commands' | 'Variables' | 'Setup'; name: string; description: string }[]
 }
 
 export const guides: [Guide, ...Guide[]] = [
@@ -141,6 +142,12 @@ export const guides: [Guide, ...Guide[]] = [
     "slug": "welcome-goodbye",
     "title": "Welcome and goodbye messages",
     "summary": "Choose a preset, edit the message, and preview what new or departing members will see.",
+    reference: [
+      { kind: 'Variables', name: '{member}', description: 'The member mention. Notifications depend on the selected greeting settings.' },
+      { kind: 'Variables', name: '{username}', description: 'The member display name.' },
+      { kind: 'Variables', name: '{server}', description: 'The Discord server name.' },
+      { kind: 'Variables', name: '{count}', description: 'The current member count.' },
+    ],
     "sections": [
       { "title": "Choose where to send", "body": "Open your server Dashboard and pick Welcome messages, Goodbye messages or Welcome DMs. Each has separate settings and an enable switch. For channel messages, select a room where Prism can post." },
       { "title": "Edit the text or embed", "body": "Use a preset or write a message. Insert {member}, {username}, {server} or {count}. Embeds can show a title, accent color, avatar, image and footer. Welcome channel messages can optionally notify the joining member." },
@@ -152,6 +159,12 @@ export const guides: [Guide, ...Guide[]] = [
     "slug": "live-alerts",
     "title": "Live alerts",
     "summary": "Set up separate destinations for Twitch, YouTube and TikTok.",
+    reference: [
+      { kind: 'Variables', name: '{account}', description: 'The configured creator account.' },
+      { kind: 'Variables', name: '{platform}', description: 'Twitch, YouTube or TikTok.' },
+      { kind: 'Variables', name: '{url}', description: 'The live stream link.' },
+      { kind: 'Variables', name: '{title} / {game}', description: 'The title and category supplied by the platform when available.' },
+    ],
     "sections": [
       {
         "title": "Add an account",
@@ -247,6 +260,54 @@ export const guides: [Guide, ...Guide[]] = [
         "href": "/commands"
       }
     ]
+  },
+  {
+    slug: 'tickets',
+    title: 'Tickets & analytics',
+    summary: 'Set up a private support inbox, publish a panel and report ticket activity.',
+    sections: [
+      { title: 'Configure your support inbox', body: 'In Dashboard, open Tickets. Select a category and a staff role, enable the module and save. A ticket opens a private channel. Staff can claim it, and its creator or staff can close it.' },
+      { title: 'Publish and test the panel', body: 'Select the public support channel in Ticket panel and publish. Publishing again in the same channel updates the existing panel. Use a regular member to confirm that unrelated members cannot see the private ticket.' },
+      { title: 'Reports and transcripts', body: 'Ticket analytics shows the current queue and daily opens and closes in UTC. Choose 7, 30 or 90 days and export the daily counts as CSV. In Tickets, select Closed to open a transcript when one is retained.' },
+    ],
+    reference: [
+      { kind: 'Setup', name: 'Prism channel permissions', description: 'View Channels, Send Messages, Read Message History, Manage Channels and Manage Roles.' },
+      { kind: 'Setup', name: 'Panel text', description: 'Set the title, message and button label in Dashboard. Save before publishing.' },
+      { kind: 'Setup', name: 'Transcript retention', description: 'Set the retention period in Tickets. Authorized viewers open reports through a private link that expires in 60 seconds.' },
+    ],
+    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Check permissions', href: '/docs/permissions' }],
+  },
+  {
+    slug: 'moderation',
+    title: 'Moderation & server safety',
+    summary: 'Configure safeguards, protected roles, moderation cases and audit alerts.',
+    sections: [
+      { title: 'Configure Discord AutoMod', body: 'Use Anti-spam to configure Discord AutoMod rules and exempt channels or roles. Test exemptions before enabling a rule throughout the server.' },
+      { title: 'Review staff actions', body: 'Use Member actions to apply a timeout, kick or ban, and use Moderation cases to review recorded actions. Use Protected roles to exempt trusted roles from applicable Prism safeguards.' },
+      { title: 'Monitor raids and destructive changes', body: 'Connect the Member Worker for raid detection, server logs and Anti-nuke. Test with logging before enabling automatic actions. Audit events and channel permissions determine which actions Prism can observe or perform.' },
+    ],
+    reference: [
+      { kind: 'Setup', name: 'Moderate Members', description: 'Needed to time out members. Discord also enforces role hierarchy.' },
+      { kind: 'Setup', name: 'View Audit Log', description: 'Needed by the bot to observe Discord audit log entries for Anti-nuke.' },
+      { kind: 'Setup', name: 'Protected roles', description: 'Keep exemptions narrow and verify that each action protects the members you intend.' },
+    ],
+    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Member Worker availability', href: '/docs/availability' }],
+  },
+  {
+    slug: 'community-tools',
+    title: 'Community tools',
+    summary: 'Find the right tool for recurring messages, member roles and common questions.',
+    sections: [
+      { title: 'Role panels and frequently asked questions', body: 'Use Verification to grant a role after members accept the rules. Use Discord FAQ to publish and update common answers. Use Reaction roles when a member should receive a role for reacting to an existing message.' },
+      { title: 'Prepare messages for a Discord thread', body: 'Use Request composer for an order, support or payment request. Set a reference and write the details, then copy the preview into Discord. The form stays in your browser. Your team confirms any payment separately.' },
+      { title: 'Schedule messages and channel names', body: 'Use Scheduled messages & reminders to send a message once or repeat it. Use Shop status to change a channel name on a weekly schedule. Both features need the Member Worker.' },
+    ],
+    reference: [
+      { kind: 'Commands', name: '/remind', description: 'Set a reminder when the server enables reminders and the Member Worker runs.' },
+      { kind: 'Commands', name: '/rank', description: 'View Light when text or voice XP is enabled.' },
+      { kind: 'Setup', name: 'Request composer', description: 'Copy an order, support or payment request with a reference. Payment drafts use Thai baht and wait for manual confirmation.' },
+    ],
+    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Read about button roles', href: '/docs/button-roles' }],
   },
   {
     "slug": "availability",
@@ -351,7 +412,10 @@ export const guideGroups = [
       "welcome-goodbye",
       "music",
       "rooms",
-      "commands"
+      "commands",
+      "tickets",
+      "moderation",
+      "community-tools"
     ]
   },
   {

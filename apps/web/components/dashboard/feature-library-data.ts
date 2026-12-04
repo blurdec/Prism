@@ -64,6 +64,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
   { title: 'Music & server tools', features: [
     { title: 'Music & DJ role', description: 'Review music preferences and DJ settings. Voice playback requires the dedicated Lavalink Worker.', state: 'setup', view: 'music' },
     { title: 'Discord FAQ', description: 'Publish and update a Components V2 panel with common questions and answers.', state: 'setup', view: 'discord-faq' },
+    { title: 'Request composer', description: 'Prepare an order, support or payment request to paste into Discord.', state: 'available', view: 'request-composer' },
     { title: 'Command guide', description: 'Find commands, permissions, examples, and availability.', state: 'available', view: 'commands' },
     { title: 'Room template preview', description: 'Compare sample channel layouts before configuring an actual Discord server.', state: 'available', view: 'decorator' },
     { title: 'Live queue controls', description: 'Manage the Discord voice queue from the dashboard with DJ permissions.', state: 'planned' },

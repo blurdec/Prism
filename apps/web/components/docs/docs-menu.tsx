@@ -13,9 +13,15 @@ const oldSections: Record<string, string> = {
 
 export function DocsMenu({ active }: { active: string }) {
   const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('')
   const router = useRouter()
   const term = query.trim().toLowerCase()
-  const results = guides.filter(guide => `${guide.title} ${guide.summary} ${guide.sections.map(section => section.title).join(' ')}`.toLowerCase().includes(term))
+  const groups = category ? guideGroups.filter(group => group.title === category) : guideGroups
+  const visible = new Set(groups.flatMap(group => group.slugs))
+  const results = guides.filter(guide => visible.has(guide.slug) && [
+    guide.title, guide.summary, ...guide.sections.flatMap(section => [section.title, section.body]),
+    ...(guide.reference?.map(entry => entry.name + ' ' + entry.description) ?? []),
+  ].join(' ').toLowerCase().includes(term))
 
   useEffect(() => {
     if (active !== 'getting-started') return
@@ -29,8 +35,14 @@ export function DocsMenu({ active }: { active: string }) {
       <span className="sr-only">Search docs</span>
       <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search docs" />
     </label>
+    <label className="grid gap-1 text-sm">Guide category
+      <select className="field min-h-11 w-full" value={category} onChange={event => setCategory(event.target.value)}>
+        <option value="">All categories</option>
+        {guideGroups.map(group => <option key={group.title} value={group.title}>{group.title}</option>)}
+      </select>
+    </label>
     {!results.length && <p className="muted text-sm" role="status">No matching guides.</p>}
-    {guideGroups.map(group => {
+    {groups.map(group => {
       const entries = results.filter(guide => group.slugs.includes(guide.slug))
       return entries.length > 0 && <div key={group.title} className="guide-group">
         <p>{group.title}</p>

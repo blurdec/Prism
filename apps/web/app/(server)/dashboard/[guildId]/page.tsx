@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ArrowLeftRight, ArrowUpRight, BadgeCheck, BellRing, Boxes, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, Coins, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BadgeCheck, BellRing, Boxes, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, Coins, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -25,6 +25,7 @@ import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { NeedsAttention, OverviewActivity, PermissionAudit } from '@/components/dashboard/overview-cards'
 import { Decorator } from '@/components/demo/decorator'
 import { ServerMark } from '@/components/dashboard/server-mark'
+import { RequestComposer } from '@/components/dashboard/request-composer'
 import { CommandDirectory } from '@/components/commands/command-directory'
 import { ServerDirectory } from '@/components/dashboard/server-directory'
 import { MobileDashboardMenu } from '@/components/dashboard/mobile-dashboard-menu'
@@ -103,6 +104,7 @@ const groups = [
   ] },
   { title: 'Tools', items: [
     { id: 'commands', label: 'Command guide', icon: Terminal },
+    { id: 'request-composer', label: 'Request composer', icon: ClipboardPen },
     { id: 'discord-faq', label: 'Discord FAQ', icon: CircleHelp },
     { id: 'decorator', label: 'Room templates', icon: Boxes },
     { id: 'starboard', label: 'Starboard', icon: Star },
@@ -308,6 +310,11 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'activity' && <GuildSection id="activity" title="Activity log" description="Review recorded Prism events for this server." icon={History}>
           <AuditList activity={stats?.activity} locale={locale} />
         </GuildSection>}
+        {active.id === 'request-composer' && <GuildSection id={active.id} title={active.label}
+          description="Prepare an order, support or payment request to copy into Discord." icon={active.icon}>
+          <RequestComposer />
+          <Link className="button min-h-11 w-fit" href="/docs/community-tools">Read the community tools guide</Link>
+        </GuildSection>}
         {active.id === 'commands' && <GuildSection id="commands" title="Command guide" description="Search commands and check their permissions and availability." icon={Terminal}><CommandDirectory /></GuildSection>}
         {active.id === 'decorator' && <GuildSection id="decorator" title="Room templates" description="Try layouts with sample channels before setting up your server in Discord." icon={Boxes}>
           <Decorator />
@@ -373,6 +380,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'ticket-insights' && <GuildSection id={active.id} title={active.label}
           description="Review ticket volume, the current queue and how long tickets take to close." icon={active.icon}>
           {!preview && <TicketInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+          <Link className="button min-h-11 w-fit" href="/docs/tickets">Read the ticket reporting guide</Link>
         </GuildSection>}
         {active.id === 'tickets' && <GuildSection id="tickets" title="Tickets"
           description="Members open a private ticket from a panel, staff claim it, and either side closes it. Closed tickets keep a private transcript." icon={Ticket}>

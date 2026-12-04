@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ticketRanges, type InviteInsights, type TicketInsights, type TicketRange } from '@/lib/dashboard/insights'
+import { ticketDailyCsv, ticketRanges, type InviteInsights, type TicketInsights, type TicketRange } from '@/lib/dashboard/insights'
 import { LoadState, Notice, useDashboardData } from './form-kit'
 
 const numberFormat = new Intl.NumberFormat('en')
@@ -69,7 +69,11 @@ function TicketReport({ guildId, period }: { guildId: string; period: TicketRang
         </div>
       </details>
     </figure>}
-    <button type="button" className="button min-h-11 w-fit" onClick={() => setReload(value => value + 1)}>Refresh report</button>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="button min-h-11" onClick={() => setReload(value => value + 1)}>Refresh report</button>
+      <a className="button min-h-11" href={'data:text/csv;charset=utf-8,' + encodeURIComponent(ticketDailyCsv(data.days))}
+        download={'prism-ticket-totals-' + period + 'd.csv'}>Download daily CSV</a>
+    </div>
   </div>
 }
 

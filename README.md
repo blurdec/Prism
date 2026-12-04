@@ -8,6 +8,8 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**4 ธันวาคม 2026 · Request Composer, คู่มือ และรายงานทิกเก็ต** เพิ่มเครื่องมือร่างคำขอใน Dashboard ที่คัดลอกไป Discord ได้ รองรับคำขอสั่งซื้อ ขอความช่วยเหลือ หรือขอชำระเงินแบบยืนยันด้วยทีมงาน เพิ่มคู่มือ Tickets, Moderation และ Community Tools พร้อมค้นหา ตัวกรอง และตารางอ้างอิง เพิ่มดาวน์โหลด CSV ยอดทิกเก็ตรายวัน ตรวจ TypeScript, ESLint, Production Build, unit 117 และ integration 63 ผ่าน Check Slip และ SlipOK เก็บไว้สำหรับงานในอนาคต [บันทึกส่งต่องาน](docs/HANDOFF.md#prism-feature-guides-and-requests)
+
 **4 ธันวาคม 2026 · Community automation** เพิ่ม Invite Tracking, Voice XP ใน Light, Reaction Roles, Scheduled Announcements, Shop Status และ Discord FAQ ใน Dashboard ใช้ Scheduled Messages & Reminders ของ Wave 3 และลง migration สำหรับระบบที่เพิ่มใหม่ใน Supabase แล้ว ตรวจสิทธิ์ตารางใหม่ว่าเปิด RLS และ Data API อ่านไม่ได้ FAQ ส่งจากเว็บได้โดยตรง ส่วนระบบอัตโนมัติรอ Member Worker ที่อัปเดตและ relay token บน Production [ผลตรวจและขั้นตอนเปิดใช้](docs/HANDOFF.md#community-automation)
 
 **4 ธันวาคม 2026 · ตรวจ Blockd ใน Chrome อีกครั้ง** พบ Check Slip Premium เพิ่มในหมวด Shop รายการอ้างอิงปัจจุบันมี 34 เมนู ยืนยันสะสม 32 เมนู รวม Documentation และข้อจำกัด Premium ของ Ticket Analytics เหลือ Moderation Settings และ Ticket Settings ที่ Chrome หลุดก่อนโหลดหน้า [ผลตรวจ](docs/HANDOFF.md#blockd-dashboard-review)
