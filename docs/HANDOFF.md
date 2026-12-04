@@ -4,6 +4,13 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="prism-og-banner"></a>
+
+## 4 ธันวาคม 2026 · แบนเนอร์ Open Graph ของ Prism
+
+- ใช้แบนเนอร์จากผู้ใช้เป็น `apps/web/public/og-image.png` ขนาด 1200 × 630 พิกเซล ย่อแบบรักษาสัดส่วนและครอปขอบเล็กน้อย ทั้ง Open Graph และ Twitter Card ใช้ URL `/og-image.png` การ์ดหน้าแรกใช้ชื่อ Prism และคำอธิบาย Elevate your Discord community. หน้าย่อยใช้ชื่อและคำอธิบายเฉพาะหน้า
+- ตรวจ Build, TypeScript, ESLint, unit และ integration ผ่าน ข้าม 1 integration ที่ต้องใช้ฐานข้อมูลทดสอบ ตรวจชื่อ คำอธิบาย ลิงก์ภาพ และชนิดการ์ดจาก HTML หลัง build พร้อมตรวจขนาด PNG งานตรวจถัดไปคือเรียกหน้าแรกและรูปโดยใช้ user agent ของ Discord และ Twitter บน Production
+
 <a id="social-preview-and-sticky-expiry"></a>
 
 ## 4 ธันวาคม 2026 · การ์ดแชร์ Prism และ Sticky Messages
