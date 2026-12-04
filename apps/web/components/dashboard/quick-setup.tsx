@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Headphones, LayoutGrid, Radio, ShieldCheck, UsersRound, Wrench } from 'lucide-react'
+import { ArrowRight, CircleCheck, Headphones, LayoutGrid, Radio, ShieldCheck, UsersRound, Wand2, Wrench } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { liveAlertProviders, memberRelayConfigured } from '@/lib/dashboard/integration-status'
 import { GuildSection } from './guild-details'
@@ -10,6 +10,7 @@ export function QuickSetup({ serverPath }: { serverPath: string }) {
     { title: 'Discord account', detail: 'Your account can manage this server.', state: 'Verified', Icon: CircleCheck, ok: true },
     { title: 'Bot and channel permissions', detail: 'Check which channels Prism can post announcements and embeds to.', state: 'Check access', Icon: ShieldCheck, view: 'setup' },
     { title: 'Welcome & Goodbye', detail: 'Choose a message and destination, then verify delivery from the Member Worker.', state: memberRelayConfigured() ? 'Relay configured' : 'Worker setup needed', Icon: UsersRound, view: 'welcome' },
+    { title: 'Server setup', detail: 'Create categories, channels and roles from a template after a dry run. Beta: not yet verified in a live test server.', state: 'Open Server setup', Icon: Wand2, view: 'server-setup' },
     { title: 'Discord voice', detail: 'Review DJ settings and verify Lavalink voice playback in a test channel.', state: 'Check playback', Icon: Headphones, view: 'music' },
   ]
 

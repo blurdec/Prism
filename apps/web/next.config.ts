@@ -4,6 +4,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   skipTrailingSlashRedirect: true,
   experimental: { globalNotFound: true },
+  // Fonts read at runtime by the greeting card image route.
+  outputFileTracingIncludes: { '/api/cards/greeting': ['./node_modules/@fontsource/ibm-plex-sans-thai/files/*-normal.woff'] },
   async redirects() {
     return [
       { source: '/message-studio', destination: '/dashboard?view=embeds', permanent: false },

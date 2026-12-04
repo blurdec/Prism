@@ -1,0 +1,150 @@
+{
+  "note": "Name patterns per style and character tier. Tokens: {name} base name, {NAME} upper-case base name, {emoji} channel emoji, {sep} chosen separator, {frame} category or role frame, {trail} channel trail, {spectrum} spectrum circle, {catEmoji} category emoji, {roleEmoji} role emoji. Text channels never contain spaces because Discord turns them into dashes.",
+  "styles": [
+    {
+      "id": "soft-prism",
+      "label": {
+        "th": "Soft Prism (ค่าเริ่มต้น)",
+        "en": "Soft Prism (default)"
+      },
+      "description": {
+        "th": "กรอบน่ารักรอบชื่อหมวด อิโมจิและประกายรอบชื่อห้อง",
+        "en": "Soft frames around categories, emoji and sparkles around channel names."
+      },
+      "separator": {
+        "safe": "‧",
+        "extended": "‧"
+      },
+      "tiers": {
+        "extended": {
+          "category": "{frame} ꒰ {NAME} ꒱ {frame}",
+          "frames": [
+            "✦",
+            "˖",
+            "⟡",
+            "✧"
+          ],
+          "voiceFrame": "☆",
+          "text": "{emoji}{sep}{name}{sep}{trail}",
+          "trails": [
+            "♡",
+            "✿",
+            "☆",
+            "✶"
+          ],
+          "voice": "{emoji} {sep} {name} {sep} {trail}",
+          "voiceTrails": [
+            "ʚɞ",
+            "♡",
+            "☆"
+          ],
+          "role": "{frame} {name}",
+          "roleFrames": [
+            "✦",
+            "✧",
+            "⋆",
+            "˖"
+          ]
+        },
+        "safe": {
+          "category": "{catEmoji} {sep} {NAME}",
+          "catEmoji": [
+            "🎀",
+            "🌸",
+            "🌈",
+            "🎧",
+            "💎",
+            "🍡"
+          ],
+          "text": "{emoji}{sep}{name}",
+          "voice": "{emoji} {sep} {name}",
+          "role": "{roleEmoji} {name}",
+          "roleEmoji": [
+            "💎",
+            "🌸",
+            "🍡",
+            "✨"
+          ]
+        }
+      }
+    },
+    {
+      "id": "prism-glow",
+      "label": {
+        "th": "Prism Glow",
+        "en": "Prism Glow"
+      },
+      "description": {
+        "th": "วงกลมสีสเปกตรัมหน้าชื่อหมวด อิโมจิหน้าห้อง",
+        "en": "Spectrum circles before categories and an emoji before each channel."
+      },
+      "separator": {
+        "safe": "・",
+        "extended": "︱"
+      },
+      "tiers": {
+        "extended": {
+          "category": "{spectrum} {NAME}",
+          "text": "{emoji}{sep}{name}",
+          "voice": "{emoji} {sep} {name}",
+          "role": "{roleEmoji} {name}",
+          "roleEmoji": [
+            "🟣",
+            "🔵",
+            "🟢",
+            "🔴"
+          ]
+        },
+        "safe": {
+          "category": "{spectrum} {NAME}",
+          "text": "{emoji}{sep}{name}",
+          "voice": "{emoji} {sep} {name}",
+          "role": "{roleEmoji} {name}",
+          "roleEmoji": [
+            "🟣",
+            "🔵",
+            "🟢",
+            "🔴"
+          ]
+        }
+      }
+    },
+    {
+      "id": "clean",
+      "label": {
+        "th": "Clean (เรียบ)",
+        "en": "Clean"
+      },
+      "description": {
+        "th": "ชื่อห้องและยศไม่มีสัญลักษณ์ ใช้วงกลมสีที่ชื่อหมวดเท่านั้น",
+        "en": "No symbols in channel or role names. Only categories carry a colour dot."
+      },
+      "separator": {
+        "safe": "‧",
+        "extended": "‧"
+      },
+      "tiers": {
+        "extended": {
+          "category": "{spectrum} {NAME}",
+          "text": "{name}",
+          "voice": "{name}",
+          "role": "{name}"
+        },
+        "safe": {
+          "category": "{spectrum} {NAME}",
+          "text": "{name}",
+          "voice": "{name}",
+          "role": "{name}"
+        }
+      }
+    }
+  ],
+  "spectrum": [
+    "🔴",
+    "🟠",
+    "🟡",
+    "🟢",
+    "🔵",
+    "🟣"
+  ]
+}

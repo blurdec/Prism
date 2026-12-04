@@ -6,6 +6,70 @@
 
 <a id="prism-feature-guides-and-requests"></a>
 
+<a id="member-card-images"></a>
+
+## 4 ธันวาคม 2026 · ส่วน B Wave 0–1: การ์ดต้อนรับรายสมาชิก
+
+สถานะ: local และ push ขึ้น branch `feature/server-setup-wizard` (ต่อจากส่วน A) ยังไม่ merge, ไม่ deploy, ยังไม่ส่งจริงในกิลด์
+
+Wave 0: เช็กลิสต์อยู่ใน branch `docs/wave0-member-worker-setup` (`apps/voice-worker/README.md`) งานที่เหลือเป็นของเจ้าของ: เปิด Server Members Intent ใน Discord Developer Portal และตั้ง `PRISM_MEMBER_EVENTS_TOKEN` ให้ตรงกันทั้ง Vercel Production และ Worker (ตรวจชื่อตัวแปรบน Vercel แล้วยังไม่มี ไม่ได้อ่านค่าใด ๆ)
+
+Wave 1: Server logs, Auto roles (Refract), Protected roles, Raid protection, Verification และ Moderation cases มีบน main แล้ว จึงไม่สร้างใหม่ งานรอบนี้คือการ์ดรูปต่อยอด Welcome & Goodbye
+
+| ส่วน | ไฟล์ | หมายเหตุ |
+| --- | --- | --- |
+| เซ็น URL | `apps/web/lib/greetings/card.ts` | ข้อมูลการ์ด (ชนิด, ชื่อ ≤32, เซิร์ฟเวอร์ ≤60, ลำดับ, อวตาร, สี) เข้ารหัส base64url + HMAC-SHA256 จากคีย์ที่ derive จาก `DASHBOARD_SESSION_SECRET`; ตัดอักขระควบคุม/bidi; อวตารนอก `cdn.discordapp.com` ใช้อวตารเริ่มต้น |
+| เรนเดอร์ | `apps/web/app/api/cards/greeting/route.tsx` | `next/og` 1100×380 PNG, ฟอนต์ IBM Plex Sans Thai (woff ใน bundle ผ่าน `outputFileTracingIncludes`) แยก family ไทย/ละตินเพื่อไม่ให้ไปโหลด Google Fonts, ชื่อยาวตัดด้วย … , URL ผิดหรือไม่เซ็นได้ 404, cache immutable |
+| ข้อความ | `lib/greetings/template.ts`, `app/api/webhooks/member-events/route.ts` | ฟิลด์ `card` (ค่าเริ่มต้นปิด, กฎเก่าที่ไม่มีฟิลด์อ่านได้, DM บังคับปิด) เมื่อเปิดใช้การ์ดเป็นรูป embed แทน banner และไม่ใส่ thumbnail ซ้ำ |
+| Dashboard | `app/api/dashboard/greetings/route.ts`, `components/dashboard/greeting-editor.tsx`, `feature-library-data.ts` | GET/PATCH คืน URL การ์ดตัวอย่าง (ชื่อและอวตารผู้ดู, ลำดับตัวอย่าง 128 ระบุในหน้าว่าเป็นตัวอย่าง) ช่องติ๊กอยู่ในส่วน embed; รายการ "Member card images" เป็น Requires setup |
+
+ผลตรวจบน Node 24.23: typecheck, lint, `npm test` 142 ผ่าน, `npm run test:integration` 71 ผ่าน 1 ข้าม (ฐานข้อมูลจริงของส่วน A), build ผ่าน (ตรวจว่าฟอนต์อยู่ใน trace ของ route), Worker 27 ผ่าน ตรวจ editor ด้วย Playwright ที่ 390px และ 1280px ผ่าน harness ชั่วคราว (ไม่ commit) การ์ดโหลดได้ ไม่ล้นแนวนอน ไม่มี error
+
+| รายการ | ผล |
+| --- | --- |
+| lint / typecheck / unit / integration / build / Worker | PASS |
+| เซ็นและตรวจ URL, แก้ค่าแล้ว 404, อวตารนอก CDN, ข้อความไทยยาว, กฎเก่าไม่มีฟิลด์ `card` | PASS |
+| เรนเดอร์ PNG จริง (ไทย/ละติน, ชื่อยาว) | PASS (ภาพ fallback เมื่อโหลดอวตารไม่ได้แสดงเป็นวงแหวนสเปกตรัม) |
+| หน้า 390px / 1280px | PASS (harness + API จำลอง) |
+| อีโมจิในชื่อ | NOT CONFIGURED (โหลดจาก Twemoji CDN ตอนเรนเดอร์ ในเครื่องนี้เข้าไม่ได้ จึงเว้นว่าง) |
+| Member Worker ส่งการ์ดจริงในกิลด์ทดสอบ | NOT CONFIGURED (ต้องมี Intent และ `PRISM_MEMBER_EVENTS_TOKEN`) |
+
+ข้อสังเกตจาก Production: Supabase มี migration `auto_reacts`, `discord_counters`, `honeypot`, `suggestions`, `embed_presets` ที่ไม่มีใน branch ใดบน GitHub น่าจะมาจาก session อื่น ไม่ได้แตะ ควรให้เจ้าของยืนยันที่มา
+
+ขั้นถัดไป: เจ้าของทำ Wave 0 ให้เสร็จ แล้วทดสอบ join/leave ในกิลด์ทดสอบ ดูการ์ดใน Discord บนมือถือและเดสก์ท็อป จากนั้นเปลี่ยนป้ายเป็น available ส่วน Wave 2 รอคำสั่ง
+
+<a id="server-setup-wizard"></a>
+
+## 4 ธันวาคม 2026 · ส่วน A: Server setup wizard
+
+สถานะ: local และ push ขึ้น branch `feature/server-setup-wizard` แล้ว ยังไม่ merge, ไม่ deploy, migration ลง Supabase Production แล้ว (ตรวจ RLS และสิทธิ์ anon/authenticated แล้ว) preview deployment สร้างได้แต่ API ตอบ 503 เพราะ preview ไม่มีตัวแปร Discord/ฐานข้อมูล ยังไม่ทดสอบในกิลด์จริง (session นี้เข้า discord.com และ docs.discord.com ไม่ได้)
+
+ตรวจก่อนเริ่ม: main ตรงกับ `7e13e6f` (Wave 4) PR ที่เปิดอยู่ #1, #2, #4, #7, #8 ทุกอันเป็น `mergeable=false` (dirty) PR #1 (`codex/prism-discord-starter`) มีตัวจัดห้องแบบ discord.js (`apps/bot/src/themes.mjs`, `room-themes.json`) ซึ่ง main ไม่มี `apps/bot` จึงย้ายแนวคิดมาเท่านั้น: จับคู่ห้องตามชื่อ/ประเภท/หมวด, สถานะ reuse/create/blocked, fingerprint กันพรีวิวเก่า และสร้างทีละรายการ PR อื่นไม่ทับไฟล์ของงานนี้
+
+| ส่วน | ไฟล์ | หมายเหตุ |
+| --- | --- | --- |
+| ข้อมูล | `apps/web/lib/server-setup/templates.json`, `styles.json`, `glyphs.json` | 4 เทมเพลต 3–5 ห้องต่อหมวด ห้องแรกเป็น welcome; rules/announcements อ่านอย่างเดียว; announcement/forum ใช้เฉพาะเซิร์ฟเวอร์ Community ไม่งั้นเป็นห้องข้อความ; Creator ระบุห้องสำหรับ Live alerts เดิม |
+| กฎชื่อ | `lib/server-setup/names.ts` | normalize ห้องข้อความ (ตัวเล็ก, ช่องว่าง→ขีด), ห้าม ZWJ/ธง/VS/skin tone/custom emoji/control, อักษรนอก whitelist ที่ผู้ใช้พิมพ์เองขึ้นเตือน, >25 ตัวเตือน, ผิดกฎ→ชื่อเรียบ |
+| Dry-run | `lib/server-setup/plan.ts` | ฟังก์ชัน pure ใช้ทั้งพรีวิวในเบราว์เซอร์และ API; ตรวจ Manage Channels/Manage Roles และทุก permission ของยศกับสิทธิ์ร่วม (ผู้ใช้ AND Prism), ลิมิต, ชื่อคล้าย/ซ้ำต้องเลือก; ตัวเลือก "create" ที่ค้างไม่ทำให้รันซ้ำสร้างซ้ำ |
+| เขียน Discord | `lib/server-setup/discord.ts` | สร้างยศก่อน (Member→Mod→Admin เพื่อให้ Admin สูงสุดแต่ต่ำกว่า Prism) แล้วหมวดและห้อง, ห้องอ่านอย่างเดียวใส่ overwrite ให้ @everyone/Prism/Admin/Mod, 429 ≤2 วิ รอเอง มากกว่านั้นคืน Retry-After ให้เบราว์เซอร์, 400 ลองชื่อเรียบหนึ่งครั้ง, 403 หยุดและรายงาน, คำขอที่หายกลางทางรับห้องที่สร้างแล้วมาใช้แทนการสร้างซ้ำ |
+| ฐานข้อมูล | `supabase/migrations/20261204000100_prism_server_setup_runs.sql`, `lib/server-setup/database.ts` | `prism_dashboard.server_setup_runs/items`, run ค้างได้ 1 อันต่อกิลด์, lease 45 วินาทีกันสองแท็บ, ยกเลิกแล้วไม่ลบของที่สร้าง, บันทึก `server_setup.*` ใน `prism.audit_logs` |
+| API | `app/api/dashboard/server-setup/route.ts` | ใช้ `authorize` เดิม (session, origin, Manage Server, rate limit, body ≤16 KB) GET สถานะ, POST `plan` / `start` (ต้อง `confirm` และ fingerprint ตรง) / `continue` / `cancel` |
+| UI | `components/dashboard/server-setup-wizard.tsx`, หน้า Dashboard, `quick-setup.tsx`, `feature-library-data.ts` | 6 ขั้น เทมเพลต→สไตล์→พรีวิว/แก้ชื่อ→ตรวจ→ยืนยัน→ความคืบหน้า มีคำเตือนเช็กมือถือและปุ่มสลับ Safe; ไอคอน lucide |
+
+ผลตรวจบน Node 24.23: `npm run typecheck`, `npm run lint`, `npm test` 138 ผ่าน, `npm run test:integration` 70 ผ่าน 1 ข้าม (ทดสอบฐานข้อมูลจริง รันด้วย `PRISM_TEST_DATABASE_URL` กับ Postgres 16 ในเครื่องผ่าน 5/5 รวม migration และการปฏิเสธ anon/authenticated), `npm run build` ผ่าน, Worker 27 ผ่าน ตรวจ UI ด้วย Playwright ที่ 390px และ 1280px ผ่าน harness ชั่วคราว (ไม่ commit) ไม่มีล้นแนวนอนและไม่มี error
+
+| รายการ | ผล |
+| --- | --- |
+| lint / typecheck / unit / integration / build | PASS |
+| ทดสอบกับ Postgres ในเครื่อง (start, resume, cancel, run เดียวต่อกิลด์, fingerprint เก่า) | PASS |
+| ไม่มีสิทธิ์, ข้อมูลว่าง, ชื่อซ้ำ/คล้าย, rate limit, ล้มกลางทาง, รันซ้ำ | PASS (fake Discord) |
+| หน้า 390px / 1280px | PASS (harness + API จำลอง) |
+| Supabase Production migration | PASS (ลงแล้ว, advisor มีแค่ INFO rls_enabled_no_policy เหมือนตารางอื่น) |
+| สร้างจริงในกิลด์ทดสอบ, ชื่อที่ Discord ส่งกลับ, การแสดงผล iOS/Android/เดสก์ท็อป | NOT CONFIGURED |
+| ลิมิต Discord กับเอกสารทางการ | NOT CONFIGURED (เข้าเอกสารไม่ได้ ใช้ 500/50/250/100 ตามที่ทราบ) |
+
+ขั้นถัดไป: ใส่ตัวแปร preview หรือ deploy เมื่อทุกการตรวจผ่าน, รันทุกเทมเพลตใน Safe และ Extended ในกิลด์ทดสอบ (ทั้งแบบมี/ไม่มี Community และแบบ Prism ไม่มี Manage Roles), จดชื่อที่ Discord เปลี่ยน, ตรวจอักษรบนมือถือแล้วตัดตัวที่เป็นกล่องออกจาก `glyphs.json` จากนั้นเปลี่ยนป้าย "Apply room templates" เป็น available แล้วค่อยเริ่มส่วน B Wave 0
+
 ## 4 ธันวาคม 2026 · Request Composer และคู่มือตามผลตรวจ Blockd
 
 - **Tools → Request composer** · ทางเลือกสำหรับรอบนี้ เลือก Order, Support หรือ Payment request ใส่รหัสอ้างอิง ตรวจพรีวิว และคัดลอกไปโพสต์เองใน Discord คำขอชำระเงินเป็น THB รอยืนยันด้วยคน แบบร่างอยู่ในเบราว์เซอร์และไม่มีการส่งข้อมูลธนาคาร ไม่มีการตรวจสลิปหรือเชื่อม SlipOK
@@ -145,6 +209,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 | ฟีเจอร์ | สถานะล่าสุด | งานต่อและตำแหน่งโค้ด |
 | --- | --- | --- |
 | เว็บหลัก โลโก้ Navbar และทางลัด | ขึ้น Production | Navbar มี Features, Commands, Docs และ Status พร้อมรูป P วงแสง ตรวจ Safari บน iPad จริงหากมีรายงานไอคอนค้าง เริ่มที่ `apps/web/components/shell/navigation.tsx` และ `apps/web/public` |
+| Server setup (จัดห้องจริง) | branch `feature/server-setup-wizard` ยังไม่ deploy | ลง migration `20261204000100` แล้วทดสอบในกิลด์ทดสอบ ดู [ส่วน A](#server-setup-wizard) เริ่มที่ `apps/web/lib/server-setup` |
 | Demo เพลง เกม การ์ด และจัดห้อง | เปิดในเว็บสาธารณะด้วยข้อมูลตัวอย่าง | เมื่อแก้ UI ให้ทดสอบสลับแท็บด้วยเมาส์และคีย์บอร์ด ทดสอบ `?tab=rooms` หลัง reload เริ่มที่ `apps/web/components/demo` |
 | Discord Invite, OAuth และแดชบอร์ด | ยืนยันการพาไป Discord และการเข้าถึงหน้าแดชบอร์ดแล้ว | ใช้บัญชีแอดมินในเซิร์ฟเวอร์ทดสอบเพื่อยืนยัน callback, การเลือกเซิร์ฟเวอร์, การบันทึกค่า และการปฏิเสธบัญชีที่ไม่มีสิทธิ์ เริ่มที่ `apps/web/app/api/auth` กับ `apps/web/lib/dashboard` |
 | Dashboard บนมือถือ | แก้โลโก้ยืดเต็มความกว้าง ใช้แถบสลับเซิร์ฟเวอร์แบบย่อและเมนูเปิดทางซ้าย มีเนื้อหาขึ้นทันทีด้านล่าง | ตรวจ Safari บน iPhone จริงหลังล็อกอิน ตรวจเปิดหมวด Activity log, Live alerts และสลับเซิร์ฟเวอร์ เริ่มที่ `apps/web/components/dashboard/mobile-dashboard-menu.tsx` |
