@@ -6,6 +6,102 @@
 
 <a id="prism-feature-guides-and-requests"></a>
 
+<a id="member-card-images"></a>
+
+
+<a id="backlog-and-duplicates"></a>
+
+## 4 ธันวาคม 2026 · Dashboard backlog และเมนูซ้ำ
+
+- **Reactions & roles** ใช้เมนูเดิมและแยกตัวเลือก Reaction roles กับ Auto Reacts การเติมปฏิกิริยาอัตโนมัติไม่แจกยศและไม่ทำให้ Starboard เริ่มนับจากปฏิกิริยาของบอท
+- **Discord counters** อัปเดตชื่อห้องจากจำนวนสมาชิกโดยประมาณ จำนวนห้อง หรือจำนวนยศ แชร์คูลดาวน์เปลี่ยนชื่อ 10 นาทีกับ Shop Status และใช้ lock กันสองระบบตั้งชื่อห้องเดียวกัน
+- **Honeypot alerts** แจ้งเตือนทีมงานในห้องส่วนตัวเมื่อมีการโพสต์ในห้องที่กำหนด ตรวจสอบสิทธิ์ห้องรับแจ้งอีกครั้งตอนส่ง ไม่คัดลอกข้อความและไม่มีการลงโทษอัตโนมัติ
+- **Suggestions** เผยแพร่แผงพร้อม Discord modal ให้สมาชิกเสนอเรื่องและดูผลของตัวเอง ผู้ดูแลรีวิวในคิวส่วนตัว แยกจาก Polls และ Request Composer
+- **Panel templates** เปิดใน Announcement embeds มีแบบเริ่มต้นและบันทึกแบบร่างใช้ซ้ำได้ 20 แบบต่อเซิร์ฟเวอร์ จำกัดชื่อไม่ให้ซ้ำ ใช้การพรีวิวและส่ง Embed เดิม
+- **จุดซ้ำที่แก้** รวมการ์ด Live Alerts และ Tickets ที่ไปปลายทางเดียวกัน รวม Member card ไว้ใน Welcome และ Goodbye ย้ายการปรับ Slowmode เหลือจุดเดียว ลิงก์ economy และ decorator เดิมไป Shards กับ Server setup ตามลำดับ การตั้งระดับ XP อยู่ที่ Light · Levels
+- **ฐานข้อมูลและสถานะ** ลง migration ของห้าฟีเจอร์ใหม่ใน Supabase แล้วและยืนยันว่า RLS เปิด ตารางใหม่ทั้งหกตารางอ่านไม่ได้ด้วย anon หรือ authenticated ทดสอบ PostgreSQL fixture สำหรับการแยกกิลด์และป้องกันรายการซ้ำ TypeScript, ESLint และ Production Build ผ่าน ชุดทดสอบผ่าน 260 รายการ และข้าม 1 รายการจาก Wave 4 ที่ต้องมีฐานข้อมูลทดสอบแยกผ่าน `PRISM_TEST_DATABASE_URL` ระบบอัตโนมัติยังรอ Member Worker ส่วน Suggestions และ Panel templates ใช้เว็บและ Discord Interactions เดิม Check Slip ยังพักตามขอบเขต [คู่มือ Worker](../apps/voice-worker/README.md#owner-setup-checklist)
+
+
+## 4 ธันวาคม 2026 · รีดีไซน์ทั้งเว็บ (ยกเว้นหน้าแรก)
+
+- **ขอบเขต:** ทุกหน้าใน `app/(web)/(site)/(pages)/` (route group ใหม่ URL ไม่เปลี่ยน) + 404 + error หน้าแรก `app/(web)/(site)/page.tsx` อยู่นอก group และไม่เปลี่ยน
+- **กลไก:** `(pages)/layout.tsx` ครอบ `.site-v2` ส่วน `app/site.css` ใช้ selector `body:has(.site-v2)` สำหรับ token และ header/footer/command dialog และ `.site-v2 …` สำหรับ pattern ในหน้า หน้าใหม่ที่วางใน `(pages)/` ได้สไตล์นี้อัตโนมัติ
+- **Token:** `--bg #09090c`, `--surface #111216`, `--raised #16171c`, `--text #ececef`, `--muted #9d9ea8`, `--faint #85868f`, `--border oklch(1 0 0/.07)`, `--ring`/`--ring-hover` (ขาว 8%/13%), `--accent #a5b4fc` ตรงกับ `dashboard.module.css`
+- **Pattern ใหม่:** `.page-head` (ใช้ `h1 + p` เป็นคำอธิบาย), `.text-link`
+- **ไม่ได้แก้โดยตั้งใจ:** `globals.css`, `landing.css`, `components/home/*`, `components/product/*` และเดโมที่หน้าแรกใช้ร่วม (`components/demo/music-player.tsx`, `decorator.tsx`, `tab-bar.tsx`, `components/dashboard/transcript-demo.tsx`)
+- **ตรวจแล้ว:** lint, typecheck, unit 142, build และภาพ Chromium 1440/390px บน `next dev` merge เป็น PR #27 (`310414e`) และ Vercel รายงานว่า deploy Production สำเร็จ ยังไม่ได้ตรวจหน้า Production จริงเพราะเครือข่าย session บล็อก `*.vercel.app`
+
+## 4 ธันวาคม 2026 · รีดีไซน์แดชบอร์ดรอบใหญ่
+
+- Branch `claude/dashboard-polish-1796371288` (push แล้ว ยังไม่มี PR ยังไม่ได้ตรวจ Preview)
+- โทเคน `--d-*` อยู่ใน `components/dashboard/dashboard.module.css` บน `.workspace` และ `.chooser` ลิ้นชักมือถือประกาศโทเคนซ้ำเอง เพราะ `<dialog>` อยู่ใน top layer
+- `GuildSection primary` = ส่วนหลักของหน้า (ไม่มีกล่อง ไม่มีหัวซ้ำ) ถ้าไม่ใส่ = การ์ดรองบน Overview ส่วน prop `icon` ยังต้องส่ง แต่ไม่แสดงผลแล้ว
+- คลาสที่ลบไปแล้ว: `statusPair`, `metricRow`, `setupCard`, `integrationPanel` คลาสใหม่: `statGrid`, `rowList`, `rowLink`, `dot`, `callout`, `pageHeader`, `pageLead`, `placeholder`
+- ส่วน Quick actions บน Overview ถูกตัดออก
+- ตรวจแล้ว: lint, typecheck, test 142, build และภาพหน้าจอจากข้อมูลตัวอย่าง ยังไม่ได้ตรวจ: หน้าฟอร์มที่ต้องล็อกอิน
+
+## 4 ธันวาคม 2026 · ส่วน B Wave 0–1: การ์ดต้อนรับรายสมาชิก
+
+สถานะ: merge เข้า main (PR #20, `bbfe4bc`) และ deploy Production แล้ว ยังไม่ส่งจริงในกิลด์ ตรวจบน Production หลัง deploy: หน้าแรก 200, `/api/dashboard/server-setup` ไม่ล็อกอินได้ 401, `/api/cards/greeting` URL ไม่เซ็นได้ 404
+
+Wave 0: เช็กลิสต์อยู่บน main แล้ว (PR #12, [Owner setup checklist](../apps/voice-worker/README.md#owner-setup-checklist)) งานที่เหลือเป็นของเจ้าของ: เปิด Server Members Intent ใน Discord Developer Portal และตั้ง `PRISM_MEMBER_EVENTS_TOKEN` ให้ตรงกันทั้ง Vercel Production และ Worker (ตรวจชื่อตัวแปรบน Vercel แล้วยังไม่มี ไม่ได้อ่านค่าใด ๆ)
+
+Wave 1: Server logs, Auto roles (Refract), Protected roles, Raid protection, Verification และ Moderation cases มีบน main แล้ว จึงไม่สร้างใหม่ งานรอบนี้คือการ์ดรูปต่อยอด Welcome & Goodbye
+
+| ส่วน | ไฟล์ | หมายเหตุ |
+| --- | --- | --- |
+| เซ็น URL | `apps/web/lib/greetings/card.ts` | ข้อมูลการ์ด (ชนิด, ชื่อ ≤32, เซิร์ฟเวอร์ ≤60, ลำดับ, อวตาร, สี) เข้ารหัส base64url + HMAC-SHA256 จากคีย์ที่ derive จาก `DASHBOARD_SESSION_SECRET`; ตัดอักขระควบคุม/bidi; อวตารนอก `cdn.discordapp.com` ใช้อวตารเริ่มต้น |
+| เรนเดอร์ | `apps/web/app/api/cards/greeting/route.tsx` | `next/og` 1100×380 PNG, ฟอนต์ IBM Plex Sans Thai (woff ใน bundle ผ่าน `outputFileTracingIncludes`) แยก family ไทย/ละตินเพื่อไม่ให้ไปโหลด Google Fonts, ชื่อยาวตัดด้วย … , URL ผิดหรือไม่เซ็นได้ 404, cache immutable |
+| ข้อความ | `lib/greetings/template.ts`, `app/api/webhooks/member-events/route.ts` | ฟิลด์ `card` (ค่าเริ่มต้นปิด, กฎเก่าที่ไม่มีฟิลด์อ่านได้, DM บังคับปิด) เมื่อเปิดใช้การ์ดเป็นรูป embed แทน banner และไม่ใส่ thumbnail ซ้ำ |
+| Dashboard | `app/api/dashboard/greetings/route.ts`, `components/dashboard/greeting-editor.tsx`, `feature-library-data.ts` | GET/PATCH คืน URL การ์ดตัวอย่าง (ชื่อและอวตารผู้ดู, ลำดับตัวอย่าง 128 ระบุในหน้าว่าเป็นตัวอย่าง) ช่องติ๊กอยู่ในส่วน embed; รายการ "Member card images" เป็น Requires setup |
+
+ผลตรวจบน Node 24.23: typecheck, lint, `npm test` 142 ผ่าน, `npm run test:integration` 71 ผ่าน 1 ข้าม (ฐานข้อมูลจริงของส่วน A), build ผ่าน (ตรวจว่าฟอนต์อยู่ใน trace ของ route), Worker 27 ผ่าน ตรวจ editor ด้วย Playwright ที่ 390px และ 1280px ผ่าน harness ชั่วคราว (ไม่ commit) การ์ดโหลดได้ ไม่ล้นแนวนอน ไม่มี error
+
+| รายการ | ผล |
+| --- | --- |
+| lint / typecheck / unit / integration / build / Worker | PASS |
+| เซ็นและตรวจ URL, แก้ค่าแล้ว 404, อวตารนอก CDN, ข้อความไทยยาว, กฎเก่าไม่มีฟิลด์ `card` | PASS |
+| เรนเดอร์ PNG จริง (ไทย/ละติน, ชื่อยาว) | PASS (ภาพ fallback เมื่อโหลดอวตารไม่ได้แสดงเป็นวงแหวนสเปกตรัม) |
+| หน้า 390px / 1280px | PASS (harness + API จำลอง) |
+| อีโมจิในชื่อ | NOT CONFIGURED (โหลดจาก Twemoji CDN ตอนเรนเดอร์ ในเครื่องนี้เข้าไม่ได้ จึงเว้นว่าง) |
+| Member Worker ส่งการ์ดจริงในกิลด์ทดสอบ | NOT CONFIGURED (ต้องมี Intent และ `PRISM_MEMBER_EVENTS_TOKEN`) |
+
+ข้อสังเกตจาก Production: Supabase มี migration `auto_reacts`, `discord_counters`, `honeypot`, `suggestions`, `embed_presets` ที่ไม่มีใน branch ใดบน GitHub น่าจะมาจาก session อื่น ไม่ได้แตะ ควรให้เจ้าของยืนยันที่มา
+
+ขั้นถัดไป: เจ้าของทำ Wave 0 ให้เสร็จ แล้วทดสอบ join/leave ในกิลด์ทดสอบ ดูการ์ดใน Discord บนมือถือและเดสก์ท็อป จากนั้นเปลี่ยนป้ายเป็น available ส่วน Wave 2 รอคำสั่ง
+
+<a id="server-setup-wizard"></a>
+
+## 4 ธันวาคม 2026 · ส่วน A: Server setup wizard
+
+สถานะ: merge เข้า main (PR #20, `bbfe4bc`) และ deploy Production แล้ว (`dpl_FbVuvjkU84x6FmFrhH5rukt7Yx6o` READY), migration ลง Supabase Production แล้ว (ตรวจ RLS และสิทธิ์ anon/authenticated แล้ว) preview deployment สร้างได้แต่ API ตอบ 503 เพราะ preview ไม่มีตัวแปร Discord/ฐานข้อมูล ยังไม่ทดสอบในกิลด์จริง (session นี้เข้า discord.com และ docs.discord.com ไม่ได้)
+
+ตรวจก่อนเริ่ม: main ตรงกับ `7e13e6f` (Wave 4) PR ที่เปิดอยู่ #1, #2, #4, #7, #8 ทุกอันเป็น `mergeable=false` (dirty) PR #1 (`codex/prism-discord-starter`) มีตัวจัดห้องแบบ discord.js (`apps/bot/src/themes.mjs`, `room-themes.json`) ซึ่ง main ไม่มี `apps/bot` จึงย้ายแนวคิดมาเท่านั้น: จับคู่ห้องตามชื่อ/ประเภท/หมวด, สถานะ reuse/create/blocked, fingerprint กันพรีวิวเก่า และสร้างทีละรายการ PR อื่นไม่ทับไฟล์ของงานนี้
+
+| ส่วน | ไฟล์ | หมายเหตุ |
+| --- | --- | --- |
+| ข้อมูล | `apps/web/lib/server-setup/templates.json`, `styles.json`, `glyphs.json` | 4 เทมเพลต 3–5 ห้องต่อหมวด ห้องแรกเป็น welcome; rules/announcements อ่านอย่างเดียว; announcement/forum ใช้เฉพาะเซิร์ฟเวอร์ Community ไม่งั้นเป็นห้องข้อความ; Creator ระบุห้องสำหรับ Live alerts เดิม |
+| กฎชื่อ | `lib/server-setup/names.ts` | normalize ห้องข้อความ (ตัวเล็ก, ช่องว่าง→ขีด), ห้าม ZWJ/ธง/VS/skin tone/custom emoji/control, อักษรนอก whitelist ที่ผู้ใช้พิมพ์เองขึ้นเตือน, >25 ตัวเตือน, ผิดกฎ→ชื่อเรียบ |
+| Dry-run | `lib/server-setup/plan.ts` | ฟังก์ชัน pure ใช้ทั้งพรีวิวในเบราว์เซอร์และ API; ตรวจ Manage Channels/Manage Roles และทุก permission ของยศกับสิทธิ์ร่วม (ผู้ใช้ AND Prism), ลิมิต, ชื่อคล้าย/ซ้ำต้องเลือก; ตัวเลือก "create" ที่ค้างไม่ทำให้รันซ้ำสร้างซ้ำ |
+| เขียน Discord | `lib/server-setup/discord.ts` | สร้างยศก่อน (Member→Mod→Admin เพื่อให้ Admin สูงสุดแต่ต่ำกว่า Prism) แล้วหมวดและห้อง, ห้องอ่านอย่างเดียวใส่ overwrite ให้ @everyone/Prism/Admin/Mod, 429 ≤2 วิ รอเอง มากกว่านั้นคืน Retry-After ให้เบราว์เซอร์, 400 ลองชื่อเรียบหนึ่งครั้ง, 403 หยุดและรายงาน, คำขอที่หายกลางทางรับห้องที่สร้างแล้วมาใช้แทนการสร้างซ้ำ |
+| ฐานข้อมูล | `supabase/migrations/20261204000100_prism_server_setup_runs.sql`, `lib/server-setup/database.ts` | `prism_dashboard.server_setup_runs/items`, run ค้างได้ 1 อันต่อกิลด์, lease 45 วินาทีกันสองแท็บ, ยกเลิกแล้วไม่ลบของที่สร้าง, บันทึก `server_setup.*` ใน `prism.audit_logs` |
+| API | `app/api/dashboard/server-setup/route.ts` | ใช้ `authorize` เดิม (session, origin, Manage Server, rate limit, body ≤16 KB) GET สถานะ, POST `plan` / `start` (ต้อง `confirm` และ fingerprint ตรง) / `continue` / `cancel` |
+| UI | `components/dashboard/server-setup-wizard.tsx`, หน้า Dashboard, `quick-setup.tsx`, `feature-library-data.ts` | 6 ขั้น เทมเพลต→สไตล์→พรีวิว/แก้ชื่อ→ตรวจ→ยืนยัน→ความคืบหน้า มีคำเตือนเช็กมือถือและปุ่มสลับ Safe; ไอคอน lucide |
+
+ผลตรวจบน Node 24.23: `npm run typecheck`, `npm run lint`, `npm test` 138 ผ่าน, `npm run test:integration` 70 ผ่าน 1 ข้าม (ทดสอบฐานข้อมูลจริง รันด้วย `PRISM_TEST_DATABASE_URL` กับ Postgres 16 ในเครื่องผ่าน 5/5 รวม migration และการปฏิเสธ anon/authenticated), `npm run build` ผ่าน, Worker 27 ผ่าน ตรวจ UI ด้วย Playwright ที่ 390px และ 1280px ผ่าน harness ชั่วคราว (ไม่ commit) ไม่มีล้นแนวนอนและไม่มี error
+
+| รายการ | ผล |
+| --- | --- |
+| lint / typecheck / unit / integration / build | PASS |
+| ทดสอบกับ Postgres ในเครื่อง (start, resume, cancel, run เดียวต่อกิลด์, fingerprint เก่า) | PASS |
+| ไม่มีสิทธิ์, ข้อมูลว่าง, ชื่อซ้ำ/คล้าย, rate limit, ล้มกลางทาง, รันซ้ำ | PASS (fake Discord) |
+| หน้า 390px / 1280px | PASS (harness + API จำลอง) |
+| Supabase Production migration | PASS (ลงแล้ว, advisor มีแค่ INFO rls_enabled_no_policy เหมือนตารางอื่น) |
+| สร้างจริงในกิลด์ทดสอบ, ชื่อที่ Discord ส่งกลับ, การแสดงผล iOS/Android/เดสก์ท็อป | NOT CONFIGURED |
+| ลิมิต Discord กับเอกสารทางการ | NOT CONFIGURED (เข้าเอกสารไม่ได้ ใช้ 500/50/250/100 ตามที่ทราบ) |
+
+ขั้นถัดไป: รันทุกเทมเพลตใน Safe และ Extended ในกิลด์ทดสอบ (ทั้งแบบมี/ไม่มี Community และแบบ Prism ไม่มี Manage Roles), จดชื่อที่ Discord เปลี่ยน, ตรวจอักษรบนมือถือแล้วตัดตัวที่เป็นกล่องออกจาก `glyphs.json` จากนั้นเปลี่ยนป้าย "Apply room templates" เป็น available แล้วค่อยเริ่มส่วน B Wave 0
+
 ## 4 ธันวาคม 2026 · Request Composer และคู่มือตามผลตรวจ Blockd
 
 - **Tools → Request composer** · ทางเลือกสำหรับรอบนี้ เลือก Order, Support หรือ Payment request ใส่รหัสอ้างอิง ตรวจพรีวิว และคัดลอกไปโพสต์เองใน Discord คำขอชำระเงินเป็น THB รอยืนยันด้วยคน แบบร่างอยู่ในเบราว์เซอร์และไม่มีการส่งข้อมูลธนาคาร ไม่มีการตรวจสลิปหรือเชื่อม SlipOK
@@ -145,6 +241,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 | ฟีเจอร์ | สถานะล่าสุด | งานต่อและตำแหน่งโค้ด |
 | --- | --- | --- |
 | เว็บหลัก โลโก้ Navbar และทางลัด | ขึ้น Production | Navbar มี Features, Commands, Docs และ Status พร้อมรูป P วงแสง ตรวจ Safari บน iPad จริงหากมีรายงานไอคอนค้าง เริ่มที่ `apps/web/components/shell/navigation.tsx` และ `apps/web/public` |
+| Server setup (จัดห้องจริง) | deploy Production แล้ว (PR #20) ป้าย Requires setup | ทดสอบในกิลด์ทดสอบ ดู [ส่วน A](#server-setup-wizard) เริ่มที่ `apps/web/lib/server-setup` |
 | Demo เพลง เกม การ์ด และจัดห้อง | เปิดในเว็บสาธารณะด้วยข้อมูลตัวอย่าง | เมื่อแก้ UI ให้ทดสอบสลับแท็บด้วยเมาส์และคีย์บอร์ด ทดสอบ `?tab=rooms` หลัง reload เริ่มที่ `apps/web/components/demo` |
 | Discord Invite, OAuth และแดชบอร์ด | ยืนยันการพาไป Discord และการเข้าถึงหน้าแดชบอร์ดแล้ว | ใช้บัญชีแอดมินในเซิร์ฟเวอร์ทดสอบเพื่อยืนยัน callback, การเลือกเซิร์ฟเวอร์, การบันทึกค่า และการปฏิเสธบัญชีที่ไม่มีสิทธิ์ เริ่มที่ `apps/web/app/api/auth` กับ `apps/web/lib/dashboard` |
 | Dashboard บนมือถือ | แก้โลโก้ยืดเต็มความกว้าง ใช้แถบสลับเซิร์ฟเวอร์แบบย่อและเมนูเปิดทางซ้าย มีเนื้อหาขึ้นทันทีด้านล่าง | ตรวจ Safari บน iPhone จริงหลังล็อกอิน ตรวจเปิดหมวด Activity log, Live alerts และสลับเซิร์ฟเวอร์ เริ่มที่ `apps/web/components/dashboard/mobile-dashboard-menu.tsx` |
@@ -166,8 +263,8 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 ## บริบทจาก branch และข้อกำหนด
 
-- [`codex/prism-discord-starter`](https://github.com/blurdec/Prism/tree/codex/prism-discord-starter) มีโค้ดทดลองทิกเก็ต การ์ดแบบบันทึกในเครื่อง จัดห้อง และห้องเสียงส่วนตัว โค้ดชุดนี้ยังไม่ได้เปิดใช้จริง ระบบปัจจุบันใช้ PostgreSQL และแยก Voice Worker สำหรับ Lavalink ต้องย้ายส่วนที่ใช้ได้และทดสอบก่อนนำขึ้น
-- [`feature/full-systems-foundation`](https://github.com/blurdec/Prism/tree/feature/full-systems-foundation) มี Message Studio รุ่นทดลอง เว็บจริงใช้สิทธิ์ของตัวแก้ Embed ในแดชบอร์ดผ่านทางลัด `/message-studio`
+- [PR #1](https://github.com/blurdec/Prism/pull/1) (`codex/prism-discord-starter` ปิดและลบ branch แล้ว 4 ธันวาคม 2026 กู้ได้จากปุ่ม Restore branch ใน PR) มีโค้ดทดลองทิกเก็ต การ์ดแบบบันทึกในเครื่อง จัดห้อง และห้องเสียงส่วนตัว โค้ดชุดนี้ยังไม่ได้เปิดใช้จริง ระบบปัจจุบันใช้ PostgreSQL และแยก Voice Worker สำหรับ Lavalink ต้องย้ายส่วนที่ใช้ได้และทดสอบก่อนนำขึ้น
+- [PR #4](https://github.com/blurdec/Prism/pull/4) (`feature/full-systems-foundation` ปิดและลบ branch แล้ว 4 ธันวาคม 2026 กู้ได้จากปุ่ม Restore branch ใน PR) มี Message Studio รุ่นทดลอง เว็บจริงใช้สิทธิ์ของตัวแก้ Embed ในแดชบอร์ดผ่านทางลัด `/message-studio`
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
 
@@ -221,7 +318,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 ## 3 ธันวาคม 2026 · Wave 2: Tickets, Events, Polls, Giveaways, Light และ Rays
 
-ก่อนเริ่มตรวจ `main` และ Production ที่ `1a3934b` (Wave 1) ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ `prism.tickets` และ `prism.member_levels` บน Supabase ว่าง (0 แถว) Vercel ไม่มีค่าตั้ง Supabase Storage (ไม่มี service role key) จึงเก็บ Transcript ใน PostgreSQL ส่วนตัวแทน และออกลิงก์ 60 วินาทีจากเว็บเอง ย้ายรูปแบบที่ใช้ได้จาก `codex/prism-discord-starter` (สิทธิ์ห้องแบบ overwrite, ทิกเก็ตเปิดได้คนละหนึ่ง, ลำดับเปิด/รับเรื่อง/ปิด) มาเขียนใหม่บน REST และ PostgreSQL ไม่ได้คัดลอกบอท discord.js ทั้งชุด
+ก่อนเริ่มตรวจ `main` และ Production ที่ `1a3934b` (Wave 1) ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ `prism.tickets` และ `prism.member_levels` บน Supabase ว่าง (0 แถว) Vercel ไม่มีค่าตั้ง Supabase Storage (ไม่มี service role key) จึงเก็บ Transcript ใน PostgreSQL ส่วนตัวแทน และออกลิงก์ 60 วินาทีจากเว็บเอง ย้ายรูปแบบที่ใช้ได้จาก `codex/prism-discord-starter` (PR #1 ปิดแล้ว) (สิทธิ์ห้องแบบ overwrite, ทิกเก็ตเปิดได้คนละหนึ่ง, ลำดับเปิด/รับเรื่อง/ปิด) มาเขียนใหม่บน REST และ PostgreSQL ไม่ได้คัดลอกบอท discord.js ทั้งชุด
 
 **ข้อมูล** ขยายตารางเดิม: `prism.tickets` เพิ่ม `owner_id`, `channel_id`, `claimed_by`, `closed_by`, `closed_at`, check สถานะ และ unique index ทิกเก็ตเปิดได้หนึ่งใบต่อสมาชิกต่อเซิร์ฟเวอร์ · `prism.member_levels` เพิ่ม `last_message_xp_at` และ index อันดับ · ตารางใหม่ใน schema ส่วนตัว `prism_community`: `ticket_transcripts` (ลบตาม `transcriptDays`), `giveaways` (unique request key), `giveaway_entries` (primary key กันเข้าซ้ำ) · partial unique index บน `prism.audit_logs` กันโพสต์ Poll/Event ซ้ำด้วย request id · ค่าตั้งใน `prism.guilds.settings_json` คีย์ `tickets`, `levels`, `customCommands`, `autoresponders` และ mirror สวิตช์เดิม `ticketEnabled`, `xpEnabled`, `levelNotifications` · migration `20261203000700_prism_community.sql` เปิด RLS ทุกตารางและ revoke จาก anon/authenticated
 
@@ -332,6 +429,14 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-04 | หน้าแรกรอบสี่ขึ้น Production | [PR #25](https://github.com/blurdec/Prism/pull/25) → `d7367ff` · Vercel Preview build ผ่าน และสถานะ Vercel บน main เป็น Deployment has completed ยังไม่ได้เปิดหน้าเว็บจริงเพราะ session บล็อก `*.vercel.app` · งานต่อ: ตรวจ FAQ แดชบอร์ด 5 แท็บ และส่วน community บนเว็บจริงทั้งเดสก์ท็อปและมือถือ |
+| 2026-12-04 | หน้าแรกรอบสี่: คืน FAQ แดชบอร์ด 5 แท็บ และ community | branch `claude/landing-restore-1796369950` push แล้ว Vercel Preview ของ `649ecf0` build ผ่าน เปิด PR เพื่อ merge/deploy ตามที่ผู้ใช้สั่ง · FAQ 7 ข้อแบบสองคอลัมน์ (บรรทัดสิทธิ์ใต้ CTA ย้ายเข้า FAQ) ตัวอย่างแดชบอร์ด Overview/Music/Tickets/Rooms/Analytics ใช้ `GuildSection` และ `TabBar` ที่แชร์กับ `/demo` ตัวอย่าง Discord มีแจ้งเตือนไลฟ์และการ์ด /play คืน transcript demo และคำอธิบาย Support tickets เดิม Typecheck, lint, unit 142, integration 72 (+1 ข้าม) และ build ผ่าน ตรวจ Chromium ที่ 1440/390px · งานต่อ: บันทึกผล Production แล้วตรวจเว็บจริงบนมือถือ |
+| 2026-12-04 | หน้าแรกขึ้น Production | [PR #23](https://github.com/blurdec/Prism/pull/23) → `9b7fb94` · Vercel Preview build ผ่าน และสถานะ Vercel บน main เป็น Deployment has completed ยังไม่ได้เปิดหน้าเว็บจริงเพราะ session บล็อก `*.vercel.app` · งานต่อ: ตรวจหน้าแรกและ Dashboard Overview บนเว็บจริงทั้งเดสก์ท็อปและมือถือ |
+| 2026-12-04 | หน้าแรกรอบสาม: แผง Activity overview | ป้ายช่วงวันที่ไม่มีกรอบและ View daily totals มีลูกศรหมุนแทน marker เดิม มีผลกับแดชบอร์ดจริงด้วย ตรวจครบเหมือนรอบสองและ build ผ่าน · เปิด PR เพื่อ merge และ deploy ผล Production บันทึกในรายการถัดไป |
+| 2026-12-04 | หน้าแรกรอบสอง: ตัดส่วนและรวมสไตล์ | branch `claude/clever-tesla-nyg7wc` ยังไม่เปิด PR/deploy · ตัดหัวข้อฟีเจอร์ ส่วน community/Discord mock FAQ และแท็บตัวอย่างแดชบอร์ด เหลือแผง Analytics บรรทัดสิทธิ์ย้ายไปใต้ CTA ท้ายหน้า Sound Lab ใช้พื้น ขอบ มุม และสีเลือกเดียวกับแผงแดชบอร์ด สีในหน้าแรกใช้ token ใน `globals.css` ลบ component และ CSS เมนูที่ไม่ใช้ Typecheck, lint, unit 142, integration 72 (+1 ข้าม) และ build ผ่าน ตรวจ Chromium บน `next start` · งานต่อ: เปิด PR และตรวจ Vercel Preview บนมือถือจริง |
+| 2026-12-04 | ลดส่วนเกินบนหน้าแรก | branch `claude/clever-tesla-nyg7wc` ยังไม่เปิด PR/deploy · ตัดป้ายบรรยายซ้ำ แถบตัวเลข แท็บ Overview กรอบซ้อน และข้อความขั้นตอนปลอมใน splash ฟีเจอร์ใช้ฟิลด์ `summary` ใหม่ใน `lib/product.ts` บนหน้าแรก ลบ component และ CSS หน้าแรกที่ไม่ได้ใช้ Typecheck, lint, unit 142, integration 72 (+1 ข้ามเพราะไม่มีฐานข้อมูลทดสอบ) และ build ผ่าน ตรวจ Chromium ที่ 1440/820/390px · งานต่อ: เปิด PR แล้วตรวจ Vercel Preview บนมือถือจริง ส่วนเดโมที่ใช้ร่วมกับ `/demo` ยังมีกรอบซ้อนด้านใน |
+| 2026-12-04 | Rebrand ส่วนที่เหลือ (แทน PR #7) | คุกกี้ Dashboard และ invite-state เป็น `prism-*` (ต้องล็อกอินใหม่หนึ่งครั้งหลัง deploy), คีย์ localStorage ของ demo wallet และ `prism:dashboard:*` อ่านคีย์ `neon` เดิมแล้วย้ายเมื่อบันทึก, pack id `prism`, `PRISM_PRIVACY_CONTACT_EMAIL` อ่าน `NEON_` สำรอง lint, typecheck, unit 142, integration 72 (+1 ข้าม) ผ่าน งานต่อคือ merge แล้วล็อกอินบน Production ใหม่ เริ่มที่ `apps/web/lib/dashboard/session.ts` ดู [README](../README.md#สถานะงานและงานค้าง) |
+| 2026-12-04 | จัดระเบียบ branch และ PR | ลบ branch ที่ merge แล้ว 16 อันหลังตรวจว่าหัว branch ตรงกับ commit ที่ PR merge ปิด PR #1, #2, #4, #8 และลบ branch ของ PR เหล่านั้นกับ `codex/prism-button-roles` หลังเทียบทีละบรรทัดกับ main เหลือ PR #7 ซึ่งควรทำใหม่จาก main ดู [README](../README.md#สถานะงานและงานค้าง) |
 | 2026-12-04 | Wave 4 · Go-live readiness | ตัวตรวจความพร้อม 19 โมดูลในหน้า Setup จากสิทธิ์ ยศ ห้อง Interactions endpoint, intents และ Member Worker จริง อ่านอย่างเดียว ทุกการตรวจผ่าน ขั้นต่อไปคือเปิดด้วยบัญชีแอดมินในกิลด์ทดสอบ [รายละเอียด](#wave-4-readiness) |
 | 2026-12-03 | Wave 3 · Server tools | Shards, Profiles + Facets, Chambers, Starboard, Scheduled/`/remind`, Auto delete + Slowmode, Staff managers และ Anti-nuke (แจ้งเตือน) ทุกการตรวจผ่าน Music control ข้ามเพราะ Lavalink ยังไม่ตั้งค่า ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-3-server-tools) |
 | 2026-12-03 | Wave 2 · Community | Tickets + Transcript v2, Events, Polls, Giveaways, Light · Levels และ Rays ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker/Interactions แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-2-community) |

@@ -35,7 +35,9 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
   const router = useRouter()
   const locale = useLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
-  const storageKey = `neon:dashboard:${guildId}:${feature}`
+  const storageKey = `prism:dashboard:${guildId}:${feature}`
+  // Preview settings saved before the Prism rename; moved to storageKey on the next save.
+  const legacyStorageKey = `neon:dashboard:${guildId}:${feature}`
   const defaults = initialValues(settings, feature, preview)
   const [stored, setStored] = useState<Values | null>(null)
   const [savedSettings, setSavedSettings] = useState(settings)
@@ -46,7 +48,7 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
   useEffect(() => {
     if (!preview) return
     try {
-      const content: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+      const content: unknown = JSON.parse(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey) ?? 'null')
       if (content && typeof content === 'object' && !Array.isArray(content)) {
         const strings = Object.entries(content).filter((pair): pair is [string, string] => typeof pair[1] === 'string')
         setStored(Object.fromEntries(strings))
@@ -54,7 +56,7 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
     } catch {
       setStored(null)
     }
-  }, [preview, storageKey])
+  }, [preview, storageKey, legacyStorageKey])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -97,6 +99,7 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
     const config = Object.fromEntries(Object.keys(defaults).map(key => [key, String(submitted.get(key) ?? '')]))
     try {
       localStorage.setItem(storageKey, JSON.stringify(config))
+      localStorage.removeItem(legacyStorageKey)
       setMessage(t('บันทึกการตั้งค่าพรีวิวในเบราว์เซอร์นี้แล้ว', 'Preview settings saved in this browser.'))
     } catch {
       setMessage(t('เบราว์เซอร์นี้จัดเก็บการตั้งค่าไม่ได้', 'Your browser couldn’t store the preview settings.'))

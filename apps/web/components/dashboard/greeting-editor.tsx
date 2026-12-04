@@ -21,15 +21,20 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
   const [saved, setSaved] = useState(false)
   const [revision, setRevision] = useState(0)
   const [relayConfigured, setRelayConfigured] = useState(false)
+  const [card, setCard] = useState<string | null>(null)
+  const [cardColor, setCardColor] = useState('')
   const dm = kind === 'welcome-dm'
 
   useEffect(() => {
     const controller = new AbortController()
     void fetch('/api/dashboard/greetings?guildId=' + encodeURIComponent(guildId), { cache: 'no-store', signal: controller.signal })
       .then(responseJson)
-      .then((data: { rules: Greeting[]; channels: Channel[]; relayConfigured: boolean }) => {
+      .then((data: { rules: Greeting[]; channels: Channel[]; cards?: Partial<Record<GreetingKind, string | null>>; relayConfigured: boolean }) => {
         if (controller.signal.aborted) return
-        setRule(data.rules.find(item => item.kind === kind) ?? defaultGreeting(kind))
+        const loaded = data.rules.find(item => item.kind === kind) ?? defaultGreeting(kind)
+        setRule(loaded)
+        setCard(data.cards?.[kind] ?? null)
+        setCardColor(loaded.color)
         setChannels(data.channels)
         setRelayConfigured(data.relayConfigured)
         setState('ready')
@@ -60,8 +65,10 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ guildId, changes: rule }),
       })
-      const result: { rule: Greeting } = await responseJson(response)
+      const result: { rule: Greeting; card?: string | null } = await responseJson(response)
       setRule(result.rule)
+      setCard(result.card ?? null)
+      setCardColor(result.rule.color)
       setSaved(true)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not save message settings.')
@@ -77,10 +84,11 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
   const sample = greetingPayload({ ...rule, ping: false }, {
     username: 'Nina', server: guildName, count: 128, userId: '1000000000000000000',
     avatar: 'https://cdn.discordapp.com/embed/avatars/2.png',
-  }, 'preview')
+  }, 'preview', !dm && rule.card ? card : null)
   const embed = 'embeds' in sample ? sample.embeds[0] : undefined
   const choices = channels.filter(channel => rule.format === 'text' || channel.canEmbed)
-  const banner = embed?.image?.url.startsWith('https://') ? embed.image.url : undefined
+  const showCard = !dm && rule.format === 'embed' && rule.card
+  const banner = !showCard && embed?.image?.url.startsWith('https://') ? embed.image.url : undefined
 
   return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
     <form onSubmit={save} className="panel min-w-0 space-y-4">
@@ -134,6 +142,8 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
             <input className="field w-full" maxLength={120} value={rule.footer} onChange={event => update({ footer: event.target.value })} />
           </label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.avatar} onChange={event => update({ avatar: event.target.checked })} /> Show member avatar</label>
+          {!dm && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rule.card} onChange={event => update({ card: event.target.checked })} />
+            <span>Attach a member card image<span className="muted block text-xs">Shows the member’s avatar, name and member number. Replaces the banner image.</span></span></label>}
         </div>}
         <button className="button button-primary" type="submit">{state === 'saving' ? 'Saving…' : 'Save message'}</button>
       </fieldset>
@@ -148,10 +158,13 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
           {embed.thumbnail && <Image src={embed.thumbnail.url} className="float-right ml-2 rounded-lg" unoptimized width={40} height={40} alt="" />}
           {embed.title && <p className="wrap-anywhere font-semibold">{embed.title}</p>}
           <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-100">{embed.description}</p>
+          {showCard && (card ? <Image src={card} width={1100} height={380} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded" alt="Member card preview" />
+            : <p className="muted rounded border border-white/10 p-3 text-xs">Card preview is unavailable.</p>)}
           {banner && <Image src={banner} width={640} height={240} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded" alt="" />}
           {embed.footer && <p className="wrap-anywhere text-xs text-zinc-400">{embed.footer.text}</p>}
         </div> : <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm">{sample.content}</p>}
       </div>
+      {showCard && <p className="muted text-sm">The card preview uses your Discord name and avatar with a sample member number{cardColor && cardColor !== rule.color ? '. Save to see the new accent color on the card' : ''}.</p>}
       {dm && <p className="muted text-sm">Delivery depends on the member’s Discord DM settings.</p>}
     </section>
   </div>

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, BellRing, CircleCheck, History, ShieldCheck, ShieldQuestion } from 'lucide-react'
+import { AlertTriangle, ArrowRight, BellRing, CircleCheck, History, ShieldQuestion } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { getMemberWorkerState } from '@/lib/dashboard/member-worker-health'
 import { liveAlertProviders } from '@/lib/dashboard/integration-status'
@@ -10,6 +10,7 @@ import { deliverySummary, loadOverviewInsights, type AccountDelivery, type Admin
 import type { DashboardData } from '@/types/dashboard'
 import type { PermissionIssue } from '@/lib/dashboard/permission-audit'
 import { auditEventLabel, GuildSection } from './guild-details'
+import styles from './dashboard.module.css'
 
 const statusLabels: Record<AttentionItem['status'], string> = {
   'needs-setup': 'Needs setup', 'not-reported': 'Not reported', 'cant-check': 'Can’t check', issue: 'Action needed',
@@ -17,7 +18,7 @@ const statusLabels: Record<AttentionItem['status'], string> = {
 const when = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
 
 function linkClass() {
-  return 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-indigo-200 hover:text-white'
+  return styles.rowLink
 }
 
 export function permissionSummaryText(result: CheckResult<PermissionIssue[]>) {
@@ -38,31 +39,32 @@ export async function NeedsAttention({ guildId, viewerId, serverPath }: { guildI
 
   return (
     <GuildSection id="needs-attention" title="Needs attention" compact description="Setup gaps and issues found for this server, with a link to fix each one." icon={AlertTriangle}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-indigo-300/15 bg-[#10121c] px-3.5 py-1">
-        <span className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} aria-hidden className="text-indigo-200" /> Permission check</span>
-        <Link href={`${serverPath}?view=setup`} prefetch={false} className={linkClass()}>
-          <span className={permissionIssueCount(permissions) === 0 ? 'text-emerald-200' : 'text-amber-200'}>{summary}</span> <ArrowRight size={14} aria-hidden />
-        </Link>
-      </div>
-      {items.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-300/5 p-3 text-sm text-emerald-100" role="status">
-          <CircleCheck size={17} aria-hidden /> Everything checked is working. Nothing needs attention.
+      <ul className={styles.rowList}>
+        <li>
+          <p className="flex items-center gap-2.5 text-sm font-medium">
+            <span className={styles.dot} data-tone={permissionIssueCount(permissions) === 0 ? 'ok' : 'warn'} aria-hidden /> Permission check
+            <span className="muted font-normal">· {summary}</span>
+          </p>
+          <Link href={`${serverPath}?view=setup`} prefetch={false} className={`${styles.rowLink} max-sm:ps-4`}>Review <ArrowRight size={14} aria-hidden /></Link>
+        </li>
+        {items.map(item => (
+          <li key={item.id}>
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm font-medium">
+                <span className={styles.dot} data-tone={item.status === 'issue' ? 'bad' : 'warn'} aria-hidden />
+                {item.title}
+                <span className={`text-xs font-normal ${item.status === 'issue' ? 'text-rose-200' : 'text-zinc-400'}`}>{statusLabels[item.status]}</span>
+              </p>
+              <p className="muted mt-0.5 ps-4 text-sm max-sm:hidden">{item.detail}</p>
+            </div>
+            <Link href={item.href} prefetch={false} className={`${styles.rowLink} max-sm:ps-4`}>{item.linkLabel} <ArrowRight size={14} aria-hidden /></Link>
+          </li>
+        ))}
+      </ul>
+      {items.length === 0 && (
+        <p className="flex items-center gap-2 text-sm text-emerald-200" role="status">
+          <CircleCheck size={16} aria-hidden /> Everything checked is working. Nothing needs attention.
         </p>
-      ) : (
-        <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
-          {items.map(item => (
-            <li key={item.id} className="grid gap-0.5 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3 sm:p-3">
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                  {item.title}
-                  <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${item.status === 'issue' ? 'border-amber-300/30 text-amber-200' : 'border-white/15 text-zinc-300'}`}>{statusLabels[item.status]}</span>
-                </p>
-                <p className="muted mt-1 text-sm max-sm:hidden">{item.detail}</p>
-              </div>
-              <Link href={item.href} prefetch={false} className={linkClass()}>{item.linkLabel} <ArrowRight size={14} aria-hidden /></Link>
-            </li>
-          ))}
-        </ul>
       )}
     </GuildSection>
   )
@@ -81,7 +83,7 @@ function issueText(issue: PermissionIssue) {
 export async function PermissionAudit({ guildId, viewerId }: { guildId: string; viewerId: string }) {
   const result = await getPermissionAudit(guildId, viewerId)
   return (
-    <div className="rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-4">
+    <div className="panel p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-semibold">Roles and permissions</h3>
@@ -96,10 +98,10 @@ export async function PermissionAudit({ guildId, viewerId }: { guildId: string; 
       ) : result.value.length === 0 ? (
         <p className="mt-3 flex items-center gap-2 text-sm text-emerald-100"><CircleCheck size={16} aria-hidden /> No permission issues found.</p>
       ) : (
-        <ul className="mt-3 grid gap-2">
+        <ul className="mt-4 grid gap-3">
           {result.value.map((issue, index) => {
             const text = issueText(issue)
-            return <li key={issue.kind + index} className="min-w-0 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm">
+            return <li key={issue.kind + index} className="min-w-0 border-t border-white/[.07] pt-3 text-sm first:border-t-0 first:pt-0">
               <p className="break-words font-semibold text-amber-100">{text.title}</p>
               <p className="muted mt-1 break-words">{text.detail}</p>
             </li>

@@ -6,6 +6,7 @@ import '../globals.css'
 import '../landing.css'
 import '../product.css'
 import '../entrance-splash.css'
+import '../site.css'
 import { LocaleProvider } from '@/components/i18n/locale-provider'
 import { EntranceSplash } from '@/components/shell/entrance-splash'
 import { PublicAnalytics } from '@/components/shell/public-analytics'
@@ -37,7 +38,7 @@ export default async function SiteLayout({ children }: LayoutProps) {
   const links = { supportInvite: readSupportInvite(), voteUrl: readVoteUrl() }
   return <html lang={locale}>
     <body>
-      <EntranceSplash label="Initializing Prism..." />
+      <EntranceSplash />
       <LocaleProvider locale={locale}>
         <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
         <Navigation />

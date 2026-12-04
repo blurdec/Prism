@@ -1,6 +1,6 @@
 'use client'
 
-import { AudioLines, ListMusic, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { AudioLines, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { formatTime } from '@/components/demo/tracks'
 
@@ -54,15 +54,15 @@ export function HomeMusicPlayer() {
     }
   }
 
-  return <div className="sound-lab" aria-label="Prism Sound Lab music player">
+  return <div className="sound-lab" role="group" aria-label="Prism Sound Lab music player">
     <section className="sound-queue" aria-labelledby="sound-queue-heading">
-      <h3 id="sound-queue-heading"><ListMusic size={19} aria-hidden /> Track queue</h3>
+      <h3 id="sound-queue-heading" className="sr-only">Track queue</h3>
       <ul>
         {queue.map((item, next) => (
           <li key={item.id}>
             <button type="button" aria-pressed={index === next} onClick={() => select(next, true)}>
-              <span aria-hidden className="sound-art" data-tone={item.tone}><AudioLines size={17} /></span>
-              <span><strong>{item.title}</strong><small>Prism Sound Lab</small></span>
+              <span aria-hidden className="sound-art" data-tone={item.tone}><AudioLines size={16} /></span>
+              <strong>{item.title}</strong>
               <span className="sound-track-time">{formatTime(item.length)}</span>
             </button>
           </li>
@@ -72,7 +72,6 @@ export function HomeMusicPlayer() {
     <section className="sound-deck" data-tone={track.tone} aria-labelledby="sound-deck-heading">
       <div className="sound-deck-art sound-art" data-tone={track.tone} aria-hidden><AudioLines size={46} strokeWidth={1.25} /></div>
       <div className="sound-deck-main">
-        <p className="sound-deck-label">{playing ? 'Now playing' : 'Selected track'}</p>
         <h3 id="sound-deck-heading">{track.title}</h3>
         <div className="sound-seek">
           <input type="range" aria-label="Playback position" min={0} max={duration || track.length} step={0.1} value={position}

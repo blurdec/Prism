@@ -5,7 +5,8 @@ import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discor
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
 import { readGreetings, saveGreeting } from '@/lib/greetings/database'
-import { parseGreeting } from '@/lib/greetings/template'
+import { cardUrl } from '@/lib/greetings/card'
+import { defaultGreeting, parseGreeting, type Greeting } from '@/lib/greetings/template'
 import { canUseNotificationChannel, discordFetch, listMessageChannels } from '@/lib/notifications/discord'
 import { isSnowflake } from '@/types/discord'
 
@@ -15,6 +16,12 @@ const writes = createSettingsRateLimiter(10, 60_000, 1024)
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+}
+
+// Signed preview of the member card, rendered with the viewer's own name and avatar and a sample member number.
+function previewCard(config: { origin: string; sessionSecret: string }, rule: Greeting, viewer: { name: string; avatarUrl?: string | null }, server: string) {
+  if (rule.kind === 'welcome-dm') return null
+  return cardUrl(config.origin, config.sessionSecret, { kind: rule.kind, username: viewer.name, server, count: 128, avatar: viewer.avatarUrl ?? '', color: rule.color })
 }
 
 async function handle(request: NextRequest, write: boolean) {
@@ -43,11 +50,16 @@ async function handle(request: NextRequest, write: boolean) {
   if (!isSnowflake(guildId)) return json({ error: 'Invalid server.' }, 400)
   try {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
-    if (!guilds.some(guild => guild.id === guildId)) return json({ error: 'Manage Server is required.' }, 403)
+    const guild = guilds.find(item => item.id === guildId)
+    if (!guild) return json({ error: 'Manage Server is required.' }, 403)
     const bot = { discordBotId: config.clientId, discordBotToken }
     if (!setting) {
       const [rules, channels] = await Promise.all([readGreetings(config, guildId), listMessageChannels(bot, guildId, viewer.id)])
-      return json({ rules, channels, relayConfigured: (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32 })
+      const cards = Object.fromEntries((['welcome', 'goodbye'] as const).map(kind => {
+        const rule = rules.find(item => item.kind === kind)
+        return [kind, previewCard(config, rule ?? defaultGreeting(kind), viewer, guild.name)]
+      }))
+      return json({ rules, channels, cards, relayConfigured: (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32 })
     }
     if (setting.enabled && setting.kind !== 'welcome-dm'
       && !await canUseNotificationChannel(bot, guildId, setting.channelId, viewer.id, setting.format === 'embed', true))
@@ -58,7 +70,7 @@ async function handle(request: NextRequest, write: boolean) {
       if (!membership.ok) return json({ error: 'Could not verify that Prism joined this server.' }, 502)
     }
     await saveGreeting(config, guildId, setting)
-    return json({ rule: setting })
+    return json({ rule: setting, card: previewCard(config, setting, viewer, guild.name) })
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return json({ error: 'Sign in with Discord again.' }, 401)
     return json({ error: 'Could not reach Discord or the settings database. Try again.' }, 502)

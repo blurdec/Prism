@@ -12,7 +12,7 @@ import {
 } from "./catalog";
 import styles from "./card-codex.module.css";
 
-const packs = { holo: "Holo", neon: "Prism" } as const;
+const packs = { holo: "Holo", prism: "Prism" } as const;
 const percent = {
   th: new Intl.NumberFormat("th-TH", { style: "percent", maximumFractionDigits: 2 }),
   en: new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 2 }),
@@ -44,7 +44,7 @@ export function CardCodex() {
 
       <div className={styles.switch} role="group" aria-label="Choose pack type">
         <button type="button" aria-pressed={pack === "holo"} onClick={() => setPack("holo")}><Layers3 size={16} aria-hidden="true" /> Holo</button>
-        <button type="button" aria-pressed={pack === "neon"} onClick={() => setPack("neon")}><Sparkles size={16} aria-hidden="true" /> Prism</button>
+        <button type="button" aria-pressed={pack === "prism"} onClick={() => setPack("prism")}><Sparkles size={16} aria-hidden="true" /> Prism</button>
       </div>
       <p className="muted text-sm">Catalog drop rates are design reference values, not live server odds.</p>
       <section id="pack-odds" className={`panel ${styles.odds}`} aria-labelledby="odds-heading">

@@ -2,16 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-const loadingSteps = [
-  { name: 'SYSTEM', message: 'Initializing Prism systems...' },
-  { name: 'RESOURCES', message: 'Preparing community tools...' },
-  { name: 'COMMUNITY', message: 'Establishing secure connections...' },
-]
-
-export function EntranceSplash({ label }: { label: string }) {
+export function EntranceSplash() {
   const splash = useRef<HTMLDivElement>(null)
   const [progress, setProgress] = useState(8)
-  const [step, setStep] = useState(0)
 
   useEffect(() => {
     const startedAt = Date.now()
@@ -21,7 +14,6 @@ export function EntranceSplash({ label }: { label: string }) {
     const progressTimer = setInterval(() => {
       const elapsed = Date.now() - startedAt
       setProgress(Math.min(92, Math.round(8 + (elapsed / 5600) * 84)))
-      setStep(Math.min(2, Math.floor(elapsed / 1800)))
     }, 100)
 
     const dismiss = () => {
@@ -48,8 +40,6 @@ export function EntranceSplash({ label }: { label: string }) {
       window.removeEventListener('load', dismiss)
     }
   }, [])
-
-  const currentStep = loadingSteps[step] ?? { name: 'SYSTEM', message: 'Initializing Prism systems...' }
 
   return (
     <div ref={splash} className="entrance-splash" aria-hidden="true">
@@ -78,36 +68,18 @@ export function EntranceSplash({ label }: { label: string }) {
 
           <div className="entrance-splash-heading-wrap">
             <span className="entrance-splash-heading-bracket entrance-splash-heading-bracket-left" />
-            <h1 className="entrance-splash-preparing">
+            <p className="entrance-splash-preparing">
               <span>PREPARING</span>
               <span>YOUR WORLD</span>
-            </h1>
+            </p>
             <span className="entrance-splash-heading-bracket entrance-splash-heading-bracket-right" />
           </div>
-
-          <p className="entrance-splash-label">
-            <span className="entrance-splash-label-line" />
-            {step === 0 && label ? label : currentStep.message}
-            <span className="entrance-splash-label-line" />
-          </p>
 
           <div className="entrance-splash-progress-row">
             <div className="entrance-splash-progress" role="presentation">
               <span style={{ width: `${progress}%` }} />
             </div>
             <span className="entrance-splash-percent">{progress}%</span>
-          </div>
-
-          <div className="entrance-splash-stages">
-            {loadingSteps.map((item, index) => (
-              <span
-                className={index === step ? 'entrance-splash-stage is-active' : 'entrance-splash-stage'}
-                key={item.name}
-              >
-                <i />
-                {item.name}
-              </span>
-            ))}
           </div>
         </div>
       </div>

@@ -1,0 +1,18 @@
+{
+  "note": "Single source of characters Prism may place in generated Discord names. Every emoji must be one code point with default emoji presentation (no variation selector, ZWJ, flag or skin tone). Extended symbols render as an empty box on some devices: verify on iOS, Android and desktop.",
+  "emoji": [
+    "👋", "📜", "📣", "🎀", "🌸", "💬", "🍡", "📷", "💌", "🌈", "🎧", "🎫", "🎮", "📚", "📝", "❓", "📎", "📺",
+    "🎬", "🔔", "💡", "🏆", "🎉", "🐇", "💎", "✨", "🧁", "🍰", "🍥", "🔗", "📅", "🎤", "🧠", "🔧", "🤝", "🔊",
+    "🎵", "📌", "🙋", "🧩", "🎲", "⭐", "🔴", "🟠", "🟡", "🟢", "🔵", "🟣", "🎨", "📢", "🌙", "🍀"
+  ],
+  "safeSymbols": ["‧", "・", "·", "•", "|", "-", "~", "+"],
+  "extendedSymbols": [
+    "꒰", "꒱", "໒", "ʚ", "ɞ", "୨", "୧", "⸜", "⸝", "ᵔ", "ᴗ", "ᵕ", "ᴥ", "ᐢ", "⋆", "✦", "✧", "⟡", "⊹", "˖", "˚", "₊", "⁺",
+    "･", "｡", "✿", "❀", "❁", "♡", "☆", "✶", "︱", "┊", "┆", "¦", "﹒", "⌒", "︶"
+  ],
+  "experimentalBlanks": ["ㅤ", "⠀"],
+  "separators": {
+    "safe": ["‧", "・", "·", "•", "|"],
+    "extended": ["︱", "┊", "┆", "⋆", "˖", "¦", "﹒"]
+  }
+}

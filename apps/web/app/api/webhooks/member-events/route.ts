@@ -5,6 +5,7 @@ import { dashboardConfig } from '@/lib/dashboard/config'
 import { readSettingsRequest } from '@/lib/dashboard/settings-request'
 import { readGreetings } from '@/lib/greetings/database'
 import { greetingPayload } from '@/lib/greetings/template'
+import { cardUrl } from '@/lib/greetings/card'
 import { discordFetch } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 import { isSnowflake } from '@/types/discord'
@@ -137,7 +138,9 @@ export async function POST(request: Request) {
       }
       const nonce = hash([guildId, rule.kind, event.id].join(':')).toString('hex').slice(0, 24)
       const sent = await discordFetch(bot, '/channels/' + channelId + '/messages', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(greetingPayload(rule, member, nonce)),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(greetingPayload(rule, member, nonce, rule.card && rule.kind !== 'welcome-dm'
+          ? cardUrl(config.origin, config.sessionSecret, { kind: rule.kind, username: member.username, server: member.server, count: member.count, avatar: member.avatar, color: rule.color })
+          : null)),
       })
       return sent.status
     }))

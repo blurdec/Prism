@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, Database, Hash, Radio, ShieldCheck, Tags, UsersRound } from 'lucide-react'
+import { Activity, ArrowRight, Hash, Tags, UsersRound } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { getLiveOverview, getMemberActivity } from '@/lib/dashboard/overview-health'
 import { getMemberWorkerState } from '@/lib/dashboard/member-worker-health'
@@ -45,48 +45,38 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
   return (
     <GuildSection id="live-overview" title={analytics ? 'Discord snapshot' : 'Server status'} compact={!analytics}
       description="Current server data from Discord and the Prism gateway report." icon={Activity}>
-      {!analytics && <dl className={`${styles.setupGrid} ${styles.statusPair}`}>
-        <div className={styles.integrationPanel}>
-          <dt className="flex items-center gap-2 text-sm font-semibold"><Radio size={16} aria-hidden /> Bot gateway</dt>
-          <dd className={live.gateway.state === 'online' ? 'text-emerald-200' : 'text-zinc-200'}>
-            {gatewayLabels[live.gateway.state]}{live.gateway.latencyMs !== null && ` · ${live.gateway.latencyMs} ms`}
-          </dd>
-        </div>
-        <div className={styles.integrationPanel}>
-          <dt className="flex items-center gap-2 text-sm font-semibold"><Database size={16} aria-hidden /> Discord API</dt>
-          <dd className={live.connection === 'connected' ? 'text-emerald-200' : 'text-zinc-200'}>{connections[live.connection]}</dd>
-        </div>
-        {worker && <div className={styles.integrationPanel}>
-          <dt className="flex items-center gap-2 text-sm font-semibold"><UsersRound size={16} aria-hidden /> Member Worker</dt>
-          <dd className={worker === 'online' ? 'text-emerald-200' : 'text-zinc-200'}>{workerLabels[worker]}</dd>
-        </div>}
+      {!analytics && <dl className={styles.statGrid}>
+        {[
+          { label: 'Bot gateway', value: `${gatewayLabels[live.gateway.state]}${live.gateway.latencyMs !== null ? ` · ${live.gateway.latencyMs} ms` : ''}`,
+            tone: live.gateway.state === 'online' ? 'ok' : live.gateway.state === 'offline' ? 'bad' : 'idle' },
+          { label: 'Discord API', value: connections[live.connection], tone: live.connection === 'connected' ? 'ok' : live.connection === 'unavailable' ? 'bad' : 'idle' },
+          ...(worker ? [{ label: 'Member Worker', value: workerLabels[worker], tone: worker === 'online' ? 'ok' : worker === 'disconnected' ? 'bad' : 'idle' }] : []),
+        ].map(item => <div key={item.label}>
+          <dt className={styles.statLabel}>{item.label}</dt>
+          <dd className="mt-1 flex items-center gap-2 text-sm font-medium"><span className={styles.dot} data-tone={item.tone} aria-hidden />{item.value}</dd>
+        </div>)}
       </dl>}
-      <dl className={`${styles.setupGrid} ${analytics ? '' : styles.metricRow}`}>
-        {metrics.map(({ label, value, note, extra, Icon }) => <div key={label} className={styles.setupCard}>
-          <Icon size={18} className={`shrink-0 text-indigo-200 ${analytics ? '' : 'max-sm:hidden'}`} aria-hidden />
-          <div className="min-w-0">
-            <dt className="text-sm font-medium">{label}</dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
-            <dd className={`muted mt-1 text-xs ${analytics ? '' : 'max-sm:hidden'}`}>{note}</dd>
-            {extra && <dd className={`mt-1 text-xs ${trend.state === 'ready' ? 'text-cyan-100' : 'text-amber-200'}`}>{extra}</dd>}
-          </div>
+      <dl className={styles.statGrid}>
+        {metrics.map(({ label, value, note, extra }) => <div key={label}>
+          <dt className={styles.statLabel}>{label}</dt>
+          <dd className={value === 'Unavailable' ? 'mt-1 text-sm font-medium text-zinc-400' : styles.statValue}>{value}</dd>
+          <dd className={`${styles.statNote} ${analytics ? '' : 'max-sm:hidden'}`}>{note}</dd>
+          {extra && <dd className={`${styles.statNote} ${trend.state === 'ready' ? '' : '!text-amber-200/80'}`}>{extra}</dd>}
         </div>)}
       </dl>
       {!analytics && (live.gateway.state === 'offline' || live.gateway.state === 'stale') && (
-        <p className="rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">
-          {live.gateway.state === 'offline' ? 'The server’s gateway shard reported a disconnect.' : 'The last gateway report has expired.'}{' '}
-          <Link href="/status" className="underline underline-offset-4">Open service status</Link>
+        <p className={styles.callout}>
+          <span>{live.gateway.state === 'offline' ? 'The server’s gateway shard reported a disconnect.' : 'The last gateway report has expired.'}</span>
+          <Link href="/status" className={styles.rowLink}>Open service status <ArrowRight size={14} aria-hidden /></Link>
         </p>
       )}
-      {live.connection !== 'connected' && <div className="rounded-lg border border-amber-300/20 bg-amber-300/5 p-3">
-        <p className="text-sm text-amber-100">
+      {live.connection !== 'connected' && <div className={styles.callout}>
+        <p>
           {live.connection === 'access-required' ? 'Prism could not access this server. Verify the installation and bot permissions.'
             : live.connection === 'unconfigured' ? 'The Discord bot connection has not been configured.'
               : 'Discord did not return current data. Reload to try again.'}
         </p>
-        <Link prefetch={false} href={setup} className="inline-flex min-h-11 items-center gap-2 text-sm text-indigo-200 hover:text-white">
-          <ShieldCheck size={17} aria-hidden /> Check permissions <ArrowRight size={15} aria-hidden />
-        </Link>
+        <Link prefetch={false} href={setup} className={styles.rowLink}>Check permissions <ArrowRight size={14} aria-hidden /></Link>
       </div>}
     </GuildSection>
   )
