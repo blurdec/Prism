@@ -10,7 +10,7 @@ export const runtime = 'nodejs'
 
 const reads = createSettingsRateLimiter(30, 60_000, 1024)
 const writes = createSettingsRateLimiter(10, 60_000, 1024)
-const invalid = 'Choose a channel, enter up to 2,000 characters, and set a cooldown from 60 to 3,600 seconds.'
+const invalid = 'Choose a channel, enter up to 2,000 characters, and set a cooldown from 60 to 3,600 seconds. Optional expiry must be within the next 365 days.'
 
 export async function GET(request: NextRequest) {
   const auth = await authorize(request, false, reads)

@@ -6,9 +6,15 @@ import type { StickyChange } from '@/lib/community/sticky'
 
 type Data = {
   channels: { id: string; name: string }[]
-  rules: StickySettings[]
+  rules: (Omit<StickySettings, 'expiresAt'> & { expiresAt: string | null })[]
   unavailableChannels: string[]
   relayConfigured: boolean
+}
+
+function localDateTime(value: string | null | undefined) {
+  if (!value) return ''
+  const date = new Date(value)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
 const endpoint = '/api/dashboard/sticky-messages'
@@ -18,6 +24,7 @@ export function StickyEditor({ guildId }: { guildId: string }) {
   const [data, setData] = useState<Data | null>(null)
   const [channelId, setChannelId] = useState('')
   const [content, setContent] = useState('')
+  const [expires, setExpires] = useState('')
   const [seconds, setSeconds] = useState('300')
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -43,6 +50,7 @@ export function StickyEditor({ guildId }: { guildId: string }) {
     setChannelId(id)
     setContent(rule?.content ?? '')
     setSeconds(String(rule?.cooldownSeconds ?? 300))
+    setExpires(localDateTime(rule?.expiresAt))
     setNotice('')
     setError('')
   }
@@ -70,7 +78,13 @@ export function StickyEditor({ guildId }: { guildId: string }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!busy && channelId && content.trim()) void save({ channelId, content, cooldownSeconds: Number(seconds) })
+    if (busy || !channelId || !content.trim()) return
+    const expiry = expires ? new Date(expires) : null
+    if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) {
+      setError('Choose an expiration in the future, or clear it to keep reposting.')
+      return
+    }
+    void save({ channelId, content, cooldownSeconds: Number(seconds), expiresAt: expiry?.toISOString() ?? null })
   }
 
   if (!data && !error) return <p role="status" className="muted text-sm">Loading channels and sticky messages…</p>
@@ -100,7 +114,13 @@ export function StickyEditor({ guildId }: { guildId: string }) {
           <label className="grid gap-1 text-sm">Cooldown in seconds
             <input type="number" className="field min-h-11 w-full max-w-48" min={60} max={3600} required value={seconds} onChange={event => setSeconds(event.target.value)} />
           </label>
-          {active?.lastError ? <p className="text-sm text-amber-200">The last post failed (HTTP {active.lastError}). Check Prism’s channel permissions and try again after the cooldown.</p>
+          <label className="grid gap-1 text-sm">Stop reposting at (optional)
+            <input type="datetime-local" className="field min-h-11 w-full max-w-xs" value={expires} onChange={event => setExpires(event.target.value)} />
+            <span className="muted text-xs">Uses your browser’s time zone. The last Discord post stays in the channel.</span>
+          </label>
+          {active?.expired
+            ? <p className="text-sm text-amber-200">This sticky has expired. Update or clear its expiration to resume reposting.</p>
+            : active?.lastError ? <p className="text-sm text-amber-200">The last post failed (HTTP {active.lastError}). Check Prism’s channel permissions and try again after the cooldown.</p>
             : active && <p className="muted text-sm">{active.messageId ? 'Prism has posted a copy in this channel.' : 'Waiting for a message from a member.'}</p>}
           <div className="flex flex-wrap gap-2">
             <button className="button hotspot-button min-h-11" disabled={!channelId || !content.trim()} type="submit">{busy ? 'Saving…' : 'Save sticky'}</button>

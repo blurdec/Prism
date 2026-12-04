@@ -22,8 +22,8 @@ export function generateMetadata(): Metadata {
   const locale = getLocale()
   return {
     ...pageMetadata({
-      title: 'Prism',
-      description: localize(locale, 'เปิดเพลง สะสมเครดิตและการ์ด จัดห้อง และดูแลทิกเก็ตสำหรับชุมชน Discord', 'Play music, collect cards, set up channels, and manage support tickets for your Discord community.'),
+      title: 'Prism — Discord Server Dashboard',
+      description: localize(locale, 'เปิดเพลง สะสมเครดิตและการ์ด จัดห้อง และดูแลทิกเก็ตสำหรับชุมชน Discord', 'Manage roles, welcome messages, live alerts, moderation, and support tickets from one web dashboard.'),
       path: '/',
       locale,
     }),

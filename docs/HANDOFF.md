@@ -4,6 +4,15 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="social-preview-and-sticky-expiry"></a>
+
+## 4 ธันวาคม 2026 · การ์ดแชร์ Prism และ Sticky Messages
+
+- เปลี่ยน Open Graph และ Twitter card เป็นภาพ 1200×630 พร้อมโลโก้ Prism และหมวด Moderation, Roles & onboarding และ Live alerts & tickets รูปอยู่ที่ `/social-card?v=2` หน้าแรกใช้ชื่อแชร์ Prism — Discord Server Dashboard
+- ใน Dashboard → Sticky Messages เลือกเวลาหยุดโพสต์ซ้ำตามโซนเวลาของเบราว์เซอร์ เคลียร์เวลาเพื่อให้โพสต์ต่อได้ โพสต์ล่าสุดยังอยู่ใน Discord ฐานข้อมูลตรวจหมดอายุขณะ claim จึงกัน Worker ที่ยังมีค่าตั้งเก่าได้ เหตุการณ์ที่ claim และเริ่มส่งไปแล้วอาจส่งสำเร็จ
+- ตรวจ Build, TypeScript, ESLint, unit 157 และ integration 82 ผ่าน ข้าม 1 ตามสภาพแวดล้อม เปิดดู PNG ที่ได้จาก production build และตรวจ metadata ใน HTML ทดสอบคำสั่ง SQL ใน PostgreSQL จำลองครอบคลุมกฎเก่า วันหมดอายุ การเคลียร์ค่า และเหตุการณ์ซ้ำ รัน migration `20261204105129_prism_sticky_expiration.sql` บน Supabase แล้ว ตรวจว่า RLS เปิดและ Data API ยังอ่านตารางไม่ได้
+- ตรวจการแชร์ URL ใหม่ใน Discord และทดสอบการโพสต์ก่อนและหลังวันหมดอายุในกิลด์ทดสอบที่ Member Worker เชื่อมแล้ว งานเทียบ Carl-bot ที่ยังค้าง ได้แก่ Sticky templates, Sticky Roles, Voice Link, Server Discovery, Game Alerts, Global Command Permissions และรายละเอียด Autofeeds ตรวจ [ผลสำรวจ Carl-bot](#carl-bot-dashboard-review) และนำระบบที่มีอยู่แล้วมาใช้ก่อนเพิ่มส่วนใหม่
+
 <a id="rays-command-access"></a>
 
 ## 4 ธันวาคม 2026 · สิทธิ์ของ Rays Custom Commands

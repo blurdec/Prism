@@ -34,11 +34,11 @@ export function pageMetadata({ title, description, path, locale = 'en', index = 
   const socialTitle = path === '/' ? title : `${title} | Prism`
   const canonical = localizePath(path, locale)
   const image = {
-    url: '/social-card',
+    url: '/social-card?v=2',
     width: 1200,
     height: 630,
     type: 'image/png',
-    alt: 'Prism community tools for Discord',
+    alt: 'Prism dashboard for Discord moderation, roles, live alerts and tickets',
   }
 
   return {
