@@ -4,6 +4,42 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="carl-bot-dashboard-review"></a>
+
+## 4 ธันวาคม 2026 · ตรวจ Carl-bot Dashboard
+
+ตรวจจาก Chrome ที่ล็อกอินในเซิร์ฟเวอร์ตัวอย่าง เปิดครบ **25 เมนูใน 8 หมวด** และรอหน้าโหลดจนเห็นแบบฟอร์มหรือผลจำกัดสิทธิ์ สำรวจแบบอ่านอย่างเดียว ครอบคลุมหน้าหลักของแต่ละเมนู การบันทึก การสร้างรายการ และผลที่บอททำใน Discord ยังไม่ได้ทดสอบ
+
+| หมวด | เมนู | สิ่งที่เห็น |
+| --- | --- | --- |
+| Settings | Quick setup | หน้าเริ่มต้นมี Get started และ Skip |
+| Settings | Bot settings | เปลี่ยนชื่อเล่น จัดการ prefix และดู Recent actions หน้าเว็บแจ้งว่าย้ายมาใช้ slash commands |
+| Settings | Commands | ตัวจัดการคำสั่งแบ่งตามกลุ่ม มี Global Settings และข้อยกเว้นตามห้องหรือยศ |
+| Settings | Weblogs | Audit log ของกิจกรรมเว็บ กรองตามผู้ใช้และประเภทการทำงาน |
+| Server Discovery | Publish | รายการสาธารณะพร้อมคำอธิบาย หมวด แท็ก NSFW ห้องลงรายการ ยศสำหรับ bump และ Server Perks |
+| Premium | Personalize | พรีวิวโปรไฟล์และตัวแก้แบนเนอร์ หน้าระบุชัดว่าต้องใช้ Premium |
+| Premium | Levels | Level-up embed, ห้องประกาศ, ยศรางวัลและการแทนยศเดิม, Voice XP, rate limit, XP รายข้อความ, ข้อยกเว้นรายห้องและยศ มีหน้าขอ Premium |
+| Premium | Voice link | ตารางเชื่อมห้องเสียงกับยศ มีตัวกรองและปุ่มสร้าง มีป้าย Premium ที่เมนู |
+| Premium | Sticky Messages | แท็บ Messages และ Templates ตารางห้อง ข้อความ และวันหมดอายุ มีหน้าขอ Premium |
+| Premium | Auto Purge | เลือกห้อง ตั้งค่าล้างข้อความอัตโนมัติ และดูรายการกฎ มีป้าย Premium ที่เมนู |
+| Moderation | Automod | ห้องบันทึก ข้อยกเว้นรายยศ/ห้อง ห้อง media-only, invite/mention/attachment/link spam, caps, คำต้องห้าม, honeypot และ slowmode |
+| Moderation | Moderation | เลือกห้อง modlogs และ reports กำหนดชนิดเหตุการณ์ และตั้งค่ารายการลงโทษ เช่น timeout, kick, ban, warn และ tempban |
+| Moderation | Logging | ตั้งห้องแยกสำหรับข้อความ สมาชิก เข้าออก เซิร์ฟเวอร์ และเสียง เลือกเหตุการณ์ย่อย และยกเว้นบางห้องได้ |
+| Roles | Reaction roles | ตารางแผงตามห้อง ยศ และประเภท มีทางสร้างและแก้ไข |
+| Roles | Autoroles | แจกยศอัตโนมัติ และ Sticky roles สำหรับคืนยศเมื่อกลับเข้าเซิร์ฟเวอร์พร้อม blacklist |
+| Custom Commands | Tags | ตารางชื่อ เนื้อหา และยอดใช้ มีการค้นและสร้าง |
+| Custom Commands | Triggers | ตาราง trigger, response และประเภท พร้อมค้นและสร้าง |
+| Custom Commands | Autofeeds | ตารางข้อความ ห้อง ยศ และเวลาประกาศครั้งถัดไป |
+| Notifications | Game Alert | เลือกห้องแจ้งเตือน แยกเกมฟรีออกจากเกมลดราคา |
+| Notifications | Twitch | รายการสตรีมเมอร์ ห้องปลายทาง และ Options พร้อมค้นและเพิ่ม |
+| Notifications | Youtube | รายการช่อง YouTube ห้องปลายทาง และ Options พร้อมค้นและเพิ่ม |
+| Utility | Greetings | ตั้ง welcome, goodbye, ban และ DM แยกกัน พร้อม embed builder หน้าแสดงตัวเลือก Premium สำหรับห้องลาแยก และการปรับประกาศวันเกิด |
+| Utility | Starboard | หน้าตั้งค่าแสดงว่าเซิร์ฟเวอร์ตัวอย่างยังไม่มี Starboard และมีปุ่ม Create |
+| Utility | Embeds | Create/Edit, พรีวิว, ฟิลด์ embed, หลาย embed, ห้องปลายทาง และ Raw JSON |
+| Utility | Suggestions | หน้าตั้งค่าแสดงว่าเซิร์ฟเวอร์ตัวอย่างยังไม่มีห้องข้อเสนอแนะ พร้อมตัวเลือกสร้างหรือเลือกห้องเดิม |
+
+รอบถัดไปให้ตรวจการทำงานในเซิร์ฟเวอร์ทดสอบก่อนเทียบผล เช่น ผลของข้อยกเว้นใน Global Settings, การคืนยศเมื่อ rejoin, การตั้งเวลา Autofeeds และขั้นตอนโหวต Suggestions ตารางนี้ใช้ยืนยันเฉพาะหน้าที่เห็นในบัญชีตัวอย่าง
+
 <a id="prism-feature-guides-and-requests"></a>
 
 <a id="member-card-images"></a>
