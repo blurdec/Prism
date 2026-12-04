@@ -52,51 +52,51 @@ export function generateMetadata() {
   return pageMetadata({ title, description, path: '/privacy', locale })
 }
 
-const linkStyle = 'font-medium text-indigo-200 underline underline-offset-4'
+const linkStyle = 'text-link font-medium'
 
 export default function PrivacyPage() {
   const locale = getLocale()
   const t = copy[locale]
   return (
-    <main className="page-shell max-w-[860px] py-8 sm:py-12">
-      <header className="mb-8 border-b border-white/10 pb-6 sm:mb-10">
-        <h1 className="text-3xl font-bold sm:text-5xl">{t.title}</h1>
-        <p className="muted mt-3 max-w-[65ch] leading-relaxed">{t.intro}</p>
+    <main className="page-shell max-w-[760px] pb-16">
+      <header className="page-head">
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
       </header>
-      <div className="space-y-7">
+      <div className="space-y-9">
         <section aria-labelledby="discord-data-title">
-          <h2 id="discord-data-title" className="text-xl font-semibold sm:text-2xl">{t.discordTitle}</h2>
-          <p className="muted mt-2 leading-relaxed">
+          <h2 id="discord-data-title" className="text-lg font-semibold tracking-[-.01em]">{t.discordTitle}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">
             {t.discordBefore}{' '}<code>identify</code>{' '}{t.discordAnd}{' '}<code>guilds</code>{' '}{t.discordAfter}
           </p>
         </section>
         <section aria-labelledby="cookie-title">
-          <h2 id="cookie-title" className="text-xl font-semibold sm:text-2xl">{t.cookieTitle}</h2>
-          <p className="muted mt-2 leading-relaxed">{t.cookie}</p>
-          <p className="muted mt-2 leading-relaxed">{localize(locale,
+          <h2 id="cookie-title" className="text-lg font-semibold tracking-[-.01em]">{t.cookieTitle}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">{t.cookie}</p>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">{localize(locale,
             'เว็บไซต์ใช้ URL เพื่อเปิดหน้าในภาษาที่คุณเลือก',
             'The site uses page URLs to open content in the language you choose.',
           )}</p>
         </section>
         <section aria-labelledby="analytics-title">
-          <h2 id="analytics-title" className="text-xl font-semibold sm:text-2xl">{localize(locale, 'สถิติการเข้าชม', 'Website analytics')}</h2>
-          <p className="muted mt-2 leading-relaxed">{localize(locale,
+          <h2 id="analytics-title" className="text-lg font-semibold tracking-[-.01em]">{localize(locale, 'สถิติการเข้าชม', 'Website analytics')}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">{localize(locale,
             'Prism ใช้ Vercel Web Analytics เพื่อวัดการเข้าชมหน้าสาธารณะ ระบบตัดพารามิเตอร์และส่วนท้ายของ URL ออกจากข้อมูลที่ส่ง และไม่เก็บการเข้าชมแดชบอร์ด',
             'Prism uses Vercel Web Analytics to measure traffic to public pages. Prism strips query parameters and fragments from the page URLs it submits and excludes dashboard visits.',
           )}</p>
         </section>
         <section aria-labelledby="server-data-title">
-          <h2 id="server-data-title" className="text-xl font-semibold sm:text-2xl">{t.serverTitle}</h2>
-          <p className="muted mt-2 leading-relaxed">{t.server}</p>
-          <p className="muted mt-2 leading-relaxed">{t.demo}</p>
+          <h2 id="server-data-title" className="text-lg font-semibold tracking-[-.01em]">{t.serverTitle}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">{t.server}</p>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">{t.demo}</p>
         </section>
         <section aria-labelledby="membership-activity-title">
-          <h2 id="membership-activity-title" className="text-xl font-semibold sm:text-2xl">Member activity</h2>
-          <p className="muted mt-2 leading-relaxed">When the Member Worker is connected, Prism records join and departure events for server analytics. An event record contains the server ID, event type, received time, reported member count, and a hashed key to avoid counting retries twice. Server administrators see aggregate counts. New events remove that server’s records older than 45 days.</p>
+          <h2 id="membership-activity-title" className="text-lg font-semibold tracking-[-.01em]">Member activity</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">When the Member Worker is connected, Prism records join and departure events for server analytics. An event record contains the server ID, event type, received time, reported member count, and a hashed key to avoid counting retries twice. Server administrators see aggregate counts. New events remove that server’s records older than 45 days.</p>
         </section>
         <section aria-labelledby="tickets-title">
-          <h2 id="tickets-title" className="text-xl font-semibold sm:text-2xl">{t.ticketTitle}</h2>
-          <p className="muted mt-2 leading-relaxed">{t.ticket}</p>
+          <h2 id="tickets-title" className="text-lg font-semibold tracking-[-.01em]">{t.ticketTitle}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">{t.ticket}</p>
         </section>
         <PrivacyContact locale={locale} />
         <div className="muted space-y-1 text-sm leading-relaxed">

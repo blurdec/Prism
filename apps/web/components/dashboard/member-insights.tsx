@@ -1,6 +1,7 @@
-import { ChartNoAxesCombined, UserMinus, UserPlus } from 'lucide-react'
+import { ChartNoAxesCombined } from 'lucide-react'
 import { getMemberActivity } from '@/lib/dashboard/overview-health'
 import { GuildSection } from './guild-details'
+import styles from './dashboard.module.css'
 
 const number = new Intl.NumberFormat('en')
 const date = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -18,14 +19,14 @@ export async function MemberInsights({ guildId, compact = false }: { guildId: st
       {!history ? <p className="muted text-sm">Member activity is unavailable. The dashboard could not query the event store.</p>
         : !history.length ? <p className="muted text-sm">No member events have been observed. Connect the Member Worker and verify a join or departure in Discord.</p>
         : <>
-          <dl className="grid grid-cols-2 gap-2">
-            <div className="rounded-lg border border-white/10 p-3">
-              <dt className="flex items-center gap-2 text-sm"><UserPlus size={16} className="shrink-0 text-cyan-200" aria-hidden /> New members</dt>
-              <dd className="mt-1 text-lg font-semibold">{number.format(totals?.joined ?? 0)}</dd>
+          <dl className={styles.statGrid}>
+            <div>
+              <dt className={styles.statLabel}>New members</dt>
+              <dd className={styles.statValue}>{number.format(totals?.joined ?? 0)}</dd>
             </div>
-            <div className="rounded-lg border border-white/10 p-3">
-              <dt className="flex items-center gap-2 text-sm"><UserMinus size={16} className="shrink-0 text-violet-200" aria-hidden /> Departures</dt>
-              <dd className="mt-1 text-lg font-semibold">{number.format(totals?.left ?? 0)}</dd>
+            <div>
+              <dt className={styles.statLabel}>Departures</dt>
+              <dd className={styles.statValue}>{number.format(totals?.left ?? 0)}</dd>
             </div>
           </dl>
           {!compact && <div className="overflow-x-auto">

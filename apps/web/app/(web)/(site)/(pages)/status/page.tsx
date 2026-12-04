@@ -1,4 +1,3 @@
-import { Activity } from 'lucide-react'
 import { getLocale } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 import { StatusBoard } from './status-board'
@@ -27,11 +26,11 @@ export function generateMetadata() {
 export default function StatusPage() {
   const t = copy[getLocale()]
   return (
-    <main className="page-shell py-10 sm:py-14">
-      <header className="max-w-3xl">
-        <p className="eyebrow mb-3"><Activity size={15} aria-hidden /> {t.eyebrow}</p>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{t.title}</h1>
-        <p className="muted mt-4 max-w-2xl text-sm leading-relaxed sm:text-base">{t.intro}</p>
+    <main className="page-shell pb-16">
+      <header className="page-head">
+        <p className="eyebrow">{t.eyebrow}</p>
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
       </header>
       <StatusBoard />
     </main>

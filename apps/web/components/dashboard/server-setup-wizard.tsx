@@ -264,7 +264,7 @@ export function ServerSetupWizard({ guildId }: { guildId: string }) {
         <div className="h-full bg-gradient-to-r from-rose-400 via-amber-300 via-emerald-300 via-sky-400 to-violet-400" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
       </div>
       {renamed.length > 0 && <Notice tone="warn">Discord saved {renamed.length} name{renamed.length === 1 ? '' : 's'} differently from the preview. Prism now uses the names Discord returned (listed below).</Notice>}
-      <ul className="grid max-h-[28rem] gap-1 overflow-y-auto rounded-xl border border-white/10 p-2">
+      <ul className="grid max-h-[28rem] gap-1 overflow-y-auto rounded-[15px] border border-white/10 p-2">
         {current.items.map(item => {
           const Icon = kindIcon[item.kind as keyof typeof kindIcon] ?? Hash
           const tone = item.status === 'done' ? 'text-emerald-200' : item.status === 'failed' ? 'text-rose-200' : item.status === 'skipped' ? 'text-slate-400' : 'text-amber-200'

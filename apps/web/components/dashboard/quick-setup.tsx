@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Headphones, LayoutGrid, Radio, ShieldCheck, UsersRound, Wand2, Wrench } from 'lucide-react'
+import { ArrowRight, CircleCheck, Headphones, ShieldCheck, UsersRound, Wand2, Wrench } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { liveAlertProviders, memberRelayConfigured } from '@/lib/dashboard/integration-status'
 import { GuildSection } from './guild-details'
@@ -15,37 +15,37 @@ export function QuickSetup({ serverPath }: { serverPath: string }) {
   ]
 
   return (
-    <GuildSection id="quick-setup" title="Quick Setup" compact description="Check permissions and integrations for this server." icon={Wrench}
+    <GuildSection id="quick-setup" title="Setup checklist" compact description="Check permissions and integrations for this server." icon={Wrench}
       mobileSummary={<span>Member Worker: {memberRelayConfigured() ? 'relay configured' : 'setup needed'} · {sources.filter(source => source.configured).length} of {sources.length} live providers set up</span>}>
-      <ul className={styles.setupGrid}>
+      <ul className={styles.rowList}>
         {checks.map(({ title, detail, state, Icon, view, ok }) => (
-          <li key={title} className={styles.setupCard}>
-            <Icon size={19} aria-hidden className={`mt-0.5 shrink-0 ${ok ? 'text-emerald-300' : 'text-indigo-200'}`} />
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold">{title}</h3>
-              <p className="muted mt-1 text-sm">{detail}</p>
-              {view ? <Link href={`${serverPath}?view=${view}`} prefetch={false} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-indigo-200 hover:text-white">
-                {state} <ArrowRight size={14} aria-hidden />
-              </Link> : <span className="mt-2 inline-block text-sm text-emerald-200">{state}</span>}
+          <li key={title}>
+            <div className="flex min-w-0 items-start gap-3">
+              <Icon size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden className={`mt-0.5 shrink-0 ${ok ? 'text-emerald-300' : 'text-zinc-400'}`} />
+              <div className="min-w-0">
+                <h3 className="text-sm font-medium">{title}</h3>
+                <p className="muted mt-0.5 text-sm max-sm:hidden">{detail}</p>
+              </div>
             </div>
+            {view ? <Link href={`${serverPath}?view=${view}`} prefetch={false} className={`${styles.rowLink} max-sm:ps-7`}>
+              {state} <ArrowRight size={14} aria-hidden />
+            </Link> : <span className="text-sm text-emerald-300 max-sm:ps-7">{state}</span>}
           </li>
         ))}
       </ul>
-      <section className={styles.integrationPanel} aria-labelledby="setup-integrations-title">
-        <h3 id="setup-integrations-title" className="flex items-center gap-2 text-sm font-semibold"><Radio size={17} aria-hidden className="text-indigo-200" /> Live alert integrations</h3>
-        <ul className="grid gap-1.5 text-sm">
-          {sources.map(source => <li key={source.name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span>{source.name}</span>
-            <span className={source.configured ? 'text-cyan-100' : 'text-amber-200'}>{source.configured ? 'Configuration detected' : 'Setup needed'}</span>
-          </li>)}
-        </ul>
-        <Link href={`${serverPath}?view=notifications`} prefetch={false} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-indigo-200 hover:text-white">
-          Open live alerts <ArrowRight size={14} aria-hidden />
-        </Link>
+      <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/[.07] pt-4" aria-labelledby="setup-integrations-title">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm">
+          <h3 id="setup-integrations-title" className="font-medium">Live alerts</h3>
+          {sources.map(source => <span key={source.name} className="flex items-center gap-2 text-zinc-300">
+            <span className={styles.dot} data-tone={source.configured ? 'ok' : 'warn'} aria-hidden />{source.name}
+            <span className="sr-only">{source.configured ? 'Configuration detected' : 'Setup needed'}</span>
+          </span>)}
+        </div>
+        <div className="flex flex-wrap gap-x-5">
+          <Link href={`${serverPath}?view=notifications`} prefetch={false} className={styles.rowLink}>Open live alerts <ArrowRight size={14} aria-hidden /></Link>
+          <Link href={`${serverPath}?view=features`} prefetch={false} className={styles.rowLink}>Feature library <ArrowRight size={14} aria-hidden /></Link>
+        </div>
       </section>
-      <Link href={`${serverPath}?view=features`} prefetch={false} className="button min-h-11">
-        <LayoutGrid size={17} aria-hidden /> Browse the feature library <ArrowRight size={16} aria-hidden />
-      </Link>
     </GuildSection>
   )
 }
