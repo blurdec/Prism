@@ -1,3 +1,6 @@
+import { isRecord } from '../notifications/template'
+import { isSnowflake } from '../../types/discord'
+
 export const permissionBits = {
   KICK_MEMBERS: 1n << 1n,
   ADMINISTRATOR: 1n << 3n,
@@ -32,3 +35,33 @@ export type Permission = keyof typeof permissionBits
 export function bitfield(permissions: readonly Permission[]) {
   return permissions.reduce((value, permission) => value | permissionBits[permission], 0n).toString()
 }
+
+export function permissionValue(value: unknown) {
+  return typeof value === 'string' && /^\d{1,40}$/.test(value) ? BigInt(value) : 0n
+}
+
+export function channelPermissions(guildId: string, memberId: string, memberRoles: unknown[], roles: unknown[], overwrites: unknown[]) {
+  const groups = new Set(memberRoles.filter(isSnowflake))
+  const allRoles = roles.filter(isRecord)
+  let permissions = allRoles.reduce((combined, role) =>
+    role.id === guildId || (isSnowflake(role.id) && groups.has(role.id)) ? combined | permissionValue(role.permissions) : combined, 0n)
+
+  if ((permissions & permissionBits.ADMINISTRATOR) !== 0n) return (1n << 64n) - 1n
+
+  const overrides = overwrites.filter(isRecord)
+  const everyone = overrides.find(override => override.type === 0 && override.id === guildId)
+  if (everyone) permissions = (permissions & ~permissionValue(everyone.deny)) | permissionValue(everyone.allow)
+
+  let denied = 0n
+  let allowed = 0n
+  for (const override of overrides) {
+    if (override.type !== 0 || !isSnowflake(override.id) || !groups.has(override.id)) continue
+    denied |= permissionValue(override.deny)
+    allowed |= permissionValue(override.allow)
+  }
+  permissions = (permissions & ~denied) | allowed
+
+  const member = overrides.find(override => override.type === 1 && override.id === memberId)
+  return member ? (permissions & ~permissionValue(member.deny)) | permissionValue(member.allow) : permissions
+}
+

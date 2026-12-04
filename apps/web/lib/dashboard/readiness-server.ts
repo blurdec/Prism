@@ -1,0 +1,57 @@
+import 'server-only'
+import { cache } from 'react'
+import { readCommunitySettings } from '@/lib/community/database'
+import { readGreetings } from '@/lib/greetings/database'
+import { discordRead, type DiscordBotConfig } from '@/lib/notifications/discord'
+import { isRecord } from '@/lib/notifications/template'
+import { readSafetySettings } from '@/lib/safety/database'
+import { isSnowflake } from '@/types/discord'
+import { dashboardConfig, discordOAuthConfig } from './config'
+import { getMemberWorkerState } from './member-worker-health'
+import type { CheckResult } from './needs-attention'
+import { evaluateReadiness, readInteractions, readIntents, type ModuleReadiness } from './readiness'
+
+function botConfig(): DiscordBotConfig | null {
+  const discordBotId = process.env.DISCORD_APPLICATION_ID?.trim()
+  const discordBotToken = process.env.DISCORD_BOT_TOKEN?.trim()
+  return discordBotToken && isSnowflake(discordBotId) ? { discordBotId, discordBotToken } : null
+}
+
+const quiet = <T,>(promise: Promise<T>) => promise.catch(() => undefined)
+
+/** Read-only go-live check for one server. Five Discord reads and three settings reads per request. */
+export const getReadiness = cache(async (guildId: string): Promise<CheckResult<ModuleReadiness[]>> => {
+  const bot = botConfig()
+  if (!bot) return { state: 'unconfigured' }
+  const config = dashboardConfig()
+  try {
+    const [application, guild, roles, member, channels, memberWorker, safety, community, greetings] = await Promise.all([
+      quiet(discordRead(bot, '/applications/@me')),
+      discordRead(bot, `/guilds/${guildId}`),
+      discordRead(bot, `/guilds/${guildId}/roles`),
+      discordRead(bot, `/guilds/${guildId}/members/${bot.discordBotId}`),
+      discordRead(bot, `/guilds/${guildId}/channels`),
+      getMemberWorkerState(),
+      config ? quiet(readSafetySettings(config, guildId)) : undefined,
+      config ? quiet(readCommunitySettings(config, guildId)) : undefined,
+      config ? quiet(readGreetings(config, guildId)) : undefined,
+    ])
+    if (!isRecord(guild) || !Array.isArray(roles) || !isRecord(member) || !Array.isArray(member.roles) || !Array.isArray(channels))
+      return { state: 'unavailable' }
+    return {
+      state: 'ready',
+      value: evaluateReadiness({
+        platform: {
+          interactions: readInteractions(application, discordOAuthConfig()?.origin ?? null),
+          intents: readIntents(application),
+          memberWorker,
+          database: !!config && safety !== undefined && community !== undefined && greetings !== undefined,
+        },
+        guild: { guildId, botId: bot.discordBotId, ownerId: guild.owner_id, roles, botRoles: member.roles, channels },
+        safety: safety ?? null, community: community ?? null, greetings: greetings ?? [],
+      }),
+    }
+  } catch {
+    return { state: 'unavailable' }
+  }
+})

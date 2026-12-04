@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { defaultCommunity, type CommunitySettings } from '../lib/community/settings'
+import { permissionBits as p } from '../lib/discord/permissions'
+import { evaluateReadiness, readinessSummary, readInteractions, readIntents, type Platform, type ReadinessInput } from '../lib/dashboard/readiness'
+import { defaultSafety } from '../lib/safety/settings'
+
+const id = (n: number) => String(1600000000000000000n + BigInt(n))
+const guildId = id(0)
+const botId = id(1)
+const botRole = id(2)
+const lowRole = id(3)
+const highRole = id(4)
+const textChannel = id(10)
+const lobby = id(11)
+const category = id(12)
+const mask = (...keys: (keyof typeof p)[]) => keys.reduce((value, key) => value | p[key], 0n).toString()
+
+const everyone = { id: guildId, name: '@everyone', position: 0, managed: false, permissions: mask('VIEW_CHANNEL', 'SEND_MESSAGES', 'EMBED_LINKS', 'CONNECT') }
+const roles = (botPermissions: string) => [
+  everyone,
+  { id: botRole, name: 'Prism', position: 5, managed: true, permissions: botPermissions, tags: { bot_id: botId } },
+  { id: lowRole, name: 'Member', position: 2, managed: false, permissions: '0' },
+  { id: highRole, name: 'Moderator', position: 9, managed: false, permissions: '0' },
+]
+const channels = [
+  { id: textChannel, name: 'general', type: 0, permission_overwrites: [] },
+  { id: lobby, name: 'Join to create', type: 2, permission_overwrites: [] },
+  { id: category, name: 'Chambers', type: 4, permission_overwrites: [] },
+]
+const platform: Platform = { interactions: 'ok', intents: { members: true, messageContent: true }, memberWorker: 'online', database: true }
+
+function community(change: (settings: CommunitySettings) => void) {
+  const settings = defaultCommunity()
+  change(settings)
+  return settings
+}
+
+function input(overrides: Partial<ReadinessInput> = {}, botPermissions = mask('MANAGE_CHANNELS', 'MOVE_MEMBERS', 'MANAGE_ROLES', 'READ_MESSAGE_HISTORY', 'VIEW_AUDIT_LOG')): ReadinessInput {
+  return {
+    platform,
+    guild: { guildId, botId, ownerId: id(99), roles: roles(botPermissions), botRoles: [botRole], channels },
+    safety: defaultSafety(), community: defaultCommunity(), greetings: [],
+    ...overrides,
+  }
+}
+const find = (result: ReturnType<typeof evaluateReadiness>, moduleId: string) => result.find(module => module.id === moduleId)!
+
+test('empty settings report every module as off, never as ready', () => {
+  const result = evaluateReadiness(input({ safety: null, community: null }))
+  assert.equal(result.length, 19)
+  assert.ok(result.every(module => module.status === 'off' && !module.enabled))
+  assert.deepEqual(readinessSummary(result), { ready: 0, needsSetup: 0, cantCheck: 0, off: result.length })
+})
+
+test('a configured Chamber is ready only when Prism has Move Members and the lobby is a voice channel', () => {
+  const settings = community(value => { value.chambers = { ...value.chambers, enabled: true, lobbyChannelId: lobby, categoryId: category } })
+  assert.equal(find(evaluateReadiness(input({ community: settings })), 'chambers').status, 'ready')
+
+  const missing = find(evaluateReadiness(input({ community: settings }, mask('MANAGE_CHANNELS', 'MANAGE_ROLES'))), 'chambers')
+  assert.equal(missing.status, 'needs-setup')
+  const move = missing.checks.find(check => check.label === 'Prism: Move Members')
+  assert.equal(move?.state, 'fail')
+  assert.match(move?.fix ?? '', /Move Members/)
+
+  const wrongType = community(value => { value.chambers = { ...value.chambers, enabled: true, lobbyChannelId: textChannel, categoryId: category } })
+  const lobbyCheck = find(evaluateReadiness(input({ community: wrongType })), 'chambers').checks.find(check => check.label.startsWith('Lobby voice'))
+  assert.equal(lobbyCheck?.state, 'fail')
+})
+
+test('a channel overwrite that denies Prism Send Messages fails the Starboard channel check', () => {
+  const settings = community(value => { value.starboard = { ...value.starboard, enabled: true, channelId: textChannel } })
+  const denied = channels.map(channel => channel.id === textChannel
+    ? { ...channel, permission_overwrites: [{ id: botRole, type: 0, allow: '0', deny: mask('SEND_MESSAGES') }] } : channel)
+  const base = input({ community: settings })
+  const result = find(evaluateReadiness({ ...base, guild: { ...base.guild, channels: denied } }), 'starboard')
+  assert.equal(result.status, 'needs-setup')
+  assert.match(result.checks.find(check => check.state === 'fail')?.fix ?? '', /Send Messages in #general/)
+})
+
+test('a deleted channel or a role above Prism is reported with a fix', () => {
+  const settings = community(value => { value.antiNuke = { ...value.antiNuke, enabled: true, logChannelId: id(50) } })
+  const nuke = find(evaluateReadiness(input({ community: settings })), 'anti-nuke')
+  assert.equal(nuke.status, 'needs-setup')
+  assert.match(nuke.checks.find(check => check.state === 'fail')?.fix ?? '', /no longer exists/)
+
+  const safety = defaultSafety()
+  safety.joinRoles = { ...safety.joinRoles, enabled: true, roleIds: [lowRole, highRole] }
+  const join = find(evaluateReadiness(input({ safety })), 'join-roles')
+  assert.equal(join.status, 'needs-setup')
+  assert.match(join.checks.find(check => check.label === 'Auto roles below Prism')?.fix ?? '', /@Moderator \(above Prism/)
+})
+
+test('platform gaps: no Worker, no Interactions endpoint and Message Content off', () => {
+  const settings = community(value => {
+    value.shards = { ...value.shards, enabled: true }
+    value.autoresponders = [{ id: 'abcd1234', trigger: 'hi', match: 'exact', response: 'hello', roleId: null, cooldownSeconds: 0, channelIds: [] }]
+  })
+  const result = evaluateReadiness(input({ community: settings, platform: {
+    ...platform, interactions: 'unset', memberWorker: 'unconfigured', intents: { members: true, messageContent: false } } }))
+  assert.equal(find(result, 'shards').status, 'needs-setup')
+  const responders = find(result, 'autoresponders')
+  assert.deepEqual(responders.checks.filter(check => check.state === 'fail').map(check => check.label), ['Member Worker online', 'Message Content Intent'])
+})
+
+test('Message Content is optional for Starboard and an unknown Discord state is "can’t check"', () => {
+  const settings = community(value => { value.starboard = { ...value.starboard, enabled: true, channelId: textChannel } })
+  const optional = find(evaluateReadiness(input({ community: settings, platform: { ...platform, intents: { members: true, messageContent: false } } })), 'starboard')
+  assert.equal(optional.status, 'ready')
+  assert.equal(optional.checks.find(check => check.label === 'Message Content Intent')?.state, 'warn')
+
+  const base = input({ community: settings })
+  const unknown = find(evaluateReadiness({ ...base, guild: { ...base.guild, roles: [], channels: [] } }), 'starboard')
+  assert.equal(unknown.status, 'cant-check')
+})
+
+test('unreadable settings mark every module as can’t check', () => {
+  const result = evaluateReadiness(input({ platform: { ...platform, database: false } }))
+  assert.ok(result.every(module => module.status === 'cant-check'))
+})
+
+test('Administrator on Prism passes every permission and channel check', () => {
+  const settings = community(value => {
+    value.chambers = { ...value.chambers, enabled: true, lobbyChannelId: lobby, categoryId: category }
+    value.antiNuke = { ...value.antiNuke, enabled: true, mode: 'strip', logChannelId: textChannel }
+  })
+  const result = evaluateReadiness(input({ community: settings }, mask('ADMINISTRATOR')))
+  assert.equal(find(result, 'chambers').status, 'ready')
+  assert.equal(find(result, 'anti-nuke').status, 'ready')
+})
+
+test('repeated runs return the same result and never change the input', () => {
+  const settings = community(value => { value.tickets = { ...value.tickets, enabled: true, categoryId: category, staffRoleId: lowRole } })
+  const value = input({ community: settings })
+  const snapshot = structuredClone(value)
+  const first = evaluateReadiness(value)
+  const second = evaluateReadiness(value)
+  assert.deepEqual(first, second)
+  assert.deepEqual(value, snapshot)
+  assert.equal(find(first, 'tickets').checks.find(check => check.label === 'Ticket panel published')?.state, 'warn')
+})
+
+test('reads the Interactions endpoint and privileged intents from the Discord application', () => {
+  const origin = 'https://prism.example'
+  assert.equal(readInteractions({ interactions_endpoint_url: origin + '/api/discord/interactions' }, origin), 'ok')
+  assert.equal(readInteractions({ interactions_endpoint_url: 'https://other.example/api/discord/interactions' }, origin), 'mismatch')
+  assert.equal(readInteractions({ interactions_endpoint_url: null }, origin), 'unset')
+  assert.equal(readInteractions(null, origin), 'unknown')
+  assert.equal(readInteractions({ interactions_endpoint_url: origin + '/api/discord/interactions' }, null), 'unknown', 'site origin not configured')
+  assert.equal(readInteractions({ interactions_endpoint_url: 'not a url' }, origin), 'mismatch')
+  assert.deepEqual(readIntents({ flags: (1 << 15) | (1 << 18) }), { members: true, messageContent: true })
+  assert.deepEqual(readIntents({ flags: 0 }), { members: false, messageContent: false })
+  assert.deepEqual(readIntents(undefined), { members: null, messageContent: null })
+})
