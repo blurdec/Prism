@@ -12,7 +12,7 @@
 
 สถานะ: merge เข้า main (PR #20, `bbfe4bc`) และ deploy Production แล้ว ยังไม่ส่งจริงในกิลด์ ตรวจบน Production หลัง deploy: หน้าแรก 200, `/api/dashboard/server-setup` ไม่ล็อกอินได้ 401, `/api/cards/greeting` URL ไม่เซ็นได้ 404
 
-Wave 0: เช็กลิสต์อยู่ใน branch `docs/wave0-member-worker-setup` (`apps/voice-worker/README.md`) งานที่เหลือเป็นของเจ้าของ: เปิด Server Members Intent ใน Discord Developer Portal และตั้ง `PRISM_MEMBER_EVENTS_TOKEN` ให้ตรงกันทั้ง Vercel Production และ Worker (ตรวจชื่อตัวแปรบน Vercel แล้วยังไม่มี ไม่ได้อ่านค่าใด ๆ)
+Wave 0: เช็กลิสต์อยู่บน main แล้ว (PR #12, [Owner setup checklist](../apps/voice-worker/README.md#owner-setup-checklist)) งานที่เหลือเป็นของเจ้าของ: เปิด Server Members Intent ใน Discord Developer Portal และตั้ง `PRISM_MEMBER_EVENTS_TOKEN` ให้ตรงกันทั้ง Vercel Production และ Worker (ตรวจชื่อตัวแปรบน Vercel แล้วยังไม่มี ไม่ได้อ่านค่าใด ๆ)
 
 Wave 1: Server logs, Auto roles (Refract), Protected roles, Raid protection, Verification และ Moderation cases มีบน main แล้ว จึงไม่สร้างใหม่ งานรอบนี้คือการ์ดรูปต่อยอด Welcome & Goodbye
 
@@ -231,8 +231,8 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 ## บริบทจาก branch และข้อกำหนด
 
-- [`codex/prism-discord-starter`](https://github.com/blurdec/Prism/tree/codex/prism-discord-starter) มีโค้ดทดลองทิกเก็ต การ์ดแบบบันทึกในเครื่อง จัดห้อง และห้องเสียงส่วนตัว โค้ดชุดนี้ยังไม่ได้เปิดใช้จริง ระบบปัจจุบันใช้ PostgreSQL และแยก Voice Worker สำหรับ Lavalink ต้องย้ายส่วนที่ใช้ได้และทดสอบก่อนนำขึ้น
-- [`feature/full-systems-foundation`](https://github.com/blurdec/Prism/tree/feature/full-systems-foundation) มี Message Studio รุ่นทดลอง เว็บจริงใช้สิทธิ์ของตัวแก้ Embed ในแดชบอร์ดผ่านทางลัด `/message-studio`
+- [PR #1](https://github.com/blurdec/Prism/pull/1) (`codex/prism-discord-starter` ปิดและลบ branch แล้ว 4 ธันวาคม 2026 กู้ได้จากปุ่ม Restore branch ใน PR) มีโค้ดทดลองทิกเก็ต การ์ดแบบบันทึกในเครื่อง จัดห้อง และห้องเสียงส่วนตัว โค้ดชุดนี้ยังไม่ได้เปิดใช้จริง ระบบปัจจุบันใช้ PostgreSQL และแยก Voice Worker สำหรับ Lavalink ต้องย้ายส่วนที่ใช้ได้และทดสอบก่อนนำขึ้น
+- [PR #4](https://github.com/blurdec/Prism/pull/4) (`feature/full-systems-foundation` ปิดและลบ branch แล้ว 4 ธันวาคม 2026 กู้ได้จากปุ่ม Restore branch ใน PR) มี Message Studio รุ่นทดลอง เว็บจริงใช้สิทธิ์ของตัวแก้ Embed ในแดชบอร์ดผ่านทางลัด `/message-studio`
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
 
@@ -286,7 +286,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 ## 3 ธันวาคม 2026 · Wave 2: Tickets, Events, Polls, Giveaways, Light และ Rays
 
-ก่อนเริ่มตรวจ `main` และ Production ที่ `1a3934b` (Wave 1) ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ `prism.tickets` และ `prism.member_levels` บน Supabase ว่าง (0 แถว) Vercel ไม่มีค่าตั้ง Supabase Storage (ไม่มี service role key) จึงเก็บ Transcript ใน PostgreSQL ส่วนตัวแทน และออกลิงก์ 60 วินาทีจากเว็บเอง ย้ายรูปแบบที่ใช้ได้จาก `codex/prism-discord-starter` (สิทธิ์ห้องแบบ overwrite, ทิกเก็ตเปิดได้คนละหนึ่ง, ลำดับเปิด/รับเรื่อง/ปิด) มาเขียนใหม่บน REST และ PostgreSQL ไม่ได้คัดลอกบอท discord.js ทั้งชุด
+ก่อนเริ่มตรวจ `main` และ Production ที่ `1a3934b` (Wave 1) ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ `prism.tickets` และ `prism.member_levels` บน Supabase ว่าง (0 แถว) Vercel ไม่มีค่าตั้ง Supabase Storage (ไม่มี service role key) จึงเก็บ Transcript ใน PostgreSQL ส่วนตัวแทน และออกลิงก์ 60 วินาทีจากเว็บเอง ย้ายรูปแบบที่ใช้ได้จาก `codex/prism-discord-starter` (PR #1 ปิดแล้ว) (สิทธิ์ห้องแบบ overwrite, ทิกเก็ตเปิดได้คนละหนึ่ง, ลำดับเปิด/รับเรื่อง/ปิด) มาเขียนใหม่บน REST และ PostgreSQL ไม่ได้คัดลอกบอท discord.js ทั้งชุด
 
 **ข้อมูล** ขยายตารางเดิม: `prism.tickets` เพิ่ม `owner_id`, `channel_id`, `claimed_by`, `closed_by`, `closed_at`, check สถานะ และ unique index ทิกเก็ตเปิดได้หนึ่งใบต่อสมาชิกต่อเซิร์ฟเวอร์ · `prism.member_levels` เพิ่ม `last_message_xp_at` และ index อันดับ · ตารางใหม่ใน schema ส่วนตัว `prism_community`: `ticket_transcripts` (ลบตาม `transcriptDays`), `giveaways` (unique request key), `giveaway_entries` (primary key กันเข้าซ้ำ) · partial unique index บน `prism.audit_logs` กันโพสต์ Poll/Event ซ้ำด้วย request id · ค่าตั้งใน `prism.guilds.settings_json` คีย์ `tickets`, `levels`, `customCommands`, `autoresponders` และ mirror สวิตช์เดิม `ticketEnabled`, `xpEnabled`, `levelNotifications` · migration `20261203000700_prism_community.sql` เปิด RLS ทุกตารางและ revoke จาก anon/authenticated
 
@@ -397,6 +397,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-04 | จัดระเบียบ branch และ PR | ลบ branch ที่ merge แล้ว 16 อันหลังตรวจว่าหัว branch ตรงกับ commit ที่ PR merge ปิด PR #1, #2, #4, #8 และลบ branch ของ PR เหล่านั้นกับ `codex/prism-button-roles` หลังเทียบทีละบรรทัดกับ main เหลือ PR #7 ซึ่งควรทำใหม่จาก main ดู [README](../README.md#สถานะงานและงานค้าง) |
 | 2026-12-04 | Wave 4 · Go-live readiness | ตัวตรวจความพร้อม 19 โมดูลในหน้า Setup จากสิทธิ์ ยศ ห้อง Interactions endpoint, intents และ Member Worker จริง อ่านอย่างเดียว ทุกการตรวจผ่าน ขั้นต่อไปคือเปิดด้วยบัญชีแอดมินในกิลด์ทดสอบ [รายละเอียด](#wave-4-readiness) |
 | 2026-12-03 | Wave 3 · Server tools | Shards, Profiles + Facets, Chambers, Starboard, Scheduled/`/remind`, Auto delete + Slowmode, Staff managers และ Anti-nuke (แจ้งเตือน) ทุกการตรวจผ่าน Music control ข้ามเพราะ Lavalink ยังไม่ตั้งค่า ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-3-server-tools) |
 | 2026-12-03 | Wave 2 · Community | Tickets + Transcript v2, Events, Polls, Giveaways, Light · Levels และ Rays ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker/Interactions แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-2-community) |
