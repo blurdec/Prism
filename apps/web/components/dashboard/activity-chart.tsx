@@ -1,6 +1,6 @@
 'use client'
 
-import { BarChart3, CalendarDays, ChevronDown, Coins, Gamepad2, Headphones, Ticket } from 'lucide-react'
+import { ChevronDown, Coins, Gamepad2, Headphones, Ticket } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize } from '@/lib/i18n'
@@ -10,7 +10,7 @@ import styles from './dashboard.module.css'
 type Stats = NonNullable<DashboardData['stats']>
 
 const metrics = {
-  credits: { icon: Coins, title: { th: 'เครดิต', en: 'Credits' }, chartTitle: { th: 'รายการเคลื่อนไหวเครดิต', en: 'Credit transactions' }, color: '#818cf8', unit: { th: 'รายการ', en: 'transactions' } },
+  credits: { icon: Coins, title: { th: 'เครดิต', en: 'Credits' }, chartTitle: { th: 'รายการเคลื่อนไหวเครดิต', en: 'Credit transactions' }, color: '#a5b4fc', unit: { th: 'รายการ', en: 'transactions' } },
   games: { icon: Gamepad2, title: { th: 'เกม', en: 'Games' }, chartTitle: { th: 'รอบเกมที่เริ่มเล่น', en: 'Games started' }, color: '#c4b5fd', unit: { th: 'รอบ', en: 'rounds' } },
   tracks: { icon: Headphones, title: { th: 'เพลง', en: 'Music' }, chartTitle: { th: 'เพลงที่เล่น', en: 'Tracks played' }, color: '#67e8f9', unit: { th: 'เพลง', en: 'tracks' } },
   tickets: { icon: Ticket, title: { th: 'ทิกเก็ต', en: 'Tickets' }, chartTitle: { th: 'ทิกเก็ตที่สร้าง', en: 'Tickets created' }, color: '#6ee7b7', unit: { th: 'ทิกเก็ต', en: 'tickets' } },
@@ -41,10 +41,10 @@ export function ActivityChart({ stats }: { stats: Stats }) {
   return (
     <section id="overview" aria-labelledby="overview-title" className={`panel ${styles.consolePanel} ${styles.chart} scroll-mt-24 overflow-hidden`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pb-4 pt-5 sm:px-6">
-        <h2 id="overview-title" className="flex items-center gap-2 text-xl font-semibold"><BarChart3 size={20} aria-hidden="true" className="shrink-0 text-cyan-200" /> {t('ภาพรวมกิจกรรม', 'Activity overview')}</h2>
-        <p className="muted flex items-center gap-2 text-xs"><CalendarDays size={14} aria-hidden="true" /> {t('7 วันล่าสุด (เวลาไทย)', 'Last 7 days (Bangkok time)')}</p>
+        <h2 id="overview-title" className="text-base font-semibold tracking-[-.01em]">{t('ภาพรวมกิจกรรม', 'Activity overview')}</h2>
+        <p className="muted text-xs">{t('7 วันล่าสุด (เวลาไทย)', 'Last 7 days (Bangkok time)')}</p>
       </div>
-      <div className="grid grid-cols-2 gap-2 px-4 sm:grid-cols-4 sm:px-6" role="group" aria-label={t('เลือกประเภทกิจกรรม', 'Choose an activity metric')}>
+      <div className="grid grid-cols-2 gap-1.5 px-4 sm:grid-cols-4 sm:px-6" role="group" aria-label={t('เลือกประเภทกิจกรรม', 'Choose an activity metric')}>
         {metricKeys.map(key => {
           const { icon: Icon, title } = metrics[key]
           const count = counts[key]
@@ -54,10 +54,10 @@ export function ActivityChart({ stats }: { stats: Stats }) {
               type="button"
               aria-pressed={selected === key}
               onClick={() => setSelected(key)}
-              className={`min-h-23 cursor-pointer rounded-lg border px-3 py-3 text-left [-webkit-tap-highlight-color:transparent] transition-[color,background-color,border-color,scale] duration-160 ease-out active:scale-[0.97] motion-reduce:active:scale-100 sm:px-4 ${selected === key ? 'border-cyan-300/40 bg-indigo-400/12 shadow-[0_0_24px_rgba(99,102,241,0.12)]' : 'border-white/10 bg-white/3 hover:border-white/20 hover:bg-white/7'}`}
+              className={`min-h-20 cursor-pointer rounded-[10px] px-3 py-2.5 text-left [-webkit-tap-highlight-color:transparent] transition-[color,background-color,border-color,scale] duration-160 ease-out active:scale-[0.97] motion-reduce:active:scale-100 sm:px-4 ${selected === key ? 'bg-white/[.07] shadow-[0_0_0_1px_oklch(1_0_0/.12)]' : 'hover:bg-white/[.04]'}`}
             >
-              <span className={`flex items-center gap-2 text-sm ${selected === key ? 'text-cyan-100' : 'muted'}`}><Icon size={16} aria-hidden="true" className="shrink-0" /> {title[locale]}</span>
-              <span className="mt-1 block font-mono text-xl font-semibold tabular-nums sm:text-2xl">{count === null ? <span className="font-sans text-sm font-medium">{t('ยังไม่มีข้อมูล', 'No data yet')}</span> : number.format(count)}</span>
+              <span className={`flex items-center gap-2 text-sm ${selected === key ? 'text-zinc-100' : 'muted'}`}><Icon size={15} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" className="shrink-0" style={selected === key ? { color: metrics[key].color } : undefined} /> {title[locale]}</span>
+              <span className="mt-1 block text-xl font-semibold tracking-[-.01em] tabular-nums sm:text-2xl">{count === null ? <span className="font-sans text-sm font-medium">{t('ยังไม่มีข้อมูล', 'No data yet')}</span> : number.format(count)}</span>
             </button>
           )
         })}
@@ -68,13 +68,13 @@ export function ActivityChart({ stats }: { stats: Stats }) {
         ) : (
           <figure>
             <figcaption className="mb-3 flex items-center gap-2 text-sm font-medium"><span aria-hidden="true" className="size-2 rounded-sm" style={{ backgroundColor: metric.color }} /> {metric.chartTitle[locale]} ({metric.unit[locale]})</figcaption>
-            <div aria-hidden="true" className={`${styles.plot} grid min-h-44 grid-cols-7 gap-1.5 rounded-lg border border-white/10 px-2 pb-2 pt-5 sm:gap-3 sm:px-4`} style={{ '--bar-color': metric.color } as CSSProperties}>
+            <div aria-hidden="true" className={`${styles.plot} grid min-h-44 grid-cols-7 gap-1.5 px-1 pb-1 pt-5 sm:gap-4`} style={{ '--bar-color': metric.color } as CSSProperties}>
               {series.map(day => {
                 const date = new Date(day.date)
                 const amount = day[selected]
                 return (
                   <div key={day.date} className="flex min-w-0 flex-col items-center justify-end gap-1">
-                    <span className="muted font-mono text-[10px] tabular-nums sm:text-xs">{amount === null ? '–' : compactNumber.format(amount)}</span>
+                    <span className="muted text-[10px] tabular-nums sm:text-xs">{amount === null ? '–' : compactNumber.format(amount)}</span>
                     <span className={styles.bar} style={{ height: `${amount ? Math.max(4, (amount / max) * 106) : 2}px`, opacity: amount ? 1 : 0.3 }} />
                     <span className="muted truncate text-[10px] sm:text-xs">{weekday.format(date)}</span>
                   </div>
@@ -94,10 +94,10 @@ export function ActivityChart({ stats }: { stats: Stats }) {
           </figure>
         )}
       </div>
-      <dl className="grid grid-cols-2 gap-4 border-t border-white/10 bg-white/3 px-4 py-4 sm:grid-cols-4 sm:px-6">
+      <dl className="grid grid-cols-2 gap-4 border-t border-white/[.07] px-4 py-4 sm:grid-cols-4 sm:px-6">
         {[
           [t('ยอดเครดิตคงเหลือ', 'Total credit balance'), stats.credits], [t('สมาชิกที่ได้รับ XP', 'Members with XP'), stats.membersWithXp], [t('การ์ดที่สะสม', 'Cards collected'), stats.ownedCards], [t('ทิกเก็ตที่เปิดอยู่', 'Open tickets'), stats.openTickets],
-        ].map(([label, value]) => <div key={label} className="min-w-0"><dt className="muted text-xs">{label}</dt><dd className="mt-1 break-words font-mono text-base font-semibold tabular-nums">{value && /^\d+$/.test(value) ? number.format(BigInt(value)) : value}</dd></div>)}
+        ].map(([label, value]) => <div key={label} className="min-w-0"><dt className="muted text-xs">{label}</dt><dd className="mt-0.5 break-words text-base font-semibold tabular-nums">{value && /^\d+$/.test(value) ? number.format(BigInt(value)) : value}</dd></div>)}
       </dl>
     </section>
   )

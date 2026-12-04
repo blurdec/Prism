@@ -8,6 +8,15 @@
 
 <a id="member-card-images"></a>
 
+## 4 ธันวาคม 2026 · รีดีไซน์แดชบอร์ดรอบใหญ่
+
+- Branch `claude/dashboard-polish-1796371288` (push แล้ว ยังไม่มี PR ยังไม่ได้ตรวจ Preview)
+- โทเคน `--d-*` อยู่ใน `components/dashboard/dashboard.module.css` บน `.workspace` และ `.chooser` ลิ้นชักมือถือประกาศโทเคนซ้ำเอง เพราะ `<dialog>` อยู่ใน top layer
+- `GuildSection primary` = ส่วนหลักของหน้า (ไม่มีกล่อง ไม่มีหัวซ้ำ) ถ้าไม่ใส่ = การ์ดรองบน Overview ส่วน prop `icon` ยังต้องส่ง แต่ไม่แสดงผลแล้ว
+- คลาสที่ลบไปแล้ว: `statusPair`, `metricRow`, `setupCard`, `integrationPanel` คลาสใหม่: `statGrid`, `rowList`, `rowLink`, `dot`, `callout`, `pageHeader`, `pageLead`, `placeholder`
+- ส่วน Quick actions บน Overview ถูกตัดออก
+- ตรวจแล้ว: lint, typecheck, test 142, build และภาพหน้าจอจากข้อมูลตัวอย่าง ยังไม่ได้ตรวจ: หน้าฟอร์มที่ต้องล็อกอิน
+
 ## 4 ธันวาคม 2026 · ส่วน B Wave 0–1: การ์ดต้อนรับรายสมาชิก
 
 สถานะ: merge เข้า main (PR #20, `bbfe4bc`) และ deploy Production แล้ว ยังไม่ส่งจริงในกิลด์ ตรวจบน Production หลัง deploy: หน้าแรก 200, `/api/dashboard/server-setup` ไม่ล็อกอินได้ 401, `/api/cards/greeting` URL ไม่เซ็นได้ 404

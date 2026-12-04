@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BadgeCheck, LogIn, Plus } from 'lucide-react'
+import { ArrowRight, ChevronRight, ArrowUpRight, BadgeCheck, LogIn, Plus } from 'lucide-react'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
@@ -47,8 +47,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <header className={styles.chooserHeader}>
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{embedView ? t('ตัวแก้ไข Embed', 'Embed editor') : t('จัดการเซิร์ฟเวอร์', 'Manage your servers')}</h1>
-            <p className="mt-1 max-w-xl text-sm leading-relaxed text-zinc-300">{embedView
+            <h1 className="text-2xl font-semibold tracking-[-.02em] sm:text-3xl">{embedView ? t('ตัวแก้ไข Embed', 'Embed editor') : t('จัดการเซิร์ฟเวอร์', 'Manage your servers')}</h1>
+            <p className="muted mt-1.5 max-w-xl text-[15px] leading-relaxed">{embedView
                 ? t('เลือกเซิร์ฟเวอร์เพื่อสร้าง บันทึก หรือส่ง Embed ผ่าน Prism', 'Choose a server to compose, save, or send an embed with Prism.')
                 : t('เลือกเซิร์ฟเวอร์ Discord ที่คุณมีสิทธิ์จัดการ เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server you manage to view activity and configure Prism.')}</p>
           </div>
@@ -111,20 +111,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {guilds.length > 0 && (
           <section aria-labelledby="server-list">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h2 id="server-list" className="text-xl font-semibold sm:text-2xl">{t('เซิร์ฟเวอร์ของคุณ', 'Your servers')}</h2>
-              <p className="muted text-sm"><span className="font-mono">{new Intl.NumberFormat(locale).format(guilds.length)}</span> {t('เซิร์ฟเวอร์', guilds.length === 1 ? 'server' : 'servers')}</p>
+              <h2 id="server-list" className="text-base font-semibold">{t('เซิร์ฟเวอร์ของคุณ', 'Your servers')}</h2>
+              <p className="muted text-sm"><span className="tabular-nums">{new Intl.NumberFormat(locale).format(guilds.length)}</span> {t('เซิร์ฟเวอร์', guilds.length === 1 ? 'server' : 'servers')}</p>
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+            <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {orderedGuilds.map(guild => (
                 <li key={guild.id} className="min-w-0">
                   <Link href={`/dashboard/${guild.id}${embedView ? '?view=embeds' : ''}`} className={`${styles.serverCard} ${guild.id === invitedGuild?.id ? styles.inviteResult : ''} group`}>
                     <ServerMark iconUrl={guild.iconUrl} />
-                    <span className="min-w-0 break-words text-lg font-semibold">{guild.name}</span>
-                    {guild.manager && <span className="muted text-xs">{t('สิทธิ์ผู้จัดการ Prism', 'Prism Manager access')}</span>}
-                    {guild.id === invitedGuild?.id && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}
-                    <span className="mt-auto flex w-full items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm text-zinc-300 group-hover:text-cyan-100 group-focus-visible:text-cyan-100">
-                      {embedView ? t('เปิดตัวแก้ไข Embed', 'Open the Embed editor') : t('เปิดแดชบอร์ด', 'Open dashboard')} <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-cyan-200" />
+                    <span className="min-w-0">
+                      <span className="block break-words text-[15px] font-medium leading-snug">{guild.name}</span>
+                      <span className="muted block text-xs">{guild.manager ? t('สิทธิ์ผู้จัดการ Prism', 'Prism Manager access') : embedView ? t('เปิดตัวแก้ไข Embed', 'Open the Embed editor') : t('เปิดแดชบอร์ด', 'Open dashboard')}</span>
                     </span>
+                    {guild.id === invitedGuild?.id && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}
+                    <ChevronRight size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" className={styles.serverCardArrow} />
                   </Link>
                 </li>
               ))}
