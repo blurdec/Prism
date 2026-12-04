@@ -6,6 +6,7 @@ import { dashboardConfig, discordBotInviteUrl, discordOAuthConfig, DISCORD_AUTH_
 import { readGuildDashboard } from './database'
 import { DiscordRequestError, readDiscordIdentity } from './discord'
 import { cookieName, readSession } from './session'
+import { managerGuildIds, readManagerAccess } from '@/lib/community/staff'
 
 export type { DashboardData } from '@/types/dashboard'
 
@@ -22,10 +23,26 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
   if (!session) return data
 
   try {
-    const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
+    const { viewer, guilds, memberGuilds } = await readDiscordIdentity(session.accessToken)
     data.viewer = viewer
     data.guilds = guilds
     data.selectedGuild = guilds.find(guild => guild.id === guildId) ?? null
+    data.managerModules = null
+    // Wave 3: servers opened through a Prism Manager role. Roles are checked through the bot.
+    const config = dashboardConfig(auth)
+    const botToken = process.env.DISCORD_BOT_TOKEN?.trim()
+    if (config && botToken) {
+      const bot = { discordBotId: config.clientId, discordBotToken: botToken }
+      const others = memberGuilds.filter(guild => !guilds.some(item => item.id === guild.id))
+      if (guildId !== undefined && !data.selectedGuild) {
+        const member = others.find(guild => guild.id === guildId)
+        const modules = member ? await readManagerAccess(config, bot, member.id, viewer.id).catch((): string[] => []) : []
+        if (member && modules.length) { data.selectedGuild = { ...member, manager: true }; data.managerModules = modules }
+      } else if (guildId === undefined) {
+        const ids = await managerGuildIds(config, bot, others.map(guild => guild.id), viewer.id).catch((): string[] => [])
+        data.guilds = [...guilds, ...others.filter(guild => ids.includes(guild.id)).map(guild => ({ ...guild, manager: true }))]
+      }
+    }
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return data
     return { ...data, status: 'error', error: localize(locale, 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t verify your Discord permissions. Try again.') }
@@ -33,7 +50,7 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
 
   if (guildId === undefined) return { ...data, status: data.guilds.length > 0 ? 'ready' : 'empty' }
   if (!data.selectedGuild) return { ...data, status: 'forbidden' }
-  if (!needsDatabase) return { ...data, status: 'ready' }
+  if (!needsDatabase || data.managerModules) return { ...data, status: 'ready' }
   const config = dashboardConfig(auth)
   if (!config) return { ...data, status: 'empty' }
 

@@ -25,7 +25,7 @@ function parseAction(value: unknown): Action | null {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await authorize(request, false, reads)
+  const auth = await authorize(request, false, reads, 4096, undefined, 'tickets')
   if (auth instanceof Response) return auth
   const { config, bot, viewer, guildId } = auth
   const status = request.nextUrl.searchParams.get('status') === 'closed' ? 'closed' : 'active'
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 4096,
-    changes => parseCommunityChange(changes, 'tickets') ? null : 'Check the highlighted ticket settings and their limits.')
+    changes => parseCommunityChange(changes, 'tickets') ? null : 'Check the highlighted ticket settings and their limits.', 'tickets')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes, 'tickets')
   if (!change || change.module !== 'tickets') return fail(400, 'Check the highlighted ticket settings and their limits.')
@@ -84,7 +84,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await authorize(request, true, writes, 1024, changes => parseAction(changes) ? null : 'Invalid ticket action.')
+  const auth = await authorize(request, true, writes, 1024, changes => parseAction(changes) ? null : 'Invalid ticket action.', 'tickets')
   if (auth instanceof Response) return auth
   const action = parseAction(auth.changes)!
   const { config, bot, guildId, guildName, viewer } = auth

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readMessageRules, readOutcome, roleChanges } from '../src/member-relay.js'
+import {
+  FeatureGate, FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readFeatureRules, readMessageRules, readOutcome, roleChanges, voiceForward, watchedAuditActions,
+} from '../src/member-relay.js'
 
 const guildId = '123456789012345678'
 
@@ -94,6 +96,38 @@ test('message gate probes once, expires rules and enforces cooldowns', () => {
   assert.equal(gate.ready('xp:g:u', 60, 60_000), true)
 })
 
+test('feature rules are validated strictly and carried in the relay outcome', () => {
+  const rules = { lobbyChannelId: guildId, chambers: true, starEmoji: '⭐', antiNuke: false }
+  assert.deepEqual(readFeatureRules(rules), rules)
+  assert.equal(readFeatureRules({ ...rules, starEmoji: 'star' }), undefined, 'text is not an emoji')
+  assert.equal(readFeatureRules({ ...rules, lobbyChannelId: 'abc' }), undefined)
+  assert.equal(readFeatureRules({ ...rules, antiNuke: 'yes' }), undefined)
+  assert.deepEqual(readOutcome({ logEvents: false, features: rules }), { logEvents: false, features: rules })
+  assert.deepEqual(readOutcome({ logEvents: false, features: { nope: true } }), { logEvents: false }, 'bad rules are dropped')
+})
+
+test('feature gate probes once, holds while waiting, then follows the answer', () => {
+  const gate = new FeatureGate(1_000)
+  assert.equal(gate.rules(guildId, 0), undefined)
+  gate.remember(guildId, null, 0, 500)
+  assert.equal(gate.rules(guildId, 100), null)
+  assert.equal(gate.rules(guildId, 600), undefined, 'probe hold expires')
+  const rules = { lobbyChannelId: null, chambers: false, starEmoji: null, antiNuke: true }
+  gate.remember(guildId, rules, 600)
+  assert.deepEqual(gate.rules(guildId, 700), rules)
+})
+
+test('voice changes are forwarded only for the lobby or an emptied channel', () => {
+  const rules = { lobbyChannelId: '223456789012345678', chambers: true, starEmoji: null, antiNuke: false }
+  assert.equal(voiceForward(undefined, null, null, false), true, 'unknown guild: probe')
+  assert.equal(voiceForward(null, rules.lobbyChannelId, null, false), false, 'probe in flight')
+  assert.equal(voiceForward(rules, rules.lobbyChannelId, null, false), true)
+  assert.equal(voiceForward(rules, '323456789012345678', null, false), false)
+  assert.equal(voiceForward(rules, null, '323456789012345678', true), true)
+  assert.equal(voiceForward(rules, null, '323456789012345678', false), false)
+  assert.equal(voiceForward({ ...rules, chambers: false }, rules.lobbyChannelId, null, false), false)
+  assert.ok(watchedAuditActions.has(12) && watchedAuditActions.has(32) && !watchedAuditActions.has(1))
+})
 
 test('reads sticky channel cooldowns alongside existing message rules', () => {
   const channelId = '1400000000000000001'

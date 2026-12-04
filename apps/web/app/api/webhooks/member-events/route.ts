@@ -16,6 +16,8 @@ import { readCommunitySettings } from '@/lib/community/database'
 import { handleMessageEvent, messageRules, parseMessageEvent, type Runtime } from '@/lib/community/runtime'
 import { readStickyRules, repostSticky } from '@/lib/community/sticky-server'
 import type { DashboardConfig } from '@/lib/dashboard/config'
+import { handleAuditEvent, handleReactionEvent, handleVoiceEvent, parseReactionEvent, parseVoiceEvent } from '@/lib/community/tools-runtime'
+import { featureRules, parseAuditEvent } from '@/lib/community/tools'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -44,25 +46,40 @@ export async function POST(request: Request) {
     readStickyRules(config, guildId).catch(() => []),
   ])
   const messages = { ...messageRules(community), ...(sticky.length ? { sticky } : {}) }
+  const features = featureRules(community)
+  const server = isRecord(event) && typeof event.server === 'string' ? event.server.slice(0, 100) : ''
+  const runtime: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
+
+  // Wave 3: Chambers (voice), Starboard (reactions) and Anti-nuke (audit log entries).
+  const voice = parseVoiceEvent(event)
+  const reaction = voice ? null : parseReactionEvent(event)
+  const audit = voice || reaction ? null : parseAuditEvent(event)
+  if (voice || reaction || audit) {
+    const [safety] = await Promise.all([
+      readSafetySettings(config, guildId).catch(() => null),
+      community ? (voice ? handleVoiceEvent(runtime, guildId, server, voice, community)
+        : reaction ? handleReactionEvent(runtime, guildId, server, reaction, community)
+        : handleAuditEvent(runtime, guildId, server, audit!, community)).catch(() => console.error('Prism could not process a ' + (voice ? 'voice' : reaction ? 'reaction' : 'audit log') + ' event.')) : null,
+    ])
+    return Response.json({ logEvents: forwardsLogEvents(safety), messages, features })
+  }
 
   const messageEvent = parseMessageEvent(event)
   if (messageEvent) {
-    const server = isRecord(event) && typeof event.server === 'string' ? event.server.slice(0, 100) : ''
-    const runtime: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
     const [safety] = await Promise.all([
       readSafetySettings(config, guildId).catch(() => null),
       sticky.some(rule => rule.channelId === messageEvent.channelId)
         ? repostSticky(runtime, guildId, messageEvent.channelId, messageEvent.id).catch(() => console.error('Prism could not refresh a sticky message.')) : null,
       community ? handleMessageEvent(runtime, guildId, server, messageEvent, community).catch(() => console.error('Prism could not process a message event.')) : null,
     ])
-    return Response.json({ logEvents: forwardsLogEvents(safety), messages })
+    return Response.json({ logEvents: forwardsLogEvents(safety), messages, features })
   }
 
   // Log-only and follow-up events from the worker: server logs and delayed auto roles.
   const safetyEvent = parseSafetyEvent(event)
   if (safetyEvent) {
     const outcome = await handleSafetyEvent(deps, guildId, safetyEvent).catch(() => null)
-    return outcome ? Response.json({ ...outcome, messages }) : new Response(null, { status: 502 })
+    return outcome ? Response.json({ ...outcome, messages, features }) : new Response(null, { status: 502 })
   }
 
   if (!isRecord(event) || (event.kind !== 'join' && event.kind !== 'leave')
@@ -114,9 +131,9 @@ export async function POST(request: Request) {
     }))
     // Closed DMs and removed channel permissions are terminal for the individual delivery.
     const retryable = results.some(item => item.status === 'rejected' || item.value >= 500 || item.value === 429)
-    return Response.json({ ...outcome, messages }, { status: retryable ? 502 : 200 })
+    return Response.json({ ...outcome, messages, features }, { status: retryable ? 502 : 200 })
   } catch {
-    return Response.json({ ...outcome, messages }, { status: 502 })
+    return Response.json({ ...outcome, messages, features }, { status: 502 })
   } finally {
     await inviteTracking
   }

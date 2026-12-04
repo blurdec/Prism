@@ -17,7 +17,7 @@ const writes = createSettingsRateLimiter(10, 60_000, 1024)
 export async function GET(request: NextRequest) {
   const filters = parseCaseFilters(request.nextUrl.searchParams)
   if (!filters) return fail(400, 'Check the member ID, moderator ID, case type, and page.')
-  const auth = await authorize(request, false, reads)
+  const auth = await authorize(request, false, reads, 4096, undefined, 'cases')
   if (auth instanceof Response) return auth
   try {
     const { cases, total } = await listCases(auth.config, auth.guildId, filters)
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const auth = await authorize(request, true, writes, 2048,
-    changes => parseWarnChange(changes) ? null : 'Enter a member ID and a reason of up to 300 characters.')
+    changes => parseWarnChange(changes) ? null : 'Enter a member ID and a reason of up to 300 characters.', 'cases')
   if (auth instanceof Response) return auth
   const warn = parseWarnChange(auth.changes)
   if (!warn) return fail(400, 'Enter a member ID and a reason of up to 300 characters.')

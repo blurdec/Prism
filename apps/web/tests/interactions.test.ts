@@ -169,3 +169,26 @@ test('legacy status command and open modals survive the Prism rebrand', async ()
   })), options)
   assert.match((await submit.json()).data.content, /Prism ได้รับ Modal สำเร็จ/)
 })
+
+test('Wave 3 database commands are deferred privately, then the reply is edited in without pings', async () => {
+  const { options, scheduled, edits } = context()
+  const calls: string[] = []
+  const community = {
+    component: async () => 'unused',
+    command: async (name: string) => { calls.push(name); return { content: 'You have **5 Shards**.', private: true } },
+    deferred: ['shards'],
+  }
+  const shards = { ...command, data: { type: 1, name: 'shards', options: [{ type: 1, name: 'balance' }] } }
+  const response = await handleInteraction(makeRequest(JSON.stringify(shards)), { ...options, community })
+  assert.deepEqual(await response.json(), { type: 5, data: { flags: 64 } })
+  assert.deepEqual(calls, [], 'no database work before the deferral')
+  await scheduled[0]!()
+  assert.deepEqual(calls, ['shards'])
+  assert.deepEqual((edits[0] as [unknown, unknown])[1], { content: 'You have **5 Shards**.', allowed_mentions: { parse: [] } })
+  // A failed command still answers.
+  const failing = { ...community, command: async () => { throw new Error('db down') } }
+  const again = await handleInteraction(makeRequest(JSON.stringify(shards)), { ...options, community: failing })
+  assert.equal((await again.json()).type, 5)
+  await scheduled[1]!()
+  assert.match(((edits[1] as [unknown, { content: string }])[1]).content, /could not finish/)
+})

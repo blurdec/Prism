@@ -132,3 +132,14 @@ The member worker also feeds **Community → Light · Levels**, **Rays · Autore
 - **Limits:** 120 message events per server per minute, sharing the 24 in-flight requests.
 - **Giveaways:** about once a minute the worker calls `/api/webhooks/community-tick` with the same relay token. The web app ends giveaways whose time is up; each draw happens once even if calls overlap. Without the worker, staff end giveaways with **End now** in the dashboard.
 - **Ticket buttons, giveaway entries, `/rank` and custom commands** go through Discord interactions to `/api/discord/interactions` on the web app, not through the worker.
+
+## Chambers, Starboard, scheduled messages, auto delete and Anti-nuke
+
+The member worker also feeds the Wave 3 server tools. No extra process or environment variable is needed, but the worker now asks Discord for three more gateway intents: **GuildVoiceStates**, **GuildMessageReactions** and **GuildModeration**. These are not privileged, so nothing changes in the Developer Portal.
+
+- **Chambers (private voice rooms):** voice joins, moves and leaves are forwarded only for servers with Chambers on. Joining the lobby creates one room per member and moves them in; the room is deleted once it is empty. Prism needs **Manage Channels** and **Move Members**, plus **Manage Roles** for `/chamber lock`.
+- **Starboard:** reaction adds and removes are batched for 3 seconds per message before they are forwarded. Prism needs **Read Message History** in watched channels and **Send Messages** and **Embed Links** in the board channel. Copying the message text needs Message Content, the same switch as server logs.
+- **Anti-nuke:** the worker forwards audit log entries for channel delete, role delete, ban, kick, webhook create and bot add. Prism needs **View Audit Log**, and **Manage Roles** if the dashboard is set to strip roles. The default mode only posts an alert; Prism never bans.
+- **Scheduled messages, `/remind` and auto delete** run from the same `/api/webhooks/community-tick` call the worker makes every minute. Auto delete needs **Manage Messages** and **Read Message History** in each channel.
+- **Limits:** 120 forwarded tool events per server per minute, sharing the 24 in-flight requests. Run one worker only.
+- **`/shards`, `/profile`, `/chamber` and `/remind`** go through Discord interactions on the web app, not through the worker.

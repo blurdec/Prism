@@ -19,7 +19,7 @@ const validate = (changes: unknown) => {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await authorize(request, false, reads)
+  const auth = await authorize(request, false, reads, 4096, undefined, 'automation')
   if (auth instanceof Response) return auth
   const { config, bot, viewer, guildId } = auth
   try {
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const auth = await authorize(request, true, writes, 32_768, validate)
+  const auth = await authorize(request, true, writes, 32_768, validate, 'automation')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes)
   if (!change || (change.module !== 'customCommands' && change.module !== 'autoresponders')) return fail(400, 'Check the highlighted fields and their limits.')
@@ -68,7 +68,7 @@ export async function PATCH(request: NextRequest) {
     await db.saveCommunityModule(config, guildId, guildName, viewer.id, change)
     let notice: string | null = null
     if (change.module === 'customCommands') {
-      notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ levels: stored?.levels ?? defaultCommunity().levels, customCommands: change.settings }))
+      notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ ...(stored ?? defaultCommunity()), customCommands: change.settings }))
         .catch(() => 'Saved, but Prism could not update the server’s commands. Save again to retry.')
     }
     return json({ settings: change.settings, notice })

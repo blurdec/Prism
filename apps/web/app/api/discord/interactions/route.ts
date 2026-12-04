@@ -4,6 +4,8 @@ import { after } from 'next/server'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
 import { handleCommand, handleGiveawayButton, handleTicketButton, readInteractionContext, type Runtime } from '@/lib/community/runtime'
+import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-runtime'
+import { readCommunitySettings } from '@/lib/community/database'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
 
@@ -33,8 +35,16 @@ export async function POST(request: Request) {
       },
       async command(name, payload) {
         const context = readInteractionContext(payload)
-        return context ? handleCommand(community, context, name) : null
+        if (!context) return null
+        if (deferredToolCommands.includes(name)) {
+          const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
+          if (!settings) return { content: 'Prism could not load this server’s settings. Try again shortly.', private: true }
+          const content = await handleToolCommand(community, context, name, payload, settings)
+          return content ? { content, private: true } : null
+        }
+        return handleCommand(community, context, name)
       },
+      deferred: deferredToolCommands,
     } : undefined,
   })
 }

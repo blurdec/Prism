@@ -4,7 +4,8 @@ import { isSnowflake } from '../../types/discord'
 // Tickets and Light (levels) also mirror their on/off switch into the existing ticketEnabled and
 // xpEnabled / levelNotifications keys, so older dashboard views read the same state.
 
-export const communityModules = ['tickets', 'levels', 'customCommands', 'autoresponders'] as const
+export const communityModules = ['tickets', 'levels', 'customCommands', 'autoresponders',
+  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke'] as const
 export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
@@ -42,7 +43,7 @@ export type Autoresponder = {
 
 export type CommunitySettings = {
   tickets: TicketSettings; levels: LevelSettings; customCommands: CustomCommand[]; autoresponders: Autoresponder[]
-}
+} & ServerToolSettings
 
 export function defaultCommunity(): CommunitySettings {
   return {
@@ -57,6 +58,7 @@ export function defaultCommunity(): CommunitySettings {
     },
     customCommands: [],
     autoresponders: [],
+    ...defaultServerTools(),
   }
 }
 
@@ -95,9 +97,10 @@ const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as 
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank']
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank', 'shards', 'profile', 'chamber', 'remind']
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
+  ...serverToolParsers(),
   tickets(value) {
     if (!isRecord(value) || !exactKeys(value, ticketKeys)) return null
     const v = value
@@ -201,6 +204,14 @@ export function readCommunity(value: unknown): CommunitySettings {
     levels,
     customCommands: parsers.customCommands(value.customCommands) ?? defaults.customCommands,
     autoresponders: parsers.autoresponders(value.autoresponders) ?? defaults.autoresponders,
+    shards: parsers.shards(value.shards) ?? defaults.shards,
+    profiles: parsers.profiles(value.profiles) ?? defaults.profiles,
+    chambers: parsers.chambers(value.chambers) ?? defaults.chambers,
+    starboard: parsers.starboard(value.starboard) ?? defaults.starboard,
+    reminders: parsers.reminders(value.reminders) ?? defaults.reminders,
+    autoDelete: parsers.autoDelete(value.autoDelete) ?? defaults.autoDelete,
+    staff: parsers.staff(value.staff) ?? defaults.staff,
+    antiNuke: parsers.antiNuke(value.antiNuke) ?? defaults.antiNuke,
   }
 }
 
@@ -209,4 +220,167 @@ export function mirroredKeys(change: CommunityChange): Record<string, unknown> {
   if (change.module === 'tickets') return { ticketEnabled: change.settings.enabled }
   if (change.module === 'levels') return { xpEnabled: change.settings.enabled, levelNotifications: change.settings.announce }
   return {}
+}
+
+// ---------- Wave 3: Shards, Profiles & Facets, Chambers, Starboard, Reminders, Auto delete, Staff, Anti-nuke ----------
+
+export const toolLimits = {
+  shardAmount: [1, 100_000] as const, workCooldownMinutes: [5, 1440] as const, maxBet: [10, 1_000_000] as const,
+  facets: 20, facetName: 32, facetDescription: 100, facetLevel: [1, 200] as const, bio: 160,
+  chamberName: 40, userLimit: [0, 99] as const,
+  starThreshold: [1, 50] as const, starIgnored: 25,
+  remindersPerMember: [1, 10] as const, scheduledPerGuild: 25, scheduledContent: 2000, reminderContent: 300,
+  autoDeleteRules: 10, autoDeleteMinutes: [1, 10_080] as const,
+  managers: 10, antiNukeThreshold: [2, 20] as const, antiNukeWindow: [10, 600] as const, trusted: 25,
+  adjust: [-1_000_000, 1_000_000] as const, reason: 200,
+} as const
+
+export const staffModules = ['tickets', 'levels', 'community', 'automation', 'cases', 'shards', 'profiles', 'chambers', 'starboard', 'scheduled', 'autoDelete'] as const
+export type StaffModule = (typeof staffModules)[number]
+export const staffModuleLabels: Record<StaffModule, string> = {
+  tickets: 'Tickets', levels: 'Light · Levels', community: 'Events, polls & giveaways', automation: 'Rays · Commands & autoresponders',
+  cases: 'Moderation cases', shards: 'Shards', profiles: 'Profiles & Facets', chambers: 'Chambers', starboard: 'Starboard',
+  scheduled: 'Scheduled messages & reminders', autoDelete: 'Auto delete & slowmode',
+}
+
+export const antiNukeActions = ['channelDelete', 'roleDelete', 'ban', 'kick', 'webhookCreate', 'botAdd'] as const
+export type AntiNukeAction = (typeof antiNukeActions)[number]
+
+export type ShardSettings = { enabled: boolean; dailyAmount: number; workMin: number; workMax: number; workCooldownMinutes: number; games: boolean; maxBet: number }
+export type Facet = { id: string; name: string; emoji: string; description: string; autoLevel: number | null }
+export type ProfileSettings = { enabled: boolean; facets: Facet[] }
+export type ChamberSettings = { enabled: boolean; lobbyChannelId: string | null; categoryId: string | null; nameTemplate: string; userLimit: number }
+export type StarboardSettings = { enabled: boolean; channelId: string | null; emoji: string; threshold: number; ignoredChannelIds: string[] }
+export type ReminderSettings = { enabled: boolean; maxPerMember: number }
+export type AutoDeleteRule = { id: string; channelId: string; afterMinutes: number; keepPinned: boolean }
+export type AutoDeleteSettings = { rules: AutoDeleteRule[] }
+export type StaffManager = { roleId: string; modules: StaffModule[] }
+export type StaffSettings = { managers: StaffManager[] }
+export type AntiNukeSettings = {
+  enabled: boolean; mode: 'alert' | 'strip'; logChannelId: string | null; threshold: number; windowSeconds: number
+  actions: AntiNukeAction[]; trustedUserIds: string[]; trustedRoleIds: string[]
+}
+
+export type ServerToolSettings = {
+  shards: ShardSettings; profiles: ProfileSettings; chambers: ChamberSettings; starboard: StarboardSettings
+  reminders: ReminderSettings; autoDelete: AutoDeleteSettings; staff: StaffSettings; antiNuke: AntiNukeSettings
+}
+
+export function defaultServerTools(): ServerToolSettings {
+  return {
+    shards: { enabled: false, dailyAmount: 100, workMin: 20, workMax: 60, workCooldownMinutes: 60, games: true, maxBet: 500 },
+    profiles: { enabled: false, facets: [] },
+    chambers: { enabled: false, lobbyChannelId: null, categoryId: null, nameTemplate: '{name}’s Chamber', userLimit: 0 },
+    starboard: { enabled: false, channelId: null, emoji: '⭐', threshold: 3, ignoredChannelIds: [] },
+    reminders: { enabled: false, maxPerMember: 3 },
+    autoDelete: { rules: [] },
+    staff: { managers: [] },
+    antiNuke: { enabled: false, mode: 'alert', logChannelId: null, threshold: 3, windowSeconds: 60, actions: [...antiNukeActions], trustedUserIds: [], trustedRoleIds: [] },
+  }
+}
+
+// A Unicode emoji (no custom <:emoji:id>, mentions or plain text): one to eight non-ASCII characters.
+export const isUnicodeEmoji = (value: unknown): value is string => typeof value === 'string' && /^[^\x00-\x7f]{1,8}$/.test(value)
+const shortId = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9]{8}$/.test(value)
+
+function subset<T extends string>(value: unknown, allowed: readonly T[]): T[] | null {
+  if (!Array.isArray(value) || value.length > allowed.length || new Set(value).size !== value.length) return null
+  return value.every(item => allowed.includes(item as T)) ? value as T[] : null
+}
+
+function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown) => ServerToolSettings[K] | null } {
+  return {
+    shards(value) {
+      const keys = ['enabled', 'dailyAmount', 'workMin', 'workMax', 'workCooldownMinutes', 'games', 'maxBet']
+      if (!isRecord(value) || !exactKeys(value, keys)) return null
+      const v = value
+      if (typeof v.enabled !== 'boolean' || typeof v.games !== 'boolean' || !inRange(v.dailyAmount, toolLimits.shardAmount)
+        || !inRange(v.workMin, toolLimits.shardAmount) || !inRange(v.workMax, toolLimits.shardAmount) || v.workMax < v.workMin
+        || !inRange(v.workCooldownMinutes, toolLimits.workCooldownMinutes) || !inRange(v.maxBet, toolLimits.maxBet)) return null
+      return { enabled: v.enabled, dailyAmount: v.dailyAmount, workMin: v.workMin, workMax: v.workMax, workCooldownMinutes: v.workCooldownMinutes, games: v.games, maxBet: v.maxBet }
+    },
+    profiles(value) {
+      if (!isRecord(value) || !exactKeys(value, ['enabled', 'facets']) || typeof value.enabled !== 'boolean'
+        || !Array.isArray(value.facets) || value.facets.length > toolLimits.facets) return null
+      const facets: Facet[] = []
+      for (const item of value.facets) {
+        if (!isRecord(item) || !exactKeys(item, ['id', 'name', 'emoji', 'description', 'autoLevel'])) return null
+        const name = text(item.name, toolLimits.facetName)
+        const description = item.description === '' ? '' : text(item.description, toolLimits.facetDescription)
+        if (!shortId(item.id) || facets.some(facet => facet.id === item.id) || !name || description === null
+          || (item.emoji !== '' && !isUnicodeEmoji(item.emoji)) || (item.autoLevel !== null && !inRange(item.autoLevel, toolLimits.facetLevel))
+          || facets.some(facet => facet.name.toLowerCase() === name.toLowerCase())) return null
+        facets.push({ id: item.id, name, emoji: item.emoji as string, description, autoLevel: item.autoLevel as number | null })
+      }
+      return { enabled: value.enabled, facets }
+    },
+    chambers(value) {
+      if (!isRecord(value) || !exactKeys(value, ['enabled', 'lobbyChannelId', 'categoryId', 'nameTemplate', 'userLimit'])) return null
+      const v = value
+      const nameTemplate = text(v.nameTemplate, toolLimits.chamberName)
+      if (typeof v.enabled !== 'boolean' || !optionalId(v.lobbyChannelId) || !optionalId(v.categoryId) || !nameTemplate
+        || !inRange(v.userLimit, toolLimits.userLimit)) return null
+      if (v.enabled && (!v.lobbyChannelId || !v.categoryId)) return null
+      return { enabled: v.enabled, lobbyChannelId: v.lobbyChannelId, categoryId: v.categoryId, nameTemplate, userLimit: v.userLimit }
+    },
+    starboard(value) {
+      if (!isRecord(value) || !exactKeys(value, ['enabled', 'channelId', 'emoji', 'threshold', 'ignoredChannelIds'])) return null
+      const v = value
+      const ignoredChannelIds = idList(v.ignoredChannelIds, toolLimits.starIgnored)
+      if (typeof v.enabled !== 'boolean' || !optionalId(v.channelId) || !isUnicodeEmoji(v.emoji) || !inRange(v.threshold, toolLimits.starThreshold)
+        || !ignoredChannelIds) return null
+      if (v.enabled && !v.channelId) return null
+      if (v.channelId && ignoredChannelIds.includes(v.channelId)) return null
+      return { enabled: v.enabled, channelId: v.channelId, emoji: v.emoji, threshold: v.threshold, ignoredChannelIds }
+    },
+    reminders(value) {
+      if (!isRecord(value) || !exactKeys(value, ['enabled', 'maxPerMember']) || typeof value.enabled !== 'boolean'
+        || !inRange(value.maxPerMember, toolLimits.remindersPerMember)) return null
+      return { enabled: value.enabled, maxPerMember: value.maxPerMember }
+    },
+    autoDelete(value) {
+      if (!isRecord(value) || !exactKeys(value, ['rules']) || !Array.isArray(value.rules) || value.rules.length > toolLimits.autoDeleteRules) return null
+      const rules: AutoDeleteRule[] = []
+      for (const item of value.rules) {
+        if (!isRecord(item) || !exactKeys(item, ['id', 'channelId', 'afterMinutes', 'keepPinned']) || !shortId(item.id)
+          || !isSnowflake(item.channelId) || !inRange(item.afterMinutes, toolLimits.autoDeleteMinutes) || typeof item.keepPinned !== 'boolean'
+          || rules.some(rule => rule.id === item.id || rule.channelId === item.channelId)) return null
+        rules.push({ id: item.id, channelId: item.channelId, afterMinutes: item.afterMinutes, keepPinned: item.keepPinned })
+      }
+      return { rules }
+    },
+    staff(value) {
+      if (!isRecord(value) || !exactKeys(value, ['managers']) || !Array.isArray(value.managers) || value.managers.length > toolLimits.managers) return null
+      const managers: StaffManager[] = []
+      for (const item of value.managers) {
+        if (!isRecord(item) || !exactKeys(item, ['roleId', 'modules']) || !isSnowflake(item.roleId)) return null
+        const modules = subset(item.modules, staffModules)
+        if (!modules || !modules.length || managers.some(manager => manager.roleId === item.roleId)) return null
+        managers.push({ roleId: item.roleId, modules: staffModules.filter(key => modules.includes(key)) })
+      }
+      return { managers }
+    },
+    antiNuke(value) {
+      const keys = ['enabled', 'mode', 'logChannelId', 'threshold', 'windowSeconds', 'actions', 'trustedUserIds', 'trustedRoleIds']
+      if (!isRecord(value) || !exactKeys(value, keys)) return null
+      const v = value
+      const actions = subset(v.actions, antiNukeActions)
+      const trustedUserIds = idList(v.trustedUserIds, toolLimits.trusted)
+      const trustedRoleIds = idList(v.trustedRoleIds, toolLimits.trusted)
+      if (typeof v.enabled !== 'boolean' || (v.mode !== 'alert' && v.mode !== 'strip') || !optionalId(v.logChannelId)
+        || !inRange(v.threshold, toolLimits.antiNukeThreshold) || !inRange(v.windowSeconds, toolLimits.antiNukeWindow) || !actions || !trustedUserIds || !trustedRoleIds) return null
+      if (v.enabled && (!v.logChannelId || !actions.length)) return null
+      return {
+        enabled: v.enabled, mode: v.mode, logChannelId: v.logChannelId, threshold: v.threshold, windowSeconds: v.windowSeconds,
+        actions: antiNukeActions.filter(action => actions.includes(action)), trustedUserIds, trustedRoleIds,
+      }
+    },
+  }
+}
+
+// Which staff modules a member's roles open in the dashboard. Admins are handled separately.
+export function managerModules(staff: StaffSettings, roleIds: readonly string[]): StaffModule[] {
+  const granted = new Set<StaffModule>()
+  for (const manager of staff.managers) if (roleIds.includes(manager.roleId)) for (const key of manager.modules) granted.add(key)
+  return staffModules.filter(key => granted.has(key))
 }

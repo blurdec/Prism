@@ -3,9 +3,9 @@ import { recordWorkerHealth } from '@/lib/dashboard/member-worker-health'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
 import { finishDueGiveaways, type Runtime } from '@/lib/community/runtime'
-import { deliverAnnouncements } from '@/lib/community/announcements-server'
 import { syncShopStatuses } from '@/lib/community/shop-server'
 import { pruneInviteTracking } from '@/lib/dashboard/invite-tracking-server'
+import { runAutoDelete, runScheduled } from '@/lib/community/tools-runtime'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -25,22 +25,16 @@ export async function POST(request: Request) {
     await recordWorkerHealth(config, gateway === 'connected').catch(() => console.warn('Could not store Member Worker health.'))
   }
   const bot = { discordBotId: config.clientId, discordBotToken }
-  const rt: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
-  const jobs = await Promise.allSettled([
-    finishDueGiveaways(rt),
-    deliverAnnouncements(config, bot),
-    syncShopStatuses(rt),
-    pruneInviteTracking(config),
-  ])
-  const names = ['giveaway', 'announcement', 'shop status', 'invite history']
-  jobs.forEach((job, index) => {
-    if (job.status === 'rejected') console.warn('Prism failed the scheduled ' + names[index] + ' check.')
-  })
-  if (jobs.some(job => job.status === 'rejected')) return new Response(null, { status: 502 })
-  const [giveaways, announcements, shops] = jobs
-  return Response.json({
-    ended: giveaways?.status === 'fulfilled' ? giveaways.value : 0,
-    announcements: announcements?.status === 'fulfilled' ? announcements.value : 0,
-    shops: shops?.status === 'fulfilled' ? shops.value : 0,
-  })
+  try {
+    const rt: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
+    // Each job is independent: one failing does not stop the others.
+    const [ended, sent, deleted, shops] = await Promise.all([
+      finishDueGiveaways(rt).catch(() => null), runScheduled(rt).catch(() => null), runAutoDelete(rt).catch(() => null),
+      syncShopStatuses(rt).catch(() => null), pruneInviteTracking(config).catch(() => null),
+    ])
+    if (ended === null && sent === null && deleted === null && shops === null) return new Response(null, { status: 502 })
+    return Response.json({ ended, sent, deleted, shops })
+  } catch {
+    return new Response(null, { status: 502 })
+  }
 }
