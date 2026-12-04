@@ -1,6 +1,6 @@
 'use client'
 
-import { BarChart3, CalendarDays, Coins, Gamepad2, Headphones, Ticket } from 'lucide-react'
+import { BarChart3, CalendarDays, ChevronDown, Coins, Gamepad2, Headphones, Ticket } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize } from '@/lib/i18n'
@@ -42,7 +42,7 @@ export function ActivityChart({ stats }: { stats: Stats }) {
     <section id="overview" aria-labelledby="overview-title" className={`panel ${styles.consolePanel} ${styles.chart} scroll-mt-24 overflow-hidden`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pb-4 pt-5 sm:px-6">
         <h2 id="overview-title" className="flex items-center gap-2 text-xl font-semibold"><BarChart3 size={20} aria-hidden="true" className="shrink-0 text-cyan-200" /> {t('ภาพรวมกิจกรรม', 'Activity overview')}</h2>
-        <p className="muted flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs"><CalendarDays size={14} aria-hidden="true" /> {t('7 วันล่าสุด (เวลาไทย)', 'Last 7 days (Bangkok time)')}</p>
+        <p className="muted flex items-center gap-2 text-xs"><CalendarDays size={14} aria-hidden="true" /> {t('7 วันล่าสุด (เวลาไทย)', 'Last 7 days (Bangkok time)')}</p>
       </div>
       <div className="grid grid-cols-2 gap-2 px-4 sm:grid-cols-4 sm:px-6" role="group" aria-label={t('เลือกประเภทกิจกรรม', 'Choose an activity metric')}>
         {metricKeys.map(key => {
@@ -82,8 +82,8 @@ export function ActivityChart({ stats }: { stats: Stats }) {
               })}
             </div>
             {counts[selected] === 0 && <p className="muted mt-3 text-sm">{t('ยังไม่มีกิจกรรมประเภทนี้ใน 7 วันล่าสุด', 'No activity for this metric in the last 7 days.')}</p>}
-            <details className="mt-4 text-sm">
-              <summary className="muted w-fit cursor-pointer py-2">{t('ดูตัวเลขรายวัน', 'View daily totals')}</summary>
+            <details className="group mt-4 text-sm">
+              <summary className="muted flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">{t('ดูตัวเลขรายวัน', 'View daily totals')}<ChevronDown size={15} aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180" /></summary>
               <table className="mt-2 w-full text-left text-sm">
                 <thead><tr className="border-b border-white/15"><th scope="col" className="pb-2">{t('วันที่', 'Date')}</th><th scope="col" className="pb-2 text-right">{metric.unit[locale]}</th></tr></thead>
                 <tbody>
