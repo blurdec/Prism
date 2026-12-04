@@ -108,11 +108,9 @@ body:has(.site-v2) .footer { border-top-color: var(--border); }
 /* ---------- product.css surfaces (features, plans) ---------- */
 .site-v2 .product-page-header h1 { font-weight: 600; font-size: clamp(2rem, 4.4vw, 3rem); letter-spacing: -.035em; }
 .site-v2 .product-page-header p { color: var(--muted); }
-.site-v2 .product-feature-top { color: var(--text); }
-.site-v2 .product-feature-top svg { stroke-width: 1.5; }
 @media (hover: hover) {
-  .site-v2 .product-feature:hover { border-top-color: oklch(1 0 0 / .22); }
-  .site-v2 .product-feature:hover .product-feature-arrow { color: var(--text); }
+  .site-v2 a.product-feature:hover { border-top-color: oklch(1 0 0 / .22); }
+  .site-v2 a.product-feature:hover .product-feature-arrow { color: var(--text); }
 }
 .site-v2 :is(.product-plan, .product-docs-content > section) { border: 1px solid transparent; border-radius: 12px; background: var(--surface); box-shadow: var(--ring); }
 .site-v2 .product-plan:first-child { border-color: transparent; box-shadow: 0 0 0 1px #a5b4fc59; }

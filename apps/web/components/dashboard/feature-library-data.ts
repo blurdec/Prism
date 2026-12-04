@@ -22,6 +22,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Channel directory', description: 'Review visible Discord channels and manage names, categories, and posting locks with the required permissions.', state: 'setup', view: 'channels' },
     { title: 'Discord counters', description: 'Display member, channel or role counts in Discord channel names.', state: 'setup', view: 'discord-counters' },
     { title: 'Role directory', description: 'Inspect roles and manage names, colors, selected permissions, ordering, and assignments when permitted.', state: 'setup', view: 'roles' },
+    { title: 'Feature library', description: 'Browse dashboard modules and check which features need setup.', state: 'available', view: 'features' },
     { title: 'Activity log', description: 'Filter recorded Prism events by date, module and actor.', state: 'setup', view: 'activity' },
     { title: 'Staff & managers', description: 'Give a Discord role access to chosen dashboard modules without Manage Server. Each action still checks the member’s own Discord permissions.', state: 'setup', view: 'staff' },
     { title: 'Settings export', description: 'Export Prism settings for a backup, with credentials and private content excluded.', state: 'planned' },

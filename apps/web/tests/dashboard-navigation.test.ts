@@ -15,5 +15,5 @@ test('Dashboard menu IDs and labels and Feature Library destinations are unique'
   const destinations = active.map(card => card.view ?? card.href)
   assert.equal(new Set(destinations).size, destinations.length)
   assert.equal(new Set(cards.map(card => card.title.toLowerCase())).size, cards.length)
-  for (const card of active) if (card.view) assert.ok(ids.has(card.view), card.title + ' points to a real module')
+  assert.deepEqual(new Set(active.flatMap(card => card.view ? [card.view] : [])), ids)
 })

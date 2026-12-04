@@ -4,6 +4,13 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="public-dashboard-catalog"></a>
+
+## 4 ธันวาคม 2026 · แค็ตตาล็อกแดชบอร์ดในหน้า Features
+
+- หน้า `/features` ใช้ข้อมูลจาก Dashboard Feature Library แสดงครบ 51 เมนูและรายการเสริมเดิม รวม 59 รายการใน 6 หมวด มีลิงก์ข้ามหมวดและป้ายสถานะ Available, Requires setup, Planned ลบปุ่ม Explore the dashboard preview
+- เพิ่มการตรวจว่าทุกเมนูแดชบอร์ดมีในแค็ตตาล็อก Build, TypeScript, ESLint, unit 157 และ integration 82 ผ่าน ข้าม 1 รายการที่ต้องใช้ฐานข้อมูลทดสอบ ตรวจลิงก์ข้ามหมวด ลิงก์สาธารณะ และปุ่มที่ลบใน HTML หลัง build งานตรวจถัดไปคือเปิดหน้า Production หลัง Vercel deploy
+
 <a id="prism-og-banner"></a>
 
 ## 4 ธันวาคม 2026 · แบนเนอร์ Open Graph ของ Prism
