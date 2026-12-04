@@ -22,7 +22,7 @@ export function ServerPicker({ guilds, locale, inviteUrl, embedView, invitedGuil
   const matches = guilds.filter(guild => guild.name.normalize('NFC').toLowerCase().includes(search))
   const format = new Intl.NumberFormat(locale)
   const groups = [
-    { id: 'installed', title: t('พร้อมจัดการ', 'Ready to configure'), status: t('ติดตั้ง Prism แล้ว', 'Prism installed') },
+    { id: 'installed', title: t('เลือกเซิร์ฟเวอร์', 'Choose a server'), status: t('ติดตั้ง Prism แล้ว', 'Prism installed') },
     { id: 'not-installed', title: t('เชิญ Prism', 'Add Prism'), status: t('ยังไม่ได้ติดตั้ง Prism', 'Prism not installed') },
     { id: undefined, title: t('สถานะยังไม่ยืนยัน', 'Status unverified'), status: t('ยังยืนยันสถานะบอทไม่ได้', 'Bot status unverified') },
   ] as const
