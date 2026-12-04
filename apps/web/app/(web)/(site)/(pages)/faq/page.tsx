@@ -1,6 +1,6 @@
 import Link from '@/components/i18n/link'
 import { getLocale, localize } from '@/lib/i18n'
-import { Activity, ArrowDown, ArrowUpRight, BookOpen, Boxes, ChevronDown, CircleHelp, Headphones, MessageSquare, ShieldCheck, Users } from 'lucide-react'
+import { Activity, ArrowDown, ArrowUpRight, BookOpen, Boxes, ChevronDown, Headphones, MessageSquare, Users } from 'lucide-react'
 import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { pageMetadata } from '@/lib/site-metadata'
@@ -38,7 +38,7 @@ const permissionGroups = [
   },
 ]
 
-const textLink = 'font-medium text-cyan-200 underline underline-offset-4 hover:text-cyan-100'
+const textLink = 'text-link font-medium'
 
 export default function FaqPage() {
   const locale = getLocale()
@@ -79,10 +79,10 @@ export default function FaqPage() {
 
   return (
     <main className="page-shell pb-16 sm:pb-20">
-      <header className="border-b border-white/10 pb-8 pt-9 sm:pb-10 sm:pt-14">
-        <span className="eyebrow"><CircleHelp size={16} aria-hidden="true" /> {t('ศูนย์ช่วยเหลือ Prism', 'Prism Help Center')}</span>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{pageCopy[locale].title}</h1>
-        <p className="muted mt-4 max-w-2xl leading-relaxed sm:text-lg">
+      <header className="page-head">
+        <p className="eyebrow">{t('ศูนย์ช่วยเหลือ Prism', 'Prism Help Center')}</p>
+        <h1>{pageCopy[locale].title}</h1>
+        <p>
           {t('ตรวจสิทธิ์ที่ Prism ขอเมื่อเชิญบอท ดูว่าแต่ละฟีเจอร์เปิดใช้ได้อย่างไร และค้นหาช่องทางติดต่อเมื่อพบปัญหา', 'Review the bot’s permissions, learn how to enable features, and find help when something goes wrong.')}
         </p>
         <nav aria-label={t('หัวข้อในหน้านี้', 'On this page')} className="mt-6 flex flex-wrap gap-2.5">
@@ -91,14 +91,13 @@ export default function FaqPage() {
         </nav>
       </header>
 
-      <div className="grid items-start gap-10 pt-9 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.38fr)]">
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.38fr)]">
         <div className="min-w-0 space-y-10">
           <section id="bot-permissions" className="scroll-mt-24" aria-labelledby="permissions-title">
-            <div className="panel rounded-xl! border-indigo-300/20! bg-indigo-400/[0.07]!">
-              <div className="flex items-start gap-3 sm:gap-4">
-                <span className="feature-icon shrink-0"><ShieldCheck size={20} aria-hidden="true" /></span>
+            <div>
+              <div>
                 <div>
-                  <h2 id="permissions-title" className="text-2xl font-semibold sm:text-3xl">{t('สิทธิ์ที่ Prism ขอ', 'Permissions Prism requests')}</h2>
+                  <h2 id="permissions-title" className="text-xl font-semibold tracking-[-.015em] sm:text-2xl">{t('สิทธิ์ที่ Prism ขอ', 'Permissions Prism requests')}</h2>
                   <p className="muted mt-2 leading-relaxed">
                     {t('ใบเชิญ Prism ไม่ขอสิทธิ์ Administrator ผู้ดูแลเซิร์ฟเวอร์สามารถปรับสิทธิ์และบทบาทใน Discord ให้เหมาะกับโมดูลที่เปิดใช้', 'Prism’s invite does not request Administrator permission. Server administrators can adjust permissions and roles in Discord to match the modules they enable.')}
                   </p>
@@ -106,9 +105,9 @@ export default function FaqPage() {
               </div>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {permissionGroups.map(({ title, icon: Icon, detail }) => (
-                  <li key={title.th} className="min-w-0 rounded-lg border border-white/10 bg-black/25 p-4">
+                  <li key={title.th} className="panel min-w-0 p-4!">
                     <h3 className="flex items-start gap-2.5 text-base font-semibold">
-                      <Icon size={17} className="mt-0.5 shrink-0 text-cyan-200" aria-hidden="true" /> {title[locale]}
+                      <Icon size={16} strokeWidth={2} absoluteStrokeWidth className="mt-1 shrink-0 text-zinc-400" aria-hidden="true" /> {title[locale]}
                     </h3>
                     <p className="muted mt-2 text-sm leading-relaxed">{detail[locale]}</p>
                   </li>
@@ -121,14 +120,14 @@ export default function FaqPage() {
           </section>
 
           <section aria-labelledby="questions-title">
-            <h2 id="questions-title" className="text-2xl font-semibold sm:text-3xl">{t('การใช้งานบอท', 'Using the bot')}</h2>
-            <div className="mt-4 space-y-3">
+            <h2 id="questions-title" className="text-xl font-semibold tracking-[-.015em] sm:text-2xl">{t('การใช้งานบอท', 'Using the bot')}</h2>
+            <div className="mt-4">
               {questions.map(({ question, answer }) => (
-                <details key={question} name="prism-faq" className="group rounded-xl border border-white/10 bg-white/[0.028] open:border-indigo-300/35">
-                  <summary className="flex list-none items-center justify-between gap-4 rounded-xl px-4 py-4 font-semibold leading-relaxed hover:bg-white/[0.035] sm:px-5 [&::-webkit-details-marker]:hidden">
-                    {question}<ChevronDown size={18} className="shrink-0 text-indigo-200 transition-transform group-open:rotate-180" aria-hidden="true" />
+                <details key={question} name="prism-faq" className="group border-b border-(--border) first:border-t">
+                  <summary className="flex list-none items-center justify-between gap-4 py-4 font-medium leading-relaxed [&::-webkit-details-marker]:hidden">
+                    {question}<ChevronDown size={18} className="shrink-0 text-zinc-500 transition-transform duration-200 ease-(--ease-out) group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                   </summary>
-                  <p className="muted border-t border-white/10 px-4 py-4 leading-relaxed sm:px-5">{answer}</p>
+                  <p className="muted max-w-[65ch] pb-5 leading-relaxed">{answer}</p>
                 </details>
               ))}
             </div>

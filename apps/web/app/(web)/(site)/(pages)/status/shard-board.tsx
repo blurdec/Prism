@@ -1,6 +1,6 @@
 'use client'
 
-import { Radio, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { shardForServer, type ShardReport } from '@/lib/status/shards'
 
@@ -22,16 +22,15 @@ export function ShardBoard({ report, failed }: { report?: ShardReport; failed: b
   }
 
   return (
-    <section aria-labelledby="gateway-shards" className="panel mt-9 border-indigo-400/25 bg-linear-to-br from-indigo-400/10 via-transparent to-cyan-400/5">
+    <section aria-labelledby="gateway-shards" className="panel mt-9">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <Radio size={22} aria-hidden className="mt-1 shrink-0 text-indigo-200" />
+        <div>
           <div>
-            <h2 id="gateway-shards" className="text-2xl font-semibold">Discord Gateway shards</h2>
+            <h2 id="gateway-shards" className="text-xl font-semibold tracking-[-.015em]">Discord Gateway shards</h2>
             <p className="muted mt-2 text-sm">Connection state, heartbeat latency, and available servers.</p>
           </div>
         </div>
-        {snapshot && <p className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm">
+        {snapshot && <p className="text-sm tabular-nums text-zinc-300">
           {fresh ? `${snapshot.shards.filter(shard => shard.connected).length} / ${snapshot.shardCount} connected` : 'Last report · stale'}
         </p>}
       </div>
@@ -51,7 +50,7 @@ export function ShardBoard({ report, failed }: { report?: ShardReport; failed: b
               onChange={event => { setValue(event.target.value); setSubmittedId(null) }} />
             <button className="button" type="submit"><Search size={16} aria-hidden />Find shard</button>
           </div>
-          <p className="mt-2 text-sm text-indigo-100" role="status">
+          <p className="mt-2 text-sm text-zinc-300" role="status">
             {submittedId !== null && (result === null ? 'Enter a valid Discord server ID.'
               : selected ? `Shard ${result} · ${selected.connected ? 'Connected' : 'Disconnected'}`
                 : `Shard ${result} · No report received`)}
@@ -59,7 +58,7 @@ export function ShardBoard({ report, failed }: { report?: ShardReport; failed: b
         </form>}
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {snapshot.shards.map(shard => (
-            <li key={shard.id} className={`rounded-xl border bg-black/25 p-4 ${result === shard.id ? 'border-cyan-300/80' : 'border-white/10'}`}>
+            <li key={shard.id} className={`rounded-lg bg-white/[.03] p-4 ${result === shard.id ? 'shadow-[0_0_0_1px_#a5b4fc]' : 'shadow-[0_0_0_1px_oklch(1_0_0/.07)]'}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold">Shard {shard.id}</h3>
                 <span className={`text-sm ${!fresh ? 'muted' : shard.connected ? 'text-emerald-200' : 'text-rose-200'}`}>
@@ -67,7 +66,7 @@ export function ShardBoard({ report, failed }: { report?: ShardReport; failed: b
                 </span>
               </div>
               {fresh && <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <div><dt className="muted">Latency</dt><dd>{shard.latencyMs === null ? '—' : `${shard.latencyMs} ms`}</dd></div>
+                <div><dt className="muted">Latency</dt><dd className="tabular-nums">{shard.latencyMs === null ? '—' : `${shard.latencyMs} ms`}</dd></div>
                 <div><dt className="muted">Available servers</dt><dd>{shard.servers.toLocaleString('en')}</dd></div>
               </dl>}
             </li>

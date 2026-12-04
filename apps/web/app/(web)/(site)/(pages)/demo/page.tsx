@@ -15,13 +15,11 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
   const { tab } = await searchParams
   const initialTab = tab === 'economy' || tab === 'rooms' ? tab : 'music'
   return (
-    <main className="page-shell py-10 sm:py-14">
-      <header className="max-w-3xl">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Try Prism</h1>
-          <PreviewBadge locale={getLocale()} />
-        </div>
-        <p className="muted mt-4">Try playback controls, play card games, or preview channel layouts with sample data. No Discord sign-in required.</p>
+    <main className="page-shell pb-16">
+      <header className="page-head">
+        <div className="eyebrow"><PreviewBadge locale={getLocale()} /></div>
+        <h1>Try Prism</h1>
+        <p>Try playback controls, play card games, or preview channel layouts with sample data. No Discord sign-in required.</p>
       </header>
       <DemoTabs key={initialTab} initialTab={initialTab} />
     </main>

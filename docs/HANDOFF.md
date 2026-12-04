@@ -8,6 +8,15 @@
 
 <a id="member-card-images"></a>
 
+## 4 ธันวาคม 2026 · รีดีไซน์ทั้งเว็บ (ยกเว้นหน้าแรก)
+
+- **ขอบเขต:** ทุกหน้าใน `app/(web)/(site)/(pages)/` (route group ใหม่ URL ไม่เปลี่ยน) + 404 + error หน้าแรก `app/(web)/(site)/page.tsx` อยู่นอก group และไม่เปลี่ยน
+- **กลไก:** `(pages)/layout.tsx` ครอบ `.site-v2` ส่วน `app/site.css` ใช้ selector `body:has(.site-v2)` สำหรับ token และ header/footer/command dialog และ `.site-v2 …` สำหรับ pattern ในหน้า หน้าใหม่ที่วางใน `(pages)/` ได้สไตล์นี้อัตโนมัติ
+- **Token:** `--bg #09090c`, `--surface #111216`, `--raised #16171c`, `--text #ececef`, `--muted #9d9ea8`, `--faint #85868f`, `--border oklch(1 0 0/.07)`, `--ring`/`--ring-hover` (ขาว 8%/13%), `--accent #a5b4fc` ตรงกับ `dashboard.module.css`
+- **Pattern ใหม่:** `.page-head` (ใช้ `h1 + p` เป็นคำอธิบาย), `.text-link`
+- **ไม่ได้แก้โดยตั้งใจ:** `globals.css`, `landing.css`, `components/home/*`, `components/product/*` และเดโมที่หน้าแรกใช้ร่วม (`components/demo/music-player.tsx`, `decorator.tsx`, `tab-bar.tsx`, `components/dashboard/transcript-demo.tsx`)
+- **ตรวจแล้ว:** lint, typecheck, unit 142, build และภาพ Chromium 1440/390px บน `next dev` ยังไม่ได้ตรวจหน้า Production จริงเพราะเครือข่าย session บล็อก `*.vercel.app`
+
 ## 4 ธันวาคม 2026 · รีดีไซน์แดชบอร์ดรอบใหญ่
 
 - Branch `claude/dashboard-polish-1796371288` (push แล้ว ยังไม่มี PR ยังไม่ได้ตรวจ Preview)

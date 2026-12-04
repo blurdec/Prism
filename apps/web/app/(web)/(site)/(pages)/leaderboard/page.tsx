@@ -1,4 +1,4 @@
-import { ArrowUpRight, Coins, Crown, Gem, Mic, Radar, Shield, Signal, Trophy } from "lucide-react";
+import { ArrowUpRight, Coins, Crown, Gem, Mic, Radar, Shield, Signal } from "lucide-react";
 import Link from "@/components/i18n/link";
 import { getLocale, localize, type Locale } from "@/lib/i18n";
 import type { ReactNode } from "react";
@@ -68,16 +68,10 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
 
   return (
     <main className={`page-shell ${styles.page}`}>
-      <header className={styles.hero}>
-        <div className={styles.intro}>
-          <div className="eyebrow"><Trophy size={16} aria-hidden="true" /> {t("อันดับของ Prism", "Prism leaderboard")}</div>
-          <h1>{t("กระดานอันดับ", "Leaderboard")}</h1>
-          <p className="muted">{t("ดูผู้นำด้านเครดิต เลเวล และกิจกรรมเสียง พร้อมการ์ดระดับสูงที่ค้นพบในแต่ละเซิร์ฟเวอร์", "See who leads in credits, levels, and voice activity, and discover which rare cards have appeared in each server.")}</p>
-          {isPreview && <span className={styles.previewBadge}>{t("ข้อมูลจำลอง", "Sample data")}</span>}
-        </div>
-        <div className={styles.trophy} aria-hidden="true">
-          <Trophy strokeWidth={1.2} />
-        </div>
+      <header className="page-head mb-0!">
+        <p className="eyebrow">{t("อันดับของ Prism", "Prism leaderboard")}{isPreview && <span className={styles.previewBadge}>{t("ข้อมูลจำลอง", "Sample data")}</span>}</p>
+        <h1>{t("กระดานอันดับ", "Leaderboard")}</h1>
+        <p>{t("ดูผู้นำด้านเครดิต เลเวล และกิจกรรมเสียง พร้อมการ์ดระดับสูงที่ค้นพบในแต่ละเซิร์ฟเวอร์", "See who leads in credits, levels, and voice activity, and discover which rare cards have appeared in each server.")}</p>
       </header>
 
       <ServerSelector locale={locale} servers={servers} selected={hasStandings ? data.server.key : undefined} />

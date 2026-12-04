@@ -1,32 +1,20 @@
 .page {
-  --feature: #76e9f7;
-  --feature-light: #ccf6ff;
-  --feature-wash: #1b454f;
+  --feature: #a5b4fc;
+  --feature-light: #e0e7ff;
+  --feature-wash: #1a1b22;
   display: grid;
   gap: clamp(25px, 5vw, 49px);
   padding-block: clamp(22px, 4vw, 42px) 55px;
 }
 
-.page[data-feature="rooms"] {
-  --feature: #acb7ff;
-  --feature-light: #e0e7ff;
-  --feature-wash: #343b74;
-}
 
-.page[data-feature="tickets"] {
-  --feature: #ebb2fa;
-  --feature-light: #f6e2ff;
-  --feature-wash: #572a60;
-}
 
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 21px;
-  background: #0e0e13;
+  border-bottom: 1px solid var(--border);
 }
 
 .intro {
@@ -35,7 +23,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(22px, 4vw, 48px);
+  padding-block: clamp(14px, 3vw, 28px) clamp(24px, 4vw, 36px);
 }
 
 .category,
@@ -53,16 +41,16 @@
 
 .category > span:first-child {
   gap: 8px;
-  color: var(--feature);
-  font-size: .86rem;
-  font-weight: 700;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 500;
 }
 
 .intro h1 {
   max-width: 18ch;
   margin-block: 13px 11px;
-  font-size: clamp(2.15rem, 4.5vw, 4.15rem);
-  font-weight: 700;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 600;
   letter-spacing: -.035em;
 }
 
@@ -83,7 +71,7 @@
 }
 
 .intro .availability {
-  color: #b6b6c0;
+  color: var(--faint);
   font-size: .8rem;
 }
 
@@ -94,29 +82,18 @@
   isolation: isolate;
   padding: clamp(20px, 4vw, 45px);
   border-left: 1px solid var(--border);
-  background:
-    radial-gradient(ellipse at 65% 40%, color-mix(in srgb, var(--feature-wash), transparent 22%), transparent 78%),
-    #0c0d16;
+  background: #0c0d10;
 }
 
-.stage::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image: linear-gradient(#ffffff16 1px, transparent 1px), linear-gradient(90deg, #ffffff16 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse at center, black, transparent 80%);
-  content: "";
-}
 
 .preview {
   width: 100%;
   min-width: 0;
   padding: 14px clamp(11px, 2vw, 20px);
-  border: 1px solid color-mix(in srgb, var(--feature), transparent 66%);
-  border-radius: 12px;
-  background: #0e101bf2;
-  box-shadow: 0 20px 42px #07071080;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #131418;
+  box-shadow: 0 0 0 1px oklch(1 0 0 / .08), 0 16px 40px #00000066;
 }
 
 .preview figcaption {
@@ -197,8 +174,8 @@
 .waveform > span {
   flex: 1;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--feature) 60%, #3b4780);
-  opacity: .72;
+  background: var(--feature);
+  opacity: .7;
 }
 
 .waveform > span:nth-child(n + 17) { opacity: .34; }
@@ -280,29 +257,28 @@
 
 .capabilities h2 {
   margin-bottom: 13px;
-  font-size: clamp(1.27rem, 2.8vw, 1.8rem);
-  font-weight: 700;
+  font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -.015em;
 }
 
 .capabilities ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 11px;
+  gap: 12px clamp(20px, 3vw, 40px);
 }
 
 .capabilities li {
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  padding: 18px 0 0;
+  border-top: 1px solid var(--border);
 }
 
-.capabilities li > svg { color: var(--feature); }
+.capabilities li > svg { color: var(--muted); }
 
 .capabilities h3 {
-  margin-block: 9px 4px;
+  margin-block: 10px 4px;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .capabilities p {
@@ -324,17 +300,18 @@
   padding: 5px 9px;
   border: 1px solid transparent;
   border-radius: 7px;
-  color: #c5c7d8;
+  color: var(--muted);
   font-size: .84rem;
 }
 
-.related a:hover {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--feature-light);
+@media (hover: hover) {
+  .related a:hover {
+    background: oklch(1 0 0 / .04);
+    color: var(--text);
+  }
 }
 
-.page a:focus-visible { outline-color: var(--feature); }
+
 
 @media (max-width: 840px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
@@ -344,7 +321,6 @@
 }
 
 @media (max-width: 550px) {
-  .intro { padding: 18px; }
   .stage { padding: 14px; }
   .capabilities ul { grid-template-columns: minmax(0, 1fr); }
   .timeline li { gap: 5px; }

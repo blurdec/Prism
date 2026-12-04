@@ -1,6 +1,6 @@
 'use client'
 
-import { Activity, Check, CircleAlert, Clock3, Database, Globe, KeyRound, Minus, Radio, RefreshCw, TriangleAlert, Webhook } from 'lucide-react'
+import { Check, CircleAlert, Clock3, Database, Globe, KeyRound, Minus, Radio, RefreshCw, TriangleAlert, Webhook } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
@@ -18,11 +18,11 @@ const services = {
 } satisfies Record<ServiceId, { label: Localized; description: Localized; Icon: typeof Globe }>
 
 const states = {
-  up: { label: { th: 'ทำงานปกติ', en: 'Operational' }, Icon: Check, text: 'text-emerald-200', bar: 'bg-emerald-400/80', badge: 'border-emerald-500/30 bg-emerald-500/10' },
-  degraded: { label: { th: 'ประสิทธิภาพลดลง', en: 'Degraded' }, Icon: TriangleAlert, text: 'text-amber-200', bar: 'bg-amber-400/80', badge: 'border-amber-500/30 bg-amber-500/10' },
-  down: { label: { th: 'ตรวจไม่ผ่าน', en: 'Check failed' }, Icon: CircleAlert, text: 'text-rose-200', bar: 'bg-rose-400/80', badge: 'border-rose-500/30 bg-rose-500/10' },
-  unconfigured: { label: { th: 'ยังไม่ตั้งค่า', en: 'Unconfigured' }, Icon: Minus, text: 'text-zinc-300', bar: 'bg-white/10', badge: 'border-white/15 bg-white/5' },
-  unknown: { label: { th: 'ไม่มีข้อมูล', en: 'No data' }, Icon: Minus, text: 'text-zinc-300', bar: 'bg-white/10', badge: 'border-white/15 bg-white/5' },
+  up: { label: { th: 'ทำงานปกติ', en: 'Operational' }, Icon: Check, text: 'text-emerald-200', bar: 'bg-emerald-400/80', badge: 'bg-emerald-500/10' },
+  degraded: { label: { th: 'ประสิทธิภาพลดลง', en: 'Degraded' }, Icon: TriangleAlert, text: 'text-amber-200', bar: 'bg-amber-400/80', badge: 'bg-amber-500/10' },
+  down: { label: { th: 'ตรวจไม่ผ่าน', en: 'Check failed' }, Icon: CircleAlert, text: 'text-rose-200', bar: 'bg-rose-400/80', badge: 'bg-rose-500/10' },
+  unconfigured: { label: { th: 'ยังไม่ตั้งค่า', en: 'Unconfigured' }, Icon: Minus, text: 'text-zinc-300', bar: 'bg-white/10', badge: 'bg-white/5' },
+  unknown: { label: { th: 'ไม่มีข้อมูล', en: 'No data' }, Icon: Minus, text: 'text-zinc-300', bar: 'bg-white/10', badge: 'bg-white/5' },
 } as const
 
 const reasons: Record<NonNullable<Probe['reason']>, Localized> = {
@@ -94,9 +94,8 @@ export function StatusBoard() {
 
   return (
     <>
-      <section className="panel mt-7 flex flex-wrap items-center justify-between gap-5 border-indigo-400/25 bg-indigo-400/[0.055]" aria-labelledby="status-summary" aria-busy={loading}>
+      <section className="panel flex flex-wrap items-center justify-between gap-5" aria-labelledby="status-summary" aria-busy={loading}>
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-indigo-400/25 bg-indigo-400/10 text-indigo-200"><Activity size={22} aria-hidden /></span>
           <div>
             <h2 id="status-summary" className="text-lg font-semibold">{t('ผลตรวจล่าสุด', 'Latest check')}</h2>
             <div role="status" className="muted mt-1 text-sm">
@@ -123,7 +122,7 @@ export function StatusBoard() {
       <section className="mt-9" aria-labelledby="service-status">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="service-status" className="text-2xl font-semibold">{t('สถานะรายบริการ', 'Service status')}</h2>
+            <h2 id="service-status" className="text-xl font-semibold tracking-[-.015em]">{t('สถานะรายบริการ', 'Service status')}</h2>
             <p className="muted mt-2 text-sm">
               {history?.mode === 'demo' && <strong className="mr-1.5 text-amber-200">{t('ประวัติ 30 วันเป็นตัวอย่าง', 'Sample 30-day history.')}</strong>}
               {history?.mode === 'demo'
@@ -168,13 +167,12 @@ function ServiceRow({ id, probe, days, demo, locale }: { id: ServiceId; probe?: 
   return (
     <article className="panel grid min-w-0 gap-4 md:grid-cols-[1fr_minmax(250px,1fr)] md:items-center">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-indigo-200"><Icon size={19} aria-hidden /></span>
         <div className="min-w-0">
-          <h3 className="font-semibold">{label[locale]}</h3>
+          <h3 className="flex items-center gap-2 font-semibold"><Icon size={16} strokeWidth={2} absoluteStrokeWidth className="shrink-0 text-zinc-500" aria-hidden />{label[locale]}</h3>
           <p className="muted mt-1 text-xs">{description[locale]}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs">
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${status?.text ?? 'text-zinc-300'} ${status?.badge ?? 'border-white/15 bg-white/5'}`}><Marker size={13} aria-hidden />{status?.label[locale] ?? t('รอผลตรวจ', 'Awaiting check')}</span>
-            <span className="muted font-mono">{probe?.latencyMs != null ? `${probe.latencyMs} ms` : t('ไม่มีค่าเวลาแฝง', 'No latency data')}</span>
+            <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 ${status?.text ?? 'text-zinc-300'} ${status?.badge ?? 'bg-white/5'}`}><Marker size={13} aria-hidden />{status?.label[locale] ?? t('รอผลตรวจ', 'Awaiting check')}</span>
+            <span className="muted tabular-nums">{probe?.latencyMs != null ? `${probe.latencyMs} ms` : t('ไม่มีค่าเวลาแฝง', 'No latency data')}</span>
           </div>
           {probe?.reason && <p className="muted mt-2 text-xs">{reasons[probe.reason][locale]}</p>}
         </div>
@@ -182,7 +180,7 @@ function ServiceRow({ id, probe, days, demo, locale }: { id: ServiceId; probe?: 
       <div className="min-w-0">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="muted">{demo ? t('30 วัน · ตัวอย่าง', '30 days · sample') : t('ย้อนหลัง 30 วัน', 'Last 30 days')}</span>
-          <span className="font-mono text-indigo-100">{known.length
+          <span className="tabular-nums text-zinc-300">{known.length
             ? t(
                 `ปกติ ${percent.format(operational / known.length)} (${operational}/${known.length} วัน)`,
                 `Operational ${percent.format(operational / known.length)} (${operational}/${known.length} days)`,
@@ -197,8 +195,8 @@ function ServiceRow({ id, probe, days, demo, locale }: { id: ServiceId; probe?: 
           })}
         </div>
         {days && <details className="mt-2 text-xs">
-          <summary className="w-fit text-indigo-200">{t('ดูข้อมูลรายวัน', 'View daily history')}</summary>
-          <ul className="mt-2 grid max-h-40 gap-1 overflow-y-auto sm:grid-cols-2">
+          <summary className="w-fit text-zinc-300 underline decoration-white/25 underline-offset-3">{t('ดูข้อมูลรายวัน', 'View daily history')}</summary>
+          <ul className="mt-2 grid max-h-40 gap-1 overflow-y-auto overscroll-contain sm:grid-cols-2">
             {days.map((day) => <li key={day.date} className="muted"><time dateTime={day.date}>{dateLabel(day.date)}</time><span aria-hidden> · </span><span>{states[day.services[id]].label[locale]}</span></li>)}
           </ul>
         </details>}

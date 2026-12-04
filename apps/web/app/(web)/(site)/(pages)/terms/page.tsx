@@ -47,7 +47,7 @@ export function generateMetadata() {
   return pageMetadata({ title, description, path: '/terms', locale })
 }
 
-const linkStyle = 'font-medium text-indigo-200 underline underline-offset-4'
+const linkStyle = 'text-link font-medium'
 
 export default function TermsPage() {
   const locale = getLocale()
@@ -58,30 +58,30 @@ export default function TermsPage() {
     ['fair-use', t.fairUseTitle, t.fairUse],
   ]
   return (
-    <main className="page-shell max-w-[860px] py-8 sm:py-12">
-      <header className="mb-8 border-b border-white/10 pb-6 sm:mb-10">
-        <h1 className="text-3xl font-bold sm:text-5xl">{t.title}</h1>
-        <p className="muted mt-3 max-w-[65ch] leading-relaxed">{t.intro}</p>
+    <main className="page-shell max-w-[760px] pb-16">
+      <header className="page-head">
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
       </header>
-      <div className="space-y-7">
+      <div className="space-y-9">
         <section aria-labelledby="account-title">
-          <h2 id="account-title" className="text-xl font-semibold sm:text-2xl">{t.accountTitle}</h2>
-          <p className="muted mt-2 leading-relaxed">
+          <h2 id="account-title" className="text-lg font-semibold tracking-[-.01em]">{t.accountTitle}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">
             {t.account}{' '}<a href="https://discord.com/terms" className={linkStyle}>{t.discordTerms}</a>{localize(locale, '', '.')}
           </p>
         </section>
         {sections.map(([id, title, body]) => (
           <section key={id} aria-labelledby={id + '-title'}>
-            <h2 id={id + '-title'} className="text-xl font-semibold sm:text-2xl">{title}</h2>
-            <p className="muted mt-2 leading-relaxed">{body}</p>
+            <h2 id={id + '-title'} className="text-lg font-semibold tracking-[-.01em]">{title}</h2>
+            <p className="muted mt-2 max-w-[65ch] leading-relaxed">{body}</p>
           </section>
         ))}
         <section aria-labelledby="policy-title">
-          <h2 id="policy-title" className="text-xl font-semibold sm:text-2xl">{t.privacyTitle}</h2>
-          <p className="muted mt-2 leading-relaxed">
+          <h2 id="policy-title" className="text-lg font-semibold tracking-[-.01em]">{t.privacyTitle}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">
             {t.privacy}{' '}<Link href="/privacy" className={linkStyle}>{t.policy}</Link>{localize(locale, '', '.')}
           </p>
-          <p className="muted mt-2 leading-relaxed">
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">
             <Link href="/privacy#data-requests" className={linkStyle}>{t.request}</Link>
           </p>
         </section>
