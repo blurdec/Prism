@@ -2,74 +2,16 @@
   .site-nav .desktop-nav { gap: 4px; }
   .site-nav .desktop-nav a { padding-inline: 7px; }
 }
-
-.desktop-nav > a, .nav-group summary, .nav-submenu a {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.nav-group { position: relative; }
-.nav-group summary {
-  list-style: none;
-  cursor: pointer;
-  border-radius: 8px;
-  padding: 7px 10px;
-  color: #b1b2bf;
-}
-.nav-group summary::-webkit-details-marker { display: none; }
-.nav-group[open] summary, .nav-group summary:hover, .nav-group summary[data-active="true"] {
-  background: #818cf818;
-  color: #e0e7ff;
-}
-.nav-group[open] summary > svg { transform: rotate(180deg); }
-.desktop-nav .nav-submenu {
-  position: absolute;
-  inset: calc(100% + 6px) auto auto 0;
-  min-width: max-content;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #151520;
-  padding: 5px;
-  box-shadow: 0 15px 26px #0008;
-}
-.desktop-nav .nav-submenu a, .mobile-nav .nav-submenu a { padding: 9px 11px; }
-.nav-submenu a:hover, .nav-submenu a:focus-visible { background: #818cf818; }
+.desktop-nav > a { display: flex; align-items: center; gap: 6px; }
 .mobile-nav { max-height: calc(100dvh - 68px); overflow-y: auto; overscroll-behavior: contain; }
-.mobile-nav summary { justify-content: space-between; padding: 9px 12px; }
-.mobile-nav .nav-submenu { margin: 3px 0 4px 9px; padding-left: 6px; border-left: 1px solid var(--border); }
-.nav-vote svg { color: #c4b5fd; }
-
-.language-selector {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: #ffffff0a;
-}
-.language-selector > svg { margin-inline: 3px 2px; color: #b9bbed; }
-.language-selector a {
-  display: grid;
-  min-height: 31px;
-  min-width: 31px;
-  place-items: center;
-  border-radius: 5px;
-  color: #c4c4cf;
-  font: 600 .75rem var(--font-mono);
-}
-.language-selector a[aria-current], .language-selector a:hover {
-  color: #f4f4ff;
-  background: #818cf837;
-}
 @media (max-width: 430px) {
   .site-nav { gap: 9px; }
   .site-nav .nav-actions { gap: 6px; }
   .mobile-toggle, .search-trigger { min-width: 44px; min-height: 44px; }
-  .language-selector a { min-height: 36px; }
 }
 
-/* Home */
+/* Home. Surfaces, borders and text colours come from the tokens in globals.css,
+   the same ones `.panel` and the dashboard use, so embedded dashboard pieces match. */
 .home {
   position: relative;
   isolation: isolate;
@@ -109,8 +51,8 @@
   letter-spacing: -.045em;
   text-wrap: balance;
 }
-.home-hero h1 span { color: #b9d8dd; text-shadow: 0 0 38px #9dd8df30; }
-.home-hero-copy > p { max-width: 42ch; color: #aeb7c5; font-size: clamp(1rem, 1.6vw, 1.15rem); line-height: 1.65; text-wrap: pretty; }
+.home-hero h1 span { color: var(--teal); text-shadow: 0 0 38px #9dd8df30; }
+.home-hero-copy > p { max-width: 38ch; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.15rem); line-height: 1.65; text-wrap: pretty; }
 .home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
 
 .home-hero-art { position: relative; isolation: isolate; display: grid; place-items: center; min-width: 0; }
@@ -130,52 +72,28 @@
   mix-blend-mode: screen;
 }
 
+.home-features { padding-top: clamp(16px, 3vw, 32px); }
 .home-section { padding-top: clamp(56px, 8vw, 104px); }
 .home-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 4px 24px;
   margin-bottom: clamp(18px, 3vw, 28px);
 }
-:is(.home-heading, .home-split-copy, .home-final) h2 {
+.home-heading p { margin-top: 6px; color: var(--muted); font-size: .9rem; }
+:is(.home-heading, .home-final) h2 {
   font: 650 clamp(1.6rem, 3vw, 2.35rem)/1.15 var(--font-display);
   letter-spacing: -.03em;
   text-wrap: balance;
 }
-.home-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: #d4e3e8; font-size: .9rem; font-weight: 600; }
+.home-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--text); font-size: .9rem; font-weight: 600; }
 .home-link svg { transition: transform 160ms var(--ease-out); }
 @media (hover: hover) {
-  .home-link:hover { color: #a8e4e7; }
+  .home-link:hover { color: var(--teal); }
   .home-link:hover svg { transform: translateX(3px); }
 }
-
-.home-split { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 28px clamp(28px, 6vw, 90px); }
-.home-split:has(.home-faq) { align-items: start; }
-.home-split-copy > p { max-width: 34ch; margin: 12px 0 24px; color: #9ba7b5; }
-.home-split-copy > .home-link { margin-top: 8px; }
-.discord-preview { box-shadow: 0 24px 80px #04050b99, 0 0 64px #8d9bff12; }
-
-.home-faq { border-top: 1px solid #ffffff17; }
-.home-faq details { border-bottom: 1px solid #ffffff17; }
-.home-faq summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 58px;
-  padding-block: 14px;
-  list-style: none;
-  color: #e8eeff;
-  font-weight: 600;
-  -webkit-tap-highlight-color: transparent;
-}
-.home-faq summary::-webkit-details-marker { display: none; }
-.home-faq summary svg { flex: none; color: #8692a4; transition: transform 200ms var(--ease-out), color 160ms ease; }
-.home-faq details[open] summary svg { color: #d4e3e8; transform: rotate(45deg); }
-.home-faq p { max-width: 60ch; padding: 0 40px 18px 0; color: #aab5c6; }
-@media (hover: hover) { .home-faq summary:hover svg { color: #d4e3e8; } }
 
 .home-final {
   position: relative;
@@ -196,6 +114,7 @@
 }
 .home-final h2 { max-width: 18ch; font-size: clamp(1.9rem, 4vw, 3rem); }
 .home-final .home-actions { justify-content: center; margin-top: 26px; }
+.home-final > p { max-width: 46ch; margin-top: 18px; color: var(--muted); font-size: .875rem; text-wrap: pretty; }
 
 @media (max-width: 900px) {
   .home-hero { grid-template-columns: 1fr .75fr; gap: 8px; }
@@ -204,7 +123,6 @@
   .home-hero { grid-template-columns: 1fr; min-height: auto; padding-block: 52px 0; }
   .home-hero h1 { font-size: clamp(2.6rem, 12vw, 4rem); }
   .home-hero-art img { max-width: 340px; }
-  .home-split { grid-template-columns: 1fr; }
 }
 @media (max-width: 430px) {
   .home-actions .button { flex: 1 1 auto; }

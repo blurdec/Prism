@@ -19,6 +19,8 @@
   --muted: #a0a5b3;
   --accent: #a7a9ff;
   --cyan: #8de5ee;
+  --teal: #b9d8dd;
+  --selected: #818cf81f;
   --shell: 1160px;
   --ease-out: cubic-bezier(.23, 1, .32, 1);
 }
