@@ -38,7 +38,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const invitationReturned = query.invited === 'true' || query.invite === 'unverified'
   const verifiedInvite = await verifiedReturn(query)
   const invitedGuild = verifiedInvite && data.mode === 'live' && data.viewer
-    ? guilds.find(guild => guild.id === verifiedInvite.guildId)
+    ? guilds.find(guild => guild.id === verifiedInvite.guildId && guild.botPresence === 'installed')
     : undefined
   const orderedGuilds = invitedGuild ? [invitedGuild, ...guilds.filter(guild => guild.id !== invitedGuild.id)] : guilds
 
@@ -115,19 +115,31 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <p className="muted text-sm"><span className="tabular-nums">{new Intl.NumberFormat(locale).format(guilds.length)}</span> {t('เซิร์ฟเวอร์', guilds.length === 1 ? 'server' : 'servers')}</p>
             </div>
             <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {orderedGuilds.map(guild => (
-                <li key={guild.id} className="min-w-0">
-                  <Link href={`/dashboard/${guild.id}${embedView ? '?view=embeds' : ''}`} className={`${styles.serverCard} ${guild.id === invitedGuild?.id ? styles.inviteResult : ''} group`}>
-                    <ServerMark iconUrl={guild.iconUrl} />
-                    <span className="min-w-0">
-                      <span className="block break-words text-[15px] font-medium leading-snug">{guild.name}</span>
-                      <span className="muted block text-xs">{guild.manager ? t('สิทธิ์ผู้จัดการ Prism', 'Prism Manager access') : embedView ? t('เปิดตัวแก้ไข Embed', 'Open the Embed editor') : t('เปิดแดชบอร์ด', 'Open dashboard')}</span>
-                    </span>
-                    {guild.id === invitedGuild?.id && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}
-                    <ChevronRight size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" className={styles.serverCardArrow} />
-                  </Link>
+              {orderedGuilds.map(guild => {
+                const needsInvite = guild.botPresence === 'not-installed'
+                const href = `/dashboard/${guild.id}${embedView ? '?view=embeds' : ''}`
+                const selected = guild.id === invitedGuild?.id
+                const className = `${styles.serverCard} ${selected ? styles.inviteResult : ''} group`
+                const presence = guild.botPresence === 'installed' ? t('ติดตั้ง Prism แล้ว', 'Prism installed')
+                  : needsInvite ? t('ยังไม่ได้ติดตั้ง Prism', 'Prism not installed') : t('ยังยืนยันสถานะบอทไม่ได้', 'Bot status unverified')
+                const action = needsInvite ? t('เชิญ Prism', 'Invite Prism')
+                  : embedView ? t('เปิดตัวแก้ไข Embed', 'Open the Embed editor') : t('จัดการเซิร์ฟเวอร์', 'Manage server')
+                const content = <>
+                  <ServerMark iconUrl={guild.iconUrl} />
+                  <span className="min-w-0">
+                    <span className="block break-words text-[15px] font-medium leading-snug">{guild.name}</span>
+                    <span className="muted block text-xs">{presence}{guild.manager && ` · ${t('ผู้จัดการ Prism', 'Prism Manager')}`}</span>
+                    <span className="mt-1 block text-xs font-medium">{action}</span>
+                  </span>
+                  {selected && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}
+                  <ChevronRight size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" className={styles.serverCardArrow} />
+                </>
+                return <li key={guild.id} className="min-w-0">
+                  {needsInvite
+                    ? <a href={`${inviteUrl}?guild_id=${guild.id}`} className={className}>{content}</a>
+                    : <Link href={href} className={className} prefetch={false}>{content}</Link>}
                 </li>
-              ))}
+              })}
             </ul>
           </section>
         )}

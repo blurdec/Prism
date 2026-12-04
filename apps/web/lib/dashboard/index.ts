@@ -6,6 +6,7 @@ import { dashboardConfig, discordBotInviteUrl, discordOAuthConfig, DISCORD_AUTH_
 import { readGuildDashboard } from './database'
 import { DiscordRequestError, readDiscordIdentity } from './discord'
 import { cookieName, readSession } from './session'
+import { prioritizeInstalledGuilds } from './guild-presence'
 import { managerGuildIds, readManagerAccess } from '@/lib/community/staff'
 
 export type { DashboardData } from '@/types/dashboard'
@@ -31,8 +32,8 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
     // Wave 3: servers opened through a Prism Manager role. Roles are checked through the bot.
     const config = dashboardConfig(auth)
     const botToken = process.env.DISCORD_BOT_TOKEN?.trim()
-    if (config && botToken) {
-      const bot = { discordBotId: config.clientId, discordBotToken: botToken }
+    const bot = botToken ? { discordBotId: auth.clientId, discordBotToken: botToken } : null
+    if (config && bot) {
       const others = memberGuilds.filter(guild => !guilds.some(item => item.id === guild.id))
       if (guildId !== undefined && !data.selectedGuild) {
         const member = others.find(guild => guild.id === guildId)
@@ -43,6 +44,7 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
         data.guilds = [...guilds, ...others.filter(guild => ids.includes(guild.id)).map(guild => ({ ...guild, manager: true }))]
       }
     }
+    if (guildId === undefined && bot) data.guilds = await prioritizeInstalledGuilds(bot, data.guilds)
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return data
     return { ...data, status: 'error', error: localize(locale, 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t verify your Discord permissions. Try again.') }

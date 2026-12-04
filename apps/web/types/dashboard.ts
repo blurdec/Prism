@@ -10,6 +10,7 @@ export interface DashboardGuild {
   iconUrl: string | null
   // Set when the viewer opens this server through a Prism Manager role instead of Manage Server.
   manager?: boolean
+  botPresence?: 'installed' | 'not-installed'
 }
 
 export interface DashboardSettings {
