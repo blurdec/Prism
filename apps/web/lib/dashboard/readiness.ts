@@ -1,0 +1,269 @@
+import { channelPermissions, permissionBits as p, type Permission } from '../discord/permissions'
+import { isRecord } from '../notifications/template'
+import { isSnowflake } from '../../types/discord'
+import type { CommunitySettings } from '../community/settings'
+import type { Greeting } from '../greetings/template'
+import type { SafetySettings } from '../safety/settings'
+import { highestRole, memberGuildPermissions, roleAbove, roleList, type HierarchyRole } from './role-hierarchy'
+import type { MemberWorkerState } from './member-worker-health'
+
+// Wave 4: go-live readiness. One pure evaluation of every Wave 0–3 module against the server's real
+// Discord state (Prism's permissions, role order, channels) and the platform (Interactions endpoint,
+// privileged intents, Member Worker). Reads only; nothing here changes Discord or the database.
+
+export type CheckState = 'pass' | 'fail' | 'warn' | 'unknown'
+export type ReadinessCheck = { label: string; state: CheckState; fix?: string }
+export type ModuleStatus = 'ready' | 'needs-setup' | 'cant-check' | 'off'
+export type ModuleReadiness = { id: string; name: string; view: string; enabled: boolean; status: ModuleStatus; checks: ReadinessCheck[] }
+
+export type InteractionsState = 'ok' | 'unset' | 'mismatch' | 'unknown'
+/** null means the application could not be read, so the intent is unknown. */
+export type IntentState = { members: boolean | null; messageContent: boolean | null }
+
+export type Platform = {
+  interactions: InteractionsState
+  intents: IntentState
+  memberWorker: MemberWorkerState
+  database: boolean
+}
+
+export type GuildSnapshot = {
+  guildId: string
+  botId: string
+  ownerId: unknown
+  roles: unknown[]
+  botRoles: unknown[]
+  channels: unknown[]
+}
+
+export type ReadinessInput = {
+  platform: Platform
+  guild: GuildSnapshot
+  safety: SafetySettings | null
+  community: CommunitySettings | null
+  greetings: Greeting[]
+}
+
+// Discord application flags for privileged gateway intents (full or limited approval both count).
+const appFlags = { members: [1 << 14, 1 << 15], messageContent: [1 << 18, 1 << 19] } as const
+
+export function readIntents(application: unknown): IntentState {
+  if (!isRecord(application) || typeof application.flags !== 'number') return { members: null, messageContent: null }
+  const flags = application.flags
+  return {
+    members: appFlags.members.some(flag => (flags & flag) !== 0),
+    messageContent: appFlags.messageContent.some(flag => (flags & flag) !== 0),
+  }
+}
+
+export function readInteractions(application: unknown, origin: string | null): InteractionsState {
+  if (!isRecord(application)) return 'unknown'
+  const url = application.interactions_endpoint_url
+  if (typeof url !== 'string' || !url) return 'unset'
+  if (!origin) return 'unknown'
+  try {
+    const parsed = new URL(url)
+    return parsed.origin === origin && parsed.pathname.replace(/\/$/, '') === '/api/discord/interactions' ? 'ok' : 'mismatch'
+  } catch {
+    return 'mismatch'
+  }
+}
+
+type Channel = { id: string; name: string; type: number; overwrites: unknown[] }
+
+function channelList(channels: unknown[]): Channel[] {
+  return channels.flatMap(channel => isRecord(channel) && isSnowflake(channel.id) && typeof channel.name === 'string'
+    && typeof channel.type === 'number' && Array.isArray(channel.permission_overwrites)
+    ? [{ id: channel.id, name: channel.name, type: channel.type, overwrites: channel.permission_overwrites as unknown[] }] : [])
+}
+
+const labels: Partial<Record<Permission, string>> = {
+  VIEW_CHANNEL: 'View Channel', SEND_MESSAGES: 'Send Messages', EMBED_LINKS: 'Embed Links', READ_MESSAGE_HISTORY: 'Read Message History',
+  MANAGE_MESSAGES: 'Manage Messages', MANAGE_CHANNELS: 'Manage Channels', MANAGE_ROLES: 'Manage Roles', MOVE_MEMBERS: 'Move Members',
+  VIEW_AUDIT_LOG: 'View Audit Log', MODERATE_MEMBERS: 'Timeout Members', KICK_MEMBERS: 'Kick Members', BAN_MEMBERS: 'Ban Members',
+  MANAGE_GUILD: 'Manage Server', CONNECT: 'Connect',
+}
+const label = (permission: Permission) => labels[permission] ?? permission
+
+/** Evaluates every module. The input is never mutated, so repeated runs return the same result. */
+export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
+  const { platform, guild } = input
+  const roles = roleList(guild.roles)
+  const channels = channelList(guild.channels)
+  const botBits = memberGuildPermissions(roles, guild.botId, guild.ownerId, guild.guildId, guild.botRoles)
+  const botTop = highestRole(roles, guild.botRoles)
+  const hasDiscord = roles.length > 0
+
+  // ---- shared checks ----
+  const worker = (purpose: string): ReadinessCheck => {
+    const state = platform.memberWorker
+    if (state === 'online') return { label: 'Member Worker online', state: 'pass' }
+    if (state === 'unavailable') return { label: 'Member Worker status', state: 'unknown', fix: 'The dashboard could not read the Worker status. Reload to try again.' }
+    const reason = state === 'unconfigured' ? 'The relay token is not set on Vercel.' : state === 'waiting' ? 'No report from the Worker yet.'
+      : state === 'stale' ? 'The last Worker report is older than 3 minutes.' : 'The Worker reports it is disconnected from Discord.'
+    return { label: 'Member Worker online', state: 'fail', fix: `${reason} Start the Member Worker so ${purpose}.` }
+  }
+  const interactions = (): ReadinessCheck => {
+    switch (platform.interactions) {
+      case 'ok': return { label: 'Interactions endpoint', state: 'pass' }
+      case 'unknown': return { label: 'Interactions endpoint', state: 'unknown', fix: 'Discord did not return Prism’s application. Check the bot token.' }
+      case 'unset': return { label: 'Interactions endpoint', state: 'fail', fix: 'Set Interactions Endpoint URL in the Discord Developer Portal to this site’s /api/discord/interactions.' }
+      case 'mismatch': return { label: 'Interactions endpoint', state: 'fail', fix: 'The Interactions Endpoint URL in the Developer Portal points somewhere else. Set it to this site’s /api/discord/interactions.' }
+    }
+  }
+  const intent = (key: keyof IntentState, name: string, required: boolean): ReadinessCheck => {
+    const value = platform.intents[key]
+    if (value === null) return { label: name, state: 'unknown', fix: 'Discord did not return Prism’s application flags.' }
+    return value ? { label: name, state: 'pass' }
+      : { label: name, state: required ? 'fail' : 'warn', fix: `Turn on ${name} under Bot → Privileged Gateway Intents in the Developer Portal.` }
+  }
+  const database = (): ReadinessCheck => platform.database ? { label: 'Settings database', state: 'pass' }
+    : { label: 'Settings database', state: 'unknown', fix: 'The settings database could not be read. Reload to try again.' }
+  const guildPermission = (permission: Permission, why: string, required = true): ReadinessCheck => {
+    if (!hasDiscord) return { label: `Prism: ${label(permission)}`, state: 'unknown', fix: 'Discord did not return this server’s roles.' }
+    return (botBits & p[permission]) !== 0n ? { label: `Prism: ${label(permission)}`, state: 'pass' }
+      : { label: `Prism: ${label(permission)}`, state: required ? 'fail' : 'warn', fix: `Give Prism’s role ${label(permission)} ${why}.` }
+  }
+  const channel = (id: string | null | undefined, what: string, types: number[], need: Permission[]): ReadinessCheck[] => {
+    const name = `${what} channel`
+    if (!id) return [{ label: name, state: 'fail', fix: `Choose a ${what.toLowerCase()} channel.` }]
+    if (!hasDiscord) return [{ label: name, state: 'unknown', fix: 'Discord did not return this server’s channels.' }]
+    const found = channels.find(entry => entry.id === id)
+    if (!found) return [{ label: name, state: 'fail', fix: `The selected ${what.toLowerCase()} channel no longer exists or Prism can’t see it. Choose it again.` }]
+    if (!types.includes(found.type)) return [{ label: `${name} #${found.name}`, state: 'fail', fix: `#${found.name} is the wrong kind of channel. Choose it again.` }]
+    const bits = guild.ownerId === guild.botId ? (1n << 64n) - 1n
+      : channelPermissions(guild.guildId, guild.botId, guild.botRoles, guild.roles, found.overwrites)
+    const missing = need.filter(permission => (bits & p[permission]) === 0n)
+    return [missing.length
+      ? { label: `${name} #${found.name}`, state: 'fail', fix: `Prism needs ${missing.map(label).join(', ')} in #${found.name}.` }
+      : { label: `${name} #${found.name}`, state: 'pass' }]
+  }
+  const assignable = (ids: (string | null | undefined)[], what: string): ReadinessCheck[] => {
+    const wanted = ids.filter((id): id is string => !!id)
+    if (!wanted.length) return []
+    if (!hasDiscord) return [{ label: what, state: 'unknown', fix: 'Discord did not return this server’s roles.' }]
+    const problems: string[] = []
+    for (const id of wanted) {
+      const role = roles.find(entry => entry.id === id)
+      if (!role) problems.push('a deleted role')
+      else if (role.managed || role.id === guild.guildId) problems.push(`@${role.name} (managed by Discord or an integration)`)
+      else if (!roleAbove(botTop, role)) problems.push(`@${role.name} (above Prism’s highest role)`)
+    }
+    return [problems.length
+      ? { label: what, state: 'fail', fix: `Prism can’t give ${problems.join(', ')}. Move Prism’s role higher or choose another role.` }
+      : { label: what, state: 'pass' }]
+  }
+  const existingRoles = (ids: string[], what: string): ReadinessCheck[] => {
+    if (!ids.length) return []
+    if (!hasDiscord) return [{ label: what, state: 'unknown', fix: 'Discord did not return this server’s roles.' }]
+    const missing = ids.filter(id => !roles.some((role: HierarchyRole) => role.id === id)).length
+    return [missing ? { label: what, state: 'fail', fix: `${missing} selected ${missing === 1 ? 'role was' : 'roles were'} deleted. Choose again.` } : { label: what, state: 'pass' }]
+  }
+
+  const safety = input.safety
+  const community = input.community
+  const modules: ModuleReadiness[] = []
+  const add = (id: string, name: string, view: string, enabled: boolean, checks: ReadinessCheck[]) => {
+    const blocking = checks.some(check => check.state === 'fail')
+    const unknown = checks.some(check => check.state === 'unknown')
+    // Without settings we can't tell whether a module is on, so nothing is reported as off or ready.
+    if (!platform.database) return modules.push({ id, name, view, enabled: false, checks: [database(), ...checks], status: 'cant-check' })
+    modules.push({ id, name, view, enabled, checks, status: !enabled ? 'off' : blocking ? 'needs-setup' : unknown ? 'cant-check' : 'ready' })
+  }
+  const text = ['VIEW_CHANNEL', 'SEND_MESSAGES', 'EMBED_LINKS'] as Permission[]
+
+  // ---- Wave 0: Welcome & Goodbye ----
+  for (const [kind, name, view] of [['welcome', 'Welcome messages', 'welcome'], ['goodbye', 'Goodbye messages', 'goodbye'], ['welcome-dm', 'Welcome DMs', 'welcome-dm']] as const) {
+    const rule = input.greetings.find(entry => entry.kind === kind)
+    add(view, name, view, !!rule?.enabled, [
+      worker('members joining and leaving reach Prism'),
+      intent('members', 'Server Members Intent', true),
+      ...(kind === 'welcome-dm' ? [] : channel(rule?.channelId, kind === 'welcome' ? 'Welcome' : 'Goodbye', [0, 5], text)),
+    ])
+  }
+
+  // ---- Wave 1: moderation and safety ----
+  const joinRoles = safety?.joinRoles
+  add('join-roles', 'Refract · Auto roles', 'join-roles', !!joinRoles?.enabled && joinRoles.roleIds.length > 0, [
+    worker('new members get their roles'), intent('members', 'Server Members Intent', true),
+    guildPermission('MANAGE_ROLES', 'to give roles'), ...assignable(joinRoles?.roleIds ?? [], 'Auto roles below Prism'),
+  ])
+  const raid = safety?.raidProtection
+  const raidPermission = raid?.action === 'timeout' ? 'MODERATE_MEMBERS' : raid?.action === 'kick' ? 'KICK_MEMBERS' : raid?.action === 'ban' ? 'BAN_MEMBERS' : null
+  add('raid', 'Raid protection', 'raid', !!raid?.enabled, [
+    worker('joins are scored'), intent('members', 'Server Members Intent', true),
+    ...(raidPermission ? [guildPermission(raidPermission, `for the ${raid!.action} action`)] : []),
+    ...(raid?.autoLockdown ? [guildPermission('MANAGE_GUILD', 'to pause invites during a lockdown')] : []),
+  ])
+  const logs = safety?.serverLogs
+  const logsOn = !!logs?.channelId && Object.values(logs.events).some(Boolean)
+  add('server-logs', 'Server logs', 'server-logs', logsOn, [
+    worker('Discord events reach the log'), ...channel(logs?.channelId, 'Log', [0, 5], text),
+    ...(logs?.events.messages ? [intent('messageContent', 'Message Content Intent', false)] : []),
+  ])
+  add('immunity', 'Protected roles', 'immunity', (safety?.immunityRoles.roleIds.length ?? 0) > 0,
+    existingRoles(safety?.immunityRoles.roleIds ?? [], 'Protected roles exist'))
+
+  // ---- Wave 2: community ----
+  const tickets = community?.tickets
+  add('tickets', 'Tickets', 'tickets', !!tickets?.enabled, [
+    interactions(), database(), guildPermission('MANAGE_CHANNELS', 'to open ticket channels'), guildPermission('MANAGE_ROLES', 'to set ticket channel access'),
+    ...channel(tickets?.categoryId, 'Ticket category', [4], ['VIEW_CHANNEL', 'MANAGE_CHANNELS']),
+    ...existingRoles(tickets?.staffRoleId ? [tickets.staffRoleId] : [], 'Staff role exists'),
+    ...(tickets?.logChannelId ? channel(tickets.logChannelId, 'Ticket log', [0, 5], text) : []),
+    ...(tickets?.panelChannelId ? [] : [{ label: 'Ticket panel published', state: 'warn' as const, fix: 'Publish the ticket panel from the Tickets page.' }]),
+  ])
+  const levels = community?.levels
+  add('levels', 'Light · Levels', 'levels', !!levels?.enabled, [
+    worker('messages earn Light'), interactions(), database(),
+    ...(levels?.rewards.length ? [guildPermission('MANAGE_ROLES', 'to give reward roles'), ...assignable(levels.rewards.map(reward => reward.roleId), 'Reward roles below Prism')] : []),
+    ...(levels?.announce && levels.announceChannelId ? channel(levels.announceChannelId, 'Level-up', [0, 5], text) : []),
+  ])
+  add('custom-commands', 'Rays · Custom commands', 'custom-commands', (community?.customCommands.length ?? 0) > 0, [
+    interactions(), ...assignable(community?.customCommands.map(command => command.roleId) ?? [], 'Command roles below Prism'),
+  ])
+  add('autoresponders', 'Rays · Autoresponders', 'autoresponders', (community?.autoresponders.length ?? 0) > 0, [
+    worker('messages are matched'), intent('messageContent', 'Message Content Intent', true),
+    ...assignable(community?.autoresponders.map(rule => rule.roleId) ?? [], 'Autoresponder roles below Prism'),
+  ])
+
+  // ---- Wave 3: server tools ----
+  add('shards', 'Shards', 'shards', !!community?.shards.enabled, [interactions(), database()])
+  add('profiles', 'Profiles & Facets', 'profiles', !!community?.profiles.enabled, [interactions(), database()])
+  const chambers = community?.chambers
+  add('chambers', 'Chambers', 'chambers', !!chambers?.enabled, [
+    worker('lobby joins create Chambers'), interactions(),
+    guildPermission('MANAGE_CHANNELS', 'to create and delete Chambers'), guildPermission('MOVE_MEMBERS', 'to move members into their Chamber'),
+    guildPermission('MANAGE_ROLES', 'for /chamber lock', false),
+    ...channel(chambers?.lobbyChannelId, 'Lobby voice', [2], ['VIEW_CHANNEL', 'CONNECT', 'MOVE_MEMBERS']),
+    ...(chambers?.categoryId ? channel(chambers.categoryId, 'Chamber category', [4], ['VIEW_CHANNEL', 'MANAGE_CHANNELS']) : []),
+  ])
+  const starboard = community?.starboard
+  add('starboard', 'Starboard', 'starboard', !!starboard?.enabled, [
+    worker('reactions are counted'), guildPermission('READ_MESSAGE_HISTORY', 'to read starred messages'),
+    ...channel(starboard?.channelId, 'Starboard', [0, 5], text),
+    intent('messageContent', 'Message Content Intent', false),
+  ])
+  add('scheduled', 'Scheduled messages & reminders', 'scheduled', !!community?.reminders.enabled, [
+    worker('scheduled messages are sent on time'), interactions(), database(),
+  ])
+  const rules = community?.autoDelete.rules ?? []
+  add('auto-delete', 'Auto delete', 'auto-delete', rules.length > 0, [
+    worker('old messages are removed'),
+    ...rules.flatMap(rule => channel(rule.channelId, 'Auto delete', [0, 5, 15], ['VIEW_CHANNEL', 'READ_MESSAGE_HISTORY', 'MANAGE_MESSAGES'])),
+  ])
+  const managers = community?.staff.managers ?? []
+  add('staff', 'Staff & managers', 'staff', managers.length > 0, existingRoles(managers.map(manager => manager.roleId), 'Manager roles exist'))
+  const antiNuke = community?.antiNuke
+  add('anti-nuke', 'Anti-nuke', 'anti-nuke', !!antiNuke?.enabled, [
+    worker('audit log entries are watched'), guildPermission('VIEW_AUDIT_LOG', 'to read the audit log'),
+    ...(antiNuke?.mode === 'strip' ? [guildPermission('MANAGE_ROLES', 'to remove dangerous roles')] : []),
+    ...channel(antiNuke?.logChannelId, 'Alert', [0, 5], text),
+  ])
+  return modules
+}
+
+export function readinessSummary(modules: ModuleReadiness[]) {
+  const count = (status: ModuleStatus) => modules.filter(module => module.status === status).length
+  return { ready: count('ready'), needsSetup: count('needs-setup'), cantCheck: count('cant-check'), off: count('off') }
+}

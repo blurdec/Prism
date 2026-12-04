@@ -171,6 +171,27 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 - รักษาการตรวจลายเซ็น Ed25519 บน raw body และการตอบรับ Discord ภายใน 3 วินาที งานเสียงระยะยาวอยู่บน Worker ที่ใช้ DAVE ธุรกรรมเครดิต การ์ด และ webhook ใช้ atomic update, locking และ unique idempotency key ตามขอบเขตงาน
 - งานหน้าเว็บใช้ Vector Icons และตรวจเมนูมือถือเมื่อเปลี่ยน Navigation งานตรวจสอบหรือออกแบบในรีโปนี้ควรอ้างสถานะที่ทดสอบจริงก่อนใช้ป้ายว่าเปิดใช้งานแล้ว
 
+<a id="wave-4-readiness"></a>
+
+## 4 ธันวาคม 2026 · Wave 4: Go-live readiness
+
+ก่อนเริ่มตรวจ `main` และ Production ตรงกัน PR #1, #2, #4, #7, #8 ไม่แตะไฟล์ชุดนี้ เจ้าของเลือกขอบเขต Wave 4 เป็นตัวตรวจความพร้อมใช้งานจริง เพราะทุกฟีเจอร์ Wave 1–3 ยังเป็น Needs setup
+
+**โค้ด** `lib/dashboard/readiness.ts` (ฟังก์ชันล้วน `evaluateReadiness`, `readInteractions`, `readIntents`) · `lib/dashboard/readiness-server.ts` (`getReadiness` อ่าน Discord 5 ครั้งและค่าตั้ง 3 ชุดต่อคำขอ ใช้ React `cache`) · `components/dashboard/readiness-report.tsx` แสดงในหน้า Setup & permissions เหนือผลตรวจยศเดิม · ย้าย `channelPermissions` ไป `lib/discord/permissions.ts` และ re-export จาก `lib/notifications/discord.ts` · ไม่มี migration ไม่มี API ใหม่ หน้า Setup เปิดได้เฉพาะแอดมินเหมือนเดิม (Manager ไม่เห็น)
+
+**สิ่งที่ตรวจ** สิทธิ์ของ Prism ระดับเซิร์ฟเวอร์ตามโมดูล (เช่น Move Members สำหรับ Chambers, View Audit Log สำหรับ Anti-nuke, Timeout/Kick/Ban ตามการลงโทษของ Raid) · สิทธิ์ในห้องที่เลือกโดยคิด overwrite (View, Send, Embed, Read History, Manage Messages, Connect) · ห้องถูกลบหรือผิดประเภท · ยศที่ Prism ต้องให้อยู่ใต้ยศสูงสุดของ Prism และไม่ใช่ managed · Interactions Endpoint URL ตรงกับ `/api/discord/interactions` ของเว็บนี้ · Server Members และ Message Content Intent (นับทั้งแบบ limited) · สถานะ Member Worker จาก `prism_status.member_worker_health` · Message Content เป็น “Optional” สำหรับ Starboard และ Server logs ส่วน Autoresponders ต้องมี
+
+| สถานะ | รายการ | รายละเอียด |
+| --- | --- | --- |
+| PASS | เว็บ | Node 24.23.0: lint, typecheck, build, unit 127 (+10) และ integration 66 (+3) ผ่าน ครอบคลุมไม่มีสิทธิ์ (ขาด Move Members, overwrite ปฏิเสธ Send Messages, ยศสูงกว่า Prism, Administrator ผ่านทุกข้อ), ข้อมูลว่าง (ไม่มีค่าตั้ง = Off ทุกโมดูล, อ่านฐานข้อมูลไม่ได้ = Can’t check, ไม่มี bot token ไม่เรียก Discord, Prism ไม่อยู่ในเซิร์ฟเวอร์) และการรันซ้ำ (ผลเท่าเดิม input ไม่เปลี่ยน เรียกเฉพาะ GET ของกิลด์นี้) |
+| PASS | Worker | 27 tests ผ่าน (ไม่ได้แก้ Worker) |
+| PASS | หน้าจอ | Chrome ที่ 390 และ 1280px ด้วยข้อมูลจำลอง ไม่มีส่วนล้นหรือ console error |
+| NOT CONFIGURED | กิลด์จริง | ยังไม่ได้เปิดหน้า Setup ด้วยบัญชีแอดมินจริง จึงยังไม่เห็นผลจริงของกิลด์ทดสอบ |
+
+**ต้องทดสอบจริงในกิลด์ทดสอบ** (1) เปิด Setup & permissions ด้วยบัญชีแอดมิน ดูว่า Interactions endpoint และ intents ตรงกับ Developer Portal (2) ถอด Move Members จาก Prism แล้วดูว่า Chambers เป็น Needs setup (3) ลบห้อง Starboard แล้วดูว่าขึ้นว่าห้องหายไป (4) เลื่อนยศ Auto role ให้สูงกว่า Prism แล้วดูคำแนะนำ (5) เปิด Member Worker แล้วดูว่าข้อ Member Worker ผ่าน
+
+**ข้อจำกัด** ตรวจ `PRISM_MEMBER_MESSAGE_CONTENT` บน Worker ไม่ได้ · ห้องของ Scheduled messages แต่ละรายการตรวจตอนสร้างแล้ว จึงไม่ตรวจซ้ำที่นี่ · โมดูลที่เพิ่มหลัง Wave 3 (Sticky, Reaction roles, Invite tracking, Shop status, FAQ) ยังไม่อยู่ในรายการ · ไม่มีปุ่ม Re-check แยก ให้ reload หน้า
+
 <a id="wave-3-server-tools"></a>
 
 ## 3 ธันวาคม 2026 · Wave 3: Shards, Profiles, Chambers, เครื่องมือเซิร์ฟเวอร์, Staff และ Anti-nuke
@@ -311,6 +332,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-04 | Wave 4 · Go-live readiness | ตัวตรวจความพร้อม 19 โมดูลในหน้า Setup จากสิทธิ์ ยศ ห้อง Interactions endpoint, intents และ Member Worker จริง อ่านอย่างเดียว ทุกการตรวจผ่าน ขั้นต่อไปคือเปิดด้วยบัญชีแอดมินในกิลด์ทดสอบ [รายละเอียด](#wave-4-readiness) |
 | 2026-12-03 | Wave 3 · Server tools | Shards, Profiles + Facets, Chambers, Starboard, Scheduled/`/remind`, Auto delete + Slowmode, Staff managers และ Anti-nuke (แจ้งเตือน) ทุกการตรวจผ่าน Music control ข้ามเพราะ Lavalink ยังไม่ตั้งค่า ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-3-server-tools) |
 | 2026-12-03 | Wave 2 · Community | Tickets + Transcript v2, Events, Polls, Giveaways, Light · Levels และ Rays ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker/Interactions แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-2-community) |
 | 2026-12-03 | Wave 1 · Moderation และความปลอดภัย | Cases, Protected roles, Refract · Auto roles, Raid protection + lockdown และ Server logs บนตารางเดิม ทุกการตรวจผ่าน ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-1-moderation-safety) |

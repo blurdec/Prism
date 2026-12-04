@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto'
 import { isSnowflake } from '../../types/discord'
 import type { NotificationBaseConfig } from './config'
 import type { TwitchDelivery, TwitchDeliveryResult } from './database'
+import { channelPermissions, permissionValue } from '../discord/permissions'
 import { isRecord, renderNotificationTemplate, type NotificationTemplate, type NotificationVariables } from './template'
+
+export { channelPermissions }
 
 export type DiscordBotConfig = Pick<NotificationBaseConfig, 'discordBotToken' | 'discordBotId'>
 
@@ -11,7 +14,6 @@ const discord = 'https://discord.com/api/v10'
 const viewChannel = 1n << 10n
 const sendMessages = 1n << 11n
 const embedLinks = 1n << 14n
-const administrator = 1n << 3n
 
 export function discordFetch(config: DiscordBotConfig, path: string, init?: RequestInit) {
   return fetch(discord + path, {
@@ -28,35 +30,6 @@ export async function discordRead(config: DiscordBotConfig, path: string): Promi
   if (response.status === 403 || response.status === 404) return null
   if (!response.ok) throw new Error('Discord read request failed')
   return response.json() as Promise<unknown>
-}
-
-function bits(value: unknown) {
-  return typeof value === 'string' && /^\d{1,40}$/.test(value) ? BigInt(value) : 0n
-}
-
-export function channelPermissions(guildId: string, memberId: string, memberRoles: unknown[], roles: unknown[], overwrites: unknown[]) {
-  const groups = new Set(memberRoles.filter(isSnowflake))
-  const allRoles = roles.filter(isRecord)
-  let permissions = allRoles.reduce((combined, role) =>
-    role.id === guildId || (isSnowflake(role.id) && groups.has(role.id)) ? combined | bits(role.permissions) : combined, 0n)
-
-  if ((permissions & administrator) === administrator) return (1n << 64n) - 1n
-
-  const overrides = overwrites.filter(isRecord)
-  const everyone = overrides.find(override => override.type === 0 && override.id === guildId)
-  if (everyone) permissions = (permissions & ~bits(everyone.deny)) | bits(everyone.allow)
-
-  let denied = 0n
-  let allowed = 0n
-  for (const override of overrides) {
-    if (override.type !== 0 || !isSnowflake(override.id) || !groups.has(override.id)) continue
-    denied |= bits(override.deny)
-    allowed |= bits(override.allow)
-  }
-  permissions = (permissions & ~denied) | allowed
-
-  const member = overrides.find(override => override.type === 1 && override.id === memberId)
-  return member ? (permissions & ~bits(member.deny)) | bits(member.allow) : permissions
 }
 
 export async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string) {
@@ -150,7 +123,7 @@ export async function listGuildRoles(config: DiscordBotConfig, guildId: string) 
     ? [{ id: role.id, name: role.name, position: role.position, managed: role.managed,
       color: isRecord(role.colors) && typeof role.colors.primary_color === 'number' ? role.colors.primary_color
         : typeof role.color === 'number' ? role.color : 0,
-      permissions: bits(role.permissions).toString(),
+      permissions: permissionValue(role.permissions).toString(),
     }] : [])
     .sort((a, b) => b.position - a.position)
 }

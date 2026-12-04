@@ -23,6 +23,7 @@ import { CasesPanel } from '@/components/dashboard/cases-panel'
 import { AutoModEditor } from '@/components/dashboard/automod-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { NeedsAttention, OverviewActivity, PermissionAudit } from '@/components/dashboard/overview-cards'
+import { ReadinessReport } from '@/components/dashboard/readiness-report'
 import { Decorator } from '@/components/demo/decorator'
 import { ServerMark } from '@/components/dashboard/server-mark'
 import { RequestComposer } from '@/components/dashboard/request-composer'
@@ -300,8 +301,11 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <FeatureLibrary serverPath={serverPath} />
           </GuildSection>
         )}
-        {active.id === 'setup' && <GuildSection id="setup" title="Setup & permissions" description="Check Prism’s roles and permissions, and where your account and Prism can send embeds." icon={Shield}>
+        {active.id === 'setup' && <GuildSection id="setup" title="Setup & permissions" description="Check what each module needs to go live, Prism’s roles and permissions, and where your account and Prism can send embeds." icon={Shield}>
           <a href={`https://discord.com/channels/${selectedGuild.id}`} target="_blank" rel="noopener noreferrer" className="button">Open in Discord <ArrowUpRight size={15} aria-hidden /></a>
+          {!preview && <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Checking what each module needs…</p>}>
+            <ReadinessReport guildId={selectedGuild.id} serverPath={serverPath} />
+          </Suspense>}
           {!preview && <Suspense fallback={<p className="muted rounded-lg border border-white/10 p-4 text-sm" role="status">Checking roles and permissions…</p>}>
             <PermissionAudit guildId={selectedGuild.id} viewerId={data.viewer.id} />
           </Suspense>}
