@@ -32,7 +32,7 @@ function RoleChecklist({ roles, selected, onChange, limit, disableIssue, legend 
 }) {
   return <fieldset className="grid gap-2">
     <legend className="text-sm font-medium">{legend} <span className="muted font-normal">({selected.length}/{limit})</span></legend>
-    <div className="max-h-64 overflow-y-auto rounded-lg border border-white/10 p-2">
+    <div className="max-h-64 overflow-y-auto rounded-[15px] border border-white/10 p-2">
       {roles.length === 0 && <p className="muted p-2 text-sm">No roles found in this server.</p>}
       {roles.map(role => {
         const checked = selected.includes(role.id)
@@ -206,7 +206,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
             hint={key === 'messages' ? 'Message text appears only when the worker has Message Content enabled. Prism never stores it.' : undefined} />)}
         </fieldset>
         <fieldset className="grid gap-2"><legend className="text-sm font-medium">Ignored channels <span className="muted font-normal">({logs.ignoredChannelIds.length}/{safetyLimits.ignoredChannels})</span></legend>
-          <div className="max-h-56 overflow-y-auto rounded-lg border border-white/10 p-2">
+          <div className="max-h-56 overflow-y-auto rounded-[15px] border border-white/10 p-2">
             {data.channels.filter(channel => channel.type !== 2).map(channel => {
               const checked = logs.ignoredChannelIds.includes(channel.id)
               return <label key={channel.id} className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm hover:bg-white/5">

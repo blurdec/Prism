@@ -55,10 +55,55 @@
   background: rgb(165 180 252 / .07);
 }
 
-.serverSwitch:hover,
 .serverSwitch:focus-visible {
   border-color: rgb(165 180 252 / .4);
   background: rgb(165 180 252 / .12);
+}
+
+@media (hover: hover) {
+  .serverSwitch:hover {
+    border-color: rgb(165 180 252 / .4);
+    background: rgb(165 180 252 / .12);
+  }
+
+  .mobileMenuButton:hover {
+    background: rgb(165 180 252 / .16);
+  }
+
+  .sectionLink:hover {
+    background: rgb(129 140 248 / .1);
+  }
+
+  .serverCard:hover {
+    border-color: rgb(165 180 252 / .42);
+    background: rgb(99 102 241 / .09);
+    box-shadow: 0 12px 40px rgb(99 102 241 / .08);
+  }
+}
+
+/* Pressable surfaces: draw our own pressed state instead of the browser's gray tap flash. */
+.serverSwitch,
+.mobileMenuButton,
+.sectionLink,
+.serverCard {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .serverSwitch,
+  .mobileMenuButton,
+  .sectionLink {
+    transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .serverSwitch:active,
+  .mobileMenuButton:active {
+    transform: scale(.97);
+  }
+
+  .serverCard:active {
+    transform: scale(.98);
+  }
 }
 
 .mobileWorkspaceBar {
@@ -86,10 +131,6 @@
   background: rgb(165 180 252 / .09);
   color: #dbe3ff;
   cursor: pointer;
-}
-
-.mobileMenuButton:hover {
-  background: rgb(165 180 252 / .16);
 }
 
 .mobileDrawer {
@@ -164,10 +205,6 @@
   font-size: .875rem;
 }
 
-.sectionLink:hover {
-  background: rgb(129 140 248 / .1);
-}
-
 .sectionLink[aria-current='page'] {
   border-color: rgb(165 180 252 / .26);
   background: rgb(129 140 248 / .16);
@@ -184,14 +221,32 @@
   }
 }
 
+/* Drawer: transitions (not keyframes) so a quick open-then-close reverses mid-way; exit is faster than enter. */
 @media (prefers-reduced-motion: no-preference) {
-  .mobileDrawer[open] {
-    animation: dashboard-drawer-in .18s ease-out;
+  .mobileDrawer {
+    transform: translateX(-100%);
+    transition: transform 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete;
   }
 
-  @keyframes dashboard-drawer-in {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(0); }
+  .mobileDrawer[open] {
+    transform: translateX(0);
+    transition-duration: 280ms;
+    transition-timing-function: cubic-bezier(.32, .72, 0, 1);
+  }
+
+  .mobileDrawer::backdrop {
+    opacity: 0;
+    transition: opacity 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete;
+  }
+
+  .mobileDrawer[open]::backdrop {
+    opacity: 1;
+    transition-duration: 280ms;
+  }
+
+  @starting-style {
+    .mobileDrawer[open] { transform: translateX(-100%); }
+    .mobileDrawer[open]::backdrop { opacity: 0; }
   }
 }
 
@@ -260,6 +315,17 @@
   color: #c7d2fe;
 }
 
+.serverMarkImage {
+  border-color: transparent;
+  background: none;
+}
+
+.serverMarkImage > span {
+  border-radius: 9px;
+  outline: 1px solid oklch(1 0 0 / .1);
+  outline-offset: -1px;
+}
+
 .serverCard {
   display: flex;
   min-height: 9rem;
@@ -271,10 +337,9 @@
   border: 1px solid rgb(255 255 255 / .11);
   border-radius: 13px;
   background: rgb(255 255 255 / .035);
-  transition: background .2s, border-color .2s, box-shadow .2s;
+  transition: transform 160ms var(--ease-out), background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 
-.serverCard:hover,
 .serverCard:focus-visible {
   border-color: rgb(165 180 252 / .42);
   background: rgb(99 102 241 / .09);
@@ -310,10 +375,6 @@
 
 @media (min-width: 640px) {
   .serverCard { padding: 1.35rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .serverCard { transition: none; }
 }
 
 .featureFilters {

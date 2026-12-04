@@ -223,7 +223,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           <li key={id}>
             <Link href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
               className={styles.sectionLink}>
-              <Icon size={16} aria-hidden className="shrink-0 text-indigo-300" />{label}
+              <Icon size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden className="shrink-0 text-indigo-300" />{label}
             </Link>
           </li>
         ))}

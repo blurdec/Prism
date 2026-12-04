@@ -54,7 +54,7 @@ export function ActivityChart({ stats }: { stats: Stats }) {
               type="button"
               aria-pressed={selected === key}
               onClick={() => setSelected(key)}
-              className={`min-h-23 cursor-pointer rounded-lg border px-3 py-3 text-left transition-colors sm:px-4 ${selected === key ? 'border-cyan-300/40 bg-indigo-400/12 shadow-[0_0_24px_rgba(99,102,241,0.12)]' : 'border-white/10 bg-white/3 hover:border-white/20 hover:bg-white/7'}`}
+              className={`min-h-23 cursor-pointer rounded-lg border px-3 py-3 text-left [-webkit-tap-highlight-color:transparent] transition-[color,background-color,border-color,scale] duration-160 ease-out active:scale-[0.97] motion-reduce:active:scale-100 sm:px-4 ${selected === key ? 'border-cyan-300/40 bg-indigo-400/12 shadow-[0_0_24px_rgba(99,102,241,0.12)]' : 'border-white/10 bg-white/3 hover:border-white/20 hover:bg-white/7'}`}
             >
               <span className={`flex items-center gap-2 text-sm ${selected === key ? 'text-cyan-100' : 'muted'}`}><Icon size={16} aria-hidden="true" className="shrink-0" /> {title[locale]}</span>
               <span className="mt-1 block font-mono text-xl font-semibold tabular-nums sm:text-2xl">{count === null ? <span className="font-sans text-sm font-medium">{t('ยังไม่มีข้อมูล', 'No data yet')}</span> : number.format(count)}</span>

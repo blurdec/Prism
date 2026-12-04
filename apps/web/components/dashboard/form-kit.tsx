@@ -66,7 +66,7 @@ export function Checklist({ legend, items, selected, onChange, limit }: {
 }) {
   return <fieldset className="grid gap-2">
     <legend className="text-sm font-medium">{legend} <span className="muted font-normal">({selected.length}/{limit})</span></legend>
-    <div className="max-h-56 overflow-y-auto rounded-lg border border-white/10 p-2">
+    <div className="max-h-56 overflow-y-auto rounded-[15px] border border-white/10 p-2">
       {items.length === 0 && <p className="muted p-2 text-sm">Nothing to choose from.</p>}
       {items.map(item => {
         const checked = selected.includes(item.id)
