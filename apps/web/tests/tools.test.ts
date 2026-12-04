@@ -130,6 +130,7 @@ test('dashboard action bodies are validated', () => {
   assert.ok(parseScheduleAction({ action: 'create', requestId: uuid, channelId: id(1), content: 'Hi', runAt: new Date(now + 120_000).toISOString(), repeatHours: 24 }, now))
   assert.equal(parseScheduleAction({ action: 'create', requestId: uuid, channelId: id(1), content: 'Hi', runAt: new Date(now + 120_000).toISOString(), repeatHours: 12 }, now), null)
   assert.deepEqual(parseScheduleAction({ action: 'cancel', id: '42' }), { action: 'cancel', id: '42' })
-  assert.equal(parseSlowmode({ channelId: id(1), seconds: 7 }), null)
+  assert.deepEqual(parseSlowmode({ channelId: id(1), seconds: 7 }), { channelId: id(1), seconds: 7 })
+  assert.equal(parseSlowmode({ channelId: id(1), seconds: 21_601 }), null)
   assert.deepEqual(parseSlowmode({ channelId: id(1), seconds: 30 }), { channelId: id(1), seconds: 30 })
 })

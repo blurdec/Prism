@@ -6,6 +6,7 @@ import { discordFetch } from '@/lib/notifications/discord'
 import { handleCommand, handleGiveawayButton, handleTicketButton, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-runtime'
 import { readCommunitySettings } from '@/lib/community/database'
+import { finishSuggestion, openSuggestion } from '@/lib/community/suggestions-discord'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
 
@@ -27,6 +28,10 @@ export async function POST(request: Request) {
     schedule: after,
     edit: editOriginal,
     changeRole: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeButtonRole(config, secret, input) : undefined,
+    suggestions: dashboard ? {
+      open: (customId, payload) => openSuggestion(dashboard, customId, payload),
+      finish: (customId, payload) => finishSuggestion(dashboard, customId, payload),
+    } : undefined,
     community: community ? {
       async component(customId, payload) {
         const context = readInteractionContext(payload)

@@ -3,6 +3,7 @@ import { recordWorkerHealth } from '@/lib/dashboard/member-worker-health'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
 import { finishDueGiveaways, type Runtime } from '@/lib/community/runtime'
+import { syncDiscordCounters } from '@/lib/community/discord-counters-server'
 import { syncShopStatuses } from '@/lib/community/shop-server'
 import { pruneInviteTracking } from '@/lib/dashboard/invite-tracking-server'
 import { runAutoDelete, runScheduled } from '@/lib/community/tools-runtime'
@@ -28,12 +29,12 @@ export async function POST(request: Request) {
   try {
     const rt: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
     // Each job is independent: one failing does not stop the others.
-    const [ended, sent, deleted, shops] = await Promise.all([
+    const [ended, sent, deleted, shops, counters] = await Promise.all([
       finishDueGiveaways(rt).catch(() => null), runScheduled(rt).catch(() => null), runAutoDelete(rt).catch(() => null),
-      syncShopStatuses(rt).catch(() => null), pruneInviteTracking(config).catch(() => null),
+      syncShopStatuses(rt).catch(() => null), syncDiscordCounters(rt).catch(() => null), pruneInviteTracking(config).catch(() => null),
     ])
-    if (ended === null && sent === null && deleted === null && shops === null) return new Response(null, { status: 502 })
-    return Response.json({ ended, sent, deleted, shops })
+    if (ended === null && sent === null && deleted === null && shops === null && counters === null) return new Response(null, { status: 502 })
+    return Response.json({ ended, sent, deleted, shops, counters })
   } catch {
     return new Response(null, { status: 502 })
   }

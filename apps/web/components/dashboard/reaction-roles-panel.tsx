@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import type { ReactionRole } from '@/lib/community/reaction-roles'
+import { reactionLabel, type ReactionRole } from '@/lib/community/reaction-roles'
 import { errorText, LoadState, Notice, SelectField, send, TextField, useDashboardData, type Result } from './form-kit'
 
 const endpoint = '/api/dashboard/reaction-roles'
@@ -10,12 +10,6 @@ type Loaded = {
   roles: { id: string; name: string }[]
   rules: ReactionRole[]
   relayConfigured: boolean
-}
-
-function displayReaction(key: string) {
-  const custom = key.startsWith('custom:')
-  const reference = key.slice(key.indexOf(':') + 1)
-  return custom ? 'Custom reaction ' + reference : reference.split('-').map(part => 'U+' + part.toUpperCase()).join(' ')
 }
 
 export function ReactionRolesPanel({ guildId }: { guildId: string }) {
@@ -80,7 +74,7 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
       {data.rules.length === 0 ? <p className="muted text-sm">No reaction roles configured.</p> : <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
         {data.rules.map(rule => <li key={rule.messageId + ':' + rule.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
           <div className="min-w-0 text-sm">
-            <p className="break-words">{displayReaction(rule.key)} · {data.roles.find(role => role.id === rule.roleId)?.name ?? 'Role ' + rule.roleId}</p>
+            <p className="break-words">{reactionLabel(rule.key)} · {data.roles.find(role => role.id === rule.roleId)?.name ?? 'Role ' + rule.roleId}</p>
             <a className="text-cyan-200 underline" href={`https://discord.com/channels/${guildId}/${rule.channelId}/${rule.messageId}`} target="_blank" rel="noopener noreferrer">Open message</a>
             {!rule.enabled && <span className="muted ml-2">Setup incomplete</span>}
           </div>

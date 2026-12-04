@@ -6,6 +6,7 @@ import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Localized } from '@/lib/i18n'
 import { parseEmbedInput, type EmbedInput } from '@/lib/embeds/template'
 import { notificationTemplateLimits } from '@/lib/notifications/template'
+import { EmbedPresets } from './embed-presets'
 import { EmbedPreview } from './embed-preview'
 
 type Channel = { id: string; name: string }
@@ -158,6 +159,11 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
                 value={draft.channelId} onChange={event => setDraft({ ...draft, channelId: event.target.value })} />
             )}
           </label>
+          <EmbedPresets guildId={guildId} template={draft.template} onApply={template => {
+            setDraft(current => ({ ...current, template }))
+            setNotice(null)
+            setMessage(null)
+          }} />
           {fields.map(({ key, label, rows }) => (
             <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">
               {label}

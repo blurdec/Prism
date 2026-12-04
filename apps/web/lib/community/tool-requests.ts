@@ -47,6 +47,6 @@ export const slowmodeValues = [0, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3
 
 export function parseSlowmode(value: unknown) {
   if (!isRecord(value) || !keys(value, ['channelId', 'seconds']) || !isSnowflake(value.channelId)
-    || !slowmodeValues.includes(value.seconds as (typeof slowmodeValues)[number])) return null
-  return { channelId: value.channelId, seconds: value.seconds as number }
+    || typeof value.seconds !== 'number' || !Number.isInteger(value.seconds) || value.seconds < 0 || value.seconds > 21_600) return null
+  return { channelId: value.channelId, seconds: value.seconds }
 }

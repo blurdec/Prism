@@ -4,7 +4,8 @@ import { reserveChannelRename } from '@/lib/dashboard/channel-cooldown'
 import type { DashboardConfig } from '@/lib/dashboard/config'
 import { isRecord } from '@/lib/notifications/template'
 import type { Runtime } from './runtime'
-import { parseShop, shopChannelTypes, shopIsOpen, type Shop, type ShopView } from './shop'
+import { channelRenameLockKey, renameChannelTypes } from './channel-rename-access'
+import { parseShop, shopIsOpen, type Shop, type ShopView } from './shop'
 
 const timeout = () => AbortSignal.timeout(4000)
 
@@ -15,21 +16,32 @@ export async function readShop(config: DashboardConfig, guildId: string) {
   return row ?? null
 }
 
+export class ShopChannelConflictError extends Error {}
+
 export async function saveShop(config: DashboardConfig, guildId: string, guildName: string, rule: Shop) {
-  const sql = database(config)
-  const rows = await sql`
-    with guild as (
-      insert into prism.guilds (guild_id, name) values (${guildId}, ${guildName.slice(0, 100) || guildId})
-      on conflict (guild_id) do nothing
-    )
-    insert into prism_community.shop_status (guild_id, enabled, rule)
-    values (${guildId}, ${rule.enabled}, ${sql.json(rule)}::jsonb)
-    on conflict (guild_id) do update set enabled = excluded.enabled, rule = excluded.rule, checked_at = null,
-      state = null, issue = null, next_check = now(), lease_until = null
-    where prism_community.shop_status.lease_until is null or prism_community.shop_status.lease_until <= now()
-    returning guild_id
-  `.signal(timeout())
-  return rows.length > 0
+  return database(config).begin(async sql => {
+    await sql`select pg_advisory_xact_lock(hashtextextended(${channelRenameLockKey(guildId)}::text, 0))`.signal(timeout())
+    if (rule.enabled) {
+      const [conflict] = await sql`
+        select 1 from prism_community.discord_counters where guild_id = ${guildId} and channel_id = ${rule.channelId} and enabled
+      `.signal(timeout())
+      if (conflict) throw new ShopChannelConflictError('Choose a channel without an active Discord Counter.')
+    }
+
+    const [saved] = await sql`
+      with guild as (
+        insert into prism.guilds (guild_id, name) values (${guildId}, ${guildName.slice(0, 100) || guildId})
+        on conflict (guild_id) do nothing
+      )
+      insert into prism_community.shop_status (guild_id, enabled, rule)
+      values (${guildId}, ${rule.enabled}, ${sql.json(rule)}::jsonb)
+      on conflict (guild_id) do update set enabled = excluded.enabled, rule = excluded.rule, checked_at = null,
+        state = null, issue = null, next_check = now(), lease_until = null
+      where prism_community.shop_status.lease_until is null or prism_community.shop_status.lease_until <= now()
+      returning guild_id
+    `.signal(timeout())
+    return !!saved
+  })
 }
 
 export async function syncShopStatuses(rt: Runtime) {
@@ -57,7 +69,7 @@ export async function syncShopStatuses(rt: Runtime) {
       const channel: unknown = read.ok ? await read.json() : null
       if (!read.ok) await read.body?.cancel().catch(() => {})
       if (!isRecord(channel) || channel.guild_id !== row.guildId || channel.id !== rule.channelId
-        || typeof channel.type !== 'number' || !shopChannelTypes.includes(channel.type)) {
+        || typeof channel.type !== 'number' || !renameChannelTypes.includes(channel.type)) {
         throw new Error('The Discord channel is unavailable.')
       }
       const open = shopIsOpen(rule, new Date())

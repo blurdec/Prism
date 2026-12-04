@@ -1,11 +1,12 @@
 import { Suspense } from 'react'
+import { redirect } from 'next/navigation'
 import { DashboardSearch } from '@/components/dashboard/dashboard-search'
 import { LiveOverview } from '@/components/dashboard/live-overview'
 import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ArrowLeftRight, ArrowUpRight, BadgeCheck, BellRing, Boxes, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, Coins, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BadgeCheck, BellRing, Boxes, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -37,7 +38,10 @@ import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
 import { PrismMark } from '@/components/shell/prism-mark'
 import { InviteTrackingPanel } from '@/components/dashboard/invite-tracking-panel'
-import { ReactionRolesPanel } from '@/components/dashboard/reaction-roles-panel'
+import { ReactionsPanel } from '@/components/dashboard/reactions-panel'
+import { DiscordCountersPanel } from '@/components/dashboard/discord-counters-panel'
+import { HoneypotPanel } from '@/components/dashboard/honeypot-panel'
+import { SuggestionsPanel } from '@/components/dashboard/suggestions-panel'
 import { FaqPanel } from '@/components/dashboard/faq-panel'
 import { ShopStatusPanel } from '@/components/dashboard/shop-status-panel'
 import { InviteInsightsPanel, TicketInsightsPanel } from '@/components/dashboard/insight-panels'
@@ -74,9 +78,10 @@ const groups = [
     { id: 'bot-profile', label: 'Bot profile', icon: ContactRound },
     { id: 'features', label: 'Feature library', icon: LayoutGrid },
     { id: 'channels', label: 'Discord channels', icon: Hash },
+    { id: 'discord-counters', label: 'Discord counters', icon: Gauge },
     { id: 'roles', label: 'Discord roles', icon: Tags },
     { id: 'button-roles', label: 'Button roles', icon: MousePointerClick },
-    { id: 'reaction-roles', label: 'Reaction roles', icon: SmilePlus },
+    { id: 'reaction-roles', label: 'Reactions & roles', icon: SmilePlus },
     { id: 'activity', label: 'Activity log', icon: History },
     { id: 'staff', label: 'Staff & managers', icon: UsersRound },
   ] },
@@ -88,6 +93,7 @@ const groups = [
     { id: 'immunity', label: 'Protected roles', icon: ShieldCheck },
     { id: 'server-logs', label: 'Server logs', icon: ScrollText },
     { id: 'anti-nuke', label: 'Anti-nuke', icon: ShieldX },
+    { id: 'honeypot', label: 'Honeypot alerts', icon: ShieldQuestion },
   ] },
   { title: 'Welcome & Goodbye', items: [
     { id: 'invite-insights', label: 'Invite insights', icon: Link2 },
@@ -114,12 +120,12 @@ const groups = [
   ] },
   { title: 'Community', items: [
     { id: 'music', label: 'Music & DJ role', icon: Headphones },
-    { id: 'economy', label: 'Credits, cards & levels', icon: Coins },
     { id: 'tickets', label: 'Tickets', icon: Ticket },
     { id: 'ticket-insights', label: 'Ticket analytics', icon: ChartColumnIncreasing },
     { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
     { id: 'events', label: 'Events', icon: CalendarDays },
     { id: 'polls', label: 'Polls', icon: Vote },
+    { id: 'suggestions', label: 'Suggestions', icon: Lightbulb },
     { id: 'giveaways', label: 'Giveaways', icon: Gift },
     { id: 'custom-commands', label: 'Rays · Custom commands', icon: Zap },
     { id: 'autoresponders', label: 'Rays · Autoresponders', icon: MessageCircleReply },
@@ -143,8 +149,9 @@ const managerViews: Record<string, StaffModule> = {
 
 export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<{ view?: string | string[] }> }) {
   const [{ guildId }, { view: request }] = await Promise.all([params, searchParams])
+  if (request === 'economy') redirect('/dashboard/' + encodeURIComponent(guildId) + '?view=shards')
   const requested: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
-  const needsDatabase = ['overview', 'analytics', 'activity', 'music', 'economy'].includes(requested.id)
+  const needsDatabase = ['overview', 'analytics', 'activity', 'music'].includes(requested.id)
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const data = await getDashboard(guildId, locale, needsDatabase)
@@ -366,8 +373,8 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <InviteTrackingPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'reaction-roles' && <GuildSection id={active.id} title={active.label}
-          description="Let members add or remove an ordinary role through reactions on an existing Discord message." icon={active.icon}>
-          {!preview && <ReactionRolesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+          description="Offer reaction roles on a message or let Prism add reactions automatically in chosen channels." icon={active.icon}>
+          {!preview && <ReactionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'discord-faq' && <GuildSection id={active.id} title={active.label}
           description="Publish common questions and answers to a Discord channel." icon={active.icon}>
@@ -376,6 +383,18 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'shop-status' && <GuildSection id={active.id} title={active.label}
           description="Rename a Discord channel automatically at weekly opening and closing times." icon={active.icon}>
           {!preview && <ShopStatusPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'discord-counters' && <GuildSection id={active.id} title={active.label}
+          description="Display live server counts in Discord channel names." icon={active.icon}>
+          {!preview && <DiscordCountersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'honeypot' && <GuildSection id={active.id} title={active.label}
+          description="Send private staff alerts when someone posts in a designated decoy channel." icon={active.icon}>
+          {!preview && <HoneypotPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'suggestions' && <GuildSection id={active.id} title={active.label}
+          description="Collect member suggestions in Discord and review submissions here." icon={active.icon}>
+          {!preview && <SuggestionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'invite-insights' && <GuildSection id={active.id} title={active.label}
           description="See current Discord invite link usage by inviter." icon={active.icon}>
@@ -410,6 +429,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'shards' && <GuildSection id="shards" title="Shards"
           description="Members earn Shards with /shards daily and /shards work and can bet them in two small games. Every change is recorded." icon={Gem}>
           {!preview && <ShardsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+          <Link className="button min-h-11 w-fit" href="/cards">Open card collection</Link>
         </GuildSection>}
         {active.id === 'profiles' && <GuildSection id="profiles" title="Profiles & Facets"
           description="Members show a profile with /profile. Facets are badges you award or that unlock at a Light level." icon={BadgeCheck}>
@@ -443,17 +463,13 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description="Keep an important message near the bottom of an active Discord channel." icon={active.icon}>
           {!preview && <StickyEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {['music', 'economy'].includes(active.id) && (
+        {active.id === 'music' && (
           settings ? <GuildSection id={active.id} title={active.label}
-            description={active.id === 'music' ? 'Configure music settings and the DJ role. Voice playback requires the Voice Worker.'
-              : 'Configure XP and level notifications. Detailed level settings are in Light · Levels.'} icon={active.icon}>
-            {active.id === 'music' && <GuildSettings key={`${selectedGuild.id}:music`} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />}
-            {active.id === 'economy' && <GuildSettings key={`${selectedGuild.id}:economy`} guildId={selectedGuild.id} settings={settings} feature="economy" preview={preview} />}
-            <Link className="button" href={active.id === 'economy' ? '/cards' : active.id === 'music' ? '/docs/music' : '/docs/availability'}>
-              {active.id === 'economy' ? 'Open card collection' : 'Read the setup guide'}
-            </Link>
+            description="Configure music settings and the DJ role. Voice playback requires the Voice Worker." icon={active.icon}>
+            <GuildSettings key={selectedGuild.id + ':music'} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
+            <Link className="button" href="/docs/music">Read the setup guide</Link>
           </GuildSection> : <DashboardNotice title={active.label}><p>Prism hasn’t loaded settings for this server yet.</p>
-            <Link href={active.id === 'music' ? '/docs/music' : '/docs/availability'} className="mt-3 inline-block text-indigo-200 underline">Check setup and availability</Link>
+            <Link href="/docs/music" className="mt-3 inline-block text-indigo-200 underline">Check setup and availability</Link>
           </DashboardNotice>
         )}
       </main>

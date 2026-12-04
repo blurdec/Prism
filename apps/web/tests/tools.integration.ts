@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { NextRequest } from 'next/server.js'
+import { GET as listPresets, POST as writePreset } from '../app/api/dashboard/embed-presets/route'
 import { GET as readShards, PATCH as saveShards, POST as adjustShards } from '../app/api/dashboard/shards/route'
 import { POST as facetAction } from '../app/api/dashboard/profiles/route'
 import { PATCH as saveChambers } from '../app/api/dashboard/chambers/route'
@@ -78,7 +79,7 @@ test('Wave 3 routes require a session, the same origin and valid input before an
   assert.equal((await adjustShards(write('/api/dashboard/shards', 'POST', { userId: viewerId, amount: 0, reason: 'x', requestId: uuid }, 'bad-3'))).status, 400)
   assert.equal((await facetAction(write('/api/dashboard/profiles', 'POST', { action: 'steal', facetId: 'aaaa1111', userId: viewerId }, 'bad-4'))).status, 400)
   assert.equal((await scheduleAction(write('/api/dashboard/scheduled', 'POST', { action: 'create', requestId: uuid, channelId: textChannel, content: 'x', runAt: new Date().toISOString(), repeatHours: 0 }, 'bad-5'))).status, 400)
-  assert.equal((await setSlowmode(write('/api/dashboard/auto-delete', 'POST', { channelId: textChannel, seconds: 7 }, 'bad-6'))).status, 400)
+  assert.equal((await setSlowmode(write('/api/dashboard/auto-delete', 'POST', { channelId: textChannel, seconds: 21601 }, 'bad-6'))).status, 400)
   assert.equal((await saveStaff(write('/api/dashboard/staff', 'PATCH', { module: 'staff', settings: { managers: [{ roleId: viewerRole, modules: ['antiNuke'] }] } }, 'bad-7'))).status, 400)
   assert.equal((await saveAntiNuke(write('/api/dashboard/anti-nuke', 'PATCH', { module: 'antiNuke', settings: { ...defaults.antiNuke, threshold: 1 } }, 'bad-8'))).status, 400)
   assert.equal(fetchMock.mock.callCount(), 0)
@@ -155,4 +156,20 @@ test('relay answers voice, reaction and audit log events with feature rules with
     assert.deepEqual(await response.json(), expected)
   }
   assert.equal((await relay(post({ guildId, changes: { kind: 'voice', id: 'v', userId: 'x' } }))).status, 400)
+})
+
+
+test('custom panel templates keep server scope and reject anonymous and cross-origin access', async t => {
+  const path = '/api/dashboard/embed-presets'
+  assert.equal((await listPresets(new NextRequest(origin + path + '?guildId=' + guildId))).status, 401)
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const response = discord(url, '0')
+    assert.ok(response)
+    return response
+  })
+  const change = { action: 'save', name: 'Notice', template: { content: '', title: 'Notice', description: '', color: '#a78bfa' } }
+  assert.equal((await writePreset(write(path, 'POST', change, 'presets', 'https://evil.test'))).status, 403)
+  assert.equal((await writePreset(write(path, 'POST', { ...change, name: '' }, 'presets'))).status, 400)
+  assert.equal(fetchMock.mock.callCount(), 0)
+  assert.equal((await writePreset(write(path, 'POST', change, 'presets'))).status, 403)
 })

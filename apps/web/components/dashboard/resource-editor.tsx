@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { rolePermissionOptions, parseResourceChange } from '@/lib/dashboard/resource-changes'
@@ -16,7 +17,7 @@ const roleActions = [
   ['role-member', 'Assign or remove a role'], ['role-delete', 'Delete role'],
 ] as const
 const channelActions = [
-  ['channel-create', 'Create channel or category'], ['channel-edit', 'Move channel or set slowmode'],
+  ['channel-create', 'Create channel or category'], ['channel-edit', 'Move channel to a category'],
   ['channel-rename', 'Rename channel or category'], ['channel-position', 'Reorder channel'], ['channel-lock', 'Lock or unlock text channel'], ['channel-delete', 'Delete channel'],
 ] as const
 
@@ -46,7 +47,7 @@ export function ResourceEditor(props: Props) {
       confirm: input.get('confirm'), position: Number(input.get('position')),
       userId: input.get('userId'), grant: input.get('grant') === 'grant',
       type: channelType, parentId: input.get('category') || null,
-      slowmode: input.get('slowmode') ? Number(input.get('slowmode')) : null,
+      slowmode: null,
       locked: input.get('lock') === 'lock',
     }
     const change = parseResourceChange(selection)
@@ -133,10 +134,8 @@ export function ResourceEditor(props: Props) {
                 </select>
               </label>
             )}
-            {kind === 'channel-edit' && selected && 'type' in selected && selected.type === 0 && <label className="grid gap-1 text-sm font-medium">
-              Slowmode seconds
-              <input className="field min-h-11 w-full" type="number" min={0} max={21600} name="slowmode" placeholder="Leave unchanged" />
-            </label>}
+            {props.view === 'channels' && <Link className="text-sm text-cyan-100 underline"
+              href={'/dashboard/' + props.guildId + '?view=auto-delete#slowmode'}>Manage slowmode</Link>}
             {kind.endsWith('-position') && <label className="grid gap-1 text-sm font-medium">New position
               <input className="field min-h-11 w-full" type="number" name="position" min={kind === 'role-position' ? 1 : 0} max={500} required />
             </label>}

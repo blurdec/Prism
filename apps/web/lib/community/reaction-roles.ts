@@ -37,6 +37,11 @@ export function reactionReference(value: string): ReactionReference | null {
     ? null : unicodeReaction(String.fromCodePoint(...codePoints))
 }
 
+export function reactionLabel(key: string) {
+  const reference = key.slice(key.indexOf(':') + 1)
+  return key.startsWith('custom:') ? 'Custom reaction ' + reference : reference.split('-').map(part => 'U+' + part.toUpperCase()).join(' ')
+}
+
 export function parseReactionRoleChange(value: unknown, guildId?: string): ReactionRoleChange | null {
   if (!isRecord(value) || !isSnowflake(value.channelId)) return null
   if (value.action === 'remove' && isSnowflake(value.messageId) && typeof value.key === 'string'

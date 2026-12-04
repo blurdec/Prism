@@ -139,7 +139,7 @@ client.on(Events.ChannelUpdate, (before, after) => {
   if (before.name !== after.name || before.parentId !== after.parentId) channelEvent(after, 'update')
 })
 
-// Light XP and Rays autoresponders. Only messages that are due for XP or match a trigger are forwarded.
+// Forward messages only when the guild's configured rules need them.
 // Matching triggers needs the Message Content intent; without it Discord sends empty text.
 client.on(Events.MessageCreate, message => {
   if (!message.guild || message.author.bot || message.webhookId || message.system) return
@@ -147,6 +147,7 @@ client.on(Events.MessageCreate, message => {
   const parentId = message.channel.isThread() ? message.channel.parentId : null
   const rules = messageGate.rules(guildId)
   let xp = true
+  let autoReact = !parentId
   let triggerId: string | null = null
   if (!rules) {
     // Probe once; hold further messages for up to 30 seconds until the relay answers.
@@ -156,11 +157,14 @@ client.on(Events.MessageCreate, message => {
     const rule = messageContent ? matchTrigger(rules.triggers, message.content, message.channelId, parentId) : undefined
     if (rule && (rule.cooldownSeconds === 0 || messageGate.ready('rays:' + guildId + ':' + rule.id + ':' + message.channelId, rule.cooldownSeconds))) triggerId = rule.id
     const sticky = rules.sticky?.find(item => item.channelId === message.channelId)
-    if (!xp && !triggerId && (!sticky || !messageGate.ready('sticky:' + guildId + ':' + message.channelId, sticky.cooldownSeconds))) return
+    autoReact = !parentId && rules.autoReactChannelIds?.includes(message.channelId) === true
+      && messageGate.ready('auto-react:' + guildId + ':' + message.channelId, 5)
+    if (!xp && !triggerId && !autoReact && rules.honeypotChannelId !== message.channelId
+      && (!sticky || !messageGate.ready('sticky:' + guildId + ':' + message.channelId, sticky.cooldownSeconds))) return
   }
   void send(guildId, message.guild.name, {
     kind: 'message', id: message.id, channelId: message.channelId, parentId, userId: message.author.id,
-    roles: authorRoles(message).slice(0, 250), xp, triggerId,
+    roles: authorRoles(message).slice(0, 250), xp, triggerId, autoReact,
   }, messageWindows)
 })
 
@@ -199,8 +203,9 @@ function reactionEvent(reaction: MessageReaction | PartialMessageReaction) {
   })
 }
 
-client.on(Events.MessageReactionAdd, reaction => reactionEvent(reaction))
-client.on(Events.MessageReactionRemove, reaction => reactionEvent(reaction))
+// Bot reactions never count toward Starboard, so Auto Reacts should not enqueue a tally.
+client.on(Events.MessageReactionAdd, (reaction, user) => { if (!user.bot && user.id !== client.user?.id) reactionEvent(reaction) })
+client.on(Events.MessageReactionRemove, (reaction, user) => { if (!user.bot && user.id !== client.user?.id) reactionEvent(reaction) })
 
 client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => {
   if (!watchedAuditActions.has(entry.action) || !entry.executorId) return

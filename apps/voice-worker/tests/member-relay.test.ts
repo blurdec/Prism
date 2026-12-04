@@ -49,6 +49,16 @@ test('relay outcomes are validated before scheduling anything', () => {
   assert.equal(readOutcome({}), null)
 })
 
+test('worker reads valid automatic-reaction and honeypot channels from the message relay', () => {
+  const channelId = '1400000000000000006'
+  assert.deepEqual(readMessageRules({
+    xpCooldownSeconds: null, triggers: [], autoReactChannelIds: ['bad', channelId], honeypotChannelId: 'bad',
+  }), { xpCooldownSeconds: null, triggers: [], autoReactChannelIds: [channelId] })
+  assert.deepEqual(readMessageRules({ xpCooldownSeconds: null, triggers: [], honeypotChannelId: channelId }), {
+    xpCooldownSeconds: null, triggers: [], honeypotChannelId: channelId,
+  })
+})
+
 test('role changes ignore @everyone and report additions and removals', () => {
   assert.deepEqual(roleChanges([guildId, '2', '3'], [guildId, '3', '4'], guildId), { added: ['4'], removed: ['2'], roles: ['3', '4'] })
   assert.deepEqual(roleChanges([], [], guildId), { added: [], removed: [], roles: [] })

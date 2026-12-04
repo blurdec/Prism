@@ -1,7 +1,6 @@
 import { isRecord } from '@/lib/notifications/template'
 import { isSnowflake } from '@/types/discord'
 
-export const shopChannelTypes = [0, 2, 5]
 export const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export type Shop = { enabled: boolean; channelId: string; zone: string; days: number[]; opens: string; closes: string; openName: string; closedName: string }
 export type ShopView = { rule: Shop; state: 'open' | 'closed' | null; issue: string | null; checkedAt: string | null }

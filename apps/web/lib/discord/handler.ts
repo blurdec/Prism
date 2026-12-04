@@ -1,6 +1,7 @@
 import { createPublicKey, verify } from 'node:crypto'
 import { isSnowflake, type Interaction, type InteractionTarget, type MessageBody } from '../../types/discord'
 import { type Locale } from '../i18n'
+import { suggestionPrefix, type suggestionModal } from '../community/suggestion-signing'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
@@ -54,6 +55,10 @@ type Options = {
     command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; after?: () => Promise<void> } | null>
     // Wave 3: commands that use the database for longer (Shards, profiles, Chambers, reminders) reply privately after a deferral.
     deferred?: readonly string[]
+  }
+  suggestions?: {
+    open: (customId: string, payload: Record<string, unknown>) => ReturnType<typeof suggestionModal> | null
+    finish: (customId: string, payload: Record<string, unknown>) => Promise<string>
   }
   now?: () => number
 }
@@ -200,6 +205,22 @@ export async function handleInteraction(request: Request, options: Options): Pro
     if (!reply) return privateReply(copy.unsupported)
     if (reply.after) options.schedule(() => reply.after!().catch(() => {}))
     return reply.private ? privateReply(reply.content) : publicReply(reply.content)
+  }
+
+  if (((interaction.type === 3 && interaction.componentType === 2) || interaction.type === 5)
+    && interaction.customId.startsWith(suggestionPrefix)) {
+    const suggestions = options.suggestions
+    if (!suggestions || !recordPayload) return privateReply(copy.unsupported)
+    if (interaction.type === 3) {
+      const modal = suggestions.open(interaction.customId, recordPayload)
+      if (modal) return json({ type: 9, data: modal })
+    }
+    options.schedule(async () => {
+      const content = await suggestions.finish(interaction.customId, recordPayload)
+        .catch(() => 'Prism could not complete the suggestion request. Try again shortly.')
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] } }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
   }
 
   if (interaction.type === 3 && interaction.componentType === 2

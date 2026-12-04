@@ -161,9 +161,9 @@ function ScheduledPanel({ guildId }: { guildId: string }) {
 // ---------- Auto delete and slowmode ----------
 
 type Pair = { you: boolean; prism: boolean }
-type DeleteChannel = PickerChannel & { slowmode: number }
+type DeleteChannel = PickerChannel & { slowmode: number; canSetSlowmode: boolean }
 type DeleteLoaded = {
-  settings: AutoDeleteSettings; databaseAvailable: boolean; relayConfigured: boolean; channels: DeleteChannel[]; slowmodeValues: number[]
+  settings: AutoDeleteSettings; databaseAvailable: boolean; relayConfigured: boolean; channels: DeleteChannel[]
   limits: { rules: number; minutes: [number, number] }; permissions: { manageMessages: Pair; manageChannels: Pair }
 }
 
@@ -186,7 +186,7 @@ function AutoDeletePanel({ guildId }: { guildId: string }) {
 
   async function applySlowmode(event: FormEvent) {
     event.preventDefault()
-    if (slowBusy || !data) return
+    if (slowBusy || !data?.channels.some(channel => channel.id === slow.channelId && channel.canSetSlowmode)) return
     setSlowBusy(true)
     setSlowResult(null)
     try {
@@ -226,12 +226,12 @@ function AutoDeletePanel({ guildId }: { guildId: string }) {
         <SelectField label="Channel" value={slow.channelId || null} empty="Choose a channel" onChange={channelId => {
           const channel = data.channels.find(item => item.id === channelId)
           setSlow({ channelId: channelId ?? '', seconds: channel?.slowmode ?? 0 })
-        }} options={data.channels.map(channel => ({ id: channel.id, label: `${channelLabel(channel)} · ${duration(channel.slowmode)}` }))} />
-        <SelectField label="Delay" value={String(slow.seconds)} empty="Off" onChange={value => setSlow({ ...slow, seconds: Number(value ?? 0) })}
-          options={data.slowmodeValues.filter(value => value > 0).map(value => ({ id: String(value), label: duration(value) }))} />
+        }} options={data.channels.filter(channel => channel.canSetSlowmode).map(channel => ({ id: channel.id, label: `${channelLabel(channel)} · ${duration(channel.slowmode)}` }))} />
+        <NumberField label="Delay" value={slow.seconds} range={[0, 21600]} suffix="seconds (0 turns it off)"
+          onChange={seconds => setSlow({ ...slow, seconds })} />
       </div>
       {slowResult && <Notice tone={slowResult.tone}>{slowResult.text}</Notice>}
-      <SaveButton busy={slowBusy} label="Apply slowmode" disabled={!slow.channelId || !(data.permissions.manageChannels.you && data.permissions.manageChannels.prism)} />
+      <SaveButton busy={slowBusy} label="Apply slowmode" disabled={!data.channels.some(channel => channel.id === slow.channelId && channel.canSetSlowmode)} />
     </form>
   </div>
 }
