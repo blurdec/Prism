@@ -1,13 +1,14 @@
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { ArrowRight, BookOpen, LayoutDashboard, LifeBuoy, Plus, UserPlus } from 'lucide-react'
+import { AvailabilityBadge } from '@/components/product/availability'
+import type { Availability } from '@/lib/product'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
 import { previewDashboard } from '@/lib/dashboard/preview'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { HomeMusicPlayer } from '@/components/home/home-music-player'
 import { DiscordPreview } from '@/components/home/discord-preview'
-import { FeatureGrid } from '@/components/product/feature-grid'
 import { ProductShowcase } from '@/components/product/showcase'
 import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 
@@ -23,13 +24,16 @@ export default function Home() {
   const more = (path: string, label: string) => <a href={href(path)} className="home-link">{label}<ArrowRight size={16} aria-hidden /></a>
   const link = (path: string, label: string) => <a href={href(path)}>{label}</a>
   const questions: [string, ReactNode][] = [
-    [t('Prism คืออะไร?', 'What is Prism?'), t('บอท Discord สำหรับเซิร์ฟเวอร์ชุมชน มีแจ้งเตือนไลฟ์ เพลงในห้องเสียง การ์ดสะสม จัดห้อง และทิกเก็ตช่วยเหลือ ตั้งค่าได้จากแดชบอร์ดบนเว็บ บางฟีเจอร์ยังเป็นเบต้าหรืออยู่ระหว่างพัฒนา ดูสถานะได้ในรายการฟีเจอร์ด้านบน', 'A Discord bot for community servers, with live alerts, voice music, a card collection, room setup and support tickets that you set up from a web dashboard. Some of these are in beta or still in development; the feature list at the top of the page marks which.')],
+    [t('Prism คืออะไร?', 'What is Prism?'), t('บอท Discord สำหรับเซิร์ฟเวอร์ชุมชน มีแจ้งเตือนไลฟ์ เพลงในห้องเสียง การ์ดสะสม จัดห้อง และทิกเก็ตช่วยเหลือ ตั้งค่าได้จากแดชบอร์ดบนเว็บ บางฟีเจอร์ยังเป็นเบต้าหรืออยู่ระหว่างพัฒนา ดูสถานะได้ที่หน้าฟีเจอร์', 'A Discord bot for community servers, with live alerts, voice music, a card collection, room setup and support tickets that you set up from a web dashboard. Some of these are in beta or still in development; the features page marks which.')],
     [t('ต้องให้สิทธิ์ Administrator ไหม?', 'Does Prism need Administrator?'), <>{t('ไม่ต้อง ใบเชิญขอเฉพาะสิทธิ์ที่ฟีเจอร์ใช้ เช่น ส่งข้อความ เข้าห้องเสียง และจัดการห้องกับบทบาท และ Discord จะแสดงทุกสิทธิ์ให้ตรวจก่อนอนุญาต ดูคำอธิบายแต่ละสิทธิ์ได้ที่', 'No. The invite asks only for what Prism’s features use, such as sending messages, joining voice channels, and managing channels and roles, and Discord lists every permission before you approve. The')} {link('/faq#bot-permissions', t('หน้าคำถามที่พบบ่อย', 'FAQ page'))}{t('', ' explains each one.')}</>],
     [t('ลองก่อนติดตั้งได้ไหม?', 'Can I try it before installing?'), <>{t('ได้ Sound Lab และตัวอย่างแดชบอร์ดในหน้านี้ใช้ข้อมูลจำลอง ส่วน', 'Yes. The Sound Lab and dashboard preview on this page run on sample data, and the')} {link('/demo', t('หน้าเดโม', 'demo page'))} {t('มีมินิเกม สุ่มการ์ด และเทมเพลตจัดห้องให้ลองเพิ่ม โดยไม่ต้องเข้าสู่ระบบ Discord', 'adds mini-games, card draws and room templates. None of it needs a Discord login.')}</>],
     [t('Prism ใช้ฟรีไหม?', 'Is Prism free?'), <>{t('แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro และรางวัลจากการโหวตอยู่ในแผน และยังไม่ได้กำหนดขีดจำกัดของแต่ละแผน ดู', 'The Free plan includes the core features as they become available. Prism Pro and voting rewards are planned, and their limits haven’t been decided yet. See')} {link('/plans', t('แผนการใช้งาน', 'plans'))}{t('', '.')}</>],
-    [t('แจ้งเตือนไลฟ์รองรับแพลตฟอร์มไหนบ้าง?', 'Which platforms do live alerts support?'), t('Twitch, YouTube และ TikTok โดยตั้งห้องและข้อความแยกกันได้ TikTok ต้องมีตัวส่งต่ออีเวนต์ LIVE ที่ได้รับอนุญาต และช่วงเบต้าติดตาม Twitch ได้หนึ่งช่องต่อเซิร์ฟเวอร์', 'Twitch, YouTube and TikTok, each with its own channel and message. TikTok needs an authorized LIVE event relay, and during the beta Prism follows one Twitch channel per server.')],
-    [t('เพลงมาจากไหน?', 'Where does the music come from?'), t('Prism ค้นหาเพลงจาก SoundCloud หรือเล่นคลังไฟล์ที่ผู้ดูแลเตรียมไว้ ระบบเพลงยังเป็นเบต้า', 'Prism searches SoundCloud or plays a file library your admins set up. Music is in beta.')],
-    [t('ใช้เฉพาะเพลงหรือทิกเก็ตได้ไหม?', 'Can I use only music or tickets?'), t('แดชบอร์ดแยกการตั้งค่าเพลงและทิกเก็ต และใน Discord จำกัดคำสั่งใดก็ได้ของ Prism ตามห้องหรือบทบาท ส่วนการตั้งค่ากาชาและมินิเกมยังอยู่ในโหมดพรีวิว', 'Music and tickets have separate settings in the dashboard, and Discord lets you limit any Prism command to certain channels or roles. Card draw and mini-game settings are still in preview.')],
+  ]
+  const standouts: [string, string, Availability | null][] = [
+    [t('ไทยเต็มรูปแบบ', 'Thai-first, fully bilingual'), t('ทั้งเว็บ แดชบอร์ด และข้อความสำเร็จรูปมีภาษาไทยและอังกฤษ การ์ดต้อนรับฝังฟอนต์ไทยในตัว', 'Site, dashboard and message presets in Thai and English. Welcome cards render Thai type correctly.'), null],
+    [t('แจ้งเตือนไลฟ์ TikTok', 'TikTok LIVE alerts'), t('แจ้งเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube สูงสุด 5 บัญชีต่อแพลตฟอร์ม แต่ละบัญชีตั้งห้องและข้อความเองได้', 'Go-live posts for TikTok, Twitch and YouTube, up to five accounts each, every one with its own channel and message.'), 'beta'],
+    [t('การ์ดสะสมที่เปิดอัตราสุ่ม', 'Cards with open drop rates'), t('สำรวจการ์ดทุกใบและอัตราสุ่มของแต่ละแพ็กได้บนเว็บ ก่อนสุ่มจริงใน Discord', 'Every card and every pack’s drop rate is public on the web before anyone draws in Discord.'), 'available'],
+    [t('ตั้งค่าทุกอย่างบนเว็บ', 'Everything set up in the browser'), t('ไม่ต้องจำคำสั่ง แก้การตั้งค่า ดูพรีวิวข้อความ แล้วบันทึกจากแดชบอร์ด', 'No commands to memorize. Change a setting, preview the message, save it from the dashboard.'), 'beta'],
   ]
   return <main className="home">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
@@ -42,9 +46,17 @@ export default function Home() {
       <div className="home-hero-art" aria-hidden="true"><Image unoptimized src="/brand/prism-original.png" alt="" width="1280" height="1004" fetchPriority="high" decoding="async" /></div>
     </section>
 
-    <section className="home-features page-shell" aria-labelledby="features-title">
-      <h2 id="features-title" className="sr-only">{t('ฟีเจอร์', 'Features')}</h2>
-      <FeatureGrid locale={locale} brief />
+    <section className="home-section home-why page-shell" aria-labelledby="why-title">
+      <header className="home-why-head">
+        <p className="home-kicker">{t('ทำไมต้อง Prism', 'Why Prism')}</p>
+        <h2 id="why-title">{t('สิ่งที่บอทตัวอื่นยังไม่มี', 'What other bots don’t do')}</h2>
+      </header>
+      <ol className="home-why-list">{standouts.map(([title, text, status], i) => <li key={title}>
+        <span className="home-why-num" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
+        <h3>{title}{status && <AvailabilityBadge status={status} locale={locale} />}</h3>
+        <p>{text}</p>
+      </li>)}</ol>
+      {more('/features', t('ดูฟีเจอร์ทั้งหมด', 'See every feature'))}
     </section>
 
     <section className="home-section page-shell" id="music-player" aria-labelledby="home-music-title">

@@ -98,7 +98,7 @@ body:has(.site-v2) .footer { border-top-color: var(--border); }
 @media (hover: hover) { body:has(.site-v2) .footer-inner a:hover { color: var(--text); } }
 
 /* ---------- Page header pattern ---------- */
-.site-v2 .page-head { padding-block: clamp(36px, 6vw, 64px) clamp(24px, 4vw, 36px); border-bottom: 1px solid var(--border); margin-bottom: clamp(24px, 4vw, 40px); }
+.site-v2 .page-head { padding-block: clamp(56px, 9vw, 112px) clamp(32px, 5vw, 56px); border-bottom: 1px solid var(--border); margin-bottom: clamp(40px, 6vw, 72px); }
 .site-v2 .page-head h1 { font: 600 clamp(2rem, 4.4vw, 3rem)/1.1 var(--font-display); letter-spacing: -.035em; }
 .site-v2 .page-head h1 + p { max-width: 62ch; margin-top: 12px; color: var(--muted); font-size: 1.0625rem; line-height: 1.6; text-wrap: pretty; }
 .site-v2 .page-head .eyebrow { margin-bottom: 12px; }

@@ -39,8 +39,8 @@
   grid-template-columns: 1.08fr .92fr;
   align-items: center;
   gap: 28px;
-  min-height: 540px;
-  padding-block: clamp(48px, 8vw, 100px) clamp(24px, 4vw, 48px);
+  min-height: 600px;
+  padding-block: clamp(64px, 10vw, 128px) clamp(24px, 4vw, 48px);
 }
 .home-hero-copy { position: relative; z-index: 2; max-width: 620px; }
 .home-hero h1 {
@@ -72,15 +72,14 @@
   mix-blend-mode: screen;
 }
 
-.home-features { padding-top: clamp(16px, 3vw, 32px); }
-.home-section { padding-top: clamp(56px, 8vw, 104px); }
+.home-section { padding-top: clamp(96px, 13vw, 184px); }
 .home-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 4px 24px;
-  margin-bottom: clamp(18px, 3vw, 28px);
+  margin-bottom: clamp(28px, 4vw, 48px);
 }
 .home-heading p { margin-top: 6px; color: var(--muted); font-size: .9rem; }
 :is(.home-heading, .home-split-copy, .home-final) h2 {
@@ -94,6 +93,16 @@
   .home-link:hover { color: var(--teal); }
   .home-link:hover svg { transform: translateX(3px); }
 }
+
+/* Why Prism: four numbered standouts, lots of air, no cards. */
+.home-why-head { max-width: 640px; margin-bottom: clamp(48px, 7vw, 88px); }
+.home-kicker { margin-bottom: 14px; color: var(--teal); font-size: .85rem; font-weight: 600; }
+.home-why-head h2 { font: 650 clamp(2rem, 4.6vw, 3.4rem)/1.05 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
+.home-why-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 6vw, 80px) clamp(32px, 7vw, 112px); margin-bottom: clamp(40px, 6vw, 64px); }
+.home-why-list li { display: grid; gap: 10px; align-content: start; padding-top: 24px; border-top: 1px solid var(--border); }
+.home-why-num { color: var(--muted); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.home-why-list h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--text); font-size: clamp(1.15rem, 1.8vw, 1.35rem); font-weight: 650; letter-spacing: -.015em; }
+.home-why-list p { max-width: 44ch; color: var(--muted); line-height: 1.65; text-wrap: pretty; }
 
 .home-split { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 28px clamp(28px, 6vw, 90px); }
 .home-split:has(.home-faq) { align-items: start; }
@@ -130,8 +139,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: clamp(40px, 6vw, 72px);
-  padding-block: clamp(56px, 8vw, 104px) clamp(16px, 3vw, 40px);
+  margin-top: clamp(72px, 10vw, 136px);
+  padding-block: clamp(72px, 10vw, 136px) clamp(48px, 7vw, 96px);
   text-align: center;
 }
 .home-final::before {
@@ -151,6 +160,7 @@
   .home-split-copy > p { max-width: 52ch; }
 }
 @media (max-width: 650px) {
+  .home-why-list { grid-template-columns: 1fr; }
   .home-hero { grid-template-columns: 1fr; min-height: auto; padding-block: 52px 0; }
   .home-hero h1 { font-size: clamp(2.6rem, 12vw, 4rem); }
   .home-hero-art img { max-width: 340px; }
