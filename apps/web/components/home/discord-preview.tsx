@@ -1,7 +1,6 @@
 import Image from 'next/image'
 import { localize, type Locale } from '@/lib/i18n'
 import type { ReactNode } from 'react'
-import { PreviewBadge } from './preview-badge'
 import { AudioLines, Hash, Pause, SkipForward } from 'lucide-react'
 
 const bars = [7, 13, 10, 18, 27, 15, 32, 23, 13, 25, 34, 18, 12, 24, 31, 19, 11, 16, 8]
@@ -17,7 +16,6 @@ function Embed({ command, children, locale }: { command: string; children: React
           <strong className="font-semibold text-zinc-100">Prism</strong>
           <span className="rounded bg-indigo-400/15 px-1.5 font-medium text-indigo-200">{localize(locale, 'แอป', 'App')}</span>
           <code className="font-mono text-zinc-400">{command}</code>
-          <PreviewBadge locale={locale} />
         </p>
         {children}
       </div>
@@ -27,14 +25,10 @@ function Embed({ command, children, locale }: { command: string; children: React
 
 export function DiscordPreview({ locale }: { locale: Locale }) {
   return (
-    <figure aria-labelledby="discord-preview-caption" className="min-w-0 overflow-hidden rounded-2xl border border-white/12 bg-[#10111b] shadow-2xl shadow-indigo-950/70">
-      <figcaption id="discord-preview-caption" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-white/10 bg-[#15172a] px-3 py-3 sm:px-4">
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-zinc-100">
-          <Hash size={15} className="text-indigo-300" aria-hidden="true" /> prism-hub
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded border border-cyan-300/20 bg-cyan-300/8 px-2 py-0.5 text-xs font-medium text-cyan-100">
-          <span className="size-1.5 rounded-full bg-cyan-300" aria-hidden="true" /> {localize(locale, 'ตัวอย่างใน Discord', 'Discord preview')}
-        </span>
+    <figure aria-labelledby="discord-preview-caption" className="discord-preview min-w-0 overflow-hidden rounded-2xl border border-white/12 bg-[#10111b]">
+      <figcaption id="discord-preview-caption" className="flex items-center gap-1.5 border-b border-white/10 bg-[#15172a] px-3 py-3 font-mono text-xs font-medium text-zinc-100 sm:px-4">
+        <span className="sr-only">{localize(locale, 'ตัวอย่างข้อความ Prism ในห้อง', 'Example Prism message in')}</span>
+        <Hash size={15} className="text-indigo-300" aria-hidden="true" /> prism-hub
       </figcaption>
 
       <ul className="grid gap-3 px-3 py-3 sm:px-4 sm:py-4">
