@@ -8,7 +8,7 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
-**4 ธันวาคม 2026 · เปลี่ยนภาพแชร์เป็นแบนเนอร์ Prism** ใช้แบนเนอร์ที่แนบมา ขนาด 1200 × 630 พิกเซล ที่ `apps/web/public/og-image.png` และตั้งชื่อกับคำอธิบายของการ์ดหน้าแรกเป็น Prism และ Elevate your Discord community. ตรวจ Build, TypeScript, ESLint, unit และ integration ผ่าน (ข้าม 1 รายการที่ต้องใช้ฐานข้อมูลทดสอบ) งานตรวจถัดไปคือเช็ก metadata และไฟล์ภาพจากโดเมน Production [HANDOFF](docs/HANDOFF.md#prism-og-banner)
+**4 ธันวาคม 2026 · เปลี่ยนภาพแชร์เป็นแบนเนอร์ Prism** ใช้แบนเนอร์ที่แนบมา ขนาด 1200 × 630 พิกเซล ที่ `apps/web/public/og-image.png` และตั้งชื่อกับคำอธิบายของการ์ดหน้าแรกเป็น Prism และ Elevate your Discord community. ตรวจ Build, TypeScript, ESLint, unit และ integration ผ่าน (ข้าม 1 รายการที่ต้องใช้ฐานข้อมูลทดสอบ) Vercel Production รุ่น ba9aa97 พร้อมใช้งาน ตรวจ metadata ด้วย user agent ของ Discord, X และ Facebook แล้ว และไฟล์ PNG ที่เสิร์ฟตรงกับไฟล์ในรีโป [HANDOFF](docs/HANDOFF.md#prism-og-banner)
 
 **4 ธันวาคม 2026 · การ์ดแชร์ Prism และ Sticky Messages** ปรับภาพและข้อความตัวอย่างเมื่อแชร์เว็บไซต์ใน Discord เพิ่มวันหมดอายุให้ Sticky Messages ผ่านแดชบอร์ด ตรวจ Build, TypeScript, ESLint, unit 157 และ integration 82 ผ่าน (ข้าม 1 ตามสภาพแวดล้อม) ทดสอบวันหมดอายุกับ PostgreSQL จำลองและตรวจ migration บน Supabase แล้ว Vercel Production รุ่น 04a99a7 พร้อมใช้งานและเสิร์ฟภาพใหม่แล้ว Member Worker relay ยังตอบ 503 งานต่อไปคือเชื่อม Worker แล้วทดสอบการแชร์และการโพสต์ซ้ำใน Discord จริง แล้วทยอยเติมฟีเจอร์ Carl-bot ที่ยังขาด [HANDOFF](docs/HANDOFF.md#social-preview-and-sticky-expiry)
 
