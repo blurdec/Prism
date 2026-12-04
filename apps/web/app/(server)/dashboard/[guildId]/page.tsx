@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ArrowLeftRight, ArrowUpRight, BadgeCheck, BellRing, Boxes, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, Coins, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BadgeCheck, BellRing, Boxes, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, Coins, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2 } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -25,6 +25,7 @@ import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { NeedsAttention, OverviewActivity, PermissionAudit } from '@/components/dashboard/overview-cards'
 import { ReadinessReport } from '@/components/dashboard/readiness-report'
 import { Decorator } from '@/components/demo/decorator'
+import { ServerSetupWizard } from '@/components/dashboard/server-setup-wizard'
 import { ServerMark } from '@/components/dashboard/server-mark'
 import { RequestComposer } from '@/components/dashboard/request-composer'
 import { CommandDirectory } from '@/components/commands/command-directory'
@@ -71,6 +72,7 @@ const groups = [
     { id: 'overview', label: 'Overview', icon: House },
     { id: 'analytics', label: 'Analytics & insights', icon: ChartNoAxesCombined },
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
+    { id: 'server-setup', label: 'Server setup', icon: Wand2 },
     { id: 'bot-profile', label: 'Bot profile', icon: ContactRound },
     { id: 'features', label: 'Feature library', icon: LayoutGrid },
     { id: 'channels', label: 'Discord channels', icon: Hash },
@@ -322,6 +324,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'commands' && <GuildSection id="commands" title="Command guide" description="Search commands and check their permissions and availability." icon={Terminal}><CommandDirectory /></GuildSection>}
         {active.id === 'decorator' && <GuildSection id="decorator" title="Room templates" description="Try layouts with sample channels before setting up your server in Discord." icon={Boxes}>
           <Decorator />
+        </GuildSection>}
+        {active.id === 'server-setup' && <GuildSection id="server-setup" title="Server setup"
+          description="Create categories, channels and roles from a template. Preview every name, check permissions and limits, then confirm." icon={active.icon}>
+          {!preview && <ServerSetupWizard key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'verification' && <GuildSection id="verification" title="Verification"
           description="Publish a rules acceptance panel that grants a member role through Discord." icon={active.icon}>

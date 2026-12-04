@@ -69,7 +69,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Room template preview', description: 'Compare sample channel layouts before configuring an actual Discord server.', state: 'available', view: 'decorator' },
     { title: 'Live queue controls', description: 'Manage the Discord voice queue from the dashboard with DJ permissions.', state: 'planned' },
     { title: 'Saved playlists', description: 'Save and replay a collection of tracks in the server.', state: 'planned' },
-    { title: 'Apply room templates', description: 'Review proposed Discord channel changes and apply only changes that are needed.', state: 'planned' },
+    { title: 'Apply room templates', description: 'Server setup: pick a template and name style, preview and edit names, run a dry run, then create only what is missing. Needs a live test-server check before it is marked available.', state: 'setup', view: 'server-setup' },
     { title: 'Chambers', description: 'Joining a lobby voice channel creates a private voice room for that member, removed when empty. Requires the Member Worker.', state: 'setup', view: 'chambers' },
     { title: 'Starboard', description: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.', state: 'setup', view: 'starboard' },
     { title: 'Auto delete & slowmode', description: 'Delete messages after a set time in chosen channels and set slowmode. Auto delete requires the Member Worker tick.', state: 'setup', view: 'auto-delete' },

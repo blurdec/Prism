@@ -1,0 +1,1360 @@
+{
+ "note": "Server setup templates. Order matters: the first channel of the first category is welcome or rules. Keep 3-5 channels per category. Role permissions never include ADMINISTRATOR.",
+ "templates": [
+  {
+   "id": "community",
+   "labels": {
+    "en": "Community",
+    "th": "ชุมชน"
+   },
+   "description": {
+    "en": "A general community with events, voice and support.",
+    "th": "ชุมชนทั่วไป มีกิจกรรม ห้องเสียง และช่องช่วยเหลือ"
+   },
+   "roles": [
+    {
+     "key": "admin",
+     "names": {
+      "en": "Admin",
+      "th": "แอดมิน"
+     },
+     "color": "#c084fc",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "KICK_MEMBERS",
+      "BAN_MEMBERS",
+      "MODERATE_MEMBERS",
+      "MANAGE_CHANNELS",
+      "MANAGE_ROLES",
+      "VIEW_AUDIT_LOG"
+     ]
+    },
+    {
+     "key": "mod",
+     "names": {
+      "en": "Mod",
+      "th": "ม็อด"
+     },
+     "color": "#60a5fa",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "MODERATE_MEMBERS",
+      "KICK_MEMBERS"
+     ]
+    },
+    {
+     "key": "member",
+     "names": {
+      "en": "Member",
+      "th": "สมาชิก"
+     },
+     "color": "#5eead4",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "ADD_REACTIONS",
+      "EMBED_LINKS",
+      "ATTACH_FILES",
+      "CONNECT",
+      "SPEAK",
+      "USE_APPLICATION_COMMANDS",
+      "SEND_MESSAGES_IN_THREADS"
+     ]
+    }
+   ],
+   "categories": [
+    {
+     "key": "welcome",
+     "names": {
+      "en": "WELCOME",
+      "th": "ยินดีต้อนรับ"
+     },
+     "channels": [
+      {
+       "key": "welcome",
+       "type": "text",
+       "names": {
+        "en": "welcome",
+        "th": "ยินดีต้อนรับ"
+       },
+       "emoji": "👋",
+       "short": {
+        "en": "hello",
+        "th": "ทักทาย"
+       }
+      },
+      {
+       "key": "rules",
+       "type": "text",
+       "names": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "emoji": "📜",
+       "short": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "announcements",
+       "type": "announcement",
+       "names": {
+        "en": "announcements",
+        "th": "ประกาศ"
+       },
+       "emoji": "📣",
+       "short": {
+        "en": "news",
+        "th": "ข่าว"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "roles",
+       "type": "text",
+       "names": {
+        "en": "roles",
+        "th": "รับยศ"
+       },
+       "emoji": "🎀",
+       "short": {
+        "en": "roles",
+        "th": "ยศ"
+       }
+      },
+      {
+       "key": "introductions",
+       "type": "text",
+       "names": {
+        "en": "introductions",
+        "th": "แนะนำตัว"
+       },
+       "emoji": "🌸",
+       "short": {
+        "en": "intro",
+        "th": "แนะนำตัว"
+       }
+      }
+     ]
+    },
+    {
+     "key": "general",
+     "names": {
+      "en": "GENERAL",
+      "th": "พูดคุย"
+     },
+     "channels": [
+      {
+       "key": "general",
+       "type": "text",
+       "names": {
+        "en": "general",
+        "th": "พูดคุย"
+       },
+       "emoji": "💬",
+       "short": {
+        "en": "chat",
+        "th": "คุย"
+       }
+      },
+      {
+       "key": "media",
+       "type": "text",
+       "names": {
+        "en": "media",
+        "th": "รูปและคลิป"
+       },
+       "emoji": "📷",
+       "short": {
+        "en": "media",
+        "th": "สื่อ"
+       }
+      },
+      {
+       "key": "off-topic",
+       "type": "text",
+       "names": {
+        "en": "off-topic",
+        "th": "นอกเรื่อง"
+       },
+       "emoji": "🍡",
+       "short": {
+        "en": "random",
+        "th": "สุ่ม"
+       }
+      },
+      {
+       "key": "bot-commands",
+       "type": "text",
+       "names": {
+        "en": "bot-commands",
+        "th": "คำสั่งบอท"
+       },
+       "emoji": "🧩",
+       "short": {
+        "en": "bots",
+        "th": "บอท"
+       }
+      }
+     ]
+    },
+    {
+     "key": "events",
+     "names": {
+      "en": "EVENTS",
+      "th": "กิจกรรม"
+     },
+     "channels": [
+      {
+       "key": "events",
+       "type": "text",
+       "names": {
+        "en": "events",
+        "th": "กิจกรรม"
+       },
+       "emoji": "🌈",
+       "short": {
+        "en": "events",
+        "th": "กิจกรรม"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "giveaways",
+       "type": "text",
+       "names": {
+        "en": "giveaways",
+        "th": "แจกของ"
+       },
+       "emoji": "🎉",
+       "short": {
+        "en": "gw",
+        "th": "แจก"
+       }
+      },
+      {
+       "key": "event-chat",
+       "type": "text",
+       "names": {
+        "en": "event-chat",
+        "th": "คุยกิจกรรม"
+       },
+       "emoji": "🎲",
+       "short": {
+        "en": "ev-chat",
+        "th": "คุยงาน"
+       }
+      },
+      {
+       "key": "event-ideas",
+       "type": "text",
+       "names": {
+        "en": "event-ideas",
+        "th": "เสนอกิจกรรม"
+       },
+       "emoji": "💡",
+       "short": {
+        "en": "ideas",
+        "th": "เสนอ"
+       }
+      }
+     ]
+    },
+    {
+     "key": "voice",
+     "names": {
+      "en": "VOICE",
+      "th": "ห้องเสียง"
+     },
+     "channels": [
+      {
+       "key": "lounge",
+       "type": "voice",
+       "names": {
+        "en": "Lounge",
+        "th": "นั่งเล่น"
+       },
+       "emoji": "🎧"
+      },
+      {
+       "key": "music",
+       "type": "voice",
+       "names": {
+        "en": "Music",
+        "th": "ฟังเพลง"
+       },
+       "emoji": "🎵"
+      },
+      {
+       "key": "chill",
+       "type": "voice",
+       "names": {
+        "en": "Chill",
+        "th": "ชิล"
+       },
+       "emoji": "🌙"
+      },
+      {
+       "key": "gaming-vc",
+       "type": "voice",
+       "names": {
+        "en": "Game Night",
+        "th": "เล่นเกม"
+       },
+       "emoji": "🎮"
+      }
+     ]
+    },
+    {
+     "key": "support",
+     "names": {
+      "en": "SUPPORT",
+      "th": "ช่วยเหลือ"
+     },
+     "channels": [
+      {
+       "key": "help",
+       "type": "text",
+       "names": {
+        "en": "help",
+        "th": "ถามตอบ"
+       },
+       "emoji": "❓",
+       "short": {
+        "en": "help",
+        "th": "ถาม"
+       }
+      },
+      {
+       "key": "tickets",
+       "type": "text",
+       "names": {
+        "en": "tickets",
+        "th": "แจ้งปัญหา"
+       },
+       "emoji": "🎫",
+       "short": {
+        "en": "tckt",
+        "th": "แจ้ง"
+       }
+      },
+      {
+       "key": "feedback",
+       "type": "text",
+       "names": {
+        "en": "feedback",
+        "th": "ข้อเสนอแนะ"
+       },
+       "emoji": "💌",
+       "short": {
+        "en": "ideas",
+        "th": "ไอเดีย"
+       }
+      },
+      {
+       "key": "faq",
+       "type": "text",
+       "names": {
+        "en": "faq",
+        "th": "คำถามที่พบบ่อย"
+       },
+       "emoji": "📌",
+       "short": {
+        "en": "faq",
+        "th": "faq"
+       },
+       "readOnly": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gaming",
+   "labels": {
+    "en": "Gaming",
+    "th": "เกมมิ่ง"
+   },
+   "description": {
+    "en": "Find teammates, share clips and jump into squad voice channels.",
+    "th": "หาเพื่อนเล่น แชร์คลิป และเข้าห้องเสียงทีม"
+   },
+   "roles": [
+    {
+     "key": "admin",
+     "names": {
+      "en": "Admin",
+      "th": "แอดมิน"
+     },
+     "color": "#c084fc",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "KICK_MEMBERS",
+      "BAN_MEMBERS",
+      "MODERATE_MEMBERS",
+      "MANAGE_CHANNELS",
+      "MANAGE_ROLES",
+      "VIEW_AUDIT_LOG"
+     ]
+    },
+    {
+     "key": "mod",
+     "names": {
+      "en": "Mod",
+      "th": "ม็อด"
+     },
+     "color": "#60a5fa",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "MODERATE_MEMBERS",
+      "KICK_MEMBERS"
+     ]
+    },
+    {
+     "key": "member",
+     "names": {
+      "en": "Member",
+      "th": "สมาชิก"
+     },
+     "color": "#5eead4",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "ADD_REACTIONS",
+      "EMBED_LINKS",
+      "ATTACH_FILES",
+      "CONNECT",
+      "SPEAK",
+      "USE_APPLICATION_COMMANDS",
+      "SEND_MESSAGES_IN_THREADS"
+     ]
+    }
+   ],
+   "categories": [
+    {
+     "key": "info",
+     "names": {
+      "en": "INFO",
+      "th": "ข้อมูล"
+     },
+     "channels": [
+      {
+       "key": "welcome",
+       "type": "text",
+       "names": {
+        "en": "welcome",
+        "th": "ยินดีต้อนรับ"
+       },
+       "emoji": "👋",
+       "short": {
+        "en": "hello",
+        "th": "ทักทาย"
+       }
+      },
+      {
+       "key": "rules",
+       "type": "text",
+       "names": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "emoji": "📜",
+       "short": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "announcements",
+       "type": "announcement",
+       "names": {
+        "en": "announcements",
+        "th": "ประกาศ"
+       },
+       "emoji": "📣",
+       "short": {
+        "en": "news",
+        "th": "ข่าว"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "roles",
+       "type": "text",
+       "names": {
+        "en": "roles",
+        "th": "รับยศ"
+       },
+       "emoji": "🎀",
+       "short": {
+        "en": "roles",
+        "th": "ยศ"
+       }
+      }
+     ]
+    },
+    {
+     "key": "community",
+     "names": {
+      "en": "COMMUNITY",
+      "th": "ชุมชน"
+     },
+     "channels": [
+      {
+       "key": "general",
+       "type": "text",
+       "names": {
+        "en": "general",
+        "th": "พูดคุย"
+       },
+       "emoji": "💬",
+       "short": {
+        "en": "chat",
+        "th": "คุย"
+       }
+      },
+      {
+       "key": "off-topic",
+       "type": "text",
+       "names": {
+        "en": "off-topic",
+        "th": "นอกเรื่อง"
+       },
+       "emoji": "🍡",
+       "short": {
+        "en": "random",
+        "th": "สุ่ม"
+       }
+      },
+      {
+       "key": "media",
+       "type": "text",
+       "names": {
+        "en": "media",
+        "th": "คลิปเกม"
+       },
+       "emoji": "🎬",
+       "short": {
+        "en": "clips",
+        "th": "คลิป"
+       }
+      },
+      {
+       "key": "feedback",
+       "type": "text",
+       "names": {
+        "en": "feedback",
+        "th": "ข้อเสนอแนะ"
+       },
+       "emoji": "💌",
+       "short": {
+        "en": "ideas",
+        "th": "ไอเดีย"
+       }
+      }
+     ]
+    },
+    {
+     "key": "lfg",
+     "names": {
+      "en": "LFG",
+      "th": "หาทีม"
+     },
+     "channels": [
+      {
+       "key": "lfg",
+       "type": "text",
+       "names": {
+        "en": "looking-for-group",
+        "th": "หาเพื่อนเล่น"
+       },
+       "emoji": "🎮",
+       "short": {
+        "en": "lfg",
+        "th": "หาทีม"
+       }
+      },
+      {
+       "key": "ranked",
+       "type": "text",
+       "names": {
+        "en": "ranked",
+        "th": "แรงค์"
+       },
+       "emoji": "🏆",
+       "short": {
+        "en": "ranked",
+        "th": "แรงค์"
+       }
+      },
+      {
+       "key": "casual",
+       "type": "text",
+       "names": {
+        "en": "casual",
+        "th": "เล่นชิล"
+       },
+       "emoji": "🎲",
+       "short": {
+        "en": "casual",
+        "th": "ชิล"
+       }
+      },
+      {
+       "key": "tournaments",
+       "type": "text",
+       "names": {
+        "en": "tournaments",
+        "th": "ทัวร์นาเมนต์"
+       },
+       "emoji": "🎉",
+       "short": {
+        "en": "tourney",
+        "th": "ทัวร์"
+       }
+      }
+     ]
+    },
+    {
+     "key": "voice",
+     "names": {
+      "en": "VOICE",
+      "th": "ห้องเสียง"
+     },
+     "channels": [
+      {
+       "key": "squad-1",
+       "type": "voice",
+       "names": {
+        "en": "Squad 1",
+        "th": "ทีม 1"
+       },
+       "emoji": "🎧"
+      },
+      {
+       "key": "squad-2",
+       "type": "voice",
+       "names": {
+        "en": "Squad 2",
+        "th": "ทีม 2"
+       },
+       "emoji": "🎮"
+      },
+      {
+       "key": "lounge",
+       "type": "voice",
+       "names": {
+        "en": "Lounge",
+        "th": "นั่งเล่น"
+       },
+       "emoji": "🍡"
+      },
+      {
+       "key": "afk",
+       "type": "voice",
+       "names": {
+        "en": "AFK",
+        "th": "พักก่อน"
+       },
+       "emoji": "🌙"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "study",
+   "labels": {
+    "en": "Study / Class",
+    "th": "เรียน / ห้องเรียน"
+   },
+   "description": {
+    "en": "Focus rooms, subject channels, a help forum and shared resources.",
+    "th": "ห้องโฟกัส ห้องตามวิชา ฟอรัมถามตอบ และแหล่งข้อมูล"
+   },
+   "roles": [
+    {
+     "key": "admin",
+     "names": {
+      "en": "Teacher",
+      "th": "ผู้สอน"
+     },
+     "color": "#c084fc",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "KICK_MEMBERS",
+      "BAN_MEMBERS",
+      "MODERATE_MEMBERS",
+      "MANAGE_CHANNELS",
+      "MANAGE_ROLES",
+      "VIEW_AUDIT_LOG"
+     ]
+    },
+    {
+     "key": "mod",
+     "names": {
+      "en": "Helper",
+      "th": "ผู้ช่วย"
+     },
+     "color": "#60a5fa",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "MODERATE_MEMBERS",
+      "KICK_MEMBERS"
+     ]
+    },
+    {
+     "key": "member",
+     "names": {
+      "en": "Student",
+      "th": "นักเรียน"
+     },
+     "color": "#5eead4",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "ADD_REACTIONS",
+      "EMBED_LINKS",
+      "ATTACH_FILES",
+      "CONNECT",
+      "SPEAK",
+      "USE_APPLICATION_COMMANDS",
+      "SEND_MESSAGES_IN_THREADS"
+     ]
+    }
+   ],
+   "categories": [
+    {
+     "key": "welcome",
+     "names": {
+      "en": "WELCOME",
+      "th": "ยินดีต้อนรับ"
+     },
+     "channels": [
+      {
+       "key": "welcome",
+       "type": "text",
+       "names": {
+        "en": "welcome",
+        "th": "ยินดีต้อนรับ"
+       },
+       "emoji": "👋",
+       "short": {
+        "en": "hello",
+        "th": "ทักทาย"
+       }
+      },
+      {
+       "key": "rules",
+       "type": "text",
+       "names": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "emoji": "📜",
+       "short": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "announcements",
+       "type": "announcement",
+       "names": {
+        "en": "announcements",
+        "th": "ประกาศ"
+       },
+       "emoji": "📣",
+       "short": {
+        "en": "news",
+        "th": "ข่าว"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "roles",
+       "type": "text",
+       "names": {
+        "en": "roles",
+        "th": "รับยศ"
+       },
+       "emoji": "🎀",
+       "short": {
+        "en": "roles",
+        "th": "ยศ"
+       }
+      }
+     ]
+    },
+    {
+     "key": "focus",
+     "names": {
+      "en": "FOCUS",
+      "th": "โฟกัส"
+     },
+     "channels": [
+      {
+       "key": "focus-room",
+       "type": "voice",
+       "names": {
+        "en": "Focus Room",
+        "th": "ห้องโฟกัส"
+       },
+       "emoji": "📚"
+      },
+      {
+       "key": "pomodoro",
+       "type": "voice",
+       "names": {
+        "en": "Pomodoro",
+        "th": "โพโมโดโร"
+       },
+       "emoji": "🧠"
+      },
+      {
+       "key": "quiet-study",
+       "type": "voice",
+       "names": {
+        "en": "Quiet Study",
+        "th": "อ่านเงียบ"
+       },
+       "emoji": "🌙"
+      },
+      {
+       "key": "group-study",
+       "type": "voice",
+       "names": {
+        "en": "Group Study",
+        "th": "ติวกลุ่ม"
+       },
+       "emoji": "🤝"
+      }
+     ]
+    },
+    {
+     "key": "subjects",
+     "names": {
+      "en": "SUBJECTS",
+      "th": "รายวิชา"
+     },
+     "channels": [
+      {
+       "key": "math",
+       "type": "text",
+       "names": {
+        "en": "math",
+        "th": "คณิตศาสตร์"
+       },
+       "emoji": "🧩",
+       "short": {
+        "en": "math",
+        "th": "คณิต"
+       }
+      },
+      {
+       "key": "science",
+       "type": "text",
+       "names": {
+        "en": "science",
+        "th": "วิทยาศาสตร์"
+       },
+       "emoji": "💡",
+       "short": {
+        "en": "sci",
+        "th": "วิทย์"
+       }
+      },
+      {
+       "key": "languages",
+       "type": "text",
+       "names": {
+        "en": "languages",
+        "th": "ภาษา"
+       },
+       "emoji": "💬",
+       "short": {
+        "en": "lang",
+        "th": "ภาษา"
+       }
+      },
+      {
+       "key": "study-chat",
+       "type": "text",
+       "names": {
+        "en": "study-chat",
+        "th": "คุยเรื่องเรียน"
+       },
+       "emoji": "📝",
+       "short": {
+        "en": "study",
+        "th": "เรียน"
+       }
+      }
+     ]
+    },
+    {
+     "key": "help",
+     "names": {
+      "en": "HELP",
+      "th": "ถามตอบ"
+     },
+     "channels": [
+      {
+       "key": "questions",
+       "type": "forum",
+       "names": {
+        "en": "questions",
+        "th": "ถามการบ้าน"
+       },
+       "emoji": "❓",
+       "short": {
+        "en": "ask",
+        "th": "ถาม"
+       }
+      },
+      {
+       "key": "study-groups",
+       "type": "text",
+       "names": {
+        "en": "study-groups",
+        "th": "กลุ่มติว"
+       },
+       "emoji": "🤝",
+       "short": {
+        "en": "groups",
+        "th": "ติว"
+       }
+      },
+      {
+       "key": "homework-help",
+       "type": "text",
+       "names": {
+        "en": "homework-help",
+        "th": "ช่วยการบ้าน"
+       },
+       "emoji": "🙋",
+       "short": {
+        "en": "hw-help",
+        "th": "การบ้าน"
+       }
+      },
+      {
+       "key": "exam-prep",
+       "type": "text",
+       "names": {
+        "en": "exam-prep",
+        "th": "เตรียมสอบ"
+       },
+       "emoji": "🏆",
+       "short": {
+        "en": "exams",
+        "th": "สอบ"
+       }
+      }
+     ]
+    },
+    {
+     "key": "resources",
+     "names": {
+      "en": "RESOURCES",
+      "th": "แหล่งข้อมูล"
+     },
+     "channels": [
+      {
+       "key": "notes",
+       "type": "text",
+       "names": {
+        "en": "notes",
+        "th": "สรุปบทเรียน"
+       },
+       "emoji": "📝",
+       "short": {
+        "en": "notes",
+        "th": "สรุป"
+       }
+      },
+      {
+       "key": "links",
+       "type": "text",
+       "names": {
+        "en": "links",
+        "th": "ลิงก์"
+       },
+       "emoji": "🔗",
+       "short": {
+        "en": "links",
+        "th": "ลิงก์"
+       }
+      },
+      {
+       "key": "books",
+       "type": "text",
+       "names": {
+        "en": "books",
+        "th": "หนังสือ"
+       },
+       "emoji": "📚",
+       "short": {
+        "en": "books",
+        "th": "หนังสือ"
+       }
+      },
+      {
+       "key": "tools",
+       "type": "text",
+       "names": {
+        "en": "tools",
+        "th": "เครื่องมือ"
+       },
+       "emoji": "🔧",
+       "short": {
+        "en": "tools",
+        "th": "เครื่องมือ"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "creator",
+   "labels": {
+    "en": "Creator / Streamer",
+    "th": "ครีเอเตอร์ / สตรีมเมอร์"
+   },
+   "description": {
+    "en": "Live and upload alerts, a fan community and stream voice rooms.",
+    "th": "แจ้งเตือนไลฟ์และคลิปใหม่ ชุมชนแฟน และห้องเสียงระหว่างสตรีม"
+   },
+   "roles": [
+    {
+     "key": "admin",
+     "names": {
+      "en": "Admin",
+      "th": "แอดมิน"
+     },
+     "color": "#c084fc",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "KICK_MEMBERS",
+      "BAN_MEMBERS",
+      "MODERATE_MEMBERS",
+      "MANAGE_CHANNELS",
+      "MANAGE_ROLES",
+      "VIEW_AUDIT_LOG"
+     ]
+    },
+    {
+     "key": "mod",
+     "names": {
+      "en": "Mod",
+      "th": "ม็อด"
+     },
+     "color": "#60a5fa",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "MANAGE_MESSAGES",
+      "MODERATE_MEMBERS",
+      "KICK_MEMBERS"
+     ]
+    },
+    {
+     "key": "member",
+     "names": {
+      "en": "Member",
+      "th": "สมาชิก"
+     },
+     "color": "#5eead4",
+     "permissions": [
+      "VIEW_CHANNEL",
+      "SEND_MESSAGES",
+      "READ_MESSAGE_HISTORY",
+      "ADD_REACTIONS",
+      "EMBED_LINKS",
+      "ATTACH_FILES",
+      "CONNECT",
+      "SPEAK",
+      "USE_APPLICATION_COMMANDS",
+      "SEND_MESSAGES_IN_THREADS"
+     ]
+    },
+    {
+     "key": "live-ping",
+     "names": {
+      "en": "Live Ping",
+      "th": "แจ้งเตือนไลฟ์"
+     },
+     "color": "#fb7185",
+     "permissions": []
+    }
+   ],
+   "categories": [
+    {
+     "key": "info",
+     "names": {
+      "en": "INFO",
+      "th": "ข้อมูล"
+     },
+     "channels": [
+      {
+       "key": "welcome",
+       "type": "text",
+       "names": {
+        "en": "welcome",
+        "th": "ยินดีต้อนรับ"
+       },
+       "emoji": "👋",
+       "short": {
+        "en": "hello",
+        "th": "ทักทาย"
+       }
+      },
+      {
+       "key": "rules",
+       "type": "text",
+       "names": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "emoji": "📜",
+       "short": {
+        "en": "rules",
+        "th": "กฎ"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "announcements",
+       "type": "announcement",
+       "names": {
+        "en": "announcements",
+        "th": "ประกาศ"
+       },
+       "emoji": "📣",
+       "short": {
+        "en": "news",
+        "th": "ข่าว"
+       },
+       "readOnly": true
+      },
+      {
+       "key": "schedule",
+       "type": "text",
+       "names": {
+        "en": "schedule",
+        "th": "ตารางไลฟ์"
+       },
+       "emoji": "📅",
+       "short": {
+        "en": "sched",
+        "th": "ตาราง"
+       },
+       "readOnly": true
+      }
+     ]
+    },
+    {
+     "key": "live",
+     "names": {
+      "en": "LIVE ALERTS",
+      "th": "แจ้งเตือนไลฟ์"
+     },
+     "channels": [
+      {
+       "key": "live-now",
+       "type": "text",
+       "names": {
+        "en": "live-now",
+        "th": "ไลฟ์ตอนนี้"
+       },
+       "emoji": "📺",
+       "short": {
+        "en": "live",
+        "th": "ไลฟ์"
+       },
+       "readOnly": true,
+       "integration": "live-alerts"
+      },
+      {
+       "key": "uploads",
+       "type": "text",
+       "names": {
+        "en": "uploads",
+        "th": "คลิปใหม่"
+       },
+       "emoji": "🎬",
+       "short": {
+        "en": "uploads",
+        "th": "คลิปใหม่"
+       },
+       "readOnly": true,
+       "integration": "live-alerts"
+      },
+      {
+       "key": "clips",
+       "type": "text",
+       "names": {
+        "en": "clips",
+        "th": "คลิปแฟน"
+       },
+       "emoji": "✨",
+       "short": {
+        "en": "clips",
+        "th": "คลิป"
+       }
+      },
+      {
+       "key": "highlights",
+       "type": "text",
+       "names": {
+        "en": "highlights",
+        "th": "ไฮไลต์"
+       },
+       "emoji": "⭐",
+       "short": {
+        "en": "hl",
+        "th": "ไฮไลต์"
+       }
+      }
+     ]
+    },
+    {
+     "key": "community",
+     "names": {
+      "en": "COMMUNITY",
+      "th": "ชุมชน"
+     },
+     "channels": [
+      {
+       "key": "general",
+       "type": "text",
+       "names": {
+        "en": "general",
+        "th": "พูดคุย"
+       },
+       "emoji": "💬",
+       "short": {
+        "en": "chat",
+        "th": "คุย"
+       }
+      },
+      {
+       "key": "fan-art",
+       "type": "text",
+       "names": {
+        "en": "fan-art",
+        "th": "แฟนอาร์ต"
+       },
+       "emoji": "🎨",
+       "short": {
+        "en": "art",
+        "th": "อาร์ต"
+       }
+      },
+      {
+       "key": "suggestions",
+       "type": "text",
+       "names": {
+        "en": "suggestions",
+        "th": "เสนอคอนเทนต์"
+       },
+       "emoji": "💡",
+       "short": {
+        "en": "ideas",
+        "th": "ไอเดีย"
+       }
+      },
+      {
+       "key": "off-topic",
+       "type": "text",
+       "names": {
+        "en": "off-topic",
+        "th": "นอกเรื่อง"
+       },
+       "emoji": "🍡",
+       "short": {
+        "en": "random",
+        "th": "สุ่ม"
+       }
+      }
+     ]
+    },
+    {
+     "key": "voice",
+     "names": {
+      "en": "VOICE",
+      "th": "ห้องเสียง"
+     },
+     "channels": [
+      {
+       "key": "stream-lounge",
+       "type": "voice",
+       "names": {
+        "en": "Stream Lounge",
+        "th": "ดูไลฟ์ด้วยกัน"
+       },
+       "emoji": "🎤"
+      },
+      {
+       "key": "chill",
+       "type": "voice",
+       "names": {
+        "en": "Chill",
+        "th": "ชิล"
+       },
+       "emoji": "🎧"
+      },
+      {
+       "key": "collab",
+       "type": "voice",
+       "names": {
+        "en": "Collab",
+        "th": "คอลแลบ"
+       },
+       "emoji": "🤝"
+      },
+      {
+       "key": "music",
+       "type": "voice",
+       "names": {
+        "en": "Music",
+        "th": "ฟังเพลง"
+       },
+       "emoji": "🎵"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
