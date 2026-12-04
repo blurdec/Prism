@@ -13,6 +13,8 @@ import {
 const token = process.env.DISCORD_BOT_TOKEN?.trim()
 const relaySecret = process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim()
 const origin = process.env.PRISM_MEMBER_EVENTS_ORIGIN?.trim()
+// Match the Rust allowlist so only one worker handles joins and departures per guild.
+const rustMemberGuilds = new Set(process.env.PRISM_RUST_MEMBER_GUILD_IDS?.split(',').map(id => id.trim()))
 // Message text in server logs needs Discord's privileged Message Content intent. Leave it off to log
 // edits and deletions without their text.
 const messageContent = process.env.PRISM_MEMBER_MESSAGE_CONTENT?.trim() === 'true'
@@ -78,6 +80,7 @@ async function send(guildId: string, server: string, changes: Record<string, unk
 
 function memberEvent(member: GuildMember | PartialGuildMember, kind: 'join' | 'leave') {
   const { user, guild } = member
+  if (rustMemberGuilds.has(guild.id)) return
   const id = kind === 'join' && member.joinedTimestamp ? user.id + ':' + member.joinedTimestamp : randomUUID()
   void send(guild.id, guild.name, {
     kind, id, userId: user.id, username: user.globalName ?? user.username,

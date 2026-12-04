@@ -50,6 +50,8 @@ The single Gateway worker reports its shard IDs, connection state, heartbeat lat
 
 The member worker is a separate process and can run without Lavalink. Run one member worker for the Prism bot.
 
+To let Rust handle joins and departures in selected servers, set the same `PRISM_RUST_MEMBER_GUILD_IDS` on both workers. Node continues to run the remaining member features and scheduled work. See the [Rust rollout instructions](../discord-bot/README.md#enable-member-events-for-test-servers).
+
 1. Enable **Server Members Intent** in Discord Developer Portal → Bot. Ensure Prism can view and send in the chosen channels. Grant Embed Links for embed messages.
 2. Set a shared random relay secret of at least 32 characters as `PRISM_MEMBER_EVENTS_TOKEN` on the web deployment and the member worker. Set `PRISM_MEMBER_EVENTS_ORIGIN` on the worker to the HTTPS Prism web origin and set `DISCORD_BOT_TOKEN` to Prism's token.
 3. On Node.js 24 run `npm ci && npm run build` from this directory, then launch `npm run start:members` under your host's process manager. With the included Dockerfile, use `node dist/src/member-events.js` as the container command.

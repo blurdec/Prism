@@ -1,15 +1,18 @@
 use serenity::all::{
-    Context, CreateAllowedMentions, CreateMessage, EventHandler, GatewayIntents, GuildId, Message,
-    Ready, UserId,
+    Context, CreateAllowedMentions, CreateMessage, EventHandler, GatewayIntents, GuildId, Member,
+    Message, Ready, User, UserId,
 };
 use serenity::{Client, async_trait};
 use std::{collections::HashSet, env, process::ExitCode, sync::OnceLock};
 use tokio::sync::Semaphore;
 
+mod members;
+
 struct Bot {
     guilds: HashSet<GuildId>,
     bot_id: OnceLock<UserId>,
     replies: Semaphore,
+    members: Option<members::Relay>,
 }
 
 #[async_trait]
@@ -17,6 +20,34 @@ impl EventHandler for Bot {
     async fn ready(&self, _: Context, ready: Ready) {
         let _ = self.bot_id.set(ready.user.id);
         println!("Prism Rust bot connected to Discord.");
+    }
+
+    async fn guild_member_addition(&self, ctx: Context, member: Member) {
+        if let Some(relay) = &self.members {
+            relay
+                .forward(
+                    &ctx,
+                    member.guild_id,
+                    &member.user,
+                    member.joined_at,
+                    members::Kind::Join,
+                )
+                .await;
+        }
+    }
+
+    async fn guild_member_removal(
+        &self,
+        ctx: Context,
+        guild_id: GuildId,
+        user: User,
+        _: Option<Member>,
+    ) {
+        if let Some(relay) = &self.members {
+            relay
+                .forward(&ctx, guild_id, &user, None, members::Kind::Leave)
+                .await;
+        }
     }
 
     async fn message(&self, ctx: Context, message: Message) {
@@ -99,18 +130,33 @@ async fn run() -> Result<(), &'static str> {
         return Err("Set DISCORD_BOT_TOKEN before starting Prism.");
     }
     let guilds = guild_ids(&env::var("PRISM_RUST_GUILD_IDS").unwrap_or_default())?;
+    let member_ids = env::var("PRISM_RUST_MEMBER_GUILD_IDS").unwrap_or_default();
+    let members = if member_ids.trim().is_empty() {
+        None
+    } else {
+        let member_guilds = guild_ids(&member_ids).map_err(
+            |_| "Set PRISM_RUST_MEMBER_GUILD_IDS to comma-separated Discord server IDs.",
+        )?;
+        Some(members::Relay::new(
+            member_guilds,
+            &env::var("PRISM_MEMBER_EVENTS_ORIGIN").unwrap_or_default(),
+            &env::var("PRISM_MEMBER_EVENTS_TOKEN").unwrap_or_default(),
+        )?)
+    };
+    let mut intents = GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES;
+    if members.is_some() {
+        intents |= GatewayIntents::GUILD_MEMBERS;
+    }
     let bot = Bot {
         guilds,
+        members,
         bot_id: OnceLock::new(),
         replies: Semaphore::new(8),
     };
-    let mut client = Client::builder(
-        token.trim(),
-        GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES,
-    )
-    .event_handler(bot)
-    .await
-    .map_err(|_| "Prism could not create a Discord client. Check the bot token and network.")?;
+    let mut client = Client::builder(token.trim(), intents)
+        .event_handler(bot)
+        .await
+        .map_err(|_| "Prism could not create a Discord client. Check the bot token and network.")?;
 
     #[cfg(unix)]
     let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())

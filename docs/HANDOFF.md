@@ -15,6 +15,13 @@
 - ตรวจด้วย Rust 1.100.1 ผ่าน `cargo fmt --check`, Clippy แบบปฏิเสธคำเตือน, `cargo build --locked` และเทสต์ 2 รายการ ตรวจไบนารีว่าหยุดเมื่อไม่มี token หรือรหัสกิลด์ผิด โดยยังไม่ได้ล็อกอิน Discord จริง
 - รัน Rust Worker บนโฮสต์ที่เชื่อม Discord Gateway ได้ ตั้ง `DISCORD_BOT_TOKEN` กับ `PRISM_RUST_GUILD_IDS` แล้วลองแท็กบอทและพิมพ์ `ping` ในกิลด์ทดสอบ [คู่มือรันบอท Rust](../apps/discord-bot/README.md)
 
+### เหตุการณ์สมาชิกเข้า–ออกผ่าน Rust
+
+- เปิดเฉพาะกิลด์ใน `PRISM_RUST_MEMBER_GUILD_IDS` แล้วให้ Node ข้ามเหตุการณ์เข้า–ออกของกิลด์เหล่านั้น งานจาก Gateway ประเภทอื่นและงานตามเวลายังคงรันที่ Node การลงทะเบียนคำสั่งและ schema ฐานข้อมูลใช้ของเดิม
+- Rust ส่งเหตุการณ์ผ่าน HTTPS พร้อม relay token เดิม และตรวจเวลาเข้ากิลด์ปัจจุบันกับ Discord ก่อนส่ง Auto Role แบบหน่วงเวลา จำกัดคำขอ 12 เหตุการณ์ต่อนาทีต่อกิลด์และ 24 คำขอพร้อมกัน คิวหน่วงเวลาอยู่ในหน่วยความจำ การส่งแต่ละเหตุการณ์พยายามครั้งเดียว
+- Rust format, Clippy, build และเทสต์ 5 รายการผ่าน รวมรูปแบบ JSON ของ relay และเวลาหน่วง เทสต์ Node Worker 28 และเว็บเฉพาะ Invite กับ Safety 6 ผ่าน ตรวจ Compose ว่าส่งค่ารหัสกิลด์ให้ Node และตรวจว่าไบนารีหยุดก่อนเชื่อม Discord เมื่อเปิด relay โดยไม่มี token
+- การเปิดใช้งานจริงยังรอ Server Members Intent, โฮสต์ที่รันต่อเนื่อง, relay token และการทดสอบกิลด์ด้วยบัญชีสมาชิกจริง ตั้งรหัสกิลด์ให้ตรงกันทั้งสอง Worker ก่อนทดสอบ [ขั้นตอนเปิดใช้](../apps/discord-bot/README.md#enable-member-events-for-test-servers)
+
 <a id="invites-and-activity"></a>
 
 ## 4 ธันวาคม 2026 · Invites และ Activity Log บน main
