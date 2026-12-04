@@ -397,6 +397,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 | วันที่ UTC | งาน | หลักฐานและงานต่อ |
 | --- | --- | --- |
+| 2026-12-04 | Rebrand ส่วนที่เหลือ (แทน PR #7) | คุกกี้ Dashboard และ invite-state เป็น `prism-*` (ต้องล็อกอินใหม่หนึ่งครั้งหลัง deploy), คีย์ localStorage ของ demo wallet และ `prism:dashboard:*` อ่านคีย์ `neon` เดิมแล้วย้ายเมื่อบันทึก, pack id `prism`, `PRISM_PRIVACY_CONTACT_EMAIL` อ่าน `NEON_` สำรอง lint, typecheck, unit 142, integration 72 (+1 ข้าม) ผ่าน งานต่อคือ merge แล้วล็อกอินบน Production ใหม่ เริ่มที่ `apps/web/lib/dashboard/session.ts` ดู [README](../README.md#สถานะงานและงานค้าง) |
 | 2026-12-04 | จัดระเบียบ branch และ PR | ลบ branch ที่ merge แล้ว 16 อันหลังตรวจว่าหัว branch ตรงกับ commit ที่ PR merge ปิด PR #1, #2, #4, #8 และลบ branch ของ PR เหล่านั้นกับ `codex/prism-button-roles` หลังเทียบทีละบรรทัดกับ main เหลือ PR #7 ซึ่งควรทำใหม่จาก main ดู [README](../README.md#สถานะงานและงานค้าง) |
 | 2026-12-04 | Wave 4 · Go-live readiness | ตัวตรวจความพร้อม 19 โมดูลในหน้า Setup จากสิทธิ์ ยศ ห้อง Interactions endpoint, intents และ Member Worker จริง อ่านอย่างเดียว ทุกการตรวจผ่าน ขั้นต่อไปคือเปิดด้วยบัญชีแอดมินในกิลด์ทดสอบ [รายละเอียด](#wave-4-readiness) |
 | 2026-12-03 | Wave 3 · Server tools | Shards, Profiles + Facets, Chambers, Starboard, Scheduled/`/remind`, Auto delete + Slowmode, Staff managers และ Anti-nuke (แจ้งเตือน) ทุกการตรวจผ่าน Music control ข้ามเพราะ Lavalink ยังไม่ตั้งค่า ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-3-server-tools) |

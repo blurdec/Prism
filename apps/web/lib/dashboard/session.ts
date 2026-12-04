@@ -15,7 +15,7 @@ type CookieKind = 'oauth' | 'session' | 'invite-result'
 export type SessionCookieConfig = Pick<DiscordOAuthConfig, 'clientId' | 'origin' | 'secure' | 'sessionSecret'>
 
 export function cookieName(config: Pick<SessionCookieConfig, 'secure'>, kind: CookieKind) {
-  return `${config.secure ? '__Host-' : ''}neon-${kind}`
+  return `${config.secure ? '__Host-' : ''}prism-${kind}`
 }
 
 function cookieContext(config: SessionCookieConfig, kind: CookieKind) {

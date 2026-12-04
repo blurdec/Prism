@@ -16,14 +16,16 @@ export type Receipt = {
 type Wallet = { balance: number; entries: Receipt[] };
 
 const initialWallet: Wallet = { balance: 450, entries: [] };
-const storageKey = "neon-demo-wallet-v1";
+const storageKey = "prism-demo-wallet-v1";
+// Read wallets saved before the Prism rename; the next transaction moves them to storageKey.
+const legacyStorageKey = "neon-demo-wallet-v1";
 let wallet = initialWallet;
 let rawSnapshot: string | null | undefined;
 const subscribers = new Set<() => void>();
 
 function getWallet() {
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey);
     if (raw !== rawSnapshot) {
       rawSnapshot = raw;
       if (!raw) {
@@ -65,6 +67,7 @@ export function transact(id: string, label: ReceiptText, stake: number, outcome:
   try {
     const raw = JSON.stringify(wallet);
     localStorage.setItem(storageKey, raw);
+    localStorage.removeItem(legacyStorageKey);
     rawSnapshot = raw;
   } catch {
     // Retain the balance in memory if browser storage is unavailable.
