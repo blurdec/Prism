@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { communityLimits, commandNamePattern, reservedCommandNames, triggerMatches, type Autoresponder, type CustomCommand } from '@/lib/community/settings'
+import { commandAccessLimit, communityLimits, commandNamePattern, reservedCommandNames, triggerMatches, type Autoresponder, type CustomCommand } from '@/lib/community/settings'
 import {
   Checklist, LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData,
   type PickerChannel, type PickerRole, type Result,
@@ -28,6 +28,9 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
 
   if (!data) return <LoadState error={error} retry={() => setReload(value => value + 1)} />
   const commandList = commands ?? data.customCommands
+  const commandChannels = data.channels.filter(channel => [0, 2, 5, 13].includes(channel.type))
+    .map(channel => ({ id: channel.id, label: channelLabel(channel) }))
+  const commandRoles = roleOptions(data.roles)
   const ruleList = rules ?? data.autoresponders
   const editCommand = (index: number, value: Partial<CustomCommand>) => { setResult(null); setCommands(commandList.map((item, position) => position === index ? { ...item, ...value } : item)) }
   const editRule = (index: number, value: Partial<Autoresponder>) => { setResult(null); setRules(ruleList.map((item, position) => position === index ? { ...item, ...value } : item)) }
@@ -72,6 +75,10 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
       const nameProblem = !commandNamePattern.test(command.name) ? 'Use 1–32 lowercase letters, numbers, - or _.'
         : reservedCommandNames.includes(command.name) ? 'Prism already uses this name.'
           : commandList.some((item, position) => position !== index && item.name === command.name) ? 'Another command has this name.' : null
+      const access = command.access ?? { channels: [], roles: [] }
+      const includeUnavailable = (options: { id: string; label: string }[], selected: string[]) => [
+        ...options, ...selected.filter(id => !options.some(option => option.id === id)).map(id => ({ id, label: 'Unavailable (' + id + ')' })),
+      ]
       return <fieldset key={index} className="grid gap-3 rounded-xl border border-white/10 p-4">
         <legend className="px-1 text-sm font-medium">/{command.name || 'command'}</legend>
         <TextField label="Name" value={command.name} max={communityLimits.commandName} onChange={name => editCommand(index, { name: name.toLowerCase() })} hint={nameProblem ?? undefined} />
@@ -79,6 +86,14 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
         <TextField label="Reply" value={command.response} max={communityLimits.response} multiline onChange={response => editCommand(index, { response })} hint="Mentions in the reply never ping anyone." />
         <Toggle label="Only the member who used it sees the reply" checked={command.private} onChange={value => editCommand(index, { private: value })} />
         <SelectField label="Also give a role (optional)" value={command.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editCommand(index, { roleId })} />
+        <details className="space-y-3 rounded-lg border border-white/10 p-3">
+          <summary className="cursor-pointer text-sm font-medium">Command access{access.channels.length + access.roles.length ? ' · Restricted' : ''}</summary>
+          <p className="muted text-xs">Leave a list empty to allow all. When both lists are set, the member needs an allowed role and must use the command in a selected channel. Threads are separate channels.</p>
+          <Checklist legend="Allowed channels" items={includeUnavailable(commandChannels, access.channels)}
+            selected={access.channels} limit={commandAccessLimit} onChange={channels => editCommand(index, { access: { ...access, channels } })} />
+          <Checklist legend="Allowed roles" items={includeUnavailable(commandRoles, access.roles)}
+            selected={access.roles} limit={commandAccessLimit} onChange={roles => editCommand(index, { access: { ...access, roles } })} />
+        </details>
         <button type="button" className="button min-h-11 w-fit" onClick={() => { setResult(null); setCommands(commandList.filter((_, position) => position !== index)) }}>Remove command</button>
       </fieldset>
     })}

@@ -109,6 +109,14 @@ test('Prism’s missing permissions and role position are refused before saving'
   assert.match((await reward.json()).error, /Manage Roles/)
   const command = { name: 'vip', description: 'Get VIP', response: 'Done', private: true, roleId: staffRole }
   assert.equal((await saveAutomation(write('/api/dashboard/automation', 'PATCH', { module: 'customCommands', settings: [command] }, 'perm-3'))).status, 403)
+  const restricted = { ...command, roleId: null, access: { channels: [category], roles: [] } }
+  const forbiddenChannel = await saveAutomation(write('/api/dashboard/automation', 'PATCH', { module: 'customCommands', settings: [restricted] }, 'perm-command-channel'))
+  assert.equal(forbiddenChannel.status, 403)
+  assert.match((await forbiddenChannel.json()).error, /command access/)
+  const wrongRole = { ...restricted, access: { channels: [], roles: [category] } }
+  const forbiddenRole = await saveAutomation(write('/api/dashboard/automation', 'PATCH', { module: 'customCommands', settings: [wrongRole] }, 'perm-command-role'))
+  assert.equal(forbiddenRole.status, 403)
+  assert.match((await forbiddenRole.json()).error, /command access/)
   const poll = { kind: 'poll', requestId: 'req-00000002', channelId: category, question: 'Q?', answers: ['A', 'B'], hours: 1, multiselect: false }
   assert.equal((await postCommunity(write('/api/dashboard/community', 'POST', poll, 'perm-4'))).status, 403, 'not a text channel the viewer and Prism can use')
   const event = { kind: 'event', requestId: 'req-00000003', name: 'Night', description: '', location: 'Online', channelId: null,

@@ -7,7 +7,7 @@ import { isSnowflake } from '@/types/discord'
 import * as db from './database'
 import { earnsXp, levelFromXp, progress, rewardChanges, rollXp } from './levels'
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
-import { isRecord, type CommunitySettings, type LevelSettings } from './settings'
+import { canRunCustomCommand, isRecord, type CommunitySettings, type LevelSettings } from './settings'
 import {
   buildTranscript, parseTicketCustomId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
   ticketWelcomePayload, transcriptMessageLimit,
@@ -251,6 +251,9 @@ export async function handleCommand(rt: Runtime, ctx: InteractionContext, name: 
   }
   const command = settings.customCommands.find(item => item.name === name)
   if (!command) return null
+  if (!canRunCustomCommand(command, ctx.channelId, ctx.member.roles)) {
+    return { content: 'This command is restricted to specific channels or roles.', private: true }
+  }
   const roleId = command.roleId
   return {
     content: command.response, private: command.private,

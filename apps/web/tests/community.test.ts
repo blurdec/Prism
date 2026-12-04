@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { handleInteraction } from '../lib/discord/handler'
 import { earnsXp, levelFromXp, progress, rewardChanges, rollXp, xpForLevel } from '../lib/community/levels'
 import { eventPayload, giveawayPayload, parseCommunityPost, pollPayload, postNonce, winnerAnnouncement } from '../lib/community/posts'
-import { defaultCommunity, mirroredKeys, parseCommunityChange, readCommunity } from '../lib/community/settings'
+import { canRunCustomCommand, defaultCommunity, mirroredKeys, parseCommunityChange, readCommunity } from '../lib/community/settings'
 import {
   buildTranscript, componentText, panelPayload, parseTicketCustomId, signTranscriptLink, ticketChannelName, ticketOverwrites,
   ticketWelcomePayload, transcriptMessage, verifyTranscriptLink,
@@ -226,4 +226,18 @@ test('custom commands reply with the configured visibility and run role work aft
   assert.equal(unknown.data.flags, 64, 'unknown commands get the private unsupported reply')
   const ping = await (await handleInteraction(request({ ...base, type: 2, data: { type: 1, name: 'ping' } }), c.value)).json()
   assert.match(ping.data.content, /Pong/, 'built-in commands are unchanged')
+})
+
+test('custom slash commands keep legacy access and enforce both configured lists', () => {
+  const legacy = { name: 'rules', description: 'Show rules', response: 'Be kind.', private: false, roleId: null }
+  const command = { ...legacy, access: { channels: [channel], roles: [role] } }
+  const settings = readCommunity({ customCommands: [legacy, { ...command, name: 'restricted' }] })
+  assert.deepEqual(settings.customCommands, [legacy, { ...command, name: 'restricted' }])
+  assert.equal(canRunCustomCommand(legacy, guildId, []), true)
+  assert.equal(canRunCustomCommand(command, channel, [role]), true)
+  assert.equal(canRunCustomCommand(command, guildId, [role]), false)
+  assert.equal(canRunCustomCommand(command, channel, []), false)
+  for (const access of [{ channels: [channel, channel], roles: [] }, { channels: [], roles: ['not-a-role'] }, { channels: [] }, null]) {
+    assert.equal(parseCommunityChange({ module: 'customCommands', settings: [{ ...legacy, access }] }), null)
+  }
 })

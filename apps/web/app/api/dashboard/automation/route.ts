@@ -64,6 +64,13 @@ export async function PATCH(request: NextRequest) {
     }
     if (change.module === 'autoresponders' && !change.settings.every(rule => rule.channelIds.every(id => channels.some(channel => channel.id === id))))
       return fail(403, 'One of the selected channels is not visible to you and Prism.')
+    if (change.module === 'customCommands') {
+      const allowedChannels = new Set(pickerChannels(channels, [0, 2, 5, 13]).map(channel => channel.id))
+      const allowedRoles = new Set(context.roles.filter(role => role.id !== guildId).map(role => role.id))
+      if (change.settings.some(command => command.access && (
+        command.access.channels.some(id => !allowedChannels.has(id)) || command.access.roles.some(id => !allowedRoles.has(id))
+      ))) return fail(403, 'One of the command access channels or roles is unavailable in this server.')
+    }
     const stored = await db.readCommunitySettings(config, guildId)
     await db.saveCommunityModule(config, guildId, guildName, viewer.id, change)
     let notice: string | null = null

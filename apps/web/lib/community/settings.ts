@@ -34,7 +34,18 @@ export type LevelSettings = {
   voiceEnabled: boolean; voiceXpPerMinute: number
 }
 
-export type CustomCommand = { name: string; description: string; response: string; private: boolean; roleId: string | null }
+export const commandAccessLimit = 10
+export type CommandAccess = { channels: string[]; roles: string[] }
+export type CustomCommand = {
+  name: string; description: string; response: string; private: boolean; roleId: string | null
+  access?: CommandAccess
+}
+
+export function canRunCustomCommand(command: CustomCommand, channelId: string, roleIds: readonly string[]) {
+  const access = command.access
+  return !access || ((!access.channels.length || access.channels.includes(channelId))
+    && (!access.roles.length || roleIds.some(roleId => access.roles.includes(roleId))))
+}
 export const triggerMatches = ['exact', 'contains', 'starts'] as const
 export type TriggerMatch = (typeof triggerMatches)[number]
 export type Autoresponder = {
@@ -151,13 +162,24 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
     if (!Array.isArray(value) || value.length > communityLimits.commands) return null
     const commands: CustomCommand[] = []
     for (const item of value) {
-      if (!isRecord(item) || !exactKeys(item, ['name', 'description', 'response', 'private', 'roleId'])) return null
+      if (!isRecord(item)) return null
+      const keys = ['name', 'description', 'response', 'private', 'roleId']
+      const hasAccess = Object.hasOwn(item, 'access')
+      if (!exactKeys(item, hasAccess ? [...keys, 'access'] : keys)) return null
+      let access: CommandAccess | undefined
+      if (hasAccess) {
+        if (!isRecord(item.access) || !exactKeys(item.access, ['channels', 'roles'])) return null
+        const channels = idList(item.access.channels, commandAccessLimit)
+        const roles = idList(item.access.roles, commandAccessLimit)
+        if (!channels || !roles) return null
+        access = { channels, roles }
+      }
       const name = typeof item.name === 'string' && commandNamePattern.test(item.name) ? item.name : null
       const description = text(item.description, communityLimits.commandDescription)
       const response = text(item.response, communityLimits.response)
       if (!name || reservedCommandNames.includes(name) || commands.some(command => command.name === name)
         || !description || !response || typeof item.private !== 'boolean' || !optionalId(item.roleId)) return null
-      commands.push({ name, description, response, private: item.private, roleId: item.roleId })
+      commands.push({ name, description, response, private: item.private, roleId: item.roleId, ...(access && { access }) })
     }
     return commands
   },

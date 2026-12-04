@@ -35,7 +35,6 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Honeypot alerts', description: 'Notify staff privately when a member posts in a specific decoy channel.', state: 'setup', view: 'honeypot' },
     { title: 'Anti-nuke', description: 'Alert your team when one account makes many destructive changes quickly, and optionally remove its dangerous roles. Requires the Member Worker.', state: 'setup', view: 'anti-nuke' },
     { title: 'Raid protection', description: 'Score joins by account age, avatar, and join bursts, act on high-risk joins, and pause invites in an emergency. Requires the Member Worker.', state: 'setup', view: 'raid' },
-    { title: 'Command permissions', description: 'Limit Prism commands by Discord roles or channels from one place.', state: 'planned' },
   ] },
   { title: 'Members & roles', features: [
     { title: 'Welcome messages', description: 'Write a message or embed for new members with an optional member card image. Delivery uses the Member Worker.', state: 'setup', view: 'welcome' },
@@ -77,7 +76,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Suggestions', description: 'Publish a member suggestion form and review submissions in a private queue.', state: 'setup', view: 'suggestions' },
     { title: 'Polls', description: 'Post native Discord polls. Each member votes once, and a retried post is not sent twice.', state: 'setup', view: 'polls' },
     { title: 'Giveaways', description: 'One entry per member, a single fair draw, reroll, and automatic ending with the Member Worker.', state: 'setup', view: 'giveaways' },
-    { title: 'Rays · Custom commands', description: 'Add up to ten server slash commands that reply with your text and can give a role.', state: 'setup', view: 'custom-commands' },
+    { title: 'Rays · Custom commands', description: 'Create up to ten slash commands with custom replies, optional role rewards, and access by channel or role.', state: 'setup', view: 'custom-commands' },
     { title: 'Rays · Autoresponders', description: 'Reply to messages that match a trigger or give a role. Requires the Member Worker and the Message Content intent.', state: 'setup', view: 'autoresponders' },
     { title: 'Bot profile', description: 'Customize Prism’s nickname, bio, avatar, and banner for this Discord server.', state: 'setup', view: 'bot-profile' },
     { title: 'Sticky messages', description: 'Automatically repost a channel message after members chat. Requires the Member Worker.', state: 'setup', view: 'sticky-messages' },
