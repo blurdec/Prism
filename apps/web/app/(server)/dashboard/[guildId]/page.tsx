@@ -6,12 +6,14 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ChevronsUpDown, ArrowUpRight, BadgeCheck, BellRing, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, Link2, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
+import { ChevronsUpDown, ArrowUpRight, BadgeCheck, BellRing, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
-import { AuditList, ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
+import { ActivityLog } from '@/components/dashboard/activity-log'
+import type { ActivityQuery } from '@/lib/dashboard/activity-filters'
+import { ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
 import { EmbedEditor } from '@/components/dashboard/embed-editor'
 import { FeatureLibrary } from '@/components/dashboard/feature-library'
 import { QuickSetup } from '@/components/dashboard/quick-setup'
@@ -97,8 +99,7 @@ const groups = [
     { id: 'honeypot', label: 'Honeypot alerts', icon: ShieldQuestion },
   ] },
   { title: 'Welcome & Goodbye', items: [
-    { id: 'invite-insights', label: 'Invite insights', icon: Link2 },
-    { id: 'invite-tracking', label: 'Invite tracking', icon: Route },
+    { id: 'invite-tracking', label: 'Invites', icon: Route },
     { id: 'verification', label: 'Verification', icon: Fingerprint },
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
     { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
@@ -147,12 +148,14 @@ const managerViews: Record<string, StaffModule> = {
   chambers: 'chambers', starboard: 'starboard', scheduled: 'scheduled', 'auto-delete': 'autoDelete',
 }
 
-export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<{ view?: string | string[] }> }) {
-  const [{ guildId }, { view: request }] = await Promise.all([params, searchParams])
+export default async function GuildDashboardPage({ params, searchParams }: { params: GuildParams; searchParams: Promise<ActivityQuery> }) {
+  const [{ guildId }, query] = await Promise.all([params, searchParams])
+  const { view: request, tab } = query
+  if (request === 'invite-insights') redirect('/dashboard/' + encodeURIComponent(guildId) + '?view=invite-tracking&tab=links')
   if (request === 'decorator') redirect('/dashboard/' + encodeURIComponent(guildId) + '?view=server-setup')
   if (request === 'economy') redirect('/dashboard/' + encodeURIComponent(guildId) + '?view=shards')
   const requested: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
-  const needsDatabase = ['overview', 'analytics', 'activity', 'music'].includes(requested.id)
+  const needsDatabase = ['overview', 'analytics', 'music'].includes(requested.id)
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const data = await getDashboard(guildId, locale, needsDatabase)
@@ -317,7 +320,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <ChannelAccessCheck guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'activity' && <GuildSection primary id="activity" title="Activity log" description="Review recorded Prism events for this server." icon={History}>
-          <AuditList activity={stats?.activity} locale={locale} />
+          {!preview && <Suspense fallback={<p role="status">Loading recorded activity…</p>}><ActivityLog guildId={selectedGuild.id} serverPath={serverPath} query={query} /></Suspense>}
         </GuildSection>}
         {active.id === 'request-composer' && <GuildSection primary id={active.id} title={active.label}
           description="Prepare an order, support or payment request to copy into Discord." icon={active.icon}>
@@ -368,8 +371,13 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'notifications' && notificationSection}
         {active.id === 'club' && <ClubComparison locale={locale} />}
         {active.id === 'invite-tracking' && <GuildSection primary id={active.id} title={active.label}
-          description="See which invite accounts for a new member’s arrival when Discord provides enough information." icon={active.icon}>
-          {!preview && <InviteTrackingPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+          description="Review active invite links and recorded member joins." icon={active.icon}>
+          <nav className="flex flex-wrap gap-2" aria-label="Invite reports">
+            <Link className="button min-h-11" aria-current={tab === 'links' ? 'page' : undefined} href={serverPath + '?view=invite-tracking&tab=links'}>Link usage</Link>
+            <Link className="button min-h-11" aria-current={tab !== 'links' ? 'page' : undefined} href={serverPath + '?view=invite-tracking'}>Join history</Link>
+          </nav>
+          {!preview && (tab === 'links' ? <InviteInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />
+            : <InviteTrackingPanel key={selectedGuild.id} guildId={selectedGuild.id} />)}
         </GuildSection>}
         {active.id === 'reaction-roles' && <GuildSection primary id={active.id} title={active.label}
           description="Offer reaction roles on a message or let Prism add reactions automatically in chosen channels." icon={active.icon}>
@@ -394,10 +402,6 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'suggestions' && <GuildSection primary id={active.id} title={active.label}
           description="Collect member suggestions in Discord and review submissions here." icon={active.icon}>
           {!preview && <SuggestionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
-        </GuildSection>}
-        {active.id === 'invite-insights' && <GuildSection primary id={active.id} title={active.label}
-          description="See current Discord invite link usage by inviter." icon={active.icon}>
-          {!preview && <InviteInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'ticket-insights' && <GuildSection primary id={active.id} title={active.label}
           description="Review ticket volume, the current queue and how long tickets take to close." icon={active.icon}>

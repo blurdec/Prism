@@ -2,6 +2,10 @@
 
 Before changing files, read the [README work log](README.md#สถานะงานและงานค้าง) and the [project handoff](docs/HANDOFF.md). Check the current branch and the live environment before relying on a previous deployment status.
 
+## Working branch
+
+Develop and commit Prism changes directly on `main`. Before editing, fast-forward local `main` from `origin/main` while preserving any unrelated work.
+
 ## Required handoff for every agent
 
 These rules apply to every bot, AI agent, and automated contributor working in this repository. Human contributors should use the same log.

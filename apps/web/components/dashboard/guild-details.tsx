@@ -1,11 +1,8 @@
 import { Check, CircleHelp, Crown, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
-import type { DashboardData } from '@/types/dashboard'
 import styles from './dashboard.module.css'
 import { MobileCollapse } from './mobile-collapse'
-
-type Stats = NonNullable<DashboardData['stats']>
 
 export function GuildSection({ id, title, description, children, compact = false, mobileSummary, primary = false }: {
   id: string; title: string; description: string; children: ReactNode
@@ -69,26 +66,6 @@ const auditLabels: Record<string, Localized> = {
 
 export function auditEventLabel(eventType: string, locale: Locale) {
   return auditLabels[eventType]?.[locale] ?? eventType
-}
-
-export function AuditList({ activity, locale }: { activity: Stats['activity'] | undefined; locale: Locale }) {
-  const t = (th: string, en: string) => localize(locale, th, en)
-  const auditDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
-  return (
-    <div className="rounded-xl border border-white/10 bg-black/25 p-4 sm:p-5">
-      <h3 className="text-base font-semibold">{t('บันทึกกิจกรรมล่าสุด', 'Recent activity')}</h3>
-      {activity === undefined ? <p className="muted mt-2 text-sm">{t('ยังไม่มีข้อมูลให้แสดงจากบันทึกกิจกรรม', 'Activity data is unavailable.')}</p> : activity.length === 0 ? <p className="muted mt-2 text-sm">{t('ยังไม่มีบันทึกสำหรับเซิร์ฟเวอร์นี้', 'No activity has been recorded for this server.')}</p> : (
-        <ul className="mt-2 divide-y divide-white/10">
-          {activity.map(entry => (
-            <li key={entry.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm">
-              <span className="break-words">{entry.label ?? auditEventLabel(entry.eventType, locale)}</span>
-              <time className="muted text-xs" dateTime={entry.createdAt}>{auditDate.format(new Date(entry.createdAt))}</time>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
 }
 
 export function ClubComparison({ locale }: { locale: Locale }) {

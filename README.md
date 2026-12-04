@@ -8,6 +8,8 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**4 ธันวาคม 2026 · Invites และ Activity Log บน main** รวมรายงานยอดลิงก์และประวัติการเข้าไว้ในหน้า Invites ลิงก์เดิมเปิดแท็บยอดลิงก์ได้ เพิ่มตัวกรอง Audit ตามประเภท ช่วงวัน และ Discord ID ของผู้ดำเนินการใน Activity Log พร้อมแบ่งหน้าจากข้อมูลเดิม ตั้งกติกาใน AGENTS ให้ทำงานบน `main` เท่านั้น [บันทึกส่งต่องาน](docs/HANDOFF.md#invites-and-activity)
+
 **4 ธันวาคม 2026 · Dashboard backlog และเมนูซ้ำ** เพิ่ม Auto Reacts, Discord Counters, Honeypot alerts, Suggestions และ Panel templates รวมปุ่มตั้งค่า Slowmode และ XP ไว้เฉพาะหน้าที่ดูแลโดยตรง รวมการ์ด Feature Library ที่ปลายทางเดียวกัน และให้ลิงก์ Room templates เดิมพาไป Server setup ลงห้า migration แล้ว ตรวจ RLS และสิทธิ์ Data API งานค้างคือทดสอบ Discord จริงและเชื่อม Member Worker สำหรับระบบที่ทำงานอัตโนมัติ [บันทึกส่งต่องาน](docs/HANDOFF.md#backlog-and-duplicates)
 
 **4 ธันวาคม 2026 · รีดีไซน์แดชบอร์ดและทั้งเว็บขึ้น Production** ([PR #27](https://github.com/blurdec/Prism/pull/27) squash-merge เข้า main เป็น `310414e`) Vercel Preview ของ `a0e803d` build ผ่านก่อน merge และ Vercel รายงานบน GitHub ว่า deploy `310414e` เสร็จแล้ว ([deployment](https://vercel.com/blurdecs-projects/prism-bot/8HwonPuDcmYti5yFrNRfCBZtZkzA)) ยังไม่ได้เปิดดูหน้าเว็บจริง เพราะเครือข่ายของ session นี้บล็อก `*.vercel.app` ขั้นถัดไป: เปิด https://prism-bot-community.vercel.app/ ยืนยันว่าหน้าแรกเหมือนเดิม แล้วเปิด /commands, /faq, /status, /features/music และ /dashboard บนเดสก์ท็อปและโทรศัพท์ ล็อกอินแล้วไล่ดูหน้าฟอร์มในแดชบอร์ด (Welcome, Tickets, Server setup) ว่ากล่องข้างในเข้ากับ token ใหม่

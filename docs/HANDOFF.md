@@ -9,6 +9,15 @@
 <a id="member-card-images"></a>
 
 
+<a id="invites-and-activity"></a>
+
+## 4 ธันวาคม 2026 · Invites และ Activity Log บน main
+
+- รวม Invite insights และ Invite tracking เป็นเมนู Invites มี Link usage กับ Join history คนละแท็บ ลิงก์เดิม `?view=invite-insights` พาไปแท็บ Link usage โดยตรง รักษา endpoint และสิทธิ์เดิม ประวัติการเข้ายังต้องใช้ Member Worker และ Discord รายงานยอดใช้เฉพาะลิงก์ที่ยังเปิดอยู่
+- Activity Log ใช้ตัวกรองประเภทเหตุการณ์ ช่วงย้อนหลัง 7, 30 หรือ 90 วัน และ Discord ID ของผู้ดำเนินการ แสดงครั้งละ 25 รายการและไปดูรายการเก่าตามเวลาและ ID ใช้สิทธิ์ Manage Server และจำกัดกิลด์ก่อนอ่านข้อมูล ไม่แสดง JSON รายละเอียดเหตุการณ์ ไม่เพิ่ม migration และรวมการ์ด Audit filters ไว้กับ Activity Log
+- TypeScript, ESLint และ Production Build ผ่าน เว็บ unit 155 และ integration 78 ผ่าน ข้าม 1 integration ที่ต้องใช้ฐานทดสอบเฉพาะ ตรวจคิวรีกับ PostgreSQL fixture ครอบคลุมตัวกรอง การแบ่งหน้า รายละเอียดที่ไม่ส่งออก และการแยกกิลด์
+- เปลี่ยนกติกาใน AGENTS ให้ทำและ commit บน main เท่านั้น
+
 <a id="backlog-and-duplicates"></a>
 
 ## 4 ธันวาคม 2026 · Dashboard backlog และเมนูซ้ำ
