@@ -10,7 +10,7 @@
 
 ## 4 ธันวาคม 2026 · ส่วน B Wave 0–1: การ์ดต้อนรับรายสมาชิก
 
-สถานะ: local และ push ขึ้น branch `feature/server-setup-wizard` (ต่อจากส่วน A) ยังไม่ merge, ไม่ deploy, ยังไม่ส่งจริงในกิลด์
+สถานะ: merge เข้า main (PR #20, `bbfe4bc`) และ deploy Production แล้ว ยังไม่ส่งจริงในกิลด์ ตรวจบน Production หลัง deploy: หน้าแรก 200, `/api/dashboard/server-setup` ไม่ล็อกอินได้ 401, `/api/cards/greeting` URL ไม่เซ็นได้ 404
 
 Wave 0: เช็กลิสต์อยู่ใน branch `docs/wave0-member-worker-setup` (`apps/voice-worker/README.md`) งานที่เหลือเป็นของเจ้าของ: เปิด Server Members Intent ใน Discord Developer Portal และตั้ง `PRISM_MEMBER_EVENTS_TOKEN` ให้ตรงกันทั้ง Vercel Production และ Worker (ตรวจชื่อตัวแปรบน Vercel แล้วยังไม่มี ไม่ได้อ่านค่าใด ๆ)
 
@@ -42,7 +42,7 @@ Wave 1: Server logs, Auto roles (Refract), Protected roles, Raid protection, Ver
 
 ## 4 ธันวาคม 2026 · ส่วน A: Server setup wizard
 
-สถานะ: local และ push ขึ้น branch `feature/server-setup-wizard` แล้ว ยังไม่ merge, ไม่ deploy, migration ลง Supabase Production แล้ว (ตรวจ RLS และสิทธิ์ anon/authenticated แล้ว) preview deployment สร้างได้แต่ API ตอบ 503 เพราะ preview ไม่มีตัวแปร Discord/ฐานข้อมูล ยังไม่ทดสอบในกิลด์จริง (session นี้เข้า discord.com และ docs.discord.com ไม่ได้)
+สถานะ: merge เข้า main (PR #20, `bbfe4bc`) และ deploy Production แล้ว (`dpl_FbVuvjkU84x6FmFrhH5rukt7Yx6o` READY), migration ลง Supabase Production แล้ว (ตรวจ RLS และสิทธิ์ anon/authenticated แล้ว) preview deployment สร้างได้แต่ API ตอบ 503 เพราะ preview ไม่มีตัวแปร Discord/ฐานข้อมูล ยังไม่ทดสอบในกิลด์จริง (session นี้เข้า discord.com และ docs.discord.com ไม่ได้)
 
 ตรวจก่อนเริ่ม: main ตรงกับ `7e13e6f` (Wave 4) PR ที่เปิดอยู่ #1, #2, #4, #7, #8 ทุกอันเป็น `mergeable=false` (dirty) PR #1 (`codex/prism-discord-starter`) มีตัวจัดห้องแบบ discord.js (`apps/bot/src/themes.mjs`, `room-themes.json`) ซึ่ง main ไม่มี `apps/bot` จึงย้ายแนวคิดมาเท่านั้น: จับคู่ห้องตามชื่อ/ประเภท/หมวด, สถานะ reuse/create/blocked, fingerprint กันพรีวิวเก่า และสร้างทีละรายการ PR อื่นไม่ทับไฟล์ของงานนี้
 
@@ -68,7 +68,7 @@ Wave 1: Server logs, Auto roles (Refract), Protected roles, Raid protection, Ver
 | สร้างจริงในกิลด์ทดสอบ, ชื่อที่ Discord ส่งกลับ, การแสดงผล iOS/Android/เดสก์ท็อป | NOT CONFIGURED |
 | ลิมิต Discord กับเอกสารทางการ | NOT CONFIGURED (เข้าเอกสารไม่ได้ ใช้ 500/50/250/100 ตามที่ทราบ) |
 
-ขั้นถัดไป: ใส่ตัวแปร preview หรือ deploy เมื่อทุกการตรวจผ่าน, รันทุกเทมเพลตใน Safe และ Extended ในกิลด์ทดสอบ (ทั้งแบบมี/ไม่มี Community และแบบ Prism ไม่มี Manage Roles), จดชื่อที่ Discord เปลี่ยน, ตรวจอักษรบนมือถือแล้วตัดตัวที่เป็นกล่องออกจาก `glyphs.json` จากนั้นเปลี่ยนป้าย "Apply room templates" เป็น available แล้วค่อยเริ่มส่วน B Wave 0
+ขั้นถัดไป: รันทุกเทมเพลตใน Safe และ Extended ในกิลด์ทดสอบ (ทั้งแบบมี/ไม่มี Community และแบบ Prism ไม่มี Manage Roles), จดชื่อที่ Discord เปลี่ยน, ตรวจอักษรบนมือถือแล้วตัดตัวที่เป็นกล่องออกจาก `glyphs.json` จากนั้นเปลี่ยนป้าย "Apply room templates" เป็น available แล้วค่อยเริ่มส่วน B Wave 0
 
 ## 4 ธันวาคม 2026 · Request Composer และคู่มือตามผลตรวจ Blockd
 
@@ -209,7 +209,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 | ฟีเจอร์ | สถานะล่าสุด | งานต่อและตำแหน่งโค้ด |
 | --- | --- | --- |
 | เว็บหลัก โลโก้ Navbar และทางลัด | ขึ้น Production | Navbar มี Features, Commands, Docs และ Status พร้อมรูป P วงแสง ตรวจ Safari บน iPad จริงหากมีรายงานไอคอนค้าง เริ่มที่ `apps/web/components/shell/navigation.tsx` และ `apps/web/public` |
-| Server setup (จัดห้องจริง) | branch `feature/server-setup-wizard` ยังไม่ deploy | ลง migration `20261204000100` แล้วทดสอบในกิลด์ทดสอบ ดู [ส่วน A](#server-setup-wizard) เริ่มที่ `apps/web/lib/server-setup` |
+| Server setup (จัดห้องจริง) | deploy Production แล้ว (PR #20) ป้าย Requires setup | ทดสอบในกิลด์ทดสอบ ดู [ส่วน A](#server-setup-wizard) เริ่มที่ `apps/web/lib/server-setup` |
 | Demo เพลง เกม การ์ด และจัดห้อง | เปิดในเว็บสาธารณะด้วยข้อมูลตัวอย่าง | เมื่อแก้ UI ให้ทดสอบสลับแท็บด้วยเมาส์และคีย์บอร์ด ทดสอบ `?tab=rooms` หลัง reload เริ่มที่ `apps/web/components/demo` |
 | Discord Invite, OAuth และแดชบอร์ด | ยืนยันการพาไป Discord และการเข้าถึงหน้าแดชบอร์ดแล้ว | ใช้บัญชีแอดมินในเซิร์ฟเวอร์ทดสอบเพื่อยืนยัน callback, การเลือกเซิร์ฟเวอร์, การบันทึกค่า และการปฏิเสธบัญชีที่ไม่มีสิทธิ์ เริ่มที่ `apps/web/app/api/auth` กับ `apps/web/lib/dashboard` |
 | Dashboard บนมือถือ | แก้โลโก้ยืดเต็มความกว้าง ใช้แถบสลับเซิร์ฟเวอร์แบบย่อและเมนูเปิดทางซ้าย มีเนื้อหาขึ้นทันทีด้านล่าง | ตรวจ Safari บน iPhone จริงหลังล็อกอิน ตรวจเปิดหมวด Activity log, Live alerts และสลับเซิร์ฟเวอร์ เริ่มที่ `apps/web/components/dashboard/mobile-dashboard-menu.tsx` |
