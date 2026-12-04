@@ -234,3 +234,10 @@ test('same-tab OAuth returns to the clean URL for a legacy originating page', as
   const malicious = beginLogin(new NextRequest(origin + '/api/auth/discord?returnTo=https%3A%2F%2Fevil.example'))
   assert.equal(readAttempt(config, malicious.cookies.get(cookieName(config, 'oauth'))?.value)?.returnTo, undefined)
 })
+
+test('Session and invite cookies use Prism names', () => {
+  assert.equal(cookieName({ secure: true }, 'session'), '__Host-prism-session')
+  assert.equal(cookieName({ secure: false }, 'oauth'), 'prism-oauth')
+  assert.equal(inviteStateCookie(origin), '__Host-prism-invite-state')
+  assert.equal(inviteStateCookie('http://localhost:3000'), 'prism-invite-state')
+})

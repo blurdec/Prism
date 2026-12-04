@@ -55,7 +55,7 @@ export function buildBotInviteUrl(applicationId: unknown, { origin, state, chall
 }
 
 export function inviteStateCookie(origin: string) {
-  return origin.startsWith('https://') ? '__Host-neon-invite-state' : 'neon-invite-state'
+  return origin.startsWith('https://') ? '__Host-prism-invite-state' : 'prism-invite-state'
 }
 
 export function createInviteAttempt({ state, verifier, guildId, locale, popup = false, now = nowSeconds() }: {

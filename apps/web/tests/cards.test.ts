@@ -10,14 +10,14 @@ import {
 } from "../components/cards/catalog";
 
 test("pack odds normalize the same weights used by the draw", () => {
-  for (const pack of ["holo", "neon"] as const) {
+  for (const pack of ["holo", "prism"] as const) {
     const odds = packOdds(pack);
     const totalOdds = odds.reduce((total, { chance }) => total + chance, 0);
     assert.ok(Math.abs(totalOdds - 100) < 0.0001);
     assert.equal(drawCard(pack, 0).id, cardPool[0]?.id);
     assert.equal(drawCard(pack, 0.999999).id, cardPool.at(-1)?.id);
   }
-  assert.ok(packOdds("neon").at(-1)!.chance > packOdds("holo").at(-1)!.chance);
+  assert.ok(packOdds("prism").at(-1)!.chance > packOdds("holo").at(-1)!.chance);
 });
 
 test("a second copy becomes dust and leaves the owned catalog unchanged", () => {
