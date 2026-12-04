@@ -1,4 +1,4 @@
-import { Check, CircleHelp, Crown, type LucideIcon } from 'lucide-react'
+import { Check, CircleHelp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
 import styles from './dashboard.module.css'
@@ -6,8 +6,6 @@ import { MobileCollapse } from './mobile-collapse'
 
 export function GuildSection({ id, title, description, children, compact = false, mobileSummary, primary = false }: {
   id: string; title: string; description: string; children: ReactNode
-  /** Kept for callers; section headers no longer draw an icon tile. */
-  icon: LucideIcon
   /** Tighter header on phones; the description is hidden below the `sm` breakpoint. */
   compact?: boolean
   /** When set, phones show this summary and keep the details collapsed until opened. */
@@ -78,7 +76,7 @@ export function ClubComparison({ locale }: { locale: Locale }) {
     { name: t('สถิติกิจกรรม', 'Activity reports'), standard: t('สถิติช่วงล่าสุด', 'Recent activity'), club: t('ดูสถิติย้อนหลังได้นานขึ้น', 'Longer activity history') },
   ]
   return (
-    <GuildSection id="club" title="Prism Club" description={t('เปรียบเทียบฟีเจอร์พื้นฐานกับสิทธิประโยชน์สำหรับสมาชิก Club', 'Compare standard features and planned Prism Club benefits.')} icon={Crown}>
+    <GuildSection id="club" title="Prism Club" description={t('เปรียบเทียบฟีเจอร์พื้นฐานกับสิทธิประโยชน์สำหรับสมาชิก Club', 'Compare standard features and planned Prism Club benefits.')}>
       <table className="w-full table-fixed border-collapse text-left text-sm [overflow-wrap:anywhere]">
         <caption className="sr-only">{t('เปรียบเทียบแผนพื้นฐานกับ Prism Club', 'Compare standard features and Prism Club')}</caption>
         <thead>

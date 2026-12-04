@@ -1,4 +1,3 @@
-import { ChartNoAxesCombined } from 'lucide-react'
 import { getMemberActivity } from '@/lib/dashboard/overview-health'
 import { GuildSection } from './guild-details'
 import styles from './dashboard.module.css'
@@ -13,7 +12,7 @@ export async function MemberInsights({ guildId, compact = false }: { guildId: st
 
   return (
     <GuildSection id="member-insights" title={compact ? 'Membership activity' : 'Member growth'} compact={compact}
-      description="Joins and departures received from the member relay in the last 7 UTC days." icon={ChartNoAxesCombined}
+      description="Joins and departures received from the member relay in the last 7 UTC days."
       mobileSummary={!compact ? undefined : !history ? <span className="muted">Can’t check</span> : !history.length ? <span className="muted">No events in 7 days</span>
         : <span>+{number.format(totals?.joined ?? 0)} joined · −{number.format(totals?.left ?? 0)} left</span>}>
       {!history ? <p className="muted text-sm">Member activity is unavailable. The dashboard could not query the event store.</p>

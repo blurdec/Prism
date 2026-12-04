@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, Hash, Tags, UsersRound } from 'lucide-react'
+import { ArrowRight, Hash, Tags, UsersRound } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { getLiveOverview, getMemberActivity } from '@/lib/dashboard/overview-health'
 import { getMemberWorkerState } from '@/lib/dashboard/member-worker-health'
@@ -44,7 +44,7 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
 
   return (
     <GuildSection id="live-overview" title={analytics ? 'Discord snapshot' : 'Server status'} compact={!analytics}
-      description="Current server data from Discord and the Prism gateway report." icon={Activity}>
+      description="Current server data from Discord and the Prism gateway report.">
       {!analytics && <dl className={styles.statGrid}>
         {[
           { label: 'Bot gateway', value: `${gatewayLabels[live.gateway.state]}${live.gateway.latencyMs !== null ? ` · ${live.gateway.latencyMs} ms` : ''}`,

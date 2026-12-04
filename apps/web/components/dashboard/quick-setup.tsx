@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Headphones, ShieldCheck, UsersRound, Wand2, Wrench } from 'lucide-react'
+import { ArrowRight, CircleCheck, Headphones, ShieldCheck, UsersRound, Wand2 } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { liveAlertProviders, memberRelayConfigured } from '@/lib/dashboard/integration-status'
 import { GuildSection } from './guild-details'
@@ -15,7 +15,7 @@ export function QuickSetup({ serverPath }: { serverPath: string }) {
   ]
 
   return (
-    <GuildSection id="quick-setup" title="Setup checklist" compact description="Check permissions and integrations for this server." icon={Wrench}
+    <GuildSection id="quick-setup" title="Setup checklist" compact description="Check permissions and integrations for this server."
       mobileSummary={<span>Member Worker: {memberRelayConfigured() ? 'relay configured' : 'setup needed'} · {sources.filter(source => source.configured).length} of {sources.length} live providers set up</span>}>
       <ul className={styles.rowList}>
         {checks.map(({ title, detail, state, Icon, view, ok }) => (

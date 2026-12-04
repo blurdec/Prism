@@ -6,7 +6,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ChevronsUpDown, ArrowUpRight, BadgeCheck, BellRing, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
+import { ChevronsUpDown, ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -171,7 +171,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   const serverPath = `/dashboard/${guildId}`
   const viewLink = (id: string) => `${serverPath}?view=${id}`
   const embedSection = selectedGuild && data.viewer && (
-    <GuildSection primary id="embeds" title={t('ตัวแก้ Embed', 'Embed editor')} description={t('สร้างข้อความประกาศ บันทึกแบบร่าง และส่งผ่าน Prism ไปยังห้อง Discord ที่คุณเลือก', 'Compose an announcement, save a draft, and send it through Prism to a Discord channel you select.')} icon={MessageSquareText}>
+    <GuildSection primary id="embeds" title={t('ตัวแก้ Embed', 'Embed editor')} description={t('สร้างข้อความประกาศ บันทึกแบบร่าง และส่งผ่าน Prism ไปยังห้อง Discord ที่คุณเลือก', 'Compose an announcement, save a draft, and send it through Prism to a Discord channel you select.')}>
       {preview ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="muted max-w-md text-sm">{t('เข้าสู่ระบบด้วยบัญชี Discord ของคุณ แล้วเลือกเซิร์ฟเวอร์ที่คุณมีสิทธิ์จัดการเพื่อใช้ตัวแก้ Embed', 'Sign in with your Discord account and choose a server you can manage to use the Embed editor.')}</p>
@@ -181,7 +181,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     </GuildSection>
   )
   const notificationSection = selectedGuild && data.viewer && (
-    <GuildSection primary id="notifications" title={t('แจ้งเตือนไลฟ์หลายแพลตฟอร์ม', 'Live alerts')} description={t('เลือก Twitch, YouTube หรือ TikTok และปรับข้อความ Embed แยกกัน', 'Choose Twitch, YouTube, or TikTok and customize each Discord embed separately.')} icon={BellRing}>
+    <GuildSection primary id="notifications" title={t('แจ้งเตือนไลฟ์หลายแพลตฟอร์ม', 'Live alerts')} description={t('เลือก Twitch, YouTube หรือ TikTok และปรับข้อความ Embed แยกกัน', 'Choose Twitch, YouTube, or TikTok and customize each Discord embed separately.')}>
       <NotificationEditor key={selectedGuild.id} guildId={selectedGuild.id} preview={preview} />
     </GuildSection>
   )
@@ -273,7 +273,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </p>}
         {(active.id === 'channels' || active.id === 'roles') && (
           <GuildSection primary id={active.id} title={active.label}
-            description={active.id === 'channels' ? 'Find channels Prism and your account can see.' : 'Inspect roles configured in Discord.'} icon={active.icon}>
+            description={active.id === 'channels' ? 'Find channels Prism and your account can see.' : 'Inspect roles configured in Discord.'}>
             <ServerDirectory guildId={selectedGuild.id} viewerId={data.viewer.id} view={active.id} />
           </GuildSection>
         )}
@@ -305,11 +305,11 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           </div>
         )}
         {active.id === 'features' && (
-          <GuildSection primary id="features" title="Feature library" description="Find settings, integrations, and planned features for your server." icon={LayoutGrid}>
+          <GuildSection primary id="features" title="Feature library" description="Find settings, integrations, and planned features for your server.">
             <FeatureLibrary serverPath={serverPath} />
           </GuildSection>
         )}
-        {active.id === 'setup' && <GuildSection primary id="setup" title="Setup & permissions" description="Check what each module needs to go live, Prism’s roles and permissions, and where your account and Prism can send embeds." icon={Shield}>
+        {active.id === 'setup' && <GuildSection primary id="setup" title="Setup & permissions" description="Check what each module needs to go live, Prism’s roles and permissions, and where your account and Prism can send embeds.">
           <a href={`https://discord.com/channels/${selectedGuild.id}`} target="_blank" rel="noopener noreferrer" className="button">Open in Discord <ArrowUpRight size={15} aria-hidden /></a>
           {!preview && <Suspense fallback={<p className={styles.placeholder} role="status">Checking what each module needs…</p>}>
             <ReadinessReport guildId={selectedGuild.id} serverPath={serverPath} />
@@ -319,32 +319,32 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           </Suspense>}
           {!preview && <ChannelAccessCheck guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'activity' && <GuildSection primary id="activity" title="Activity log" description="Review recorded Prism events for this server." icon={History}>
+        {active.id === 'activity' && <GuildSection primary id="activity" title="Activity log" description="Review recorded Prism events for this server.">
           {!preview && <Suspense fallback={<p role="status">Loading recorded activity…</p>}><ActivityLog guildId={selectedGuild.id} serverPath={serverPath} query={query} /></Suspense>}
         </GuildSection>}
         {active.id === 'request-composer' && <GuildSection primary id={active.id} title={active.label}
-          description="Prepare an order, support or payment request to copy into Discord." icon={active.icon}>
+          description="Prepare an order, support or payment request to copy into Discord.">
           <RequestComposer />
           <Link className="button min-h-11 w-fit" href="/docs/community-tools">Read the community tools guide</Link>
         </GuildSection>}
-        {active.id === 'commands' && <GuildSection primary id="commands" title="Command guide" description="Search commands and check their permissions and availability." icon={Terminal}><CommandDirectory /></GuildSection>}
+        {active.id === 'commands' && <GuildSection primary id="commands" title="Command guide" description="Search commands and check their permissions and availability."><CommandDirectory /></GuildSection>}
         {active.id === 'server-setup' && <GuildSection primary id="server-setup" title="Server setup"
-          description="Create categories, channels and roles from a template. Preview every name, check permissions and limits, then confirm." icon={active.icon}>
+          description="Create categories, channels and roles from a template. Preview every name, check permissions and limits, then confirm.">
           {!preview && <ServerSetupWizard key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'verification' && <GuildSection primary id="verification" title="Verification"
-          description="Publish a rules acceptance panel that grants a member role through Discord." icon={active.icon}>
+          description="Publish a rules acceptance panel that grants a member role through Discord.">
           <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} kind="verification" />
         </GuildSection>}
-        {active.id === 'button-roles' && <GuildSection primary id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role." icon={active.icon}>
+        {active.id === 'button-roles' && <GuildSection primary id="button-roles" title="Button roles" description="Publish a panel so members can opt into an ordinary Discord role.">
           <ButtonRoleEditor key={selectedGuild.id} guildId={selectedGuild.id} />
         </GuildSection>}
         {active.id === 'member-actions' && <GuildSection primary id="member-actions" title="Moderate a member"
-          description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action." icon={active.icon}>
+          description="Apply a kick, ban, or timeout through Discord. Prism checks both roles and permissions before submitting the action.">
           <ModerationActions guildId={selectedGuild.id} />
         </GuildSection>}
         {active.id === 'cases' && <GuildSection primary id="cases" title="Moderation cases"
-          description="Warnings, timeouts, kicks, and bans with the reason, moderator, and time. Actions from Member actions are recorded here automatically." icon={Gavel}>
+          description="Warnings, timeouts, kicks, and bans with the reason, moderator, and time. Actions from Member actions are recorded here automatically.">
           {!preview && <CasesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {(active.id === 'server-logs' || active.id === 'join-roles' || active.id === 'immunity' || active.id === 'raid') && <GuildSection primary id={active.id} title={active.label}
@@ -353,17 +353,16 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             'join-roles': 'Refract gives new members one or more roles when they join, immediately or after a delay. Requires the Member Worker.',
             immunity: 'Choose roles that moderation actions, raid protection, and Prism AutoMod rules never act on.',
             raid: 'Score each join for risk, act on high-risk joins, and pause invites in an emergency. Requires the Member Worker.',
-          }[active.id]} icon={active.icon}>
+          }[active.id]}>
           {!preview && <SafetyEditor key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
-        {active.id === 'anti-spam' && <GuildSection primary id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam and excessive mentions before messages appear." icon={ShieldAlert}>
+        {active.id === 'anti-spam' && <GuildSection primary id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam and excessive mentions before messages appear.">
           <AutoModEditor key={selectedGuild.id} guildId={selectedGuild.id} />
           <Link className="button" href="/docs/anti-spam">Read the AutoMod setup guide</Link>
         </GuildSection>}
         {isGreetingKind(active.id) && <GuildSection primary id={active.id} title={active.label}
           description={active.id === 'welcome-dm' ? 'Send a private welcome message when a new member joins.' :
-            active.id === 'welcome' ? 'Choose how Prism welcomes new members in Discord.' : 'Choose what Prism posts when a member leaves.'}
-          icon={active.icon}>
+            active.id === 'welcome' ? 'Choose how Prism welcomes new members in Discord.' : 'Choose what Prism posts when a member leaves.'}>
           <GreetingEditor key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} guildName={selectedGuild.name} kind={active.id} />
           <Link className="button" href="/docs/welcome-goodbye">Read the setup guide</Link>
         </GuildSection>}
@@ -371,7 +370,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'notifications' && notificationSection}
         {active.id === 'club' && <ClubComparison locale={locale} />}
         {active.id === 'invite-tracking' && <GuildSection primary id={active.id} title={active.label}
-          description="Review active invite links and recorded member joins." icon={active.icon}>
+          description="Review active invite links and recorded member joins.">
           <nav className="flex flex-wrap gap-2" aria-label="Invite reports">
             <Link className="button min-h-11" aria-current={tab === 'links' ? 'page' : undefined} href={serverPath + '?view=invite-tracking&tab=links'}>Link usage</Link>
             <Link className="button min-h-11" aria-current={tab !== 'links' ? 'page' : undefined} href={serverPath + '?view=invite-tracking'}>Join history</Link>
@@ -380,40 +379,40 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             : <InviteTrackingPanel key={selectedGuild.id} guildId={selectedGuild.id} />)}
         </GuildSection>}
         {active.id === 'reaction-roles' && <GuildSection primary id={active.id} title={active.label}
-          description="Offer reaction roles on a message or let Prism add reactions automatically in chosen channels." icon={active.icon}>
+          description="Offer reaction roles on a message or let Prism add reactions automatically in chosen channels.">
           {!preview && <ReactionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'discord-faq' && <GuildSection primary id={active.id} title={active.label}
-          description="Publish common questions and answers to a Discord channel." icon={active.icon}>
+          description="Publish common questions and answers to a Discord channel.">
           {!preview && <FaqPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'shop-status' && <GuildSection primary id={active.id} title={active.label}
-          description="Rename a Discord channel automatically at weekly opening and closing times." icon={active.icon}>
+          description="Rename a Discord channel automatically at weekly opening and closing times.">
           {!preview && <ShopStatusPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'discord-counters' && <GuildSection primary id={active.id} title={active.label}
-          description="Display live server counts in Discord channel names." icon={active.icon}>
+          description="Display live server counts in Discord channel names.">
           {!preview && <DiscordCountersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'honeypot' && <GuildSection primary id={active.id} title={active.label}
-          description="Send private staff alerts when someone posts in a designated decoy channel." icon={active.icon}>
+          description="Send private staff alerts when someone posts in a designated decoy channel.">
           {!preview && <HoneypotPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'suggestions' && <GuildSection primary id={active.id} title={active.label}
-          description="Collect member suggestions in Discord and review submissions here." icon={active.icon}>
+          description="Collect member suggestions in Discord and review submissions here.">
           {!preview && <SuggestionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'ticket-insights' && <GuildSection primary id={active.id} title={active.label}
-          description="Review ticket volume, the current queue and how long tickets take to close." icon={active.icon}>
+          description="Review ticket volume, the current queue and how long tickets take to close.">
           {!preview && <TicketInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
           <Link className="button min-h-11 w-fit" href="/docs/tickets">Read the ticket reporting guide</Link>
         </GuildSection>}
         {active.id === 'tickets' && <GuildSection primary id="tickets" title="Tickets"
-          description="Members open a private ticket from a panel, staff claim it, and either side closes it. Closed tickets keep a private transcript." icon={Ticket}>
+          description="Members open a private ticket from a panel, staff claim it, and either side closes it. Closed tickets keep a private transcript.">
           {!preview && <TicketsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'levels' && <GuildSection primary id="levels" title="Light · Levels"
-          description="Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Requires the Member Worker." icon={TrendingUp}>
+          description="Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Requires the Member Worker.">
           {!preview && <LevelsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {(active.id === 'events' || active.id === 'polls' || active.id === 'giveaways') && <GuildSection primary id={active.id} title={active.label}
@@ -421,25 +420,25 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             events: 'Create Discord scheduled events and see who is interested.',
             polls: 'Post a native Discord poll. Each member votes once.',
             giveaways: 'Run a giveaway with one entry per member and a single fair draw.',
-          }[active.id]} icon={active.icon}>
+          }[active.id]}>
           {!preview && <CommunityPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
         {(active.id === 'custom-commands' || active.id === 'autoresponders') && <GuildSection primary id={active.id} title={active.label}
           description={active.id === 'custom-commands' ? 'Add server slash commands that reply with your text and can give a role.'
-            : 'Reply to messages that match a trigger, or give a role. Requires the Member Worker and the Message Content intent.'} icon={active.icon}>
+            : 'Reply to messages that match a trigger, or give a role. Requires the Member Worker and the Message Content intent.'}>
           {!preview && <AutomationPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
         {active.id === 'shards' && <GuildSection primary id="shards" title="Shards"
-          description="Members earn Shards with /shards daily and /shards work and can bet them in two small games. Every change is recorded." icon={Gem}>
+          description="Members earn Shards with /shards daily and /shards work and can bet them in two small games. Every change is recorded.">
           {!preview && <ShardsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
           <Link className="button min-h-11 w-fit" href="/cards">Open card collection</Link>
         </GuildSection>}
         {active.id === 'profiles' && <GuildSection primary id="profiles" title="Profiles & Facets"
-          description="Members show a profile with /profile. Facets are badges you award or that unlock at a Light level." icon={BadgeCheck}>
+          description="Members show a profile with /profile. Facets are badges you award or that unlock at a Light level.">
           {!preview && <ProfilesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'chambers' && <GuildSection primary id="chambers" title="Chambers"
-          description="Joining the lobby voice channel creates a private voice Chamber for that member. Empty Chambers are removed. Requires the Member Worker." icon={DoorClosed}>
+          description="Joining the lobby voice channel creates a private voice Chamber for that member. Empty Chambers are removed. Requires the Member Worker.">
           {!preview && <ChambersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {(active.id === 'starboard' || active.id === 'scheduled' || active.id === 'auto-delete') && <GuildSection primary id={active.id} title={active.label}
@@ -447,28 +446,28 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             starboard: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.',
             scheduled: 'Post a message later or on a repeat, and let members set reminders with /remind. Requires the Member Worker tick.',
             'auto-delete': 'Delete messages after a set time in chosen channels, and set slowmode. Auto delete requires the Member Worker tick.',
-          }[active.id]} icon={active.icon}>
+          }[active.id]}>
           {!preview && <ServerToolsPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
         {active.id === 'staff' && <GuildSection primary id="staff" title="Staff & managers"
-          description="Give roles access to chosen dashboard modules without Manage Server. Discord permissions are still checked for every action." icon={UsersRound}>
+          description="Give roles access to chosen dashboard modules without Manage Server. Discord permissions are still checked for every action.">
           {!preview && <StaffPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'anti-nuke' && <GuildSection primary id="anti-nuke" title="Anti-nuke"
-          description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles. Requires the Member Worker." icon={ShieldX}>
+          description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles. Requires the Member Worker.">
           {!preview && <AntiNukePanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'bot-profile' && <GuildSection primary id={active.id} title={active.label}
-          description="Set Prism’s nickname, bio, avatar, and banner for this Discord server." icon={active.icon}>
+          description="Set Prism’s nickname, bio, avatar, and banner for this Discord server.">
           {!preview && <BotProfileEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'sticky-messages' && <GuildSection primary id={active.id} title={active.label}
-          description="Keep an important message near the bottom of an active Discord channel." icon={active.icon}>
+          description="Keep an important message near the bottom of an active Discord channel.">
           {!preview && <StickyEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'music' && (
           settings ? <GuildSection primary id={active.id} title={active.label}
-            description="Configure music settings and the DJ role. Voice playback requires the Voice Worker." icon={active.icon}>
+            description="Configure music settings and the DJ role. Voice playback requires the Voice Worker.">
             <GuildSettings key={selectedGuild.id + ':music'} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
             <Link className="button" href="/docs/music">Read the setup guide</Link>
           </GuildSection> : <DashboardNotice title={active.label}><p>Prism hasn’t loaded settings for this server yet.</p>

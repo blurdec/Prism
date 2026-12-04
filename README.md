@@ -8,6 +8,8 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**4 ธันวาคม 2026 · เก็บโค้ดหัวข้อ Dashboard และ Demo** ลบพารามิเตอร์ไอคอนที่ `GuildSection` ไม่ใช้และลบ import ที่ไม่เหลือจุดใช้งาน ไอคอนเมนูและแท็บใช้ข้อมูลเดิม TypeScript, ESLint, Production Build, unit และ integration ผ่าน ข้าม 1 integration ที่ต้องใช้ฐานข้อมูลทดสอบแยก การทดสอบในกิลด์จริงยังต้องใช้บัญชี Discord ที่มีสิทธิ์
+
 **4 ธันวาคม 2026 · Invites และ Activity Log บน main** รวมรายงานยอดลิงก์และประวัติการเข้าไว้ในหน้า Invites ลิงก์เดิมเปิดแท็บยอดลิงก์ได้ เพิ่มตัวกรอง Audit ตามประเภท ช่วงวัน และ Discord ID ของผู้ดำเนินการใน Activity Log พร้อมแบ่งหน้าจากข้อมูลเดิม ตั้งกติกาใน AGENTS ให้ทำงานบน `main` เท่านั้น [บันทึกส่งต่องาน](docs/HANDOFF.md#invites-and-activity)
 
 **4 ธันวาคม 2026 · Dashboard backlog และเมนูซ้ำ** เพิ่ม Auto Reacts, Discord Counters, Honeypot alerts, Suggestions และ Panel templates รวมปุ่มตั้งค่า Slowmode และ XP ไว้เฉพาะหน้าที่ดูแลโดยตรง รวมการ์ด Feature Library ที่ปลายทางเดียวกัน และให้ลิงก์ Room templates เดิมพาไป Server setup ลงห้า migration แล้ว ตรวจ RLS และสิทธิ์ Data API งานค้างคือทดสอบ Discord จริงและเชื่อม Member Worker สำหรับระบบที่ทำงานอัตโนมัติ [บันทึกส่งต่องาน](docs/HANDOFF.md#backlog-and-duplicates)

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, BellRing, CircleCheck, History, ShieldQuestion } from 'lucide-react'
+import { ArrowRight, CircleCheck, ShieldQuestion } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { getMemberWorkerState } from '@/lib/dashboard/member-worker-health'
 import { liveAlertProviders } from '@/lib/dashboard/integration-status'
@@ -38,7 +38,7 @@ export async function NeedsAttention({ guildId, viewerId, serverPath }: { guildI
   const summary = permissionSummaryText(permissions)
 
   return (
-    <GuildSection id="needs-attention" title="Needs attention" compact description="Setup gaps and issues found for this server, with a link to fix each one." icon={AlertTriangle}>
+    <GuildSection id="needs-attention" title="Needs attention" compact description="Setup gaps and issues found for this server, with a link to fix each one.">
       <ul className={styles.rowList}>
         <li>
           <p className="flex items-center gap-2.5 text-sm font-medium">
@@ -119,7 +119,7 @@ function Unloaded({ state, what }: { state: 'unconfigured' | 'unavailable'; what
 export async function AdminChanges({ guildId, serverPath, changes }: { guildId: string; serverPath: string; changes: Loaded<AdminChange[]> }) {
   const names = changes.state === 'ready' ? await getMemberNames(guildId, changes.value.map(change => change.actorId).join(',')) : {}
   return (
-    <GuildSection id="admin-changes" title="Recent changes by admins" compact description="The latest changes recorded in the Activity log." icon={History}
+    <GuildSection id="admin-changes" title="Recent changes by admins" compact description="The latest changes recorded in the Activity log."
       mobileSummary={changes.state !== 'ready' ? <span className="muted">{changes.state === 'unconfigured' ? 'Needs setup' : 'Can’t check'}</span>
         : changes.value.length === 0 ? <span className="muted">No changes recorded</span>
           : <span>{changes.value.length} recent {changes.value.length === 1 ? 'change' : 'changes'} · latest {when.format(new Date(changes.value[0]!.createdAt))}</span>}>
@@ -142,7 +142,7 @@ const platformLabels: Record<string, string> = { twitch: 'Twitch', youtube: 'You
 export function AlertDeliveries({ serverPath, deliveries }: { serverPath: string; deliveries: Loaded<AccountDelivery[]> }) {
   const summary = deliveries.state === 'ready' ? deliverySummary(deliveries.value) : null
   return (
-    <GuildSection id="alert-deliveries" title="Live alert deliveries" compact description="Latest delivery result for each account, from the alert queue." icon={BellRing}
+    <GuildSection id="alert-deliveries" title="Live alert deliveries" compact description="Latest delivery result for each account, from the alert queue."
       mobileSummary={deliveries.state !== 'ready' ? <span className="muted">{deliveries.state === 'unconfigured' ? 'Needs setup' : 'Can’t check'}</span>
         : !summary || deliveries.value.length === 0 ? <span className="muted">No accounts set up</span>
           : <span>{summary.activeAccounts} active · {summary.sent} sent · <span className={summary.failed ? 'text-rose-200' : ''}>{summary.failed} failed</span></span>}>
