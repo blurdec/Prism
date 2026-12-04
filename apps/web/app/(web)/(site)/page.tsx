@@ -35,7 +35,7 @@ export default function Home() {
     [t('การ์ดสะสมและกาชา', 'Card collecting'), t('สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ', 'Draw cards in Discord, with every drop rate public on the web.'), 'available'],
     [t('เลเวลและรางวัล', 'Levels and rewards'), t('สมาชิกเก็บ XP จากการคุย เลเวลอัปแล้วได้ยศอัตโนมัติ', 'Members earn XP by chatting and unlock roles as they level up.'), 'beta'],
     [t('กิฟอะเวย์ โพล และอีเวนต์', 'Giveaways, polls and events'), t('จัดกิจกรรมให้ชุมชนคึกคักได้จากแดชบอร์ด', 'Run the things that keep a server lively, straight from the dashboard.'), 'beta'],
-    [t('กันเรดและแอนตี้นุก', 'Raid protection'), t('จับการเข้าเซิร์ฟเวอร์ผิดปกติและการลบห้องหรือยศจำนวนมาก', 'Catches join floods and mass channel or role deletions.'), 'beta'],
+    [t('คำสั่งและตอบกลับอัตโนมัติ', 'Custom commands'), t('สร้างคำสั่งของเซิร์ฟเวอร์เอง และตั้งให้บอทตอบเมื่อเจอคำที่กำหนด', 'Make your own server commands and auto-replies to chosen words.'), 'beta'],
   ]
   return <main className="home">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
