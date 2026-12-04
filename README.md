@@ -8,7 +8,7 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
-**4 ธันวาคม 2026 · รวมฟีเจอร์แดชบอร์ดในหน้า Features** เพิ่มครบ 51 โมดูล โดยใช้แค็ตตาล็อกเดียวกับ Feature Library จัด 6 หมวด พร้อมสถานะและลิงก์ไปหน้าสาธารณะที่เกี่ยวข้อง เอาปุ่ม Explore the dashboard preview ออก ตรวจ Build, TypeScript, ESLint, unit 157 และ integration 82 ผ่าน (ข้าม 1 รายการที่ใช้ฐานข้อมูลทดสอบ) ตรวจรายการ ลิงก์ และปุ่มจาก HTML หลัง build แล้ว [HANDOFF](docs/HANDOFF.md#public-dashboard-catalog)
+**4 ธันวาคม 2026 · รวมฟีเจอร์แดชบอร์ดในหน้า Features** เพิ่มครบ 51 โมดูล โดยใช้แค็ตตาล็อกเดียวกับ Feature Library จัด 6 หมวด พร้อมสถานะและลิงก์ไปหน้าสาธารณะที่เกี่ยวข้อง เอาปุ่ม Explore the dashboard preview ออก ตรวจ Build, TypeScript, ESLint, unit 157 และ integration 82 ผ่าน (ข้าม 1 รายการที่ใช้ฐานข้อมูลทดสอบ) ตรวจ HTML บน Production รุ่น dc06ce8 แล้ว พบครบ 59 รายการใน 6 หมวด และไม่มีปุ่มพรีวิว [HANDOFF](docs/HANDOFF.md#public-dashboard-catalog)
 
 **4 ธันวาคม 2026 · เอาบรรทัดใต้หัวข้อฟีเจอร์เด่นออก** (commit ตรงบน main) ตามคำขอ ลบประโยค "In Thai and English, and set up entirely from the web..." และ CSS ที่ใช้กับบรรทัดนั้น การตรวจ: lint, typecheck, unit 157, build ผ่าน
 
