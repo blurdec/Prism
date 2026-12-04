@@ -97,25 +97,47 @@
 }
 
 .serverCard:focus-visible {
-  box-shadow: var(--d-ring-hover);
+  outline: 2px solid var(--d-accent);
+  outline-offset: 3px;
 }
 
-.serverCardArrow {
-  flex: none;
-  margin-inline-start: auto;
-  color: var(--d-faint);
-  transition: transform 160ms var(--ease-out), color 150ms ease-out;
+.serverPresence {
+  display: inline-block;
+  width: .4rem;
+  height: .4rem;
+  margin-inline-end: .375rem;
+  border-radius: 50%;
+  background: var(--d-faint);
+  vertical-align: .08em;
+}
+
+.serverPresence[data-presence="installed"] { background: var(--d-ok); }
+.serverPresence:not([data-presence]) { background: var(--d-warn); }
+
+.serverAction {
+  display: inline-flex;
+  min-height: 2.75rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding-inline: .75rem;
+  border: 1px solid var(--d-line);
+  border-radius: 8px;
+  color: var(--d-text);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.serverAction[data-primary="true"] {
+  border-color: transparent;
+  background: var(--d-accent);
+  color: var(--d-bg);
 }
 
 @media (hover: hover) {
   .serverCard:hover {
     background: var(--d-raised);
     box-shadow: var(--d-ring-hover);
-  }
-
-  .serverCard:hover .serverCardArrow {
-    color: var(--d-text);
-    transform: translateX(2px);
   }
 }
 
