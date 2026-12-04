@@ -9,7 +9,7 @@ export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
   ticketTitle: 100, ticketMessage: 1000, buttonLabel: 40, transcriptDays: [7, 365] as const,
-  xp: [1, 200] as const, cooldownSeconds: [30, 3600] as const, ignored: 25, rewards: 10, rewardLevel: [1, 200] as const,
+  xp: [1, 200] as const, voiceXp: [1, 30] as const, cooldownSeconds: [30, 3600] as const, ignored: 25, rewards: 10, rewardLevel: [1, 200] as const,
   commands: 10, commandName: 32, commandDescription: 100, response: 1000,
   autoresponders: 20, trigger: 100, triggerCooldown: [0, 3600] as const, triggerChannels: 25,
 } as const
@@ -30,6 +30,7 @@ export type LevelReward = { level: number; roleId: string }
 export type LevelSettings = {
   enabled: boolean; announce: boolean; announceChannelId: string | null; minXp: number; maxXp: number; cooldownSeconds: number
   ignoredChannelIds: string[]; ignoredRoleIds: string[]; rewards: LevelReward[]; keepRewards: boolean
+  voiceEnabled: boolean; voiceXpPerMinute: number
 }
 
 export type CustomCommand = { name: string; description: string; response: string; private: boolean; roleId: string | null }
@@ -52,7 +53,7 @@ export function defaultCommunity(): CommunitySettings {
     },
     levels: {
       enabled: false, announce: false, announceChannelId: null, minXp: 15, maxXp: 25, cooldownSeconds: 60,
-      ignoredChannelIds: [], ignoredRoleIds: [], rewards: [], keepRewards: true,
+      ignoredChannelIds: [], ignoredRoleIds: [], rewards: [], keepRewards: true, voiceEnabled: false, voiceXpPerMinute: 5,
     },
     customCommands: [],
     autoresponders: [],
@@ -88,8 +89,9 @@ function text(value: unknown, max: number, min = 1): string | null {
 
 const ticketKeys = ['enabled', 'categoryId', 'staffRoleId', 'logChannelId', 'title', 'message', 'buttonLabel', 'transcripts',
   'transcriptDays', 'deleteOnClose', 'panelChannelId', 'panelMessageId'] as const
-const levelKeys = ['enabled', 'announce', 'announceChannelId', 'minXp', 'maxXp', 'cooldownSeconds', 'ignoredChannelIds',
+const previousLevelKeys = ['enabled', 'announce', 'announceChannelId', 'minXp', 'maxXp', 'cooldownSeconds', 'ignoredChannelIds',
   'ignoredRoleIds', 'rewards', 'keepRewards'] as const
+const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as const
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
@@ -117,11 +119,14 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
     }
   },
   levels(value) {
-    if (!isRecord(value) || !exactKeys(value, levelKeys)) return null
-    const v = value
+    if (!isRecord(value)) return null
+    const previous = exactKeys(value, previousLevelKeys)
+    if (!previous && !exactKeys(value, levelKeys)) return null
+    const v = previous ? { ...value, voiceEnabled: false, voiceXpPerMinute: 5 } : value
     const ignoredChannelIds = idList(v.ignoredChannelIds, communityLimits.ignored)
     const ignoredRoleIds = idList(v.ignoredRoleIds, communityLimits.ignored)
     if (typeof v.enabled !== 'boolean' || typeof v.announce !== 'boolean' || typeof v.keepRewards !== 'boolean'
+      || typeof v.voiceEnabled !== 'boolean' || !inRange(v.voiceXpPerMinute, communityLimits.voiceXp)
       || !optionalId(v.announceChannelId) || !inRange(v.minXp, communityLimits.xp) || !inRange(v.maxXp, communityLimits.xp)
       || v.maxXp < v.minXp || !inRange(v.cooldownSeconds, communityLimits.cooldownSeconds) || !ignoredChannelIds || !ignoredRoleIds
       || !Array.isArray(v.rewards) || v.rewards.length > communityLimits.rewards) return null
@@ -136,6 +141,7 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
     return {
       enabled: v.enabled, announce: v.announce, announceChannelId: v.announceChannelId, minXp: v.minXp, maxXp: v.maxXp,
       cooldownSeconds: v.cooldownSeconds, ignoredChannelIds, ignoredRoleIds, rewards, keepRewards: v.keepRewards,
+      voiceEnabled: v.voiceEnabled, voiceXpPerMinute: v.voiceXpPerMinute,
     }
   },
   customCommands(value) {

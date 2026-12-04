@@ -1,4 +1,6 @@
+import { registerReactionRoles } from './reaction-roles.js'
 import { randomUUID } from 'node:crypto'
+import { startVoiceXp } from './voice-xp.js'
 import {
   Client, Events, GatewayIntentBits, Options, Partials,
   type GuildMember, type Message, type NonThreadGuildBasedChannel, type PartialGuildMember, type PartialMessage,
@@ -15,12 +17,17 @@ if (!token || !relaySecret || relaySecret.length < 32 || !origin) throw new Erro
 const endpoint = new URL('/api/webhooks/member-events', origin)
 if (endpoint.protocol !== 'https:') throw new Error('Member events relay requires HTTPS.')
 
-const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages]
+const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates]
 if (messageContent) intents.push(GatewayIntentBits.MessageContent)
+intents.push(GatewayIntentBits.GuildMessageReactions)
 const client = new Client({
   intents, partials: [Partials.GuildMember, Partials.Message, Partials.Channel],
   makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 100 }),
 })
+
+registerReactionRoles(client, origin, relaySecret)
+
+const stopVoiceXp = startVoiceXp(client, origin, relaySecret)
 
 const memberWindows = new RateWindows(12)
 const logWindows = new RateWindows(60)
@@ -160,5 +167,5 @@ tick.unref()
 
 client.once(Events.ClientReady, () => console.info('Prism member worker connected.'))
 client.on(Events.Error, () => console.warn('Prism member gateway reported an error.'))
-for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { followUps.clear(); clearInterval(tick); void client.destroy() })
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { followUps.clear(); stopVoiceXp(); clearInterval(tick); void client.destroy() })
 await client.login(token).catch(() => { console.error('Prism could not sign in to the member gateway.'); process.exitCode = 1 })

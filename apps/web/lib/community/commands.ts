@@ -8,7 +8,7 @@ export type GuildCommand = { name: string; description: string }
 // Prism's guild-scoped commands: /rank when Light is on, plus each Rays custom command.
 export function desiredGuildCommands(settings: Pick<CommunitySettings, 'levels' | 'customCommands'>): GuildCommand[] {
   return [
-    ...(settings.levels.enabled ? [{ name: 'rank', description: 'Show your Light level and rank in this server' }] : []),
+    ...(settings.levels.enabled || settings.levels.voiceEnabled ? [{ name: 'rank', description: 'Show your Light level and rank in this server' }] : []),
     ...settings.customCommands.map(({ name, description }) => ({ name, description })),
   ]
 }

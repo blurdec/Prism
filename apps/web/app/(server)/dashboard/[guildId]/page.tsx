@@ -5,7 +5,7 @@ import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
-import { ArrowLeftRight, ArrowUpRight, BellRing, Boxes, ChartNoAxesCombined, Coins, Crown, Gavel, Hash, Headphones, History, House, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp, MousePointerClick, UserCog, Fingerprint, Pin, ContactRound, ChartColumnIncreasing, Link2 } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, BellRing, Boxes, ChartNoAxesCombined, Coins, Crown, Gavel, Hash, Headphones, History, House, LayoutGrid, LogIn, MessageSquareText, Mail, Radio, ScrollText, ShieldCheck, Siren, Sparkles, UserPlus, UserMinus, Shield, ShieldAlert, Tags, Terminal, Ticket, CalendarDays, Vote, Gift, Zap, MessageCircleReply, TrendingUp, MousePointerClick, UserCog, Fingerprint, Pin, ContactRound, ChartColumnIncreasing, Link2, Route, SmilePlus, Store, CircleHelp } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -33,6 +33,10 @@ import { getDashboard } from '@/lib/dashboard'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
 import { PrismMark } from '@/components/shell/prism-mark'
+import { InviteTrackingPanel } from '@/components/dashboard/invite-tracking-panel'
+import { ReactionRolesPanel } from '@/components/dashboard/reaction-roles-panel'
+import { FaqPanel } from '@/components/dashboard/faq-panel'
+import { ShopStatusPanel } from '@/components/dashboard/shop-status-panel'
 import { InviteInsightsPanel, TicketInsightsPanel } from '@/components/dashboard/insight-panels'
 import { TicketsPanel } from '@/components/dashboard/tickets-panel'
 import { CommunityPanel } from '@/components/dashboard/community-panel'
@@ -63,6 +67,7 @@ const groups = [
     { id: 'channels', label: 'Discord channels', icon: Hash },
     { id: 'roles', label: 'Discord roles', icon: Tags },
     { id: 'button-roles', label: 'Button roles', icon: MousePointerClick },
+    { id: 'reaction-roles', label: 'Reaction roles', icon: SmilePlus },
     { id: 'activity', label: 'Activity log', icon: History },
   ] },
   { title: 'Moderation', items: [
@@ -75,6 +80,7 @@ const groups = [
   ] },
   { title: 'Welcome & Goodbye', items: [
     { id: 'invite-insights', label: 'Invite insights', icon: Link2 },
+    { id: 'invite-tracking', label: 'Invite tracking', icon: Route },
     { id: 'verification', label: 'Verification', icon: Fingerprint },
     { id: 'welcome', label: 'Welcome messages', icon: UserPlus },
     { id: 'goodbye', label: 'Goodbye messages', icon: UserMinus },
@@ -84,9 +90,11 @@ const groups = [
   { title: 'Live', items: [
     { id: 'notifications', label: 'Live alerts & embeds', icon: Radio },
     { id: 'embeds', label: 'Announcement embeds', icon: MessageSquareText },
+    { id: 'shop-status', label: 'Shop status', icon: Store },
   ] },
   { title: 'Tools', items: [
     { id: 'commands', label: 'Command guide', icon: Terminal },
+    { id: 'discord-faq', label: 'Discord FAQ', icon: CircleHelp },
     { id: 'decorator', label: 'Room templates', icon: Boxes },
   ] },
   { title: 'Community', items: [
@@ -314,6 +322,22 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'embeds' && embedSection}
         {active.id === 'notifications' && notificationSection}
         {active.id === 'club' && <ClubComparison locale={locale} />}
+        {active.id === 'invite-tracking' && <GuildSection id={active.id} title={active.label}
+          description="See which invite accounts for a new member’s arrival when Discord provides enough information." icon={active.icon}>
+          {!preview && <InviteTrackingPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'reaction-roles' && <GuildSection id={active.id} title={active.label}
+          description="Let members add or remove an ordinary role through reactions on an existing Discord message." icon={active.icon}>
+          {!preview && <ReactionRolesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'discord-faq' && <GuildSection id={active.id} title={active.label}
+          description="Publish common questions and answers to a Discord channel." icon={active.icon}>
+          {!preview && <FaqPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'shop-status' && <GuildSection id={active.id} title={active.label}
+          description="Rename a Discord channel automatically at weekly opening and closing times." icon={active.icon}>
+          {!preview && <ShopStatusPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
         {active.id === 'invite-insights' && <GuildSection id={active.id} title={active.label}
           description="See current Discord invite link usage by inviter." icon={active.icon}>
           {!preview && <InviteInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
@@ -327,7 +351,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <TicketsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'levels' && <GuildSection id="levels" title="Light · Levels"
-          description="Members earn Light (XP) for chatting, level up, and receive reward roles. Requires the Member Worker." icon={TrendingUp}>
+          description="Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Requires the Member Worker." icon={TrendingUp}>
           {!preview && <LevelsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {(active.id === 'events' || active.id === 'polls' || active.id === 'giveaways') && <GuildSection id={active.id} title={active.label}

@@ -4,6 +4,23 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="community-automation"></a>
+
+## 4 ธันวาคม 2026 · Community automation
+
+| Dashboard | ขอบเขตและเงื่อนไข |
+| --- | --- |
+| Welcome & Goodbye → Invite tracking | เปิดเก็บข้อมูลรายเซิร์ฟเวอร์โดยสมัครใจ ใช้ยอดลิงก์จาก Discord เพื่อประมาณแหล่งเชิญ แสดง Unknown เมื่อหลักฐานคลุมเครือ เก็บประวัติ 30 วันและไม่เก็บรหัสเชิญแบบอ่านได้ Prism ต้องมี Manage Server |
+| Community → Light · Levels | เปิดหรือปิด XP จากเสียงแยกจากข้อความ ตั้ง 1–30 Light ต่อหนึ่งนาทีเต็มในห้องเสียงที่มีสมาชิกที่เข้าเงื่อนไขอย่างน้อยสองคน ไม่นับบอท ห้อง AFK หรือสมาชิกที่ mute/deafen และกัน replay ในฐานข้อมูล |
+| Server → Reaction roles | ผูกปฏิกิริยาปกติบนข้อความที่มีอยู่กับยศธรรมดา ตรวจสิทธิ์ห้องและลำดับยศ ผู้ดูแลลบกฎได้โดยเก็บยศที่สมาชิกมีอยู่ การถอดปฏิกิริยาถอดเฉพาะยศที่ Prism บันทึกว่าแจกเอง |
+| Live → Scheduled announcements | ตั้งครั้งเดียวด้วยเวลาท้องถิ่นของผู้ตั้ง ดูผลและยกเลิกก่อนส่งได้ Worker claim งานแบบ atomic ตรวจสิทธิ์ก่อนส่ง ปิด Mention และใช้ Discord nonce ถ้าส่งแล้วไม่ได้ผลยืนยันแสดง Uncertain |
+| Live → Shop status | สลับชื่อห้องตามเวลาเปิดปิดรายสัปดาห์และโซนเวลา รองรับเวลาข้ามเที่ยงคืน ใช้คูลดาวน์เปลี่ยนชื่อห้อง 10 นาทีร่วมกับหน้า Discord Channels |
+| Tools → Discord FAQ | สร้างและอัปเดตโพสต์ Components V2 โดยตรงจากเว็บ ใช้ห้องที่ผู้ดูแลและ Prism ส่งข้อความได้และปิด Mention ย้ายห้องแล้วโพสต์เดิมยังอยู่ |
+
+ลง migration ช่วง `20261203001000`–`20261203001500` ใน Supabase Production แล้ว ตรวจว่าตาราง community ใหม่ทั้งเจ็ดตารางเปิด RLS และ role anon กับ authenticated อ่านไม่ได้ ทดสอบคิวรีและการส่งซ้ำด้วย PostgreSQL และ Discord fixture แยกสำหรับ Invite Tracking, Voice XP, Reaction Roles, Scheduled Announcements, Shop Status และ FAQ
+
+ยังไม่ได้ทดสอบเข้าห้องเสียง กด reaction หรือส่งประกาศใน Discord จริง ให้ตั้ง relay token และเปิด Member Worker รุ่นนี้บนโฮสต์ถาวรก่อนทดสอบ ระบบ FAQ ใช้ Discord REST จากเว็บโดยตรง ตัวเลือกที่เหลือจากการสำรวจ Blockd ได้แก่ Discord counters, Auto Reacts, Custom Panel templates, Honeypot และ Suggestions ดูคู่มือเปิด Worker และ policy ของโฮสต์ก่อนเริ่ม [คู่มือ Member Worker](../apps/voice-worker/README.md#owner-setup-checklist)
+
 <a id="dashboard-ticket-invite-insights"></a>
 
 ## 3 ธันวาคม 2026 · Ticket Analytics และ Invite Insights
@@ -11,7 +28,7 @@
 - **Community → Ticket analytics** แสดงยอดเปิดและปิดรายวันเป็น UTC ช่วง 7, 30 และ 90 วัน คิวที่รอรับหรือมีผู้รับแล้ว และค่ามัธยฐานเวลาปิดของทิกเก็ตที่ปิดในช่วงนั้น อ่านจาก `prism.tickets` ด้วยคิวรีที่กำหนดกิลด์ตามสิทธิ์ ไม่อ่านเนื้อหา Transcript และไม่มี migration ใหม่
 - **Welcome & Goodbye → Invite insights** อ่านลิงก์ปัจจุบันจาก Discord และสรุปยอดใช้ตามผู้สร้าง เก็บกลุ่มผู้สร้างที่ไม่ทราบ และตัดลิงก์หมดอายุหรือใช้ครบออก ไม่ส่งรหัสเชิญไปเบราว์เซอร์ ต้องให้ Prism มี Manage Server เพื่อให้ Discord ส่งข้อมูลจำนวนครั้งที่ใช้ รายงานไม่มีประวัติลิงก์ที่ถูกลบ และไม่เก็บเหตุการณ์ว่าแต่ละสมาชิกมาจากลิงก์ไหน [Discord Get Guild Invites](https://discord.com/developers/docs/resources/guild#get-guild-invites)
 - **ผลตรวจ** · TypeScript, ESLint, Production Build, 94 unit tests และ 53 integration tests ผ่าน ตรวจชนิดคอลัมน์ Production แบบอ่านอย่างเดียว และทดสอบคิวรีกับข้อมูล fixture ใน PostgreSQL สำหรับ timezone, backlog, median, ช่วงเวลา, ข้อมูลว่าง และการแยกกิลด์ ตรวจ Chromium ด้วยข้อมูลทดสอบที่ 320, 390, 768 และ 1,440 px ครอบคลุมการเปลี่ยนช่วงเวลา การแสดงข้อมูลว่าง การลองใหม่เมื่อสิทธิ์ไม่พอ และการล้นหน้าจอ
-- **ทดสอบจริงและงานค้าง** · ในกิลด์ทดสอบ ให้ผู้มี Manage Server เปิดรายงานทิกเก็ตและเทียบกับทิกเก็ตที่ปิดแล้ว จากนั้นให้ Prism มี Manage Server แล้วเทียบยอด Invite Insights กับ Server Settings → Invites การติดตามการเข้ารายบุคคลยังต้องใช้ Member Worker ฟีเจอร์อื่นที่ค้าง ได้แก่ Voice XP, Reaction Roles, Counters, Shop Status, FAQ ใน Discord, Auto Reacts, Custom Panel templates, Honeypot, Suggestions และ Scheduled Announcements
+- **ทดสอบจริงและงานค้าง** · ในกิลด์ทดสอบ ให้ผู้มี Manage Server เปิดรายงานทิกเก็ตและเทียบกับทิกเก็ตที่ปิดแล้ว จากนั้นให้ Prism มี Manage Server แล้วเทียบยอด Invite Insights กับ Server Settings → Invites ฟีเจอร์เพิ่มเติมและเงื่อนไข Member Worker อยู่ใน [Community automation](#community-automation)
 
 <a id="member-worker-rollout"></a>
 

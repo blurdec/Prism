@@ -11,7 +11,7 @@ import {
 type Pair = { you: boolean; prism: boolean }
 type Loaded = {
   settings: LevelSettings; databaseAvailable: boolean; roles: PickerRole[]; channels: PickerChannel[]; permissions: { manageRoles: Pair }
-  board: { top: { rank: number; level: number; xp: string }[]; members: number; totalXp: string; activeThisWeek: number } | null
+  board: { top: { rank: number; level: number; xp: string }[]; members: number; totalXp: string; activeThisWeek: number; voiceXp: string } | null
   published: boolean; relayConfigured: boolean
 }
 
@@ -49,7 +49,7 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
 
   const rolesBlocked = settings.rewards.length > 0 && !(data.permissions.manageRoles.you && data.permissions.manageRoles.prism)
   const notes = [
-    !data.relayConfigured && 'The Member Worker relay is not configured, so messages cannot earn Light yet. See the Member Worker setup guide.',
+    !data.relayConfigured && 'The Member Worker relay is not configured, so chat and voice activity cannot earn Light yet. See the Member Worker setup guide.',
     !data.databaseAvailable && 'The levels database is unavailable. Changes cannot be saved right now.',
     rolesBlocked && 'Your account and Prism both need Manage Roles to give reward roles.',
   ].filter(Boolean) as string[]
@@ -64,8 +64,13 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
         <NumberField label="to" value={settings.maxXp} range={communityLimits.xp} onChange={maxXp => update({ maxXp })} />
       </div>
       <NumberField label="Cooldown" value={settings.cooldownSeconds} range={communityLimits.cooldownSeconds} suffix="seconds between rewards (30–3600)" onChange={cooldownSeconds => update({ cooldownSeconds })} />
+      <Toggle label="Award Light for voice participation" checked={settings.voiceEnabled}
+        onChange={voiceEnabled => update({ voiceEnabled })}
+        hint="Members earn Light for each full minute in a regular voice channel with at least two unmuted, undeafened people. AFK rooms, stage channels and bots do not count." />
+      {settings.voiceEnabled && <NumberField label="Light per voice minute" value={settings.voiceXpPerMinute} range={communityLimits.voiceXp}
+        onChange={voiceXpPerMinute => update({ voiceXpPerMinute })} />}
       <Toggle label="Announce level-ups" checked={settings.announce} onChange={announce => update({ announce })} />
-      {settings.announce && <SelectField label="Announcement channel" value={settings.announceChannelId} empty="The channel where the member reached the level"
+      {settings.announce && <SelectField label="Announcement channel" value={settings.announceChannelId} empty="The channel where the member reached the level" hint="Choose a text channel to announce level-ups earned in voice."
         onChange={announceChannelId => update({ announceChannelId })} options={textChannels.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} />}
 
       <fieldset className="grid gap-2"><legend className="text-sm font-medium">Reward roles <span className="muted font-normal">({settings.rewards.length}/{communityLimits.rewards})</span></legend>
@@ -85,7 +90,7 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
           hint="Off: members keep only the highest reward they have reached." />
       </fieldset>
 
-      <Checklist legend="Channels that never earn Light" items={data.channels.filter(channel => channel.type !== 2 && channel.type !== 13).map(channel => ({ id: channel.id, label: channelLabel(channel) }))}
+      <Checklist legend="Channels that never earn Light" items={data.channels.map(channel => ({ id: channel.id, label: channelLabel(channel) }))}
         selected={settings.ignoredChannelIds} limit={communityLimits.ignored} onChange={ignoredChannelIds => update({ ignoredChannelIds })} />
       <Checklist legend="Roles that never earn Light" items={data.roles.map(role => ({ id: role.id, label: role.name }))}
         selected={settings.ignoredRoleIds} limit={communityLimits.ignored} onChange={ignoredRoleIds => update({ ignoredRoleIds })} />
@@ -99,8 +104,8 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
       <p className="muted text-sm">Ranks show level and Light only, without names or IDs, the same way as the public leaderboard.
         {data.published ? ' This server is listed on the public leaderboard.' : ' This server is not listed on the public leaderboard.'}</p>
       {!data.board ? <Notice tone="warn">The leaderboard is unavailable right now.</Notice> : data.board.members === 0 ? <p className="muted text-sm">No member has earned Light yet.</p> : <>
-        <dl className="grid grid-cols-3 gap-2 text-sm">
-          {[['Members ranked', data.board.members], ['Active this week', data.board.activeThisWeek], ['Total Light', Number(data.board.totalXp)]].map(([label, value]) =>
+        <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+          {[['Members ranked', data.board.members], ['Active this week', data.board.activeThisWeek], ['Total Light', Number(data.board.totalXp)], ['Light from voice', Number(data.board.voiceXp)]].map(([label, value]) =>
             <div key={label} className="rounded-lg border border-white/10 p-3"><dt className="muted text-xs">{label}</dt><dd className="text-lg font-semibold">{number.format(Number(value))}</dd></div>)}
         </dl>
         <ol className="divide-y divide-white/10 rounded-lg border border-white/10">

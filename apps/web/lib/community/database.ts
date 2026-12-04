@@ -312,6 +312,27 @@ export async function awardXp(config: DashboardConfig, guildId: string, guildNam
 }
 
 // Raises the stored level; returns true only for the request that moved it.
+export async function awardVoiceXp(config: DashboardConfig, guildId: string, users: string[], minute: number, gain: number) {
+  if (users.length === 0) return []
+  const sql = database(config)
+  const rows = await sql<{ userId: string; xp: string; level: number }[]>`
+    insert into prism.member_levels as m (guild_id, user_id, xp, level, voice_xp, last_voice_xp_minute, voice_minutes)
+    select g.guild_id, attendees.user_id, ${gain}, 0, ${gain}, ${minute}, 1
+    from prism.guilds g
+    cross join jsonb_array_elements_text(${sql.json(users)}::jsonb) as attendees(user_id)
+    where g.guild_id = ${guildId}
+      and g.settings_json #>> '{levels,voiceEnabled}' = 'true'
+      and g.settings_json #>> '{levels,voiceXpPerMinute}' = ${String(gain)}
+    order by attendees.user_id
+    on conflict (guild_id, user_id) do update set
+      xp = m.xp + excluded.xp, voice_xp = m.voice_xp + excluded.voice_xp, voice_minutes = m.voice_minutes + 1,
+      last_voice_xp_minute = excluded.last_voice_xp_minute
+    where m.last_voice_xp_minute is null or m.last_voice_xp_minute < excluded.last_voice_xp_minute
+    returning user_id as "userId", xp::text, level
+  `.signal(timeout())
+  return rows.map(row => ({ ...row, xp: Number(row.xp) }))
+}
+
 export async function raiseLevel(config: DashboardConfig, guildId: string, userId: string, level: number) {
   const sql = database(config)
   const [row] = await sql<{ level: number }[]>`
@@ -339,11 +360,13 @@ export async function readLevelBoard(config: DashboardConfig, guildId: string) {
       select (row_number() over (order by xp desc, user_id))::int as rank, level, xp::text
       from prism.member_levels where guild_id = ${guildId} and xp > 0 order by xp desc, user_id limit 10
     `.signal(timeout()),
-    sql<{ members: number; xp: string; active: number }[]>`
+    sql<{ members: number; xp: string; active: number; voiceXp: string }[]>`
       select count(*)::int as members, coalesce(sum(xp), 0)::text as xp,
-        count(*) filter (where last_message_xp_at > now() - interval '7 days')::int as active
+        count(*) filter (where last_message_xp_at > now() - interval '7 days'
+          or last_voice_xp_minute > extract(epoch from now() - interval '7 days') / 60)::int as active,
+        coalesce(sum(voice_xp), 0)::text as "voiceXp"
       from prism.member_levels where guild_id = ${guildId} and xp > 0
     `.signal(timeout()),
   ])
-  return { top: rows, members: summary?.members ?? 0, totalXp: summary?.xp ?? '0', activeThisWeek: summary?.active ?? 0 }
+  return { top: rows, members: summary?.members ?? 0, totalXp: summary?.xp ?? '0', activeThisWeek: summary?.active ?? 0, voiceXp: summary?.voiceXp ?? '0' }
 }

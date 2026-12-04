@@ -7,7 +7,7 @@ import { isSnowflake } from '@/types/discord'
 import * as db from './database'
 import { earnsXp, levelFromXp, progress, rewardChanges, rollXp } from './levels'
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
-import { isRecord, type CommunitySettings } from './settings'
+import { isRecord, type CommunitySettings, type LevelSettings } from './settings'
 import {
   buildTranscript, parseTicketCustomId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
   ticketWelcomePayload, transcriptMessageLimit,
@@ -242,10 +242,10 @@ export async function handleCommand(rt: Runtime, ctx: InteractionContext, name: 
   const settings = await settingsFor(rt, ctx.guildId)
   if (!settings) return null
   if (name === 'rank') {
-    if (!settings.levels.enabled) return { content: 'Light levels are turned off in this server.', private: true }
+    if (!settings.levels.enabled && !settings.levels.voiceEnabled) return { content: 'Light levels are turned off in this server.', private: true }
     const rank = await db.readRank(rt.config, ctx.guildId, ctx.member.userId).catch(() => undefined)
     if (rank === undefined) return { content: 'Prism could not load your level right now.', private: true }
-    if (!rank) return { content: 'You haven’t earned any Light yet. Chat in the server to start.', private: true }
+    if (!rank) return { content: 'You haven’t earned any Light yet. Participate where Light is enabled to start.', private: true }
     const next = progress(rank.xp)
     return { content: `**Level ${rank.level}** · ${rank.xp.toLocaleString('en')} Light · rank #${rank.rank} of ${rank.members}\n${next.current.toLocaleString('en')} / ${next.needed.toLocaleString('en')} Light to level ${next.level + 1}`, private: true }
   }
@@ -296,19 +296,8 @@ export async function handleMessageEvent(rt: Runtime, guildId: string, guildName
     const awarded = await db.awardXp(rt.config, guildId, guildName, event.userId, rollXp(levels), levels.cooldownSeconds)
     if (awarded) {
       result.xp = awarded.xp
-      const level = levelFromXp(awarded.xp)
-      if (level > awarded.level && await db.raiseLevel(rt.config, guildId, event.userId, level)) {
-        result.levelUp = level
-        const { add, remove } = rewardChanges(levels, level, event.roles)
-        const problem = await changeRoles(rt, guildId, event.userId, add, remove, `Prism Light level ${level}`)
-        if (problem) await db.audit(rt.config, guildId, guildName, null, 'levels.reward_failed', { targetId: event.userId, level, reason: problem }).catch(() => {})
-        if (levels.announce) {
-          await done(await send(rt, `/channels/${levels.announceChannelId ?? event.channelId}/messages`, 'POST', {
-            content: `<@${event.userId}> reached **Light level ${level}**!`, allowed_mentions: { users: [event.userId] },
-            nonce: nonceFor(guildId, 'level', event.userId, String(level)), enforce_nonce: true,
-          }))
-        }
-      }
+      const level = await applyLightLevel(rt, guildId, guildName, event, levels, awarded, event.channelId)
+      if (level !== null) result.levelUp = level
     }
   }
   const rule = event.triggerId ? settings.autoresponders.find(item => item.id === event.triggerId) : undefined
@@ -326,4 +315,23 @@ export async function handleMessageEvent(rt: Runtime, guildId: string, guildName
     }
   }
   return result
+}
+
+// Keep voice and chat on the same role and announcement policy. Voice has no fallback
+// destination because the guild may not permit posting into its voice channel chat.
+export async function applyLightLevel(rt: Runtime, guildId: string, guildName: string,
+  member: { userId: string; roles: string[] }, levels: LevelSettings, awarded: { xp: number; level: number }, fallbackChannelId: string | null) {
+  const level = levelFromXp(awarded.xp)
+  if (level <= awarded.level || !await db.raiseLevel(rt.config, guildId, member.userId, level)) return null
+  const { add, remove } = rewardChanges(levels, level, member.roles)
+  const problem = await changeRoles(rt, guildId, member.userId, add, remove, `Prism Light level ${level}`)
+  if (problem) await db.audit(rt.config, guildId, guildName, null, 'levels.reward_failed', { targetId: member.userId, level, reason: problem }).catch(() => {})
+  const channelId = levels.announceChannelId ?? fallbackChannelId
+  if (levels.announce && channelId) {
+    await done(await send(rt, `/channels/${channelId}/messages`, 'POST', {
+      content: `<@${member.userId}> reached **Light level ${level}**!`, allowed_mentions: { users: [member.userId] },
+      nonce: nonceFor(guildId, 'level', member.userId, String(level)), enforce_nonce: true,
+    }))
+  }
+  return level
 }

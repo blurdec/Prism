@@ -1,3 +1,4 @@
+import { recordInviteJoin } from '@/lib/dashboard/invite-tracking-server'
 import { recordMemberActivity } from '@/lib/dashboard/member-activity'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { dashboardConfig } from '@/lib/dashboard/config'
@@ -72,6 +73,10 @@ export async function POST(request: Request) {
     || typeof event.avatar !== 'string' || !/^https:\/\/cdn\.discordapp\.com\/(?:avatars|embed\/avatars)\/[a-zA-Z0-9_/.-]+$/.test(event.avatar))
     return new Response(null, { status: 400 })
 
+  const inviteTracking = event.kind === 'join' && !event.bot
+    ? recordInviteJoin(config, bot, guildId, { id: event.id, memberId: event.userId })
+      .catch(() => console.error('Prism could not record an invite join.'))
+    : null
   const activity = { id: event.id, kind: event.kind, count: event.count } as const
   // Record the join before raid scoring so the join-burst count includes it.
   await recordMemberActivity(config, guildId, activity).catch(() => console.error('Prism could not record a member activity event.'))
@@ -112,6 +117,8 @@ export async function POST(request: Request) {
     return Response.json({ ...outcome, messages }, { status: retryable ? 502 : 200 })
   } catch {
     return Response.json({ ...outcome, messages }, { status: 502 })
+  } finally {
+    await inviteTracking
   }
 }
 

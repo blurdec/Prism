@@ -8,6 +8,8 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**4 ธันวาคม 2026 · Community automation** เพิ่ม Invite Tracking, Voice XP ใน Light, Reaction Roles, Scheduled Announcements, Shop Status และ Discord FAQ ใน Dashboard ลง migration ของทั้งหกระบบใน Supabase แล้ว ตรวจสิทธิ์ตารางใหม่ว่าเปิด RLS และ Data API อ่านไม่ได้ FAQ ส่งจากเว็บได้โดยตรง ส่วนระบบอัตโนมัติรอ Member Worker ที่อัปเดตและ relay token บน Production [ผลตรวจและขั้นตอนเปิดใช้](docs/HANDOFF.md#community-automation)
+
 **3 ธันวาคม 2026 · Ticket Analytics และ Invite Insights** เพิ่มรายงานทิกเก็ต 7, 30 และ 90 วันจากข้อมูลเดิม และสรุปจำนวนการใช้ลิงก์เชิญที่ยังเปิดจาก Discord แยกตามผู้สร้าง ทั้งสองหน้าใช้สิทธิ์ Manage Server ของบัญชีผู้ดูแล และ Invite Insights ต้องให้ Prism มี Manage Server เพื่ออ่านจำนวนครั้งที่ใช้ ไม่ต้องรัน Worker ผลตรวจเว็บ TypeScript, lint, build, unit 94 และ integration 53 ผ่าน ตรวจคิวรีด้วย PostgreSQL ในเครื่อง ข้อมูลประวัติว่าใครเข้าเซิร์ฟเวอร์ด้วยลิงก์ใดยังต้องทำ Invite Tracking หลังเปิด Member Worker [บันทึกส่งต่องาน](docs/HANDOFF.md#dashboard-ticket-invite-insights)
 
 **3 ธันวาคม 2026 · เตรียมเปิด Member Worker** เพิ่ม Docker Compose แยกสำหรับ Member Worker และขั้นตอนทดสอบ Verification กับ Sticky Messages ในกิลด์เดียวกัน ตรวจ Compose ว่ารันเฉพาะ Worker และปฏิเสธเมื่อขาด token ที่จำเป็น ผ่านชุดทดสอบ Worker 19 และเว็บเฉพาะส่วน 14 รายการ Production ยังตอบ 503 ที่ member relay และยังไม่มีโฮสต์ถาวรที่เข้าถึงได้ ขั้นถัดไปคือเชื่อมโฮสต์ ตั้ง token ให้ตรงกับ Vercel แล้วทดสอบใน Discord จริง [บันทึกการเปิดใช้งาน](docs/HANDOFF.md#member-worker-rollout)

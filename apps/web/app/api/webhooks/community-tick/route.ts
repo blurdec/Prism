@@ -2,15 +2,17 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { recordWorkerHealth } from '@/lib/dashboard/member-worker-health'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
-import { finishDueGiveaways } from '@/lib/community/runtime'
+import { finishDueGiveaways, type Runtime } from '@/lib/community/runtime'
+import { deliverAnnouncements } from '@/lib/community/announcements-server'
+import { syncShopStatuses } from '@/lib/community/shop-server'
+import { pruneInviteTracking } from '@/lib/dashboard/invite-tracking-server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
 const hash = (value: string) => createHash('sha256').update(value).digest()
 
-// Called by the Member Worker about once a minute to end giveaways whose time is up.
-// Ending is atomic, so overlapping calls never draw winners twice.
+// Called by the Member Worker about once a minute. Each job claims its own work.
 export async function POST(request: Request) {
   const config = dashboardConfig()
   const token = process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim()
@@ -23,10 +25,22 @@ export async function POST(request: Request) {
     await recordWorkerHealth(config, gateway === 'connected').catch(() => console.warn('Could not store Member Worker health.'))
   }
   const bot = { discordBotId: config.clientId, discordBotToken }
-  try {
-    const ended = await finishDueGiveaways({ config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) })
-    return Response.json({ ended })
-  } catch {
-    return new Response(null, { status: 502 })
-  }
+  const rt: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
+  const jobs = await Promise.allSettled([
+    finishDueGiveaways(rt),
+    deliverAnnouncements(config, bot),
+    syncShopStatuses(rt),
+    pruneInviteTracking(config),
+  ])
+  const names = ['giveaway', 'announcement', 'shop status', 'invite history']
+  jobs.forEach((job, index) => {
+    if (job.status === 'rejected') console.warn('Prism failed the scheduled ' + names[index] + ' check.')
+  })
+  if (jobs.some(job => job.status === 'rejected')) return new Response(null, { status: 502 })
+  const [giveaways, announcements, shops] = jobs
+  return Response.json({
+    ended: giveaways?.status === 'fulfilled' ? giveaways.value : 0,
+    announcements: announcements?.status === 'fulfilled' ? announcements.value : 0,
+    shops: shops?.status === 'fulfilled' ? shops.value : 0,
+  })
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { NextRequest } from 'next/server.js'
+import { GET as readShop, POST as writeShop } from '../app/api/dashboard/shop-status/route'
 import { GET as readTicketInsights } from '../app/api/dashboard/ticket-insights/route'
 import { GET as readInviteInsights } from '../app/api/dashboard/invite-insights/route'
 import { GET as readStickies, POST as writeSticky } from '../app/api/dashboard/sticky-messages/route'
@@ -224,4 +225,19 @@ test('insights require server management and invite summaries do not return code
 
   metadata = false
   assert.equal((await readInviteInsights(browserRequest(inviteUrl))).status, 403)
+})
+
+
+test('Shop Status requires same-origin management and a manageable channel before writes', async t => {
+  const path = '/api/dashboard/shop-status'
+  const rule = { enabled: true, channelId: category, zone: 'UTC', days: [1], opens: '09:00', closes: '18:00', openName: 'open', closedName: 'closed' }
+  assert.equal((await readShop(new NextRequest(origin + path + '?guildId=' + guildId))).status, 401)
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const response = discord(url, '32')
+    assert.ok(response, 'No request beyond guild and permission checks')
+    return response
+  })
+  assert.equal((await writeShop(write(path, 'POST', rule, 'shop', 'https://example.test'))).status, 403)
+  assert.equal((await writeShop(write(path, 'POST', { ...rule, days: [] }, 'shop'))).status, 400)
+  assert.equal((await writeShop(write(path, 'POST', rule, 'shop'))).status, 403)
 })

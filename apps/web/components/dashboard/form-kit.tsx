@@ -57,7 +57,7 @@ export function SelectField({ label, value, onChange, options, empty, hint }: {
   </label>
 }
 
-export const channelLabel = (channel: PickerChannel) => (channel.type === 4 ? 'Category · ' : channel.type === 2 || channel.type === 13 ? '🔊 ' : '#') + channel.name
+export const channelLabel = (channel: PickerChannel) => (channel.type === 4 ? 'Category · ' : channel.type === 2 || channel.type === 13 ? 'Voice · ' : '#') + channel.name
 export const roleOptions = (roles: PickerRole[], assignable = false) =>
   roles.map(role => ({ id: role.id, label: role.name + (assignable && role.assignIssue ? ` (unavailable: ${roleIssueText[role.assignIssue]})` : ''), disabled: assignable && !!role.assignIssue }))
 

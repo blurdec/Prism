@@ -20,7 +20,12 @@ export function rollXp(settings: Pick<LevelSettings, 'minXp' | 'maxXp'>, random 
 }
 
 export function earnsXp(settings: LevelSettings, channelId: string, parentId: string | null, roles: readonly string[]) {
-  return settings.enabled && !settings.ignoredChannelIds.includes(channelId)
+  return settings.enabled && canEarnLightAt(settings, channelId, parentId, roles)
+}
+
+export function canEarnLightAt(settings: Pick<LevelSettings, 'ignoredChannelIds' | 'ignoredRoleIds'>,
+  channelId: string, parentId: string | null, roles: readonly string[]) {
+  return !settings.ignoredChannelIds.includes(channelId)
     && !(parentId && settings.ignoredChannelIds.includes(parentId))
     && !roles.some(role => settings.ignoredRoleIds.includes(role))
 }
