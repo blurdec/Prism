@@ -9,6 +9,12 @@
 <a id="member-card-images"></a>
 
 
+<a id="prism-skills"></a>
+
+## 4 ธันวาคม 2026 · สกิลสำหรับงาน Prism
+
+เพิ่มตารางเลือกสกิลใน [AGENTS.md](../AGENTS.md#skills-for-prism) ให้เอเจนต์เปิดอ่านเฉพาะสกิลที่เกี่ยวข้องกับงานบน `main` และใช้ผลตรวจจริงก่อนรายงานว่าทำสำเร็จ งานนี้แก้เฉพาะเอกสารการทำงาน ตรวจ diff และลิงก์ภายใน งานเปิด Member Worker และทดสอบ Discord จริงยังอยู่ในรายการเดิม
+
 <a id="invites-and-activity"></a>
 
 ## 4 ธันวาคม 2026 · Invites และ Activity Log บน main
