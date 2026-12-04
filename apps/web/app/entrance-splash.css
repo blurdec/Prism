@@ -220,7 +220,7 @@
   gap: 2px;
   margin: 0;
   color: #f2f3f8;
-  font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(1.65rem, 3vw, 2.5rem);
   font-weight: 450;
   line-height: 1.12;
@@ -240,27 +240,6 @@
 }
 .entrance-splash-heading-bracket-left { left: 0; border-width: 1px 0 1px 1px; }
 .entrance-splash-heading-bracket-right { right: 0; border-width: 1px 1px 1px 0; }
-
-.entrance-splash-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  min-height: 22px;
-  margin: clamp(20px, 3vh, 30px) 0 0;
-  color: #c5c9d5;
-  font: 500 clamp(.68rem, 1.4vw, .86rem)/1.5 var(--font-mono);
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  animation: entrance-copy 360ms ease both;
-}
-.entrance-splash-label-line {
-  display: block;
-  width: clamp(20px, 5vw, 62px);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #aeb7cb88);
-}
-.entrance-splash-label-line:last-child { transform: rotate(180deg); }
 
 .entrance-splash-progress-row {
   display: flex;
@@ -295,44 +274,6 @@
   letter-spacing: .03em;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-.entrance-splash-stages {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 3vw, 36px);
-  margin-top: clamp(28px, 4vh, 42px);
-}
-.entrance-splash-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #727783;
-  font: 500 clamp(.58rem, 1.2vw, .78rem)/1 var(--font-mono);
-  letter-spacing: .12em;
-  transition: color 250ms ease;
-}
-.entrance-splash-stage + .entrance-splash-stage::before {
-  content: "";
-  width: 1px;
-  height: 15px;
-  margin-right: clamp(3px, 1vw, 12px);
-  background: #72778366;
-}
-.entrance-splash-stage i {
-  display: block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #6e7380;
-  box-shadow: 0 0 0 0 #a77aff00;
-  transition: background 250ms ease, box-shadow 250ms ease;
-}
-.entrance-splash-stage.is-active { color: #e3e2f4; }
-.entrance-splash-stage.is-active i {
-  background: #c2a1ff;
-  box-shadow: 0 0 10px 3px #a77aff70;
-  animation: entrance-stage-pulse 1.5s ease-in-out infinite;
 }
 
 @keyframes entrance-frame-in {
@@ -375,14 +316,6 @@
   0%, 100% { opacity: .35; scale: .85; }
   50% { opacity: .9; scale: 1.12; }
 }
-@keyframes entrance-stage-pulse {
-  0%, 100% { box-shadow: 0 0 7px 2px #a77aff55; }
-  50% { box-shadow: 0 0 13px 5px #a77aff85; }
-}
-@keyframes entrance-copy {
-  from { opacity: .35; transform: translateY(2px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 @media (max-width: 640px) {
   .entrance-splash { padding: 14px; }
@@ -409,13 +342,6 @@
     letter-spacing: .045em;
   }
   .entrance-splash-heading-bracket { width: 12px; }
-  .entrance-splash-label {
-    gap: 9px;
-    margin-top: 22px;
-    font-size: clamp(.55rem, 2.5vw, .7rem);
-    letter-spacing: .12em;
-  }
-  .entrance-splash-label-line { width: 17px; }
   .entrance-splash-progress-row {
     width: 86%;
     gap: 12px;
@@ -423,28 +349,14 @@
   }
   .entrance-splash-progress { height: 8px; }
   .entrance-splash-percent { min-width: 40px; font-size: 1rem; }
-  .entrance-splash-stages { gap: 8px; margin-top: 30px; }
-  .entrance-splash-stage {
-    gap: 6px;
-    font-size: clamp(.49rem, 2vw, .62rem);
-    letter-spacing: .06em;
-  }
-  .entrance-splash-stage + .entrance-splash-stage::before {
-    height: 12px;
-    margin-right: 2px;
-  }
-  .entrance-splash-stage i { width: 7px; height: 7px; }
 }
 @media (max-width: 360px) {
   .entrance-splash-preparing { font-size: 1.42rem; }
-  .entrance-splash-stage { gap: 4px; font-size: .47rem; }
-  .entrance-splash-stages { gap: 5px; }
 }
 @media (max-height: 700px) and (min-width: 641px) {
   .entrance-splash-frame { padding-top: 18px; padding-bottom: 18px; }
   .entrance-splash-assembly { height: 28vh; margin-bottom: 5px; }
   .entrance-splash-progress-row { margin-top: 24px; }
-  .entrance-splash-stages { margin-top: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .entrance-splash,
