@@ -1,20 +1,36 @@
 import Image from 'next/image'
-import { ArrowRight, BookOpen, LayoutDashboard, UserPlus } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ArrowRight, BookOpen, LayoutDashboard, LifeBuoy, Plus, UserPlus } from 'lucide-react'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
 import { previewDashboard } from '@/lib/dashboard/preview'
+import { readSupportInvite } from '@/lib/discord/support-invite'
 import { HomeMusicPlayer } from '@/components/home/home-music-player'
+import { DiscordPreview } from '@/components/home/discord-preview'
 import { FeatureGrid } from '@/components/product/feature-grid'
-import { ActivityChart } from '@/components/dashboard/activity-chart'
+import { ProductShowcase } from '@/components/product/showcase'
+import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 
 export default function Home() {
   const locale = getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const href = (path: string) => localizePath(path, locale)
   const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: new URL(href('/'), siteUrl).href, inLanguage: locale }
-  const { stats } = previewDashboard('1100000000000000001', null, locale)
+  const demoGuildId = '1100000000000000001'
+  const { stats, settings, selectedGuild } = previewDashboard(demoGuildId, null, locale)
+  const support = readSupportInvite()
   const invite = <a href={href('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden />{t('เพิ่มใน Discord', 'Add to Discord')}</a>
   const more = (path: string, label: string) => <a href={href(path)} className="home-link">{label}<ArrowRight size={16} aria-hidden /></a>
+  const link = (path: string, label: string) => <a href={href(path)}>{label}</a>
+  const questions: [string, ReactNode][] = [
+    [t('Prism คืออะไร?', 'What is Prism?'), t('บอท Discord สำหรับเซิร์ฟเวอร์ชุมชน มีแจ้งเตือนไลฟ์ เพลงในห้องเสียง การ์ดสะสม จัดห้อง และทิกเก็ตช่วยเหลือ ตั้งค่าได้จากแดชบอร์ดบนเว็บ บางฟีเจอร์ยังเป็นเบต้าหรืออยู่ระหว่างพัฒนา ดูสถานะได้ในรายการฟีเจอร์ด้านบน', 'A Discord bot for community servers, with live alerts, voice music, a card collection, room setup and support tickets that you set up from a web dashboard. Some of these are in beta or still in development; the feature list at the top of the page marks which.')],
+    [t('ต้องให้สิทธิ์ Administrator ไหม?', 'Does Prism need Administrator?'), <>{t('ไม่ต้อง ใบเชิญขอเฉพาะสิทธิ์ที่ฟีเจอร์ใช้ เช่น ส่งข้อความ เข้าห้องเสียง และจัดการห้องกับบทบาท และ Discord จะแสดงทุกสิทธิ์ให้ตรวจก่อนอนุญาต ดูคำอธิบายแต่ละสิทธิ์ได้ที่', 'No. The invite asks only for what Prism’s features use, such as sending messages, joining voice channels, and managing channels and roles, and Discord lists every permission before you approve. The')} {link('/faq#bot-permissions', t('หน้าคำถามที่พบบ่อย', 'FAQ page'))}{t('', ' explains each one.')}</>],
+    [t('ลองก่อนติดตั้งได้ไหม?', 'Can I try it before installing?'), <>{t('ได้ Sound Lab และตัวอย่างแดชบอร์ดในหน้านี้ใช้ข้อมูลจำลอง ส่วน', 'Yes. The Sound Lab and dashboard preview on this page run on sample data, and the')} {link('/demo', t('หน้าเดโม', 'demo page'))} {t('มีมินิเกม สุ่มการ์ด และเทมเพลตจัดห้องให้ลองเพิ่ม โดยไม่ต้องเข้าสู่ระบบ Discord', 'adds mini-games, card draws and room templates. None of it needs a Discord login.')}</>],
+    [t('Prism ใช้ฟรีไหม?', 'Is Prism free?'), <>{t('แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro และรางวัลจากการโหวตอยู่ในแผน และยังไม่ได้กำหนดขีดจำกัดของแต่ละแผน ดู', 'The Free plan includes the core features as they become available. Prism Pro and voting rewards are planned, and their limits haven’t been decided yet. See')} {link('/plans', t('แผนการใช้งาน', 'plans'))}{t('', '.')}</>],
+    [t('แจ้งเตือนไลฟ์รองรับแพลตฟอร์มไหนบ้าง?', 'Which platforms do live alerts support?'), t('Twitch, YouTube และ TikTok โดยตั้งห้องและข้อความแยกกันได้ TikTok ต้องมีตัวส่งต่ออีเวนต์ LIVE ที่ได้รับอนุญาต และช่วงเบต้าติดตาม Twitch ได้หนึ่งช่องต่อเซิร์ฟเวอร์', 'Twitch, YouTube and TikTok, each with its own channel and message. TikTok needs an authorized LIVE event relay, and during the beta Prism follows one Twitch channel per server.')],
+    [t('เพลงมาจากไหน?', 'Where does the music come from?'), t('Prism ค้นหาเพลงจาก SoundCloud หรือเล่นคลังไฟล์ที่ผู้ดูแลเตรียมไว้ ระบบเพลงยังเป็นเบต้า', 'Prism searches SoundCloud or plays a file library your admins set up. Music is in beta.')],
+    [t('ใช้เฉพาะเพลงหรือทิกเก็ตได้ไหม?', 'Can I use only music or tickets?'), t('แดชบอร์ดแยกการตั้งค่าเพลงและทิกเก็ต และใน Discord จำกัดคำสั่งใดก็ได้ของ Prism ตามห้องหรือบทบาท ส่วนการตั้งค่ากาชาและมินิเกมยังอยู่ในโหมดพรีวิว', 'Music and tickets have separate settings in the dashboard, and Discord lets you limit any Prism command to certain channels or roles. Card draw and mini-game settings are still in preview.')],
+  ]
   return <main className="home">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
     <section className="home-hero page-shell" aria-labelledby="home-title">
@@ -36,18 +52,34 @@ export default function Home() {
       <HomeMusicPlayer />
     </section>
 
-    {stats && <section className="home-section page-shell" aria-labelledby="dashboard-title">
+    {stats && settings && <section className="home-section page-shell" aria-labelledby="dashboard-title">
       <header className="home-heading">
-        <div><h2 id="dashboard-title">{t('ลองใช้แดชบอร์ด Prism', 'Explore the Prism dashboard')}</h2><p>{t('ข้อมูลตัวอย่างจากเซิร์ฟเวอร์จำลอง', 'Sample data from a demo server.')}</p></div>
+        <div><h2 id="dashboard-title">{t('ลองใช้แดชบอร์ด Prism', 'Explore the Prism dashboard')}</h2><p>{t('ข้อมูลตัวอย่างจากเซิร์ฟเวอร์จำลอง ลองสลับแท็บและแก้การตั้งค่าได้', 'Sample data from a demo server. Switch tabs and try the settings.')}</p></div>
         {more('/dashboard', t('เปิดแดชบอร์ด', 'Open Dashboard'))}
       </header>
-      <ActivityChart stats={stats} />
+      <ProductShowcase stats={stats} settings={settings} guildId={demoGuildId} serverName={selectedGuild?.name ?? 'Prism'} />
     </section>}
+
+    <section className="home-section home-split page-shell" aria-labelledby="community-title">
+      <div className="home-split-copy">
+        <h2 id="community-title">{t('Prism ในชุมชนของคุณ', 'Prism in your community')}</h2>
+        <p>{t('แจ้งเตือนไลฟ์และการ์ดเพลงโพสต์ลงห้องของคุณโดยตรง มีคำถามหรือไอเดีย คุยกับทีม Prism ได้เลย', 'Live alerts and music cards post straight into your channels. Questions or ideas? Talk to the Prism team.')}</p>
+        {support ? <DiscordSupportLink href={support} className="button">{t('เข้าร่วมชุมชน', 'Join the community')}</DiscordSupportLink> : <a href={href('/docs/support')} className="button"><LifeBuoy size={17} aria-hidden />{t('ศูนย์ช่วยเหลือ', 'Support center')}</a>}
+      </div>
+      <DiscordPreview locale={locale} />
+    </section>
+
+    <section className="home-section home-split page-shell" aria-labelledby="home-faq-title">
+      <div className="home-split-copy">
+        <h2 id="home-faq-title">{t('คำถามที่พบบ่อย', 'Frequently asked questions')}</h2>
+        {more('/faq', t('ดู FAQ ทั้งหมด', 'See all FAQs'))}
+      </div>
+      <div className="home-faq">{questions.map(([question, answer]) => <details key={question}><summary>{question}<Plus size={18} aria-hidden /></summary><p>{answer}</p></details>)}</div>
+    </section>
 
     <section className="home-final page-shell" aria-labelledby="home-final-title">
       <h2 id="home-final-title">{t('เริ่มตั้งค่า Prism สำหรับเซิร์ฟเวอร์ของคุณ', 'Set up Prism for your server')}</h2>
       <div className="home-actions">{invite}<a href={href('/docs')} className="button"><BookOpen size={17} aria-hidden />{t('คู่มือเริ่มต้น', 'Getting started')}</a></div>
-      <p>{t('Prism ไม่ขอสิทธิ์ Administrator และ Discord จะแสดงทุกสิทธิ์ที่ขอให้ตรวจก่อนอนุญาต', 'Prism doesn’t ask for Administrator, and Discord lists every permission it requests before you approve.')}</p>
     </section>
   </main>
 }
