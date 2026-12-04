@@ -78,6 +78,12 @@ Dashboard → Welcome & Goodbye → Verification ใช้ตัวเลือ�
 | Auto Reply | มี Rays · Autoresponders การตอบข้อความจริงต้องตั้ง Member Worker และ Message Content Intent |
 | Profile Bot, Shop Status และ Verification | ภาพแสดงเมนูเท่านั้น ต้องตรวจขอบเขต การตั้งค่า และสิทธิ์ของแต่ละเมนูจากเว็บก่อนเพิ่ม |
 
+### 4 ธันวาคม 2026 · ตรวจซ้ำใน Chrome
+
+บัญชีกลับเข้า Dashboard ได้และแถบข้างของเซิร์ฟเวอร์นี้มี **34 เมนู** เพิ่ม Check Slip Premium จากรายการเดิม 33 เมนู รวมเปิดดูได้สะสม 30 เมนู หน้า Check Slip ระบุว่าเจ้าของเซิร์ฟเวอร์ Premium เชื่อม SlipOK ของตนเองเพื่อใช้ `/checkslip` และใช้ `/payment` เปิดรอรับสลิปในแชตหรือทิกเก็ต 15 นาที เลือกยอด ผู้ส่ง และเทมเพลตจาก Embed Builder ได้ หน้าที่เห็นติดสิทธิ์ Premium จึงยังไม่ได้ตรวจฟอร์มเชื่อมต่อหรือทดลองคำสั่ง Shop Status และ Auto Reply แสดงป้าย Premium ด้วย
+
+การเชื่อมต่อ Chrome หลุดก่อนเปิด Moderation Settings, Ticket Settings, Premium Ticket Analytics และ Documentation ให้เปิดสี่หน้าทีละหน้าเมื่อเชื่อม Chrome ได้อีกครั้ง แล้วบันทึกว่าหน้าใดจำกัดสิทธิ์และมีตัวเลือกอะไรบ้าง
+
 ### ตรวจจาก Chrome ที่เข้าถึง Dashboard แล้ว
 
 ตรวจเมนูหลัก 33 รายการและเปิดดู 29 หน้า ขอบเขตเป็นการอ่านหน้าจอ การบันทึก การส่งข้อความ และการเปิดใช้โมดูลยังไม่ได้ทดสอบ จากข้อผิดพลาดของการควบคุมแท็บยังเปิดยืนยัน Moderation Settings, Ticket Settings, Premium Ticket Analytics และ Documentation ไม่ได้ [Blockd Dashboard](https://blockd.online/dashboard/948612446829027389)
