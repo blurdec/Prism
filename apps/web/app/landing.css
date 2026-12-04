@@ -83,7 +83,7 @@
   margin-bottom: clamp(18px, 3vw, 28px);
 }
 .home-heading p { margin-top: 6px; color: var(--muted); font-size: .9rem; }
-:is(.home-heading, .home-final) h2 {
+:is(.home-heading, .home-split-copy, .home-final) h2 {
   font: 650 clamp(1.6rem, 3vw, 2.35rem)/1.15 var(--font-display);
   letter-spacing: -.03em;
   text-wrap: balance;
@@ -93,6 +93,36 @@
 @media (hover: hover) {
   .home-link:hover { color: var(--teal); }
   .home-link:hover svg { transform: translateX(3px); }
+}
+
+.home-split { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 28px clamp(28px, 6vw, 90px); }
+.home-split:has(.home-faq) { align-items: start; }
+.home-split-copy > p { max-width: 34ch; margin: 12px 0 24px; color: var(--muted); text-wrap: pretty; }
+.home-split-copy > .home-link { margin-top: 8px; }
+
+.home-faq { border-top: 1px solid var(--border); }
+.home-faq details { border-bottom: 1px solid var(--border); }
+.home-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  padding-block: 14px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-faq summary::-webkit-details-marker { display: none; }
+.home-faq summary svg { flex: none; color: var(--muted); transition: transform 200ms var(--ease-out), color 160ms ease; }
+.home-faq details[open] summary svg { color: var(--text); transform: rotate(45deg); }
+.home-faq p { max-width: 62ch; padding: 0 40px 18px 0; color: var(--muted); line-height: 1.65; text-wrap: pretty; }
+.home-faq p a { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--teal) 55%, transparent); text-underline-offset: 3px; }
+@media (hover: hover) {
+  .home-faq summary:hover svg { color: var(--text); }
+  .home-faq p a:hover { color: var(--teal); }
 }
 
 .home-final {
@@ -114,10 +144,11 @@
 }
 .home-final h2 { max-width: 18ch; font-size: clamp(1.9rem, 4vw, 3rem); }
 .home-final .home-actions { justify-content: center; margin-top: 26px; }
-.home-final > p { max-width: 46ch; margin-top: 18px; color: var(--muted); font-size: .875rem; text-wrap: pretty; }
 
 @media (max-width: 900px) {
   .home-hero { grid-template-columns: 1fr .75fr; gap: 8px; }
+  .home-split { grid-template-columns: 1fr; }
+  .home-split-copy > p { max-width: 52ch; }
 }
 @media (max-width: 650px) {
   .home-hero { grid-template-columns: 1fr; min-height: auto; padding-block: 52px 0; }
