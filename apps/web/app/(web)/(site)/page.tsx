@@ -30,10 +30,12 @@ export default function Home() {
     [t('Prism ใช้ฟรีไหม?', 'Is Prism free?'), <>{t('แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro และรางวัลจากการโหวตอยู่ในแผน และยังไม่ได้กำหนดขีดจำกัดของแต่ละแผน ดู', 'The Free plan includes the core features as they become available. Prism Pro and voting rewards are planned, and their limits haven’t been decided yet. See')} {link('/plans', t('แผนการใช้งาน', 'plans'))}{t('', '.')}</>],
   ]
   const standouts: [string, string, Availability | null][] = [
-    [t('ไทยเต็มรูปแบบ', 'Thai-first, fully bilingual'), t('ทั้งเว็บ แดชบอร์ด และข้อความสำเร็จรูปมีภาษาไทยและอังกฤษ การ์ดต้อนรับฝังฟอนต์ไทยในตัว', 'Site, dashboard and message presets in Thai and English. Welcome cards render Thai type correctly.'), null],
-    [t('แจ้งเตือนไลฟ์ TikTok', 'TikTok LIVE alerts'), t('แจ้งเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube สูงสุด 5 บัญชีต่อแพลตฟอร์ม แต่ละบัญชีตั้งห้องและข้อความเองได้', 'Go-live posts for TikTok, Twitch and YouTube, up to five accounts each, every one with its own channel and message.'), 'beta'],
-    [t('การ์ดสะสมที่เปิดอัตราสุ่ม', 'Cards with open drop rates'), t('สำรวจการ์ดทุกใบและอัตราสุ่มของแต่ละแพ็กได้บนเว็บ ก่อนสุ่มจริงใน Discord', 'Every card and every pack’s drop rate is public on the web before anyone draws in Discord.'), 'available'],
-    [t('ตั้งค่าทุกอย่างบนเว็บ', 'Everything set up in the browser'), t('ไม่ต้องจำคำสั่ง แก้การตั้งค่า ดูพรีวิวข้อความ แล้วบันทึกจากแดชบอร์ด', 'No commands to memorize. Change a setting, preview the message, save it from the dashboard.'), 'beta'],
+    [t('ไทยเต็มรูปแบบ', 'Thai-first'), t('เว็บ แดชบอร์ด และข้อความสำเร็จรูป มีทั้งไทยและอังกฤษ', 'Site, dashboard and message presets in Thai and English.'), null],
+    [t('แจ้งเตือนไลฟ์ TikTok', 'TikTok LIVE alerts'), t('แจ้งทันทีเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube', 'Instant go-live posts for TikTok, Twitch and YouTube.'), 'beta'],
+    [t('การ์ดสะสมและกาชา', 'Card collecting'), t('สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ', 'Draw cards in Discord, with every drop rate public on the web.'), 'available'],
+    [t('เพลงในห้องเสียง', 'Music in voice'), t('เปิดเพลงจาก SoundCloud หรือคลังเพลงของเซิร์ฟเวอร์', 'Play from SoundCloud or your server’s own library.'), 'beta'],
+    [t('การ์ดต้อนรับสมาชิก', 'Member welcome cards'), t('รูปต้อนรับพร้อมอวตาร ชื่อ และลำดับสมาชิกใหม่', 'A welcome image with each new member’s avatar, name and number.'), 'beta'],
+    [t('ตั้งค่าบนเว็บ', 'Set up on the web'), t('ไม่ต้องจำคำสั่ง แก้ ดูพรีวิว แล้วบันทึกจากแดชบอร์ด', 'No commands to learn: edit, preview and save from the dashboard.'), 'beta'],
   ]
   return <main className="home">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
@@ -49,7 +51,7 @@ export default function Home() {
     <section className="home-section home-why page-shell" aria-labelledby="why-title">
       <header className="home-why-head">
         <p className="home-kicker">{t('ทำไมต้อง Prism', 'Why Prism')}</p>
-        <h2 id="why-title">{t('สิ่งที่บอทตัวอื่นยังไม่มี', 'What other bots don’t do')}</h2>
+        <h2 id="why-title">{t('6 เหตุผลที่ควรใช้ Prism', 'Six reasons to add Prism')}</h2>
       </header>
       <ol className="home-why-list">{standouts.map(([title, text, status], i) => <li key={title}>
         <span className="home-why-num" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
