@@ -98,7 +98,6 @@
 .home-why-head { max-width: 640px; margin-bottom: clamp(48px, 7vw, 88px); }
 .home-kicker { margin-bottom: 14px; color: var(--teal); font-size: .85rem; font-weight: 600; }
 .home-why-head h2 { font: 650 clamp(2rem, 4.6vw, 3.4rem)/1.05 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
-.home-why-head p { max-width: 46ch; margin-top: 18px; color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.125rem); line-height: 1.6; text-wrap: pretty; }
 .home-why-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(40px, 5vw, 64px) clamp(28px, 4vw, 56px); margin-bottom: clamp(40px, 6vw, 64px); }
 .home-why-list li { display: grid; gap: 10px; align-content: start; padding-top: 24px; border-top: 1px solid var(--border); }
 .home-why-num { color: var(--muted); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .04em; }

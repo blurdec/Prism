@@ -52,7 +52,6 @@ export default function Home() {
       <header className="home-why-head">
         <p className="home-kicker">{t('ทำไมต้อง Prism', 'Why Prism')}</p>
         <h2 id="why-title">{t('6 เหตุผลที่ควรใช้ Prism', 'Six reasons to add Prism')}</h2>
-        <p>{t('ใช้ได้ทั้งภาษาไทยและอังกฤษ และตั้งค่าทุกอย่างได้จากเว็บ ไม่ต้องจำคำสั่ง', 'In Thai and English, and set up entirely from the web. No commands to memorize.')}</p>
       </header>
       <ol className="home-why-list">{standouts.map(([title, text, status], i) => <li key={title}>
         <span className="home-why-num" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
