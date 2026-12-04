@@ -1,101 +1,166 @@
 'use client'
 
-import { AudioLines, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
-import { useRef, useState } from 'react'
+import Image from 'next/image'
+import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { formatTime } from '@/components/demo/tracks'
 
+// Official music videos, all checked to allow embedding.
 const queue = [
-  { id: 'after-hours', title: 'After Hours', tone: 'orchid', length: 20 },
-  { id: 'glass-orbit', title: 'Glass Orbit', tone: 'lagoon', length: 17 },
-  { id: 'soft-focus', title: 'Soft Focus', tone: 'amber', length: 24 },
+  { id: 'WMweEpGlu_U', title: 'Butter', artist: 'BTS' },
+  { id: 'ioNng23DkIM', title: 'How You Like That', artist: 'BLACKPINK' },
+  { id: 'phuiiNCxRMg', title: 'Supernova', artist: 'aespa' },
+  { id: 'ArmDp-zijuc', title: 'Super Shy', artist: 'NewJeans' },
+  { id: 'Y8JFxS1HlDo', title: 'LOVE DIVE', artist: 'IVE' },
 ] as const
 
+const cover = (id: string, size: 'mqdefault' | 'maxresdefault') => `https://i.ytimg.com/vi/${id}/${size}.jpg`
+
+type YTPlayer = {
+  playVideo(): void
+  pauseVideo(): void
+  seekTo(seconds: number, allowSeekAhead: boolean): void
+  loadVideoById(id: string): void
+  cueVideoById(id: string): void
+  getCurrentTime(): number
+  getDuration(): number
+  destroy(): void
+}
+type YTNamespace = { Player: new (element: HTMLElement, options: object) => YTPlayer }
+declare global { interface Window { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => void } }
+
+let apiLoading: Promise<YTNamespace> | undefined
+function loadYouTubeApi() {
+  apiLoading ??= new Promise((resolve, reject) => {
+    if (window.YT?.Player) return resolve(window.YT)
+    window.onYouTubeIframeAPIReady = () => resolve(window.YT!)
+    const script = document.createElement('script')
+    script.src = 'https://www.youtube.com/iframe_api'
+    script.onerror = () => { apiLoading = undefined; reject(new Error('YouTube API unavailable')) }
+    document.head.append(script)
+  })
+  return apiLoading
+}
+
 export function HomeMusicPlayer() {
-  const audio = useRef<HTMLAudioElement>(null)
-  const playRequest = useRef(0)
+  const mount = useRef<HTMLDivElement>(null)
+  const player = useRef<YTPlayer | null>(null)
   const [index, setIndex] = useState(0)
+  const [started, setStarted] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [playing, setPlaying] = useState(false)
   const [error, setError] = useState('')
+  const indexRef = useRef(index)
+  indexRef.current = index
   const track = queue[index] ?? queue[0]
 
-  function play(player: HTMLAudioElement) {
-    const request = ++playRequest.current
+  useEffect(() => () => player.current?.destroy(), [])
+
+  useEffect(() => {
+    if (!playing) return
+    const tick = setInterval(() => {
+      const current = player.current
+      if (!current) return
+      setPosition(current.getCurrentTime())
+      setDuration(current.getDuration())
+    }, 250)
+    return () => clearInterval(tick)
+  }, [playing])
+
+  async function start(next: number) {
+    setStarted(true)
     setError('')
-    void player.play().catch(() => {
-      if (request === playRequest.current) setError('Playback couldn’t start. Press Play to try again.')
-    })
+    try {
+      const YT = await loadYouTubeApi()
+      if (!mount.current || player.current) return
+      player.current = new YT.Player(mount.current, {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: queue[next]?.id,
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 0, disablekb: 1, iv_load_policy: 3 },
+        events: {
+          onStateChange: ({ data }: { data: number }) => {
+            setPlaying(data === 1)
+            if (data === 1) setDuration(player.current?.getDuration() ?? 0)
+            // 0 = ended: continue with the next track, stop after the last one.
+            if (data === 0 && indexRef.current < queue.length - 1) select(indexRef.current + 1, true)
+          },
+          onError: () => { setPlaying(false); setError('This video can’t be played here. Try another track.') },
+        },
+      })
+    } catch {
+      setStarted(false)
+      setError('YouTube couldn’t load. Check your connection and press Play again.')
+    }
   }
 
-  function select(next: number, start: boolean) {
-    const player = audio.current
+  function select(next: number, play: boolean) {
     const nextTrack = queue[next]
-    if (!player || !nextTrack) return
-    if (next !== index) {
-      ++playRequest.current
-      player.pause()
-      player.src = `/audio/${nextTrack.id}.wav`
-      setIndex(next)
-      setPosition(0)
-      setDuration(0)
-      setError('')
-    }
-    if (start) play(player)
+    if (!nextTrack) return
+    setIndex(next)
+    setPosition(0)
+    setDuration(0)
+    setError('')
+    if (!player.current) return play ? void start(next) : undefined
+    if (play) player.current.loadVideoById(nextTrack.id)
+    else player.current.cueVideoById(nextTrack.id)
   }
 
   function togglePlayback() {
-    const player = audio.current
-    if (!player) return
-    if (player.paused) play(player)
-    else {
-      ++playRequest.current
-      player.pause()
-    }
+    if (!player.current) return void start(index)
+    if (playing) player.current.pauseVideo()
+    else player.current.playVideo()
   }
 
   return <div className="sound-lab" role="group" aria-label="Prism Sound Lab music player">
+    <div className="sound-backdrop" aria-hidden><Image unoptimized key={track.id} src={cover(track.id, 'mqdefault')} alt="" fill sizes="1px" /></div>
+    <section className="sound-deck" aria-labelledby="sound-deck-heading">
+      <div className="sound-screen">
+        {/* The YouTube player replaces this element on first play and stays visible, as YouTube's terms require. */}
+        <div ref={mount} />
+        {!started && <button type="button" className="sound-poster" onClick={() => void start(index)} aria-label={`Play ${track.title} by ${track.artist}`}>
+          <Image unoptimized src={cover(track.id, 'maxresdefault')} alt="" fill sizes="(max-width: 670px) 100vw, 60vw" />
+          <span className="sound-poster-play" aria-hidden><Play size={26} fill="currentColor" /></span>
+        </button>}
+      </div>
+      <div className="sound-deck-main">
+        <div className="sound-now">
+          <p className="sound-artist">{track.artist}</p>
+          <h3 id="sound-deck-heading">{track.title}</h3>
+        </div>
+        <div className="sound-controls">
+          <button type="button" aria-label="Previous track" disabled={index === 0} onClick={() => select(index - 1, playing)}><SkipBack size={18} aria-hidden /></button>
+          <button type="button" className="sound-play" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlayback}>
+            {playing ? <Pause size={20} fill="currentColor" aria-hidden /> : <Play size={20} fill="currentColor" aria-hidden />}
+          </button>
+          <button type="button" aria-label="Next track" disabled={index === queue.length - 1} onClick={() => select(index + 1, playing)}><SkipForward size={18} aria-hidden /></button>
+        </div>
+      </div>
+      <div className="sound-seek">
+        <input type="range" aria-label="Playback position" min={0} max={duration || 1} step={0.1} value={position}
+          disabled={!duration} style={{ '--progress': `${duration ? (position / duration) * 100 : 0}%` } as CSSProperties}
+          onChange={event => {
+            const seconds = Number(event.target.value)
+            setPosition(seconds)
+            player.current?.seekTo(seconds, true)
+          }} />
+        <div><span>{formatTime(position)}</span><span>{duration ? formatTime(duration) : '–:––'}</span></div>
+      </div>
+      {error && <p role="alert" className="sound-error">{error}</p>}
+    </section>
     <section className="sound-queue" aria-labelledby="sound-queue-heading">
-      <h3 id="sound-queue-heading" className="sr-only">Track queue</h3>
+      <h3 id="sound-queue-heading" className="sound-queue-title">Up next</h3>
       <ul>
         {queue.map((item, next) => (
           <li key={item.id}>
             <button type="button" aria-pressed={index === next} onClick={() => select(next, true)}>
-              <span aria-hidden className="sound-art" data-tone={item.tone}><AudioLines size={16} /></span>
-              <strong>{item.title}</strong>
-              <span className="sound-track-time">{formatTime(item.length)}</span>
+              <span className="sound-thumb"><Image unoptimized src={cover(item.id, 'mqdefault')} alt="" width={320} height={180} loading="lazy" /></span>
+              <span className="sound-track-text"><strong>{item.title}</strong><span>{item.artist}</span></span>
+              {index === next && playing && <span className="sound-eq" aria-label="Now playing"><i /><i /><i /></span>}
             </button>
           </li>
         ))}
       </ul>
-    </section>
-    <section className="sound-deck" data-tone={track.tone} aria-labelledby="sound-deck-heading">
-      <div className="sound-deck-art sound-art" data-tone={track.tone} aria-hidden><AudioLines size={46} strokeWidth={1.25} /></div>
-      <div className="sound-deck-main">
-        <h3 id="sound-deck-heading">{track.title}</h3>
-        <div className="sound-seek">
-          <input type="range" aria-label="Playback position" min={0} max={duration || track.length} step={0.1} value={position}
-            disabled={!duration} onChange={event => {
-              const player = audio.current
-              if (player) player.currentTime = Number(event.target.value)
-            }} />
-          <div><span>{formatTime(position)}</span><span>{formatTime(duration || track.length)}</span></div>
-        </div>
-        <div className="sound-controls">
-          <button type="button" aria-label="Previous track" disabled={index === 0} onClick={() => select(index - 1, playing)}><SkipBack size={19} aria-hidden /></button>
-          <button type="button" className="sound-play" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlayback}>
-            {playing ? <Pause size={21} aria-hidden /> : <Play size={21} aria-hidden />}
-          </button>
-          <button type="button" aria-label="Next track" disabled={index === queue.length - 1} onClick={() => select(index + 1, playing)}><SkipForward size={19} aria-hidden /></button>
-        </div>
-        {error && <p role="alert" className="sound-error">{error}</p>}
-      </div>
-      <audio ref={audio} src={`/audio/${queue[0].id}.wav`} preload="none"
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        onLoadedMetadata={event => setDuration(event.currentTarget.duration)}
-        onTimeUpdate={event => setPosition(event.currentTarget.currentTime)}
-        onError={() => { setPlaying(false); setError('This track could not be loaded.') }}
-        onEnded={() => { setPlaying(false); if (index < queue.length - 1) select(index + 1, true) }} />
     </section>
   </div>
 }
