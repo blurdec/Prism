@@ -14,6 +14,8 @@ export type Greeting = {
   color: string
   banner: string
   avatar: boolean
+  // Welcome and goodbye only: attach a per-member card image instead of the banner (embed format).
+  card: boolean
   footer: string
   ping: boolean
   includeBots: boolean
@@ -35,7 +37,7 @@ export function templateOptions(kind: GreetingKind) {
 export function defaultGreeting(kind: GreetingKind): Greeting {
   const { title, body } = templateOptions(kind)[0]!
   return { kind, enabled: false, channelId: '', format: 'embed', body, title, color: '#a5a1ff',
-    banner: '', avatar: true, footer: '', ping: false, includeBots: false }
+    banner: '', avatar: true, card: false, footer: '', ping: false, includeBots: false }
 }
 
 export function isGreetingKind(value: unknown): value is GreetingKind {
@@ -57,7 +59,7 @@ function safeBanner(value: string) {
 export function parseGreeting(value: unknown): Greeting | null {
   if (!isRecord(value) || !isGreetingKind(value.kind)
     || typeof value.enabled !== 'boolean' || typeof value.includeBots !== 'boolean'
-    || typeof value.avatar !== 'boolean' || typeof value.ping !== 'boolean'
+    || typeof value.avatar !== 'boolean' || typeof value.ping !== 'boolean' || (value.card !== undefined && typeof value.card !== 'boolean')
     || (value.format !== 'text' && value.format !== 'embed')
     || (value.channelId !== '' && !isSnowflake(value.channelId))
     || !bounded(value.body, 1000) || !value.body.trim() || !bounded(value.title, 120)
@@ -67,6 +69,7 @@ export function parseGreeting(value: unknown): Greeting | null {
   return {
     kind: value.kind, enabled: value.enabled, format: value.format, body: value.body.trim(), title: value.title.trim(),
     color: value.color, footer: value.footer.trim(), banner: value.banner, avatar: value.avatar,
+    card: value.kind !== 'welcome-dm' && value.card === true,
     channelId: value.kind === 'welcome-dm' ? '' : value.channelId,
     ping: value.kind === 'welcome' && value.ping, includeBots: value.kind !== 'welcome-dm' && value.includeBots,
   }
@@ -97,7 +100,8 @@ function clip(text: string, size: number) {
   return text.slice(0, size).replace(/[\uD800-\uDBFF]$/, '')
 }
 
-export function greetingPayload(rule: Greeting, member: GreetingMember, nonce: string) {
+// cardImage: a signed card URL from lib/greetings/card, used when the rule turns the card on.
+export function greetingPayload(rule: Greeting, member: GreetingMember, nonce: string, cardImage?: string | null) {
   const canPing = rule.kind === 'welcome' && rule.ping
   const allowed_mentions = { parse: [], users: canPing ? [member.userId] : [] }
   const base = { allowed_mentions, nonce, enforce_nonce: true }
@@ -111,8 +115,8 @@ export function greetingPayload(rule: Greeting, member: GreetingMember, nonce: s
       title: clip(render(rule.title, member, false), 256),
       description: clip(render(rule.body, member, false), 4096),
       color: Number.parseInt(rule.color.slice(1), 16),
-      ...(rule.avatar && member.avatar ? { thumbnail: { url: member.avatar } } : {}),
-      ...(rule.banner ? { image: { url: rule.banner } } : {}),
+      ...(rule.avatar && member.avatar && !(rule.card && cardImage) ? { thumbnail: { url: member.avatar } } : {}),
+      ...(rule.card && cardImage ? { image: { url: cardImage } } : rule.banner ? { image: { url: rule.banner } } : {}),
       ...(rule.footer ? { footer: { text: clip(render(rule.footer, member, false), 512) } } : {}),
     }],
   }

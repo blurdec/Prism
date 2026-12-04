@@ -41,6 +41,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Welcome messages', description: 'Write a message or embed for new members. Delivery uses the Member Worker.', state: 'setup', view: 'welcome' },
     { title: 'Goodbye messages', description: 'Configure a separate message for members who leave.', state: 'setup', view: 'goodbye' },
     { title: 'Welcome DMs', description: 'Preview a welcome DM and configure its member-event delivery.', state: 'setup', view: 'welcome-dm' },
+    { title: 'Member card images', description: 'Attach a generated card with the member avatar, name and member number to welcome or goodbye embeds. Delivery uses the Member Worker.', state: 'setup', view: 'welcome' },
     { title: 'Invite tracking', description: 'Record joins and attribute them to invite creators when attribution is possible. Requires the Member Worker.', state: 'setup', view: 'invite-tracking' },
     { title: 'Invite insights', description: 'Review active Discord invite links and usage totals by inviter.', state: 'setup', view: 'invite-insights' },
     { title: 'Verification', description: 'Let members accept the server rules to receive a role.', state: 'setup', view: 'verification' },
