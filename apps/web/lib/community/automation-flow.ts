@@ -1,25 +1,16 @@
-import type { Autoresponder } from './settings'
+import { ruleApplies, triggerHits, type Autoresponder } from './settings'
 
 // The automation builder's "Test a message" box. Same rules as the Member Worker's matchTrigger
 // (apps/voice-worker/src/member-relay.ts): case-insensitive, surrounding spaces ignored, channel list (or its
 // parent for threads) when set, and the first matching rule in list order wins.
 export function simulateAutoresponders(rules: readonly Autoresponder[], content: string, channelId: string | null) {
-  const text = content.trim().toLowerCase()
-  if (!text) return null
-  const index = rules.findIndex(rule => {
-    if (!rule.trigger.trim()) return false
-    if (rule.channelIds.length && (!channelId || !rule.channelIds.includes(channelId))) return false
-    const trigger = rule.trigger.trim().toLowerCase()
-    return rule.match === 'exact' ? text === trigger : rule.match === 'starts' ? text.startsWith(trigger) : text.includes(trigger)
-  })
+  if (!content.trim()) return null
+  // Role conditions need a real member, so the tester checks text and channels only.
+  const hit = (rule: Autoresponder) => ruleApplies(rule, channelId, null, null) && triggerHits(rule.match, rule.trigger, content)
+  const index = rules.findIndex(hit)
   if (index < 0) return null
   // Later rules that would also match are shadowed: only the first one runs.
-  const shadowed = rules.slice(index + 1).flatMap((rule, offset) => {
-    const trigger = rule.trigger.trim().toLowerCase()
-    const hit = trigger && (!rule.channelIds.length || (channelId && rule.channelIds.includes(channelId)))
-      && (rule.match === 'exact' ? text === trigger : rule.match === 'starts' ? text.startsWith(trigger) : text.includes(trigger))
-    return hit ? [index + 1 + offset] : []
-  })
+  const shadowed = rules.slice(index + 1).flatMap((rule, offset) => hit(rule) ? [index + 1 + offset] : [])
   return { index, rule: rules[index]!, shadowed }
 }
 

@@ -72,7 +72,7 @@ test('forwarded text is clipped and event keys stay within the relay format', ()
 })
 
 test('message rules are read strictly and dropped when malformed', () => {
-  const messages = { xpCooldownSeconds: 60, triggers: [{ id: 'abcd1234', trigger: 'hello', match: 'contains', cooldownSeconds: 10, channelIds: [] }] }
+  const messages = { xpCooldownSeconds: 60, triggers: [{ id: 'abcd1234', trigger: 'hello', match: 'contains', cooldownSeconds: 10, channelIds: [], ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] }] }
   assert.deepEqual(readOutcome({ logEvents: false, messages })?.messages, messages)
   assert.equal(readOutcome({ logEvents: false, messages: { xpCooldownSeconds: 5, triggers: [] } })?.messages, undefined)
   assert.equal(readOutcome({ logEvents: false, messages: { xpCooldownSeconds: null, triggers: [{ id: 'bad', trigger: 'x', match: 'contains', cooldownSeconds: 0, channelIds: [] }] } })?.messages, undefined)
@@ -81,9 +81,9 @@ test('message rules are read strictly and dropped when malformed', () => {
 
 test('triggers match case-insensitively and respect channel limits', () => {
   const rules = [
-    { id: 'aaaaaaaa', trigger: 'Rules', match: 'exact' as const, cooldownSeconds: 0, channelIds: [] },
-    { id: 'bbbbbbbb', trigger: '!faq', match: 'starts' as const, cooldownSeconds: 0, channelIds: ['10000000000000001'] },
-    { id: 'cccccccc', trigger: 'discord.gg', match: 'contains' as const, cooldownSeconds: 0, channelIds: [] },
+    { id: 'aaaaaaaa', trigger: 'Rules', match: 'exact' as const, cooldownSeconds: 0, channelIds: [], ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] },
+    { id: 'bbbbbbbb', trigger: '!faq', match: 'starts' as const, cooldownSeconds: 0, channelIds: ['10000000000000001'], ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] },
+    { id: 'cccccccc', trigger: 'discord.gg', match: 'contains' as const, cooldownSeconds: 0, channelIds: [], ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] },
   ]
   assert.equal(matchTrigger(rules, '  rules ', '1', null)?.id, 'aaaaaaaa')
   assert.equal(matchTrigger(rules, 'the rules', '1', null), undefined)
@@ -91,6 +91,19 @@ test('triggers match case-insensitively and respect channel limits', () => {
   assert.equal(matchTrigger(rules, '!faq please', '10000000000000002', '10000000000000001')?.id, 'bbbbbbbb')
   assert.equal(matchTrigger(rules, 'join DISCORD.GG/x', '1', null)?.id, 'cccccccc')
   assert.equal(matchTrigger(rules, '', '1', null), undefined)
+})
+
+test('ends-with, ignored channels and role conditions; older rule lists without conditions still load', () => {
+  const role = '10000000000000010'
+  const rules = [
+    { id: 'aaaaaaaa', trigger: 'thanks', match: 'ends' as const, cooldownSeconds: 0, channelIds: [], ignoredChannelIds: ['10000000000000003'], requiredRoleIds: [role], ignoredRoleIds: [] },
+    { id: 'bbbbbbbb', trigger: 'thanks', match: 'contains' as const, cooldownSeconds: 0, channelIds: [], ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [role] },
+  ]
+  assert.equal(matchTrigger(rules, 'ok THANKS', '1', null, [role])?.id, 'aaaaaaaa')
+  assert.equal(matchTrigger(rules, 'ok thanks', '1', null, [])?.id, 'bbbbbbbb', 'without the role the next rule is tried')
+  assert.equal(matchTrigger(rules, 'ok thanks', '10000000000000003', null, [role]), undefined, 'ignored channel and ignored role')
+  const legacy = readOutcome({ logEvents: false, messages: { xpCooldownSeconds: null, triggers: [{ id: 'aaaaaaaa', trigger: 'x', match: 'ends', cooldownSeconds: 0, channelIds: [] }] } })
+  assert.deepEqual(legacy?.messages?.triggers[0], { id: 'aaaaaaaa', trigger: 'x', match: 'ends', cooldownSeconds: 0, channelIds: [], ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] })
 })
 
 test('message gate probes once, expires rules and enforces cooldowns', () => {

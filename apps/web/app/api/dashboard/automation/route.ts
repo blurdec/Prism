@@ -62,8 +62,14 @@ export async function PATCH(request: NextRequest) {
         viewer: { roles: context.viewerRoles, owner: context.owner } })
       if (issues.length) return fail(403, 'Prism cannot give these roles: ' + describeRoleIssues(issues) + '.')
     }
-    if (change.module === 'autoresponders' && !change.settings.every(rule => rule.channelIds.every(id => channels.some(channel => channel.id === id))))
+    if (change.module === 'autoresponders' && !change.settings.every(rule => [...rule.channelIds, ...rule.ignoredChannelIds].every(id => channels.some(channel => channel.id === id))))
       return fail(403, 'One of the selected channels is not visible to you and Prism.')
+    if (change.module === 'autoresponders') {
+      // Role conditions only read a member's roles, so any existing role (not @everyone) may be used.
+      const known = new Set(context.roles.filter(role => role.id !== guildId).map(role => role.id))
+      if (!change.settings.every(rule => [...rule.requiredRoleIds, ...rule.ignoredRoleIds].every(id => known.has(id))))
+        return fail(400, 'One of the selected roles no longer exists. Refresh and choose again.')
+    }
     if (change.module === 'customCommands') {
       const allowedChannels = new Set(pickerChannels(channels, [0, 2, 5, 13]).map(channel => channel.id))
       const allowedRoles = new Set(context.roles.filter(role => role.id !== guildId).map(role => role.id))

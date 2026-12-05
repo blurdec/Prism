@@ -65,7 +65,10 @@ export class FollowUps {
   }
 }
 
-export type TriggerRule = { id: string; trigger: string; match: 'exact' | 'contains' | 'starts'; cooldownSeconds: number; channelIds: string[] }
+export type TriggerRule = {
+  id: string; trigger: string; match: 'exact' | 'contains' | 'starts' | 'ends'; cooldownSeconds: number; channelIds: string[]
+  ignoredChannelIds: string[]; requiredRoleIds: string[]; ignoredRoleIds: string[]
+}
 export type MessageRules = {
   xpCooldownSeconds: number | null; triggers: TriggerRule[]; sticky?: { channelId: string; cooldownSeconds: number }[]
   autoReactChannelIds?: string[]; honeypotChannelId?: string
@@ -91,11 +94,17 @@ export function readMessageRules(value: unknown): MessageRules | undefined {
   for (const item of triggers) {
     if (item === null || typeof item !== 'object') return undefined
     const { id, trigger, match, cooldownSeconds, channelIds } = item as Record<string, unknown>
+    // Older dashboards send no conditions: treat them as empty lists.
+    const list = (value: unknown, max: number) => value === undefined ? [] : Array.isArray(value) && value.length <= max && value.every(snowflake) ? value as string[] : null
+    const ignoredChannelIds = list((item as Record<string, unknown>).ignoredChannelIds, 25)
+    const requiredRoleIds = list((item as Record<string, unknown>).requiredRoleIds, 10)
+    const ignoredRoleIds = list((item as Record<string, unknown>).ignoredRoleIds, 10)
+    if (!ignoredChannelIds || !requiredRoleIds || !ignoredRoleIds) return undefined
     if (typeof id !== 'string' || !/^[a-z0-9]{8}$/.test(id) || typeof trigger !== 'string' || !trigger || trigger.length > 100
-      || (match !== 'exact' && match !== 'contains' && match !== 'starts') || typeof cooldownSeconds !== 'number'
+      || (match !== 'exact' && match !== 'contains' && match !== 'starts' && match !== 'ends') || typeof cooldownSeconds !== 'number'
       || !Number.isInteger(cooldownSeconds) || cooldownSeconds < 0 || cooldownSeconds > 3_600
       || !Array.isArray(channelIds) || channelIds.length > 25 || !channelIds.every(snowflake)) return undefined
-    rules.push({ id, trigger, match, cooldownSeconds, channelIds })
+    rules.push({ id, trigger, match, cooldownSeconds, channelIds, ignoredChannelIds, requiredRoleIds, ignoredRoleIds })
   }
   const stickies: NonNullable<MessageRules['sticky']> = []
   if (Array.isArray(sticky)) {
@@ -135,14 +144,20 @@ export function readOutcome(value: unknown): RelayOutcome | null {
     ? { ...base, followUp: { kind, userId, delaySeconds } } : base
 }
 
-// Trigger matching is case-insensitive and ignores surrounding whitespace.
-export function matchTrigger(rules: readonly TriggerRule[], content: string, channelId: string, parentId: string | null) {
+// Trigger matching is case-insensitive and ignores surrounding whitespace. A thread counts as its parent channel,
+// ignored channels and roles always win, and the first rule that fits is used. The dashboard checks the same again.
+export function matchTrigger(rules: readonly TriggerRule[], content: string, channelId: string, parentId: string | null, roles: readonly string[] = []) {
   const text = content.trim().toLowerCase()
   if (!text) return undefined
+  const inList = (list: readonly string[]) => list.includes(channelId) || (!!parentId && list.includes(parentId))
   return rules.find(rule => {
-    if (rule.channelIds.length && !rule.channelIds.includes(channelId) && !(parentId && rule.channelIds.includes(parentId))) return false
+    if (rule.channelIds.length && !inList(rule.channelIds)) return false
+    if (rule.ignoredChannelIds.length && inList(rule.ignoredChannelIds)) return false
+    if (rule.requiredRoleIds.length && !roles.some(role => rule.requiredRoleIds.includes(role))) return false
+    if (roles.some(role => rule.ignoredRoleIds.includes(role))) return false
     const trigger = rule.trigger.trim().toLowerCase()
-    return rule.match === 'exact' ? text === trigger : rule.match === 'starts' ? text.startsWith(trigger) : text.includes(trigger)
+    return rule.match === 'exact' ? text === trigger : rule.match === 'starts' ? text.startsWith(trigger)
+      : rule.match === 'ends' ? text.endsWith(trigger) : text.includes(trigger)
   })
 }
 

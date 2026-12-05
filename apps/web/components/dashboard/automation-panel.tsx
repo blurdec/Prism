@@ -13,7 +13,7 @@ type Loaded = {
 }
 
 const endpoint = '/api/dashboard/automation'
-const matchLabels = { exact: 'Is exactly', contains: 'Contains', starts: 'Starts with' } as const
+const matchLabels = { exact: 'Is exactly', contains: 'Contains', starts: 'Starts with', ends: 'Ends with' } as const
 const ruleId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), byte => 'abcdefghijklmnopqrstuvwxyz0123456789'[byte % 36]).join('')
 
 export function AutomationPanel({ guildId, view }: { guildId: string; view: AutomationView }) {
@@ -106,9 +106,10 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
   return <form onSubmit={save} className="grid min-w-0 max-w-2xl gap-4">
     {notes.map(note => <Notice key={note} tone="warn">{note}</Notice>)}
     {ruleList.length === 0 && <EmptyState title="No autoresponders yet" reason="Prism isn’t watching for any phrases in this server." action="Add one below with a trigger phrase and a reply, then save." />}
-    <p className="text-sm">Each automation runs top to bottom: <strong>When</strong> a message matches, <strong>Only if</strong> it is in the chosen channels and the cooldown has passed, <strong>Then</strong> Prism replies and/or gives a role. The first matching automation wins, so order matters.</p>
+    <p className="text-sm">Each automation runs top to bottom: <strong>When</strong> a message matches, <strong>Only if</strong> the automation is on, the channel and member’s roles fit its conditions and the cooldown has passed, <strong>Then</strong> Prism replies and/or gives a role. The first matching automation wins, so order matters.</p>
     {ruleList.map((rule, index) => <fieldset key={rule.id} className="grid gap-3 rounded-xl border border-white/10 p-4">
-      <legend className="px-1 text-sm font-medium">{index + 1}. {rule.trigger || 'New automation'}</legend>
+      <legend className="px-1 text-sm font-medium">{index + 1}. {rule.trigger || 'New automation'}{rule.enabled ? '' : ' (off)'}</legend>
+      <Toggle label="Automation is on" checked={rule.enabled} onChange={enabled => editRule(index, { enabled })} hint="Turn off to keep the rule without running it." />
       <ol className="grid gap-3" aria-label="Automation steps">
       <li className="grid gap-3 rounded-lg border border-white/10 p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">When</p>
@@ -118,13 +119,25 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
             {triggerMatches.map(match => <option key={match} value={match}>{matchLabels[match]}</option>)}
           </select>
         </label>
-        <TextField label="Trigger" example="how do i join" value={rule.trigger} max={communityLimits.trigger} onChange={trigger => editRule(index, { trigger })} hint="Prism replies when a message contains this text. Not case-sensitive." />
+        <TextField label="Trigger" example="how do i join" value={rule.trigger} max={communityLimits.trigger} onChange={trigger => editRule(index, { trigger })} hint="Compared with the whole message using the rule on the left. Not case-sensitive; spaces at the ends are ignored." />
       </div>
       </li>
       <li className="grid gap-3 rounded-lg border border-white/10 p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">Only if</p>
       <Checklist legend="Only in these channels (none selected means every channel)" items={data.channels.filter(channel => channel.type !== 2 && channel.type !== 13).map(channel => ({ id: channel.id, label: channelLabel(channel) }))}
         selected={rule.channelIds} limit={communityLimits.triggerChannels} onChange={channelIds => editRule(index, { channelIds })} />
+      <details className="grid gap-3" open={!!(rule.ignoredChannelIds.length || rule.requiredRoleIds.length || rule.ignoredRoleIds.length)}>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">More conditions: ignored channels and roles</summary>
+        <div className="grid gap-3 pt-2">
+          <Checklist legend="Never in these channels" items={data.channels.filter(channel => channel.type !== 2 && channel.type !== 13).map(channel => ({ id: channel.id, label: channelLabel(channel) }))}
+            selected={rule.ignoredChannelIds} limit={communityLimits.triggerChannels} onChange={ignoredChannelIds => editRule(index, { ignoredChannelIds })} />
+          <Checklist legend="Only for members with one of these roles (none selected means everyone)" items={data.roles.filter(role => !role.managed).map(role => ({ id: role.id, label: '@' + role.name }))}
+            selected={rule.requiredRoleIds} limit={communityLimits.triggerRoles} onChange={requiredRoleIds => editRule(index, { requiredRoleIds })} />
+          <Checklist legend="Never for members with these roles" items={data.roles.filter(role => !role.managed).map(role => ({ id: role.id, label: '@' + role.name }))}
+            selected={rule.ignoredRoleIds} limit={communityLimits.triggerRoles} onChange={ignoredRoleIds => editRule(index, { ignoredRoleIds })} />
+          <p className="muted text-xs">Ignored channels and roles always win. The message tester below checks text and channels only, because roles belong to a real member.</p>
+        </div>
+      </details>
       <NumberField label="Cooldown per channel" value={rule.cooldownSeconds} range={communityLimits.triggerCooldown} suffix="seconds" hint="Wait this long before replying again in the same channel. 0 replies every time." onChange={cooldownSeconds => editRule(index, { cooldownSeconds })} />
       </li>
       <li className="grid gap-3 rounded-lg border border-white/10 p-3">
@@ -154,7 +167,7 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
       })()}
     </section>}
     {ruleList.length < communityLimits.autoresponders && <button type="button" className="button min-h-11 w-fit"
-      onClick={() => { setResult(null); setRules([...ruleList, { id: ruleId(), trigger: '', match: 'contains', response: '', roleId: null, cooldownSeconds: 30, channelIds: [] }]) }}>Add automation</button>}
+      onClick={() => { setResult(null); setRules([...ruleList, { id: ruleId(), trigger: '', match: 'contains', response: '', roleId: null, cooldownSeconds: 30, channelIds: [], enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] }]) }}>Add automation</button>}
     <p className="muted text-xs">Up to {communityLimits.autoresponders} autoresponders, {communityLimits.response} characters per reply. Replies never ping anyone.</p>
     {footer}
   </form>

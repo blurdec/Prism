@@ -7,7 +7,7 @@ import { isSnowflake } from '@/types/discord'
 import * as db from './database'
 import { earnsXp, levelCopy, levelFromXp, levelsText, rankText, rewardChanges, rollXp } from './levels'
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
-import { canRunCustomCommand, isRecord, type CommunitySettings, type LevelSettings } from './settings'
+import { canRunCustomCommand, isRecord, ruleApplies, type CommunitySettings, type LevelSettings } from './settings'
 import {
   buildTranscript, parseTicketCustomId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
   ticketWelcomePayload, transcriptMessageLimit,
@@ -324,12 +324,17 @@ export function parseMessageEvent(value: unknown): MessageEvent | null {
 }
 
 // What the worker needs to decide which messages to forward: the XP cooldown and autoresponder triggers.
-export type MessageRules = { xpCooldownSeconds: number | null; triggers: { id: string; trigger: string; match: string; cooldownSeconds: number; channelIds: string[] }[] }
+export type MessageRules = { xpCooldownSeconds: number | null; triggers: {
+  id: string; trigger: string; match: string; cooldownSeconds: number; channelIds: string[]
+  ignoredChannelIds: string[]; requiredRoleIds: string[]; ignoredRoleIds: string[]
+}[] }
 
 export function messageRules(settings: CommunitySettings | null): MessageRules {
   return {
     xpCooldownSeconds: settings?.levels.enabled ? settings.levels.cooldownSeconds : null,
-    triggers: (settings?.autoresponders ?? []).map(({ id, trigger, match, cooldownSeconds, channelIds }) => ({ id, trigger, match, cooldownSeconds, channelIds })),
+    // Switched-off rules never reach the worker, so their messages are not forwarded at all.
+    triggers: (settings?.autoresponders ?? []).filter(rule => rule.enabled).map(({ id, trigger, match, cooldownSeconds, channelIds, ignoredChannelIds, requiredRoleIds, ignoredRoleIds }) =>
+      ({ id, trigger, match, cooldownSeconds, channelIds, ignoredChannelIds, requiredRoleIds, ignoredRoleIds })),
   }
 }
 
@@ -345,7 +350,8 @@ export async function handleMessageEvent(rt: Runtime, guildId: string, guildName
     }
   }
   const rule = event.triggerId ? settings.autoresponders.find(item => item.id === event.triggerId) : undefined
-  if (rule && (!rule.channelIds.length || rule.channelIds.includes(event.channelId) || (event.parentId && rule.channelIds.includes(event.parentId)))) {
+  // The worker matched the text; the conditions are checked again here against the saved rule.
+  if (rule && ruleApplies(rule, event.channelId, event.parentId, event.roles)) {
     if (rule.response) {
       result.replied = await done(await send(rt, `/channels/${event.channelId}/messages`, 'POST', {
         content: rule.response, allowed_mentions: { parse: [], replied_user: false },

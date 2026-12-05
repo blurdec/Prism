@@ -235,7 +235,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   add('custom-commands', 'Rays · Custom commands', 'custom-commands', (community?.customCommands.length ?? 0) > 0, [
     interactions(), ...assignable(community?.customCommands.map(command => command.roleId) ?? [], 'Command roles below Prism'),
   ])
-  add('autoresponders', 'Rays · Autoresponders', 'autoresponders', (community?.autoresponders.length ?? 0) > 0, [
+  add('autoresponders', 'Rays · Autoresponders', 'autoresponders', (community?.autoresponders.some(rule => rule.enabled) ?? false), [
     worker('messages are matched'), intent('messageContent', 'Message Content Intent', true),
     ...assignable(community?.autoresponders.map(rule => rule.roleId) ?? [], 'Autoresponder roles below Prism'),
   ])

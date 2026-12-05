@@ -13,7 +13,7 @@ export const communityLimits = {
   ticketTitle: 100, ticketMessage: 1000, buttonLabel: 40, transcriptDays: [7, 365] as const,
   xp: [1, 200] as const, voiceXp: [1, 30] as const, cooldownSeconds: [30, 3600] as const, ignored: 25, rewards: 10, rewardLevel: [1, 200] as const,
   commands: 10, commandName: 32, commandDescription: 100, response: 1000,
-  autoresponders: 20, trigger: 100, triggerCooldown: [0, 3600] as const, triggerChannels: 25,
+  autoresponders: 20, trigger: 100, triggerCooldown: [0, 3600] as const, triggerChannels: 25, triggerRoles: 10,
 } as const
 
 export const postLimits = {
@@ -47,10 +47,33 @@ export function canRunCustomCommand(command: CustomCommand, channelId: string, r
   return !access || ((!access.channels.length || access.channels.includes(channelId))
     && (!access.roles.length || roleIds.some(roleId => access.roles.includes(roleId))))
 }
-export const triggerMatches = ['exact', 'contains', 'starts'] as const
+export const triggerMatches = ['exact', 'contains', 'starts', 'ends'] as const
 export type TriggerMatch = (typeof triggerMatches)[number]
 export type Autoresponder = {
   id: string; trigger: string; match: TriggerMatch; response: string; roleId: string | null; cooldownSeconds: number; channelIds: string[]
+  // Added later; rules saved before default to on, with no ignored channels and no role conditions.
+  enabled: boolean; ignoredChannelIds: string[]; requiredRoleIds: string[]; ignoredRoleIds: string[]
+}
+
+/** Text match shared by the dashboard tester and the server-side check (the Member Worker keeps the same rule). */
+export function triggerHits(match: TriggerMatch, trigger: string, content: string) {
+  const text = content.trim().toLowerCase()
+  const wanted = trigger.trim().toLowerCase()
+  if (!text || !wanted) return false
+  return match === 'exact' ? text === wanted : match === 'starts' ? text.startsWith(wanted) : match === 'ends' ? text.endsWith(wanted) : text.includes(wanted)
+}
+
+/** Channel and role conditions. A thread counts as its parent channel. Ignored lists win over allowed ones. */
+export function ruleApplies(rule: Pick<Autoresponder, 'enabled' | 'channelIds' | 'ignoredChannelIds' | 'requiredRoleIds' | 'ignoredRoleIds'>,
+  channelId: string | null, parentId: string | null, roles: readonly string[] | null) {
+  if (!rule.enabled) return false
+  const inList = (list: readonly string[]) => !!channelId && (list.includes(channelId) || (!!parentId && list.includes(parentId)))
+  if (rule.channelIds.length && !inList(rule.channelIds)) return false
+  if (rule.ignoredChannelIds.length && inList(rule.ignoredChannelIds)) return false
+  // Without the member's roles (the dashboard tester) role conditions are not applied.
+  if (roles === null) return true
+  if (rule.requiredRoleIds.length && !roles.some(role => rule.requiredRoleIds.includes(role))) return false
+  return !roles.some(role => rule.ignoredRoleIds.includes(role))
 }
 
 export type CommunitySettings = {
@@ -191,7 +214,14 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
     if (!Array.isArray(value) || value.length > communityLimits.autoresponders) return null
     const rules: Autoresponder[] = []
     for (const item of value) {
-      if (!isRecord(item) || !exactKeys(item, ['id', 'trigger', 'match', 'response', 'roleId', 'cooldownSeconds', 'channelIds'])) return null
+      const base = ['id', 'trigger', 'match', 'response', 'roleId', 'cooldownSeconds', 'channelIds']
+      if (!isRecord(item) || !(exactKeys(item, base) || exactKeys(item, [...base, 'enabled', 'ignoredChannelIds', 'requiredRoleIds', 'ignoredRoleIds']))) return null
+      const legacy = !('enabled' in item)
+      const enabled = legacy ? true : item.enabled
+      const ignoredChannelIds = legacy ? [] : idList(item.ignoredChannelIds, communityLimits.triggerChannels)
+      const requiredRoleIds = legacy ? [] : idList(item.requiredRoleIds, communityLimits.triggerRoles)
+      const ignoredRoleIds = legacy ? [] : idList(item.ignoredRoleIds, communityLimits.triggerRoles)
+      if (typeof enabled !== 'boolean' || !ignoredChannelIds || !requiredRoleIds || !ignoredRoleIds) return null
       const trigger = text(item.trigger, communityLimits.trigger)
       const response = typeof item.response === 'string' && item.response.trim() === '' ? '' : text(item.response, communityLimits.response)
       const channelIds = idList(item.channelIds, communityLimits.triggerChannels)
@@ -201,7 +231,8 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
       // A rule must do something: reply, give a role, or both.
       if (!response && !item.roleId) return null
       if (rules.some(rule => rule.trigger.toLowerCase() === trigger.toLowerCase() && rule.match === item.match)) return null
-      rules.push({ id: item.id, trigger, match: item.match as TriggerMatch, response, roleId: item.roleId, cooldownSeconds: item.cooldownSeconds, channelIds })
+      rules.push({ id: item.id, trigger, match: item.match as TriggerMatch, response, roleId: item.roleId, cooldownSeconds: item.cooldownSeconds, channelIds,
+        enabled, ignoredChannelIds, requiredRoleIds, ignoredRoleIds })
     }
     return rules
   },

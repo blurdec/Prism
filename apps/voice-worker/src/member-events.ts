@@ -155,7 +155,7 @@ client.on(Events.MessageCreate, message => {
     messageGate.remember(guildId, { xpCooldownSeconds: null, triggers: [] }, Date.now(), 30_000)
   } else {
     xp = rules.xpCooldownSeconds !== null && messageGate.ready('xp:' + guildId + ':' + message.author.id, rules.xpCooldownSeconds)
-    const rule = messageContent ? matchTrigger(rules.triggers, message.content, message.channelId, parentId) : undefined
+    const rule = messageContent ? matchTrigger(rules.triggers, message.content, message.channelId, parentId, authorRoles(message)) : undefined
     if (rule && (rule.cooldownSeconds === 0 || messageGate.ready('rays:' + guildId + ':' + rule.id + ':' + message.channelId, rule.cooldownSeconds))) triggerId = rule.id
     const sticky = rules.sticky?.find(item => item.channelId === message.channelId)
     autoReact = !parentId && rules.autoReactChannelIds?.includes(message.channelId) === true
