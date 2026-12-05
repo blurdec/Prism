@@ -6,8 +6,10 @@ import { commandInput } from '@/lib/community/tools'
 import type { InteractionContext } from '@/lib/community/runtime'
 import { readCommunitySettings } from '@/lib/community/database'
 import { caseTypeFor } from './cases'
-import { readSafetySettings, recordAudit } from './database'
-import { modFailureText, modSuccessText, parseModCommand } from './mod-commands'
+import { readSafetySettings, readWarnings, recordAudit } from './database'
+import { modFailureText, modSuccessText, parseModCommand, parseWarnCommand, warnReplyText, warningsText } from './mod-commands'
+import { issueWarning } from './warn-server'
+import { permissionBits as p } from '@/lib/discord/permissions'
 
 export async function handleModCommand(config: DashboardConfig, bot: DiscordBotConfig, ctx: InteractionContext,
   name: string, payload: Record<string, unknown>): Promise<string> {
@@ -15,6 +17,7 @@ export async function handleModCommand(config: DashboardConfig, bot: DiscordBotC
   const thai = !(typeof payload.locale === 'string' && /^en(?:-[a-z]{2})?$/i.test(payload.locale))
   const say = (th: string, en: string) => thai ? th : en
   if (ctx.member.bot) return say('บอทใช้คำสั่งนี้ไม่ได้', 'Bots cannot use this command.')
+  if (name === 'warn' || name === 'warnings') return handleWarnCommand(config, bot, ctx, name, payload, thai)
   const action = parseModCommand(name, commandInput(payload.data).values)
   if (!action) return say('ระบุสมาชิก เหตุผล (ไม่เกิน 300 ตัวอักษร) และจำนวนนาทีให้ถูกต้อง', 'Choose a member, a reason of up to 300 characters and a valid number of minutes.')
   const [community, safety] = await Promise.all([
@@ -37,4 +40,35 @@ export async function handleModCommand(config: DashboardConfig, bot: DiscordBotC
     .then(() => true, () => false)
   const text = modSuccessText(action, thai)
   return recorded ? text : text.replace(thai ? ' บันทึกเคสแล้ว' : ' The case was recorded.', say(' แต่บันทึกเคสไม่สำเร็จ', ' The case could not be recorded.'))
+}
+
+async function handleWarnCommand(config: DashboardConfig, bot: DiscordBotConfig, ctx: InteractionContext, name: 'warn' | 'warnings',
+  payload: Record<string, unknown>, thai: boolean): Promise<string> {
+  const say = (th: string, en: string) => thai ? th : en
+  const command = parseWarnCommand(name, commandInput(payload.data).values)
+  if (!command) return say('ระบุสมาชิกและเหตุผล (ไม่เกิน 300 ตัวอักษร)', 'Choose a member and a reason of up to 300 characters.')
+  const [community, safety] = await Promise.all([
+    readCommunitySettings(config, ctx.guildId).catch(() => undefined),
+    readSafetySettings(config, ctx.guildId).catch(() => undefined),
+  ])
+  if (community === undefined || safety === undefined) return say('Prism อ่านการตั้งค่าของเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกสักครู่', 'Prism could not load this server’s settings. Try again shortly.')
+  if (!community?.modCommands.enabled) return say('คำสั่งดูแลสมาชิกปิดอยู่ในแดชบอร์ด', 'Moderation commands are turned off in the dashboard.')
+  if (command.kind === 'warnings') {
+    // Discord hides the command from members without Timeout Members; check again in case a server override shows it.
+    if ((ctx.member.permissions & (p.MODERATE_MEMBERS | p.ADMINISTRATOR)) === 0n)
+      return say('ต้องมีสิทธิ์ Timeout Members เพื่อดูประวัติคำเตือน', 'You need the Timeout Members permission to view warnings.')
+    const rule = safety?.warnEscalation
+    const windowDays = rule?.enabled ? rule.windowDays : null
+    const data = await readWarnings(config, ctx.guildId, command.userId, windowDays ?? 30).catch(() => null)
+    if (!data) return say('Prism อ่านประวัติคำเตือนไม่ได้ ลองใหม่อีกสักครู่', 'Prism could not read the warnings. Try again shortly.')
+    return warningsText(command.userId, data, windowDays, thai)
+  }
+  try {
+    const result = await issueWarning(config, bot, { guildId: ctx.guildId, guildName: ctx.guildName, actorId: ctx.member.userId,
+      userId: command.userId, reason: command.reason, notify: command.notify, source: 'command' })
+    if (!result.ok) return modFailureText(result.message, thai)
+    return warnReplyText(command.userId, result.notified, result.escalation, thai)
+  } catch {
+    return say('Discord หรือฐานข้อมูลเคสยืนยันไม่ได้ ตรวจรายการเคสก่อนลองใหม่', 'Could not reach Discord or the case database. Check the case list before retrying.')
+  }
 }

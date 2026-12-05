@@ -4,6 +4,33 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="full-audit-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Full audit, /warn, ลงโทษอัตโนมัติ, ทดสอบแจ้งเตือนไลฟ์
+
+- รายงาน audit พร้อมหลักฐานและรายการที่ตรวจไม่ได้อยู่ที่ [AUDIT-2026-12-05.md](AUDIT-2026-12-05.md)
+- **Region**: `apps/web/vercel.json` กำหนด `regions: ["icn1"]` (Root Directory ของ Vercel คือ `apps/web`) ก่อนแก้ Function อยู่ iad1 และ DB อยู่โซล `/api/status` วัด DB ได้ 1437ms ถ้าย้าย Supabase ต้องแก้ไฟล์นี้ด้วย
+- **Warn**: `lib/safety/warn-server.ts` → `issueWarning()` ใช้ทั้งใน `POST /api/dashboard/cases` และ `/warn`
+  - ตรวจ Timeout Members, ลำดับยศ, Protected roles และเป้าหมายต้องห้าม (ตัวเอง, เจ้าของ, Prism)
+  - DM ใช้ nonce
+  - คำเตือนเดียวกันภายใน 120 วินาทีถูกบันทึกครั้งเดียว
+- **คำสั่ง**: `/warn member reason [dm]` และ `/warnings member` อยู่ใน `moderationCommands` (`lib/safety/mod-commands.ts`) ลงทะเบียนเมื่อเปิด `modCommands` และชื่อทั้งสองถูกสงวนจาก custom commands แล้ว `/warnings` ตรวจ `MODERATE_MEMBERS` ซ้ำฝั่งเซิร์ฟเวอร์
+- **ลงโทษอัตโนมัติ**: `settings_json.warnEscalation = { enabled, warnings 2–10, windowDays 1–90, action timeout|kick|ban, timeoutMinutes }`
+  - บันทึกผ่าน `PATCH /api/dashboard/safety` (module `warnEscalation`) ต้องมี Manage Server และ Prism ต้องมีสิทธิ์ของ action นั้น
+  - ทำงานเมื่อนับคำเตือนในช่วงเวลาได้**เท่ากับ**จำนวนที่ตั้งพอดี จึงไม่ลงโทษซ้ำทุกครั้งหลังจากนั้น
+  - เรียก `changeDiscordResource` ด้วย actor เป็นผู้เตือน และบันทึกเคสด้วย `source: 'escalation'`
+  - ถ้าสิทธิ์ไม่พอ ระบบตอบเหตุผลกลับไป ไม่ล้มเงียบ
+- **ทดสอบแจ้งเตือนไลฟ์**: `POST /api/notifications?guildId&platform&source` (`lib/notifications/test-alert.ts`)
+  - ต้องมี session และ origin เดียวกัน จำกัด 3 ครั้งต่อนาที
+  - ใช้เฉพาะบัญชีที่บันทึกแล้ว และตรวจสิทธิ์ห้องก่อนส่ง
+  - nonce เดิมภายในนาทีเดียวกัน ผู้ใช้ไม่ต้องตั้ง provider key ก่อน
+- **เทสต์ใหม่**:
+  - `tests/warn-escalation.integration.ts` และ `tests/live-alert-test.integration.ts` ใช้ Postgres จริง ข้ามถ้าไม่มี `PRISM_TEST_DATABASE_URL`
+  - การตั้ง Postgres ในเครื่อง: สร้างตาราง `prism.guilds` และ `prism.audit_logs` ตาม Prod ก่อน (สคีมาฐานไม่อยู่ใน migrations) แล้ว apply migrations
+- **ข้อจำกัด**:
+  - ยังไม่ทดสอบในกิลด์จริงและยังไม่ถ่ายภาพหน้าจอ เพราะแดชบอร์ดอยู่หลัง login
+  - บล็อก Automatic punishment ใช้ component และ class เดิมของแผง Cases
+
 <a id="prism-music-design-preview"></a>
 
 ## 5 ธันวาคม 2026 · Prism Music ใน Discord

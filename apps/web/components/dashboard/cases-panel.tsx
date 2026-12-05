@@ -3,6 +3,7 @@
 import { discordIdHint } from './form-kit'
 import { useEffect, useState, type FormEvent } from 'react'
 import { caseLabels, caseTypes, type CaseType } from '@/lib/safety/cases'
+import { escalationActions, safetyLimits, type WarnEscalation } from '@/lib/safety/settings'
 
 type CaseRow = { id: string; actorId: string | null; eventType: string; details: Record<string, unknown>; createdAt: string }
 type Filters = { member: string; moderator: string; type: string; page: number }
@@ -11,13 +12,16 @@ const idPattern = /^[1-9][0-9]{16,19}$/
 
 export function CasesPanel({ guildId }: { guildId: string }) {
   const [filters, setFilters] = useState<Filters>({ member: '', moderator: '', type: '', page: 1 })
-  const [data, setData] = useState<{ cases: CaseRow[]; total: number; pageSize: number; commands: boolean | null; canChangeCommands: boolean } | null>(null)
+  const [data, setData] = useState<{ cases: CaseRow[]; total: number; pageSize: number; commands: boolean | null; escalation: WarnEscalation | null; canChangeCommands: boolean } | null>(null)
   const [commandBusy, setCommandBusy] = useState(false)
   const [commandResult, setCommandResult] = useState<{ ok: boolean; text: string } | null>(null)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [warnBusy, setWarnBusy] = useState(false)
   const [warnResult, setWarnResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const [rule, setRule] = useState<WarnEscalation | null>(null)
+  const [ruleBusy, setRuleBusy] = useState(false)
+  const [ruleResult, setRuleResult] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -30,6 +34,7 @@ export function CasesPanel({ guildId }: { guildId: string }) {
         const body = await response.json().catch(() => null)
         if (!response.ok) throw new Error(body?.error ?? 'Could not load cases.')
         setData(body)
+        setRule(current => current ?? body.escalation)
         setError('')
       })
       .catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error && cause.name !== 'TimeoutError' ? cause.message : 'Could not load cases.') })
@@ -66,7 +71,10 @@ export function CasesPanel({ guildId }: { guildId: string }) {
       })
       const body = await response.json().catch(() => null)
       if (!response.ok) throw new Error(body?.error ?? 'The warning was not recorded.')
-      setWarnResult({ ok: true, text: body.notified === false ? 'Warning recorded. Discord did not deliver the DM, which can happen when the member limits DMs.' : 'Warning recorded.' })
+      const escalation = body.escalation as { action: string; warnings: number; applied: boolean; problem: string | null } | null
+      const punished = escalation ? (escalation.applied ? ` ${escalation.warnings} warnings reached, so Prism applied the automatic ${escalation.action}.`
+        : ` ${escalation.warnings} warnings reached, but the automatic ${escalation.action} failed: ${escalation.problem}`) : ''
+      setWarnResult({ ok: !escalation || escalation.applied, text: (body.notified === false ? 'Warning recorded. Discord did not deliver the DM, which can happen when the member limits DMs.' : 'Warning recorded.') + punished })
       formElement.reset()
       setReload(value => value + 1)
     } catch (cause) {
@@ -88,11 +96,31 @@ export function CasesPanel({ guildId }: { guildId: string }) {
       if (!response.ok) throw new Error(body?.error ?? 'The setting was not saved.')
       setData(current => current && { ...current, commands: enabled })
       setCommandResult(body.notice ? { ok: false, text: body.notice }
-        : { ok: true, text: enabled ? 'Saved. /timeout, /kick and /ban are registered in this server.' : 'Saved. The moderation commands were removed from this server.' })
+        : { ok: true, text: enabled ? 'Saved. /timeout, /kick, /ban, /warn and /warnings are registered in this server.' : 'Saved. The moderation commands were removed from this server.' })
     } catch (cause) {
       setCommandResult({ ok: false, text: cause instanceof Error && cause.name !== 'TimeoutError' ? cause.message : 'Could not confirm the change. Refresh before retrying.' })
     } finally {
       setCommandBusy(false)
+    }
+  }
+
+  async function saveRule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!rule || ruleBusy) return
+    setRuleBusy(true)
+    setRuleResult(null)
+    try {
+      const response = await fetch('/api/dashboard/safety', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15_000),
+        body: JSON.stringify({ guildId, changes: { module: 'warnEscalation', settings: rule } }),
+      })
+      const body = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(body?.error ?? 'The setting was not saved.')
+      setRuleResult({ ok: true, text: rule.enabled ? `Saved. Reaching ${rule.warnings} warnings within ${rule.windowDays} days applies a ${rule.action}.` : 'Saved. Automatic punishment is off.' })
+    } catch (cause) {
+      setRuleResult({ ok: false, text: cause instanceof Error && cause.name !== 'TimeoutError' ? cause.message : 'Could not confirm the change. Refresh before retrying.' })
+    } finally {
+      setRuleBusy(false)
     }
   }
 
@@ -103,11 +131,42 @@ export function CasesPanel({ guildId }: { guildId: string }) {
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" className="size-4" checked={data.commands} disabled={commandBusy || !data.canChangeCommands}
           onChange={event => void toggleCommands(event.target.checked)} />
-        Use /timeout, /kick and /ban in Discord
+        Use /timeout, /kick, /ban, /warn and /warnings in Discord
       </label>
-      <p className="muted text-xs leading-relaxed">Discord shows each command only to members with Timeout, Kick or Ban Members. Prism runs the same checks as this page: the moderator and Prism must both outrank the member, protected roles are skipped, and every action is recorded below with its reason.{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
+      <p className="muted text-xs leading-relaxed">Discord shows each command only to members with Timeout, Kick or Ban Members (/warn and /warnings need Timeout Members). Prism runs the same checks as this page: the moderator and Prism must both outrank the member, protected roles are skipped, and every action is recorded below with its reason.{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
       {commandResult && <p role={commandResult.ok ? 'status' : 'alert'} className={'text-sm ' + (commandResult.ok ? 'text-emerald-200' : 'text-amber-100')}>{commandResult.text}</p>}
     </section>}
+    {rule && data && <form onSubmit={saveRule} className="grid max-w-xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="escalation-title">
+      <h3 id="escalation-title" className="text-base font-semibold">Automatic punishment</h3>
+      <fieldset className="grid gap-3" disabled={ruleBusy || !data.canChangeCommands}>
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" className="size-4" checked={rule.enabled} onChange={event => setRule({ ...rule, enabled: event.target.checked })} />
+          Punish members automatically when warnings add up
+        </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="grid gap-1 text-sm font-medium">Warnings
+            <input type="number" className="field min-h-11 w-full" min={safetyLimits.warnings[0]} max={safetyLimits.warnings[1]} required value={rule.warnings}
+              onChange={event => setRule({ ...rule, warnings: Number(event.target.value) })} />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">Within (days)
+            <input type="number" className="field min-h-11 w-full" min={safetyLimits.windowDays[0]} max={safetyLimits.windowDays[1]} required value={rule.windowDays}
+              onChange={event => setRule({ ...rule, windowDays: Number(event.target.value) })} />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">Action
+            <select className="field min-h-11 w-full" value={rule.action} onChange={event => setRule({ ...rule, action: event.target.value as WarnEscalation['action'] })}>
+              {escalationActions.map(action => <option key={action} value={action}>{action === 'timeout' ? 'Timeout' : action === 'kick' ? 'Kick' : 'Ban'}</option>)}
+            </select>
+          </label>
+        </div>
+        {rule.action === 'timeout' && <label className="grid gap-1 text-sm font-medium">Timeout length (minutes)
+          <input type="number" className="field min-h-11 w-full sm:w-48" min={safetyLimits.timeoutMinutes[0]} max={safetyLimits.timeoutMinutes[1]} required value={rule.timeoutMinutes}
+            onChange={event => setRule({ ...rule, timeoutMinutes: Number(event.target.value) })} />
+        </label>}
+        <p className="muted text-xs leading-relaxed">Runs once, on the warning that reaches the count, from this page or /warn. Prism acts with the warning moderator’s own permissions and role position, skips protected roles, and records the punishment as a case.{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
+        <button type="submit" className="button min-h-11 w-fit">{ruleBusy ? 'Saving…' : 'Save automatic punishment'}</button>
+      </fieldset>
+      {ruleResult && <p role={ruleResult.ok ? 'status' : 'alert'} className={'text-sm ' + (ruleResult.ok ? 'text-emerald-200' : 'text-amber-100')}>{ruleResult.text}</p>}
+    </form>}
     <form onSubmit={warn} className="grid max-w-xl gap-3 rounded-xl border border-white/10 p-4">
       <h3 className="text-base font-semibold">Warn a member</h3>
       <fieldset className="grid gap-3" disabled={warnBusy}>

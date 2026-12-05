@@ -1,14 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
-import { highestRole, roleAbove } from '@/lib/dashboard/role-hierarchy'
-import { permissionBits as p } from '@/lib/discord/permissions'
-import { discordFetch } from '@/lib/notifications/discord'
-import { isRecord } from '@/lib/notifications/template'
 import { parseCaseFilters, parseWarnChange } from '@/lib/safety/cases'
-import { listCases, readSafetySettings, recordAudit } from '@/lib/safety/database'
-import { nonceFor } from '@/lib/safety/engine'
-import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/request'
-import { isImmune } from '@/lib/safety/roles'
+import { defaultSafety } from '@/lib/safety/settings'
+import { listCases, readSafetySettings } from '@/lib/safety/database'
+import { issueWarning } from '@/lib/safety/warn-server'
+import { authorize, fail, json } from '@/lib/safety/request'
 import { readCommunitySettings } from '@/lib/community/database'
 import { parseCommunityChange } from '@/lib/community/settings'
 import { saveToolModule } from '@/lib/community/tool-routes'
@@ -23,13 +19,16 @@ export async function GET(request: NextRequest) {
   const auth = await authorize(request, false, reads, 4096, undefined, 'cases')
   if (auth instanceof Response) return auth
   try {
-    const [{ cases, total }, community] = await Promise.all([
+    const [{ cases, total }, community, safety] = await Promise.all([
       listCases(auth.config, auth.guildId, filters),
       readCommunitySettings(auth.config, auth.guildId).catch(() => undefined),
+      readSafetySettings(auth.config, auth.guildId).catch(() => undefined),
     ])
     // commands: null when the setting could not be read, so the switch is not shown with a guessed state.
     const commands = community === undefined ? null : community?.modCommands.enabled ?? false
-    return json({ cases, total, page: filters.page, pageSize: filters.pageSize, commands, canChangeCommands: auth.access === 'admin' })
+    // escalation: null when the setting could not be read, for the same reason.
+    const escalation = safety === undefined ? null : safety?.warnEscalation ?? defaultSafety().warnEscalation
+    return json({ cases, total, page: filters.page, pageSize: filters.pageSize, commands, escalation, canChangeCommands: auth.access === 'admin' })
   } catch {
     return fail(503, 'Could not read moderation cases. Try again.')
   }
@@ -43,39 +42,9 @@ export async function POST(request: NextRequest) {
   if (!warn) return fail(400, 'Enter a member ID and a reason of up to 300 characters.')
   const { config, bot, guildId, guildName, viewer } = auth
   try {
-    const [context, member] = await Promise.all([
-      readGuildContext(bot, guildId, viewer.id),
-      discordFetch(bot, '/guilds/' + guildId + '/members/' + warn.userId).then(response => response.ok ? response.json() : null),
-    ])
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
-    if (!context.owner && !has(context.viewerBits, p.MODERATE_MEMBERS)) return fail(403, 'You need the Timeout Members permission to warn members.')
-    if (!isRecord(member) || !Array.isArray(member.roles)) return fail(404, 'That member is not in this server.')
-    if (warn.userId === viewer.id || warn.userId === context.ownerId || warn.userId === bot.discordBotId)
-      return fail(403, 'Choose another member. You cannot warn yourself, the server owner, or Prism.')
-    if (!context.owner && !roleAbove(context.viewerTop, highestRole(context.roles, member.roles)))
-      return fail(403, 'Choose a member below your highest role.')
-    const settings = await readSafetySettings(config, guildId)
-    if (isImmune(member.roles, settings?.immunityRoles.roleIds ?? [])) return fail(403, 'This member has a protected role.')
-
-    let notified: boolean | null = null
-    if (warn.notify) {
-      const dm = await discordFetch(bot, '/users/@me/channels', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient_id: warn.userId }),
-      })
-      const channel: unknown = dm.ok ? await dm.json() : null
-      const sent = isRecord(channel) && typeof channel.id === 'string' ? await discordFetch(bot, '/channels/' + channel.id + '/messages', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          allowed_mentions: { parse: [] }, nonce: nonceFor(guildId, 'warn', warn.userId, viewer.id, warn.reason), enforce_nonce: true,
-          embeds: [{ title: 'You received a warning in ' + guildName.slice(0, 200), description: warn.reason, color: 0xf59e0b }],
-        }),
-      }) : null
-      await sent?.body?.cancel().catch(() => {})
-      notified = !!sent?.ok
-    }
-    await recordAudit(config, guildId, guildName, { actorId: viewer.id, eventType: 'moderation.warn',
-      details: { targetId: warn.userId, reason: warn.reason, source: 'dashboard' } }, undefined, 120)
-    return json({ ok: true, notified }, 201)
+    const result = await issueWarning(config, bot, { guildId, guildName, actorId: viewer.id, ...warn, source: 'dashboard' })
+    if (!result.ok) return fail(result.status, result.message)
+    return json({ ok: true, notified: result.notified, escalation: result.escalation }, 201)
   } catch {
     return fail(502, 'Could not reach Discord or the case database. Check the case list before retrying.')
   }

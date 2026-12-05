@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { Plus, Save, Send, Trash2 } from 'lucide-react'
 import { liveUrl, notificationAccountLimit, notificationPlatforms, parseExternalRule, platformNames, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { EmbedPreview } from './embed-preview'
 import { ChannelPicker, EmptyState, SampleBadge } from './form-kit'
@@ -25,6 +25,8 @@ const errors = {
   account_exists: { th: 'ติดตามบัญชีนี้อยู่แล้ว เลือกบัญชีจากรายการเพื่อแก้ไข', en: 'This account is already tracked. Select it from the list to edit it.' },
   account_limit: { th: 'ถึงจำนวนบัญชีสูงสุดของแพลตฟอร์มแล้ว', en: 'This platform has reached its account limit.' },
   upstream_failed: { th: 'บันทึกไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not save the alert. Try again.' },
+  not_found: { th: 'บันทึกบัญชีนี้ก่อนส่งข้อความทดสอบ', en: 'Save this account before sending a test.' },
+  test_failed: { th: 'Discord ไม่รับข้อความทดสอบ ตรวจสิทธิ์ของ Prism ในห้องนั้น', en: 'Discord did not accept the test message. Check Prism’s permissions in that channel.' },
 } satisfies Record<string, Localized>
 
 type ErrorCode = keyof typeof errors
@@ -101,6 +103,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   const [field, setField] = useState<MessageField>('description')
   const [state, setState] = useState<EditorState>('loading')
   const [problem, setProblem] = useState<ErrorCode | null>(null)
+  const [testState, setTestState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [providerReady, setProviderReady] = useState(true)
   const [retry, setRetry] = useState(0)
 
@@ -163,6 +166,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
 
   function chooseAccount(source: string) {
     setSelected(source)
+    setTestState('idle')
     setDraft(accounts.find(account => account.source === source) ?? defaultRule(guildId, locale, platform))
     setField('description')
     setProblem(null)
@@ -216,6 +220,26 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     } catch {
       setProblem('upstream_failed')
       setState('ready')
+    }
+  }
+
+  async function sendTest() {
+    if (!selected || working || testState === 'sending') return
+    setProblem(null)
+    setTestState('sending')
+    try {
+      const query = new URLSearchParams({ guildId, platform, source: selected })
+      const response = await fetch(`/api/notifications?${query}`, { method: 'POST', signal: AbortSignal.timeout(15_000) })
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({})) as { code?: unknown }
+        setProblem(errorCode(failure.code))
+        setTestState('idle')
+        return
+      }
+      setTestState('sent')
+    } catch {
+      setProblem('upstream_failed')
+      setTestState('idle')
     }
   }
 
@@ -347,6 +371,10 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           <button type="button" className="button" onClick={() => chooseAccount('')} disabled={working || !selected || accounts.length >= notificationAccountLimit}>
             <Plus size={16} aria-hidden="true" /> {t('เพิ่มบัญชี', 'Add account')}
           </button>
+          {selected && !preview && <button type="button" className="button" onClick={() => void sendTest()} disabled={working || testState === 'sending'}
+            title={t('ส่งข้อความที่บันทึกไว้ไปห้องของบัญชีนี้ 1 ครั้ง พร้อมป้าย [TEST]', 'Send the saved message once to this account’s channel, labelled [TEST]')}>
+            <Send size={16} aria-hidden="true" /> {testState === 'sending' ? t('กำลังส่ง', 'Sending') : t('ส่งข้อความทดสอบ', 'Send test')}
+          </button>}
           {selected && <button type="button" className="button" onClick={() => void remove()} disabled={working}>
             <Trash2 size={16} aria-hidden="true" /> {t('นำออก', 'Remove')}
           </button>}
@@ -411,6 +439,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
         {state === 'loading' && <p role="status" className="muted text-sm">{t('กำลังโหลดการตั้งค่า', 'Loading alert settings')}</p>}
         {problem && <p role="alert" className="text-sm text-rose-200">{errors[problem][locale]}</p>}
         {state === 'load-error' && <button className="button" type="button" onClick={() => { setProblem(null); setState('loading'); setRetry(value => value + 1) }}>{t('ลองโหลดอีกครั้ง', 'Try loading again')}</button>}
+        {testState === 'sent' && <p role="status" className="text-sm text-cyan-100">{t('ส่งข้อความทดสอบแล้ว ใช้ข้อความที่บันทึกไว้ล่าสุด (ถ้าแก้แล้วยังไม่บันทึก จะยังไม่ใช้ข้อความใหม่)', 'Test sent with the last saved message. Unsaved edits are not included.')}</p>}
         {state === 'removed' && <p role="status" className="text-sm text-cyan-100">{t('นำบัญชีออกแล้ว', 'Account removed.')}</p>}
         {state === 'saved' && <p role="status" className="text-sm text-cyan-100">{preview ? t('บันทึกแบบร่างในเบราว์เซอร์แล้ว', 'Draft saved in this browser.')
           : draft.enabled ? t('บันทึกแล้ว Prism จะโพสต์เมื่อบัญชีนี้เริ่มไลฟ์', 'Saved. Prism will post when this account goes live.')

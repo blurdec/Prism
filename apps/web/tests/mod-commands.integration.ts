@@ -6,7 +6,7 @@ import { defaultCommunity } from '../lib/community/settings'
 test('moderation commands are registered only while the module is on', () => {
   const names = (enabled: boolean) => desiredGuildCommands({ ...defaultCommunity(), modCommands: { enabled } }).map(command => command.name)
   assert.deepEqual(names(false), [])
-  assert.deepEqual(names(true), ['timeout', 'kick', 'ban'])
+  assert.deepEqual(names(true), ['timeout', 'kick', 'ban', 'warn', 'warnings'])
 })
 
 test('/rank and /levels are registered together while Light is on', () => {

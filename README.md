@@ -8,6 +8,27 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · Full audit + /warn, ลงโทษอัตโนมัติ, ทดสอบแจ้งเตือนไลฟ์** รายงานพร้อมหลักฐานอยู่ที่ [docs/AUDIT-2026-12-05.md](docs/AUDIT-2026-12-05.md)
+
+พบปัญหาหลักว่า Function รันที่ iad1 แต่ Supabase อยู่โซล ทำให้ `/api/status` วัด DB ได้ 1437ms จึงเพิ่ม `apps/web/vercel.json` ให้รันที่ `icn1`
+
+ฟีเจอร์ที่เพิ่ม:
+- `/warn` และ `/warnings` ใช้ logic warn ชุดเดียวกับแดชบอร์ดใน `lib/safety/warn-server.ts`
+- Cases → **Automatic punishment** (timeout/kick/ban เมื่อคำเตือนครบจำนวนภายใน N วัน) เก็บใน `settings_json` เดิม ไม่มีตารางใหม่ ทำงานด้วยสิทธิ์ของผู้เตือน และบันทึกเป็นเคส
+- ปุ่ม **Send test** ใน Live alerts ส่งข้อความที่บันทึกไว้ 1 ครั้ง ติดป้าย `[TEST]`
+- Command Guide เพิ่ม `/profile`, `/chamber` และ `/remind` ที่ลงทะเบียนอยู่แล้วแต่ยังไม่อยู่ใน Guide
+- Migration ใหม่ `20261205000500_prism_foreign_key_indexes.sql`
+
+ผลตรวจในเครื่อง: lint, typecheck, build, unit 193/193, integration 103/103 (กับ Postgres 16 ในเครื่อง), worker 43/43
+
+**งานค้างที่ owner ต้องทำ:**
+- apply migration `20261205000200_prism_greetings_last_delivery.sql` และ `20261205000500_prism_foreign_key_indexes.sql`
+- ตั้ง `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN`, `CRON_SECRET` และคีย์ Twitch/YouTube/TikTok
+- ตั้งค่า Lavalink
+- เปิด Moderation slash commands ใหม่อีกครั้ง เพื่อให้ `/warn` และ `/warnings` ลงทะเบียนในเซิร์ฟเวอร์
+
+ยังไม่ได้ทดสอบในกิลด์จริง [รายละเอียด](docs/HANDOFF.md#full-audit-2026-12-05)
+
 **5 ธันวาคม 2026 · แผงเพลง Discord และปุ่มภาษา** อนุมัติให้ปล่อยบน `main` แล้ว แผงเพลงหลัง `/setup` ใช้ Discord Components V2 ครอบปุ่มควบคุมและปรับเสียงในกรอบเดียว ปุ่ม EN/TH ใช้สไตล์เดียวกับปุ่มค้นหาและเมนู ลง migration คิวเพลงทั้งสองชุดบน Supabase Production แล้ว งานที่เหลือคือเปิด Music Worker และ Lavalink บนโฮสต์ถาวร พร้อมลงทะเบียน `/setup` และทดสอบกับ Discord จริง [บันทึกงาน](docs/HANDOFF.md#prism-music-design-preview)
 
 **5 ธันวาคม 2026 · บอท Discord ส่วน G: ฟีเจอร์ที่เคยเป็น Planned** (commit ตรงบน main, ทำครบ 6 ระบบในรอบเดียวตามที่เจ้าของสั่ง แต่ตรวจทีละระบบ) (1) **Auto role** เดิมครบเรื่องสิทธิ์/ลำดับยศ/reason/กันซ้ำ แก้ช่องโหว่: เดิมใส่ยศให้สมาชิกที่ยังไม่ผ่าน Membership Screening (Discord จะข้ามกติกาให้) ตอนนี้รอจนผ่าน Member Worker ส่ง autorole ใหม่เมื่อ pending เปลี่ยนเป็นผ่าน และสมาชิกเสี่ยงที่ถูก hold ยังถูก hold (2) **Levels** เพิ่ม `/levels` (10 อันดับแรก เป็น mention ที่ไม่ ping + อันดับของคุณ) `/rank` และ `/levels` ตอบไทย/อังกฤษ หน้า Commands เปลี่ยนจาก Planned เป็น Beta (3) **Tickets** ปุ่มเปิด/รับเรื่อง/ปิดและ transcript มีอยู่แล้ว เพิ่มข้อความตอบภาษาไทย คำสั่ง `/ticket ...` ยังเป็น Planned เพราะใช้ปุ่มแทน ไม่สร้างซ้ำ (4) **Chambers** มีครบแล้ว เพิ่มข้อความ `/chamber` และ `/shards` ภาษาไทย (5) **Economy/Cards** เพิ่ม `/cards draw pack:holo|prism` (100/300 Shards อัตราเดียวกับหน้า Cards) และ `/cards inventory` เก็บลง `prism.user_cards` เดิม จ่ายและเก็บการ์ดใน transaction เดียว interaction id เป็น idempotency key ไม่มี migration ใหม่ หน้า Commands แสดง `/shards *` และ `/cards *` เป็น Beta (6) **จัดห้องจากเทมเพลต** ตรวจแล้วครบตามโจทย์ ไม่ได้แก้ ผลตรวจ local: เว็บ lint, typecheck, unit 188, integration 95 (+1 ข้าม), build ผ่าน · voice-worker typecheck, test 36, build ผ่าน · **ยังไม่ได้ทดสอบ live** ต้องมี Member Worker และกิลด์ทดสอบ

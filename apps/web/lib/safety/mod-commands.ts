@@ -7,6 +7,9 @@ import { cleanReason } from './cases'
 // permission and must outrank the member; the owner, Prism, the moderator and protected roles are never targets).
 export const modCommandNames = ['timeout', 'kick', 'ban'] as const
 export type ModCommandName = typeof modCommandNames[number]
+// /warn and /warnings ride on the same switch; they record and read warning cases instead of changing the member.
+export const warnCommandNames = ['warn', 'warnings'] as const
+export const moderationCommandNames = [...modCommandNames, ...warnCommandNames] as const
 export const maxTimeoutMinutes = 40_320 // Discord's limit: 28 days
 
 const member = { type: 6, name: 'member', description: 'Member to act on', required: true }
@@ -17,7 +20,24 @@ export const moderationCommands: GuildCommand[] = [
     options: [member, { type: 4, name: 'minutes', description: '1–40320 minutes, or 0 to remove', required: true, min_value: 0, max_value: maxTimeoutMinutes }, reason] },
   { name: 'kick', description: 'Remove a member from the server', default_member_permissions: String(p.KICK_MEMBERS), options: [member, reason] },
   { name: 'ban', description: 'Ban a member from the server', default_member_permissions: String(p.BAN_MEMBERS), options: [member, reason] },
+  { name: 'warn', description: 'Record a warning in the member’s case history', default_member_permissions: String(p.MODERATE_MEMBERS),
+    options: [member, reason, { type: 5, name: 'dm', description: 'Send the member a DM with the reason (default: yes)', required: false }] },
+  { name: 'warnings', description: 'See a member’s recent warnings', default_member_permissions: String(p.MODERATE_MEMBERS), options: [{ ...member, description: 'Member to look up' }] },
 ]
+
+export function isModerationCommand(name: string): name is typeof moderationCommandNames[number] {
+  return moderationCommandNames.some(item => item === name)
+}
+
+export type WarnCommand = { kind: 'warn'; userId: string; reason: string; notify: boolean } | { kind: 'warnings'; userId: string }
+
+export function parseWarnCommand(name: string, values: Record<string, string | number | boolean>): WarnCommand | null {
+  if (!isSnowflake(values.member)) return null
+  if (name === 'warnings') return { kind: 'warnings', userId: values.member }
+  if (name !== 'warn') return null
+  const note = cleanReason(values.reason)
+  return note ? { kind: 'warn', userId: values.member, reason: note, notify: values.dm !== false } : null
+}
 
 export function isModCommand(name: string): name is ModCommandName {
   return modCommandNames.some(item => item === name)
@@ -58,6 +78,40 @@ const thaiReasons: Record<string, string> = {
   'Prism or your account cannot access this server.': 'Prism หรือบัญชีของคุณเข้าถึงเซิร์ฟเวอร์นี้ไม่ได้',
   'Discord is limiting requests. Refresh before retrying.': 'Discord จำกัดจำนวนคำขออยู่ ลองใหม่อีกสักครู่',
   'Discord denied the operation or the resource was removed.': 'Discord ปฏิเสธคำสั่ง หรือสมาชิกออกจากเซิร์ฟเวอร์แล้ว',
+  'Add Prism to this server, then refresh.': 'Prism เข้าถึงเซิร์ฟเวอร์นี้ไม่ได้',
+  'You need the Timeout Members permission to warn members.': 'ต้องมีสิทธิ์ Timeout Members เพื่อเตือนสมาชิก',
+  'That member is not in this server.': 'สมาชิกคนนี้ไม่อยู่ในเซิร์ฟเวอร์',
+  'Choose another member. You cannot warn yourself, the server owner, or Prism.': 'เลือกสมาชิกคนอื่น เตือนตัวเอง เจ้าของเซิร์ฟเวอร์ หรือ Prism ไม่ได้',
+  'Choose a member below your highest role.': 'เลือกสมาชิกที่ยศต่ำกว่ายศสูงสุดของคุณ',
+  'This member has a protected role.': 'สมาชิกคนนี้มียศที่ตั้งเป็น Protected roles ในแดชบอร์ด',
+  'Discord could not confirm the action.': 'Discord ยืนยันคำสั่งไม่ได้',
+}
+
+const punishments = { timeout: { th: 'จำกัดสิทธิ์ {minutes} นาที', en: 'a {minutes}-minute timeout' }, kick: { th: 'นำออกจากเซิร์ฟเวอร์', en: 'a kick' }, ban: { th: 'แบน', en: 'a ban' } }
+
+/** Reply for /warn, including what automatic punishment did, if it ran. */
+export function warnReplyText(userId: string, notified: boolean | null,
+  escalation: { action: 'timeout' | 'kick' | 'ban'; minutes: number; warnings: number; applied: boolean; problem: string | null } | null, thai: boolean) {
+  const parts = [thai ? `บันทึกคำเตือน <@${userId}> แล้ว` : `Warned <@${userId}>. The case was recorded.`]
+  if (notified === false) parts.push(thai ? 'ส่ง DM ไม่สำเร็จ (สมาชิกอาจปิด DM)' : 'Discord did not deliver the DM; the member may limit DMs.')
+  if (escalation) {
+    const what = punishments[escalation.action][thai ? 'th' : 'en'].replace('{minutes}', String(escalation.minutes))
+    parts.push(escalation.applied
+      ? (thai ? `ครบ ${escalation.warnings} คำเตือน ลงโทษอัตโนมัติ: ${what}` : `${escalation.warnings} warnings reached, so Prism applied ${what}.`)
+      : (thai ? `ครบ ${escalation.warnings} คำเตือน แต่ลงโทษอัตโนมัติ (${what}) ไม่สำเร็จ: ${modFailureText(escalation.problem ?? '', true)}`
+        : `${escalation.warnings} warnings reached, but Prism could not apply ${what}: ${escalation.problem}`))
+  }
+  return parts.join(' ')
+}
+
+/** Reply for /warnings. */
+export function warningsText(userId: string, data: { warnings: { id: string; reason: string | null; createdAt: string }[]; total: number; recent: number },
+  windowDays: number | null, thai: boolean) {
+  if (!data.total) return thai ? `<@${userId}> ยังไม่มีคำเตือน` : `<@${userId}> has no warnings.`
+  const head = thai ? `<@${userId}> มีคำเตือนทั้งหมด ${data.total} ครั้ง` : `<@${userId}> has ${data.total} warning${data.total === 1 ? '' : 's'}`
+  const window = windowDays === null ? '' : thai ? ` (${data.recent} ครั้งใน ${windowDays} วันล่าสุด)` : ` (${data.recent} in the last ${windowDays} days)`
+  const lines = data.warnings.map(row => `#${row.id} · <t:${Math.floor(new Date(row.createdAt).getTime() / 1000)}:d> · ${(row.reason ?? '').slice(0, 120)}`)
+  return [head + window + (thai ? '' : '.'), ...lines].join('\n')
 }
 
 export function modFailureText(message: string, thai: boolean) {

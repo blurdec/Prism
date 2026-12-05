@@ -30,7 +30,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
   { title: 'Moderation & safety', features: [
     { title: 'Spam protection', description: 'Configure Discord AutoMod rules for spam and excessive mentions.', state: 'setup', view: 'anti-spam' },
     { title: 'Member moderation', description: 'Kick, ban, or time out a Discord member with role hierarchy and permission checks.', state: 'setup', view: 'member-actions' },
-    { title: 'Moderation cases', description: 'Record warnings with a reason, and keep timeouts, kicks, and bans from Member actions with moderator and time. Filter by member, moderator, or type.', state: 'setup', view: 'cases' },
+    { title: 'Moderation cases', description: 'Record warnings with a reason from the dashboard or /warn, check them with /warnings, and optionally punish automatically when warnings add up. Keeps timeouts, kicks, and bans with moderator and time. Filter by member, moderator, or type.', state: 'setup', view: 'cases' },
     { title: 'Protected roles', description: 'Exempt staff roles from dashboard moderation, raid protection, and Prism AutoMod rules.', state: 'setup', view: 'immunity' },
     { title: 'Server logs', description: 'Post message edits and deletions, joins and leaves, role changes, and channel changes to a log channel. Requires the Member Worker.', state: 'setup', view: 'server-logs' },
     { title: 'Honeypot alerts', description: 'Notify staff privately when a member posts in a specific decoy channel.', state: 'setup', view: 'honeypot' },
@@ -49,9 +49,8 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Role menus', description: 'Offer a compact Discord dropdown for selecting one or more community roles.', state: 'planned' },
   ] },
   { title: 'Live & announcements', features: [
-    { title: 'Live alerts', description: 'Track Twitch, YouTube and TikTok accounts in one place, with custom messages, destinations and delivery status.', state: 'setup', view: 'notifications' },
+    { title: 'Live alerts', description: 'Track Twitch, YouTube and TikTok accounts in one place, with custom messages, destinations and delivery status. Send test posts the saved alert once, labelled [TEST], without a live event.', state: 'setup', view: 'notifications' },
     { title: 'Announcement embeds', description: 'Compose, preview, and post an embed, or reuse custom server templates in the same editor.', state: 'setup', view: 'embeds' },
-    { title: 'Test a live alert', description: 'Send a clearly labeled test message to a selected channel without a live event.', state: 'planned' },
     { title: 'Shop status', description: 'Rename a channel on a weekly schedule with the shared 10-minute cooldown. Requires the Member Worker.', state: 'setup', view: 'shop-status' },
     { title: 'Scheduled messages & reminders', description: 'Post a message once, daily or weekly, and let members set reminders with /remind. Requires the Member Worker tick.', state: 'setup', view: 'scheduled' },
     { title: 'YouTube uploads', description: 'Opt into notifications for new uploads separately from LIVE streams.', state: 'planned' },

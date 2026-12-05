@@ -24,7 +24,7 @@ test('/music is registered only while Settings → Music is on, and other saves 
   assert.deepEqual(names(defaultCommunity()), [])
   const stored = readCommunity({ musicEnabled: true })
   assert.deepEqual(names(stored), ['music'])
-  assert.deepEqual(names({ ...stored, modCommands: { enabled: true } }), ['timeout', 'kick', 'ban', 'music'])
+  assert.deepEqual(names({ ...stored, modCommands: { enabled: true } }), ['timeout', 'kick', 'ban', 'warn', 'warnings', 'music'])
 })
 
 test('the worker reply is returned with queue buttons while a song is playing', async () => {

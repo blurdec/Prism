@@ -105,3 +105,20 @@ export async function listCases(config: DashboardConfig, guildId: string, filter
   ])
   return { cases: rows, total: total?.count ?? 0 }
 }
+
+/** Warnings for one member, newest first, plus how many fall inside the last `windowDays`. */
+export async function readWarnings(config: DashboardConfig, guildId: string, userId: string, windowDays: number, limit = 10) {
+  const sql = database(config)
+  const [rows, [count]] = await Promise.all([
+    sql<{ id: string; actorId: string | null; reason: string | null; createdAt: string }[]>`
+      select id::text, actor_id as "actorId", details->>'reason' as reason, created_at as "createdAt"
+      from prism.audit_logs where guild_id = ${guildId} and event_type like 'moderation.%' and event_type = 'moderation.warn' and details->>'targetId' = ${userId}
+      order by created_at desc, id desc limit ${limit}
+    `.signal(AbortSignal.timeout(3_000)),
+    sql<{ total: number; recent: number }[]>`
+      select count(*)::int as total, count(*) filter (where created_at > now() - make_interval(days => ${windowDays}::int))::int as recent
+      from prism.audit_logs where guild_id = ${guildId} and event_type like 'moderation.%' and event_type = 'moderation.warn' and details->>'targetId' = ${userId}
+    `.signal(AbortSignal.timeout(3_000)),
+  ])
+  return { warnings: rows, total: count?.total ?? 0, recent: count?.recent ?? 0 }
+}

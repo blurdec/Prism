@@ -88,6 +88,13 @@ async function validate(auth: Authorized, context: GuildContext, change: NonNull
     const roles = change.settings as SafetySettings['immunityRoles']
     return roles.roleIds.every(roleExists) ? null : 'One of the protected roles no longer exists.'
   }
+  if (change.module === 'warnEscalation') {
+    const escalation = change.settings as SafetySettings['warnEscalation']
+    if (!escalation.enabled) return null
+    if (!(context.owner || has(context.viewerBits, p.MANAGE_GUILD))) return 'You need Manage Server to change automatic punishments.'
+    const bit = { timeout: p.MODERATE_MEMBERS, kick: p.KICK_MEMBERS, ban: p.BAN_MEMBERS }[escalation.action]
+    return has(context.botBits, bit) ? null : `Prism needs permission to ${escalation.action} members.`
+  }
   const raid = change.settings as SafetySettings['raidProtection']
   if (!raid.enabled) return null
   if (raid.action !== 'log') {

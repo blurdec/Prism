@@ -9,7 +9,8 @@ import { deleteNotificationRule, readNotificationRules, saveNotificationRule } f
 import { deleteExternalRule, readExternalRules, saveExternalRule } from '@/lib/notifications/external-database'
 import { notificationAccountLimit, notificationPlatforms, parseExternalRule, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { readLatestDeliveries } from '@/lib/notifications/delivery-history'
-import { canUseNotificationChannel, listMessageChannels } from '@/lib/notifications/discord'
+import { canUseNotificationChannel, discordFetch, discordNotificationPayload, listMessageChannels } from '@/lib/notifications/discord'
+import { labelTestPayload, testAlertVariables } from '@/lib/notifications/test-alert'
 import { NotificationBodyError, notificationRequestBytes, parseJsonBytes } from '@/lib/notifications/request-body'
 import { isRecord, isTwitchLogin, parseNotificationRuleInput, type NotificationRuleInput } from '@/lib/notifications/template'
 import { ensureTwitchSubscription, findBroadcaster } from '@/lib/notifications/twitch'
@@ -20,6 +21,7 @@ export const maxDuration = 30
 const responseHeaders = { 'Cache-Control': 'no-store' }
 const throttleRead = createSettingsRateLimiter(30, 60_000, 1_024)
 const throttleWrite = createSettingsRateLimiter(8, 60_000, 1_024)
+const throttleTest = createSettingsRateLimiter(3, 60_000, 1_024)
 
 const failures = {
   unavailable: { status: 503, th: 'ยังไม่ได้เชื่อมต่อระบบแจ้งเตือนไลฟ์', en: 'Live notifications are not configured.' },
@@ -34,6 +36,8 @@ const failures = {
   twitch_user_not_found: { status: 404, th: 'ไม่พบช่อง Twitch นี้', en: 'That Twitch channel was not found.' },
   account_exists: { status: 409, th: 'มีบัญชีนี้อยู่แล้ว', en: 'This account is already configured.' },
   account_limit: { status: 409, th: 'ถึงจำนวนบัญชีสูงสุดของแพลตฟอร์มแล้ว', en: 'This platform has reached its account limit.' },
+  not_found: { status: 404, th: 'ยังไม่ได้บันทึกบัญชีนี้', en: 'Save this account before sending a test.' },
+  test_failed: { status: 502, th: 'Discord ไม่รับข้อความทดสอบ ตรวจสิทธิ์ของ Prism ในห้องนั้น', en: 'Discord did not accept the test message. Check Prism’s permissions in that channel.' },
   upstream_failed: { status: 503, th: 'เชื่อมต่อบริการแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง', en: 'Could not connect to the notification services. Try again.' },
 } as const
 
@@ -51,7 +55,7 @@ function handleFailure() {
   }
 }
 
-async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete') {
+async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete' | 'test') {
   const fail = handleFailure()
   const dashboard = dashboardConfig()
   const base = notificationBaseConfig()
@@ -62,7 +66,7 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
   const session = readSession(dashboard, request.cookies.get(cookieName(dashboard, 'session'))?.value)
   if (!session) return fail('unauthorized')
 
-  const limiter = operation === 'read' ? throttleRead : throttleWrite
+  const limiter = operation === 'read' ? throttleRead : operation === 'test' ? throttleTest : throttleWrite
   const retryAfter = limiter(createHash('sha256').update(session.accessToken).digest('hex'))
   if (retryAfter !== null) return fail('rate_limited', retryAfter)
 
@@ -92,6 +96,10 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
     ? platform === 'twitch' ? (isTwitchLogin(sourceParameter) ? sourceParameter.toLowerCase() : null) : sourceId(platform, sourceParameter)
     : null
   if (operation === 'delete' && (!deleteSource || requested.length !== 1)) return fail('invalid_request')
+  const testSource = operation === 'test' && requested.length === 1 && request.nextUrl.searchParams.getAll('source').length === 1
+    ? platform === 'twitch' ? (isTwitchLogin(sourceParameter) ? sourceParameter.toLowerCase() : null) : sourceId(platform, sourceParameter)
+    : null
+  if (operation === 'test' && !testSource) return fail('invalid_request')
   const config = notificationConfig(base)
   const providerReady = {
     twitch: !!config,
@@ -107,6 +115,28 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
       if (platform === 'twitch') await deleteNotificationRule(base, guildId, deleteSource)
       else await deleteExternalRule(base, guildId, platform, deleteSource)
       return new Response(null, { status: 204, headers: responseHeaders })
+    }
+
+    if (testSource) {
+      // Sends the saved template once with made-up stream details, labelled [TEST], to the account's own channel.
+      const rules = platform === 'twitch'
+        ? (await readNotificationRules(base, guildId)).map(item => ({ source: item.twitchLogin, channelId: item.channelId, template: item.template }))
+        : await readExternalRules(base, guildId, platform)
+      const stored = rules.find(item => item.source === testSource)
+      if (!stored) return fail('not_found')
+      const embeds = !!(stored.template.title.trim() || stored.template.description.trim())
+      if (!await canUseNotificationChannel(base, guildId, stored.channelId, viewer.id, embeds)) return fail('invalid_channel')
+      // Same nonce within a minute, so a double click posts one message.
+      const nonce = createHash('sha256').update(`test:${guildId}:${platform}:${testSource}:${Math.floor(Date.now() / 60_000)}`).digest('hex').slice(0, 24)
+      const payload = discordNotificationPayload(stored.template, testAlertVariables(platform, testSource), nonce)
+      if (!payload) return fail('invalid_request')
+      const sent = await discordFetch(base, `/channels/${stored.channelId}/messages`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(labelTestPayload(payload)),
+      })
+      await sent.body?.cancel().catch(() => {})
+      if (sent.status === 429) return fail('rate_limited', Number(sent.headers.get('retry-after') ?? '30') || 30)
+      if (!sent.ok) return fail('test_failed')
+      return NextResponse.json({ sent: true, channelId: stored.channelId }, { headers: responseHeaders })
     }
 
     if (operation === 'read') {
@@ -174,4 +204,9 @@ export function PUT(request: NextRequest) {
 
 export function DELETE(request: NextRequest) {
   return handle(request, 'delete')
+}
+
+// Test a live alert: POST /api/notifications?guildId=…&platform=…&source=…
+export function POST(request: NextRequest) {
+  return handle(request, 'test')
 }

@@ -3,7 +3,7 @@ import { isSnowflake } from '../../types/discord'
 // Wave 1 safety settings live in the existing prism.guilds.settings_json, one top-level key per module,
 // so each module saves without overwriting the others. Every parser rejects unknown or out-of-range input.
 
-export const safetyModules = ['serverLogs', 'joinRoles', 'immunityRoles', 'raidProtection'] as const
+export const safetyModules = ['serverLogs', 'joinRoles', 'immunityRoles', 'raidProtection', 'warnEscalation'] as const
 export type SafetyModule = typeof safetyModules[number]
 
 export const logEventGroups = ['messages', 'members', 'roles', 'channels'] as const
@@ -42,11 +42,23 @@ export type RaidProtection = {
   lockdownMinutes: number
 }
 
+// When a member reaches exactly `warnings` warnings inside `windowDays`, Prism applies `action` once.
+export const escalationActions = ['timeout', 'kick', 'ban'] as const
+export type EscalationAction = typeof escalationActions[number]
+export type WarnEscalation = {
+  enabled: boolean
+  warnings: number
+  windowDays: number
+  action: EscalationAction
+  timeoutMinutes: number
+}
+
 export type SafetySettings = {
   serverLogs: ServerLogs
   joinRoles: JoinRoles
   immunityRoles: ImmunityRoles
   raidProtection: RaidProtection
+  warnEscalation: WarnEscalation
 }
 
 export const safetyLimits = {
@@ -62,6 +74,8 @@ export const safetyLimits = {
   burstJoins: [3, 50],
   burstSeconds: [10, 300],
   lockdownMinutes: [15, 1_440],
+  warnings: [2, 10],
+  windowDays: [1, 90],
 } as const
 
 export function defaultSafety(): SafetySettings {
@@ -76,6 +90,7 @@ export function defaultSafety(): SafetySettings {
       enabled: false, threshold: 70, action: 'log', timeoutMinutes: 60, minAccountAgeDays: 7,
       burstJoins: 10, burstSeconds: 60, autoLockdown: false, lockdownMinutes: 60,
     },
+    warnEscalation: { enabled: false, warnings: 3, windowDays: 30, action: 'timeout', timeoutMinutes: 60 },
   }
 }
 
@@ -137,6 +152,13 @@ const parsers: { [K in SafetyModule]: (value: unknown) => SafetySettings[K] | nu
       enabled, threshold, action: action as RaidAction, timeoutMinutes, minAccountAgeDays, burstJoins, burstSeconds, autoLockdown, lockdownMinutes,
     }
   },
+  warnEscalation(value) {
+    if (!isRecord(value) || !exactKeys(value, ['enabled', 'warnings', 'windowDays', 'action', 'timeoutMinutes'])) return null
+    const { enabled, warnings, windowDays, action, timeoutMinutes } = value
+    if (typeof enabled !== 'boolean' || !escalationActions.includes(action as EscalationAction) || !inRange(warnings, safetyLimits.warnings)
+      || !inRange(windowDays, safetyLimits.windowDays) || !inRange(timeoutMinutes, safetyLimits.timeoutMinutes)) return null
+    return { enabled, warnings, windowDays, action: action as EscalationAction, timeoutMinutes }
+  },
 }
 
 export function isSafetyModule(value: unknown): value is SafetyModule {
@@ -158,5 +180,6 @@ export function readSafety(value: unknown): SafetySettings {
     joinRoles: parsers.joinRoles(value.joinRoles) ?? defaults.joinRoles,
     immunityRoles: parsers.immunityRoles(value.immunityRoles) ?? defaults.immunityRoles,
     raidProtection: parsers.raidProtection(value.raidProtection) ?? defaults.raidProtection,
+    warnEscalation: parsers.warnEscalation(value.warnEscalation) ?? defaults.warnEscalation,
   }
 }

@@ -6,7 +6,7 @@ import { discordFetch } from '@/lib/notifications/discord'
 import { handleCommand, handleGiveawayButton, handleTicketButton, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-runtime'
 import { readCommunitySettings } from '@/lib/community/database'
-import { isModCommand, modCommandNames } from '@/lib/safety/mod-commands'
+import { isModerationCommand, moderationCommandNames } from '@/lib/safety/mod-commands'
 import { handleModCommand } from '@/lib/safety/mod-commands-server'
 import { musicButtonPrefix, parseMusicButton, parseMusicCommand, parseMusicPanelButton } from '@/lib/music/commands'
 import { handleMusicSetup } from '@/lib/discord/music-setup'
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
           const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicCommand(payload.data))
           return { ...reply, private: true }
         }
-        if (isModCommand(name)) return { content: await handleModCommand(community.config, config!, context, name, payload), private: true }
+        if (isModerationCommand(name)) return { content: await handleModCommand(community.config, config!, context, name, payload), private: true }
         if (deferredToolCommands.includes(name)) {
           const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
           if (!settings) return { content: 'Prism could not load this server’s settings. Try again shortly.', private: true }
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...modCommandNames, 'music', 'setup'],
+      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'setup'],
     } : undefined,
   })
 }

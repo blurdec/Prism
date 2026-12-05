@@ -180,11 +180,11 @@ export const commands: Command[] = [
     actor: ['MANAGE_MESSAGES'], bot: ['VIEW_CHANNEL', 'READ_MESSAGE_HISTORY', 'MANAGE_MESSAGES'],
     condition: copy('Discord อนุญาตให้ลบแบบกลุ่มเฉพาะข้อความที่อายุน้อยกว่า 14 วัน', 'Discord allows bulk deletion only for messages under 14 days old.'),
   }),
-  planned('admin', '/warn', copy('บันทึกคำเตือนพร้อมเหตุผลในประวัติสมาชิก', 'Record a warning and its reason in a member’s history.'), copy('/warn member:@Ari reason:ส่งข้อความซ้ำ', '/warn member:@Ari reason:Repeated messages'), 'spec', {
-    actor: ['MODERATE_MEMBERS'], condition: copy('เสนอให้ใช้สิทธิ์ Moderate Members สำหรับการบันทึกคำเตือนของ Prism', 'Prism proposes using Moderate Members to record warnings.'),
+  moderation('/warn', copy('บันทึกคำเตือนพร้อมเหตุผลในประวัติเคส และส่ง DM แจ้งสมาชิก (ปิดได้ด้วย dm:false)', 'Record a warning with its reason in the case history and DM the member (dm:false skips the DM).'), copy('/warn member:@Ari reason:ส่งข้อความซ้ำ', '/warn member:@Ari reason:Repeated messages'), {
+    actor: ['MODERATE_MEMBERS'], bot: [], condition: copy('ผู้ใช้ต้องมียศสูงกว่าเป้าหมาย ถ้าเปิด Cases → Automatic punishment คำเตือนที่ครบจำนวนจะลงโทษอัตโนมัติด้วยสิทธิ์ของผู้เตือน', 'Your highest role must outrank the member. With Cases → Automatic punishment on, the warning that reaches the count applies the punishment with your permissions.'),
   }),
-  planned('admin', '/warnings', copy('เปิดดูประวัติคำเตือนของสมาชิก', 'View a member’s warning history.'), '/warnings member:@Ari', 'spec', {
-    actor: ['MODERATE_MEMBERS'], condition: copy('เสนอให้ใช้สิทธิ์ Moderate Members สำหรับการอ่านประวัติคำเตือน', 'Prism proposes using Moderate Members to view warning history.'),
+  moderation('/warnings', copy('ดูคำเตือนล่าสุด 10 รายการและจำนวนทั้งหมดของสมาชิก', 'See a member’s 10 most recent warnings and their total.'), copy('/warnings member:@Ari', '/warnings member:@Ari'), {
+    actor: ['MODERATE_MEMBERS'], bot: [],
   }),
   moderation('/timeout', copy('จำกัดการส่งข้อความและการเข้าร่วมห้องเสียงของสมาชิกชั่วคราว', 'Temporarily restrict a member from sending messages or joining voice channels.'), copy('/timeout member:@Ari minutes:10 reason:ส่งข้อความซ้ำ', '/timeout member:@Ari minutes:10 reason:Repeated messages'), {
     actor: ['MODERATE_MEMBERS'], bot: ['MODERATE_MEMBERS'], condition: copy(`${aboveTarget.th} และยกเว้นเจ้าของเซิร์ฟเวอร์หรือสมาชิกที่มี Administrator จากการถูก timeout`, `${aboveTarget.en} Discord prevents timeouts on the server owner and members with Administrator.`),
@@ -201,5 +201,26 @@ export const commands: Command[] = [
       : copy('ดู 10 อันดับ Light สูงสุดของเซิร์ฟเวอร์และอันดับของคุณ', 'View the server’s top 10 Light levels and your own rank.'),
     condition: copy('เปิด Light ได้ที่แดชบอร์ด → Light · Levels (XP จากแชตหรือเสียงต้องใช้ Member Worker)', 'Turn on Light in Dashboard → Light · Levels. Chat or voice XP needs the Member Worker.'),
     cooldown: copy('Chat XP ได้ตามช่วงรอที่ตั้งไว้ คำสั่งไม่มีคูลดาวน์เฉพาะ', 'Chat XP follows the configured interval. No command-specific cooldown.'),
+  })),
+  // Registered per server by lib/community/tools.ts when the matching dashboard module is on.
+  ...([
+    ['/profile view', 'ดูโปรไฟล์เซิร์ฟเวอร์ของคุณหรือของสมาชิกคนอื่น', 'Show your server profile or another member’s.', '/profile view member:@Ari', 'profiles'],
+    ['/profile bio', 'ตั้งคำแนะนำตัวในโปรไฟล์ (ไม่เกิน 160 ตัวอักษร เว้นว่างเพื่อลบ)', 'Set your profile bio (up to 160 characters; leave empty to clear).', '/profile bio text:Hello!', 'profiles'],
+    ['/chamber name', 'เปลี่ยนชื่อห้องเสียงส่วนตัวของคุณ (1 ครั้งทุก 10 นาที)', 'Rename your private voice Chamber (once every 10 minutes).', '/chamber name name:Study room', 'chambers'],
+    ['/chamber limit', 'ตั้งจำนวนคนที่เข้าห้องได้ (0 = ไม่จำกัด)', 'Set how many members can join (0 for no limit).', '/chamber limit members:5', 'chambers'],
+    ['/chamber lock', 'ล็อกห้อง คนใหม่เข้าไม่ได้', 'Lock your Chamber so nobody new can join.', '/chamber lock', 'chambers'],
+    ['/chamber unlock', 'ปลดล็อกห้องให้เข้าได้อีกครั้ง', 'Let members join your Chamber again.', '/chamber unlock', 'chambers'],
+    ['/remind set', 'ตั้งเตือนความจำในห้องนี้ (1 นาทีถึง 30 วัน)', 'Set a reminder in this channel (1 minute to 30 days).', '/remind set minutes:30 text:Stand-up', 'reminders'],
+    ['/remind list', 'ดูเตือนความจำของคุณ', 'Show your reminders.', '/remind list', 'reminders'],
+    ['/remind cancel', 'ยกเลิกเตือนความจำตามหมายเลขจาก /remind list', 'Cancel a reminder by its number from /remind list.', '/remind cancel id:1', 'reminders'],
+  ] as const).map(([name, th, en, example, module]): Command => ({
+    category: 'admin', name, description: copy(th, en), example, status: 'beta',
+    bot: module === 'chambers' && /lock/.test(name) ? ['MANAGE_ROLES'] : module === 'chambers' ? ['MANAGE_CHANNELS'] : [],
+    condition: {
+      profiles: copy('เปิดได้ที่แดชบอร์ด → Profiles & Facets', 'Turn on in Dashboard → Profiles & Facets.'),
+      chambers: copy('เปิดได้ที่แดชบอร์ด → Chambers ต้องเป็นเจ้าของห้อง และต้องใช้ Member Worker เพื่อสร้างห้อง', 'Turn on in Dashboard → Chambers. You must own the Chamber; creating Chambers needs the Member Worker.'),
+      reminders: copy('เปิดได้ที่แดชบอร์ด → Scheduled messages & reminders การส่งเตือนต้องใช้ Member Worker', 'Turn on in Dashboard → Scheduled messages & reminders. Delivery needs the Member Worker tick.'),
+    }[module],
+    cooldown: name === '/chamber name' ? copy('เปลี่ยนชื่อได้ 1 ครั้งทุก 10 นาที', 'One rename every 10 minutes.') : copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง', 'No command-specific cooldown.'),
   })),
 ]
