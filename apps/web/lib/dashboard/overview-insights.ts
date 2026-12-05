@@ -12,8 +12,8 @@ const adminEventFilter = '^(dashboard|moderation|decorator|automod|settings)\\.'
 export async function readAdminChanges(sql: SqlTag, guildId: string, limit = 5): Promise<AdminChange[]> {
   const rows = await sql<{ id: string; actor_id: string; event_type: string; created_at: string | Date }>`
     select id::text, actor_id::text, event_type, created_at
-    from neon.audit_logs
-    where guild_id = ${guildId}::neon.snowflake and actor_id is not null and event_type ~ ${adminEventFilter}
+    from prism.audit_logs
+    where guild_id = ${guildId}::text and actor_id is not null and event_type ~ ${adminEventFilter}
     order by created_at desc, id desc limit ${Math.max(1, Math.min(5, limit))}
   `
   return rows.map(row => ({
@@ -24,7 +24,7 @@ export async function readAdminChanges(sql: SqlTag, guildId: string, limit = 5):
 
 /**
  * Latest delivery per configured account, read from the queue the dispatcher uses (prism_notifications).
- * neon.social_alerts is a legacy view over prism.social_alerts that the dispatcher never reads, so it is not used here.
+ * prism.social_alerts is a legacy table the dispatcher never reads, so it is not used here.
  */
 export async function readAccountDeliveries(sql: SqlTag, guildId: string): Promise<AccountDelivery[]> {
   const rows = await sql<{ platform: string; source: string; enabled: boolean; state: DeliveryState | null; updated_at: string | Date | null }>`

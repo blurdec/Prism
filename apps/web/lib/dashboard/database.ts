@@ -44,27 +44,27 @@ export async function readGuildDashboard(config: DashboardConfig, guildId: strin
       from bounds, generate_series(0, 6) as offsets(day_offset)
     ), transactions_daily as (
       select (created_at at time zone 'Asia/Bangkok')::date as day,
-        count(*)::int as credits, count(*) filter (where type = 'game_start')::int as games
-      from neon.transactions, bounds
-      where guild_id = ${guildId}::neon.snowflake
+        count(*)::int as credits, count(*) filter (where type in ('coinflip', 'dice'))::int as games
+      from prism.transactions, bounds
+      where guild_id = ${guildId}::text
         and created_at >= ((today - 6)::timestamp at time zone 'Asia/Bangkok')
         and created_at < ((today + 1)::timestamp at time zone 'Asia/Bangkok')
       group by 1
     ), tickets_daily as (
       select (created_at at time zone 'Asia/Bangkok')::date as day, count(*)::int as tickets
-      from neon.tickets, bounds
-      where guild_id = ${guildId}::neon.snowflake
+      from prism.tickets, bounds
+      where guild_id = ${guildId}::text
         and created_at >= ((today - 6)::timestamp at time zone 'Asia/Bangkok')
         and created_at < ((today + 1)::timestamp at time zone 'Asia/Bangkok')
       group by 1
     )
     select g.settings_json as settings,
-      (select count(*)::text from neon.wallets w where w.guild_id = g.guild_id) as wallets,
-      (select coalesce(sum(w.balance::numeric + w.bank_balance), 0)::text from neon.wallets w where w.guild_id = g.guild_id) as credits,
-      (select count(*)::text from neon.member_levels m where m.guild_id = g.guild_id and m.xp > 0) as members_with_xp,
-      (select count(*)::text from neon.tickets t where t.guild_id = g.guild_id and t.status in ('open', 'closing')) as open_tickets,
-      (select count(*)::text from neon.user_cards c where c.guild_id = g.guild_id) as owned_cards,
-      -- Count rules the dispatcher reads (prism_notifications); neon.social_alerts is a legacy view it never uses.
+      (select count(*)::text from prism.wallets w where w.guild_id = g.guild_id) as wallets,
+      (select coalesce(sum(w.balance::numeric + w.bank_balance), 0)::text from prism.wallets w where w.guild_id = g.guild_id) as credits,
+      (select count(*)::text from prism.member_levels m where m.guild_id = g.guild_id and m.xp > 0) as members_with_xp,
+      (select count(*)::text from prism.tickets t where t.guild_id = g.guild_id and t.status in ('open', 'claimed')) as open_tickets,
+      (select count(*)::text from prism.user_cards c where c.guild_id = g.guild_id) as owned_cards,
+      -- Count rules the dispatcher reads (prism_notifications). prism.social_alerts is a legacy table it never uses.
       ((select count(*) from prism_notifications.twitch_rules r where r.guild_id = g.guild_id::text and r.enabled)
         + (select count(*) from prism_notifications.external_rules r where r.guild_id = g.guild_id::text and r.enabled))::text as active_alerts,
       (select jsonb_agg(jsonb_build_object('date', to_char(d.day, 'YYYY-MM-DD'), 'credits', coalesce(tx.credits, 0),
@@ -72,8 +72,8 @@ export async function readGuildDashboard(config: DashboardConfig, guildId: strin
         from days d left join transactions_daily tx using (day) left join tickets_daily t using (day)) as daily,
       (select coalesce(jsonb_agg(jsonb_build_object('id', a.id::text, 'eventType', a.event_type, 'createdAt', a.created_at)
         order by a.created_at desc, a.id desc), '[]'::jsonb)
-        from (select id, event_type, created_at from neon.audit_logs where guild_id = g.guild_id and event_type not like 'serverlog.%' order by created_at desc, id desc limit 8) a) as activity
-    from neon.guilds g where g.guild_id = ${guildId}::neon.snowflake
+        from (select id, event_type, created_at from prism.audit_logs where guild_id = g.guild_id and event_type not like 'serverlog.%' order by created_at desc, id desc limit 8) a) as activity
+    from prism.guilds g where g.guild_id = ${guildId}::text
   `
   if (!row) return null
 
@@ -90,20 +90,23 @@ export async function readGuildDashboard(config: DashboardConfig, guildId: strin
 /** Dashboard Settings → Music, without the stats query. A server Prism has never seen is off. */
 export async function readMusicEnabled(config: DashboardConfig, guildId: string) {
   const [row] = await database(config)<{ enabled: boolean | null }[]>`
-    select (settings_json->>'musicEnabled')::boolean as enabled from neon.guilds where guild_id = ${guildId}::neon.snowflake
+    select (settings_json->>'musicEnabled')::boolean as enabled from prism.guilds where guild_id = ${guildId}::text
   `.signal(AbortSignal.timeout(2500))
   return row?.enabled === true
 }
 
-export async function updateGuildDashboardSettings(config: DashboardConfig, guildId: string, userId: string, changes: Partial<DashboardSettings>) {
+// Upsert: a server Prism has not stored yet gets its row on the first save, like the community modules do.
+export async function updateGuildDashboardSettings(config: DashboardConfig, guildId: string, guildName: string, userId: string, changes: Partial<DashboardSettings>) {
   const sql = database(config)
   const [row] = await sql<{ settings_json: unknown }[]>`
     with updated as (
-      update neon.guilds set settings_json = settings_json || ${sql.json(changes)}::jsonb
-      where guild_id = ${guildId}::neon.snowflake returning guild_id, settings_json
+      insert into prism.guilds (guild_id, name, settings_json)
+      values (${guildId}, ${guildName.slice(0, 100) || guildId}, ${sql.json(changes)}::jsonb)
+      on conflict (guild_id) do update set settings_json = prism.guilds.settings_json || excluded.settings_json
+      returning guild_id, settings_json
     ), logged as (
-      insert into neon.audit_logs (guild_id, actor_id, event_type, details)
-      select guild_id, ${userId}::neon.snowflake, 'dashboard.settings_updated', jsonb_build_object('keys', ${sql.json(Object.keys(changes))}::jsonb)
+      insert into prism.audit_logs (guild_id, actor_id, event_type, details)
+      select guild_id, ${userId}::text, 'dashboard.settings_updated', jsonb_build_object('keys', ${sql.json(Object.keys(changes))}::jsonb)
       from updated
     )
     select settings_json from updated

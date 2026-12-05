@@ -65,7 +65,7 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
       const checked = (key: string) => submitted.has(key)
       const id = (key: string) => String(submitted.get(key) ?? '').trim() || null
       const candidate: Partial<Settings> = feature === 'music'
-        ? { musicEnabled: checked('enabled'), djRoleId: id('djRoleId') }
+        ? { musicEnabled: checked('enabled') } // DJ role is not read by the worker yet, so the live form leaves it unchanged
         : feature === 'tickets'
           ? { ticketEnabled: checked('enabled'), moderationLogChannelId: id('logChannelId') }
           : { xpEnabled: checked('enabled'), levelNotifications: checked('levelNotifications') }
@@ -122,8 +122,11 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
         {feature === 'music' && (
           <>
             <Toggle label={t('เปิดใช้งานเพลง', 'Enable music')} name="enabled" checked={values.enabled === 'on'} />
-            <InputField label={t('ID ของ DJ Role', 'DJ role ID')}>{idInput('djRoleId', t('ระบุ ID ของบทบาทใน Discord', 'Enter a Discord role ID'))}</InputField>
-            <p className="muted text-xs leading-relaxed">{t('เมื่อกำหนด DJ Role การควบคุมเพลงต้องใช้บทบาทนี้และอยู่ในห้องเสียง', 'When set, members need this role and must be in a voice channel to control music.')}</p>
+            {!preview && <p className="muted text-xs leading-relaxed">{t('สวิตช์นี้เปิดการตรวจความพร้อมของ Music ในหน้า Setup & permissions ส่วน Music Worker จะเล่นเพลงในเซิร์ฟเวอร์ที่เจ้าของบอทใส่ไว้ใน PRISM_MUSIC_GUILD_IDS และใช้คำสั่งขึ้นต้นด้วย !prism (ตั้งที่ Worker)', 'This switch turns on the Music checks in Setup & permissions. The Music Worker plays in servers the bot owner lists in PRISM_MUSIC_GUILD_IDS, with commands that start with !prism (set on the worker).')}</p>}
+            <InputField label={t('ID ของ DJ Role', 'DJ role ID')}>{idInput('djRoleId', t('ระบุ ID ของบทบาทใน Discord', 'Enter a Discord role ID'), !preview)}</InputField>
+            <p className="muted text-xs leading-relaxed">{preview
+              ? t('เมื่อกำหนด DJ Role การควบคุมเพลงต้องใช้บทบาทนี้และอยู่ในห้องเสียง', 'When set, members need this role and must be in a voice channel to control music.')
+              : t('ยังไม่พร้อมใช้งาน: Music Worker ยังไม่อ่านค่า DJ Role ทุกคนในห้องเสียงควบคุมเพลงได้', 'Not available yet: the Music Worker doesn’t read a DJ role, so anyone in the voice channel can control music.')}</p>
           </>
         )}
         {feature === 'economy' && (

@@ -60,10 +60,13 @@ export async function PATCH(request: NextRequest) {
   if (!changes) return failure('invalid_settings')
 
   let userId: string
+  let guildName: string
   try {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
-    if (!guilds.some(guild => guild.id === guildId)) return failure('forbidden')
+    const guild = guilds.find(item => item.id === guildId)
+    if (!guild) return failure('forbidden')
     userId = viewer.id
+    guildName = guild.name
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return failure('session_expired')
     const discord = discordFailure(error)
@@ -73,7 +76,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   try {
-    const settings = await updateGuildDashboardSettings(config, guildId, userId, changes)
+    const settings = await updateGuildDashboardSettings(config, guildId, guildName, userId, changes)
     return settings ? NextResponse.json({ settings }, { headers: responseHeaders }) : failure('guild_not_found')
   } catch {
     return failure('save_failed')

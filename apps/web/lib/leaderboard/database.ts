@@ -38,7 +38,7 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
     const serverRows = await sql<{ position: number; name: string }[]>`
       select allowed.position::int as position, left(guild.name, 100) as name
       from unnest(${approved}::text[]) with ordinality as allowed(guild_id, position)
-      join neon.guilds guild on guild.guild_id = allowed.guild_id::neon.snowflake
+      join prism.guilds guild on guild.guild_id = allowed.guild_id::text
       order by allowed.position
     `;
 
@@ -59,7 +59,7 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
             order by ranked.total desc, ranked.user_id)
           from (
             select w.balance::numeric + w.bank_balance as total, w.user_id
-            from neon.wallets w
+            from prism.wallets w
             where w.guild_id = guild.guild_id and (w.balance > 0 or w.bank_balance > 0)
             order by total desc, w.user_id
             limit 10
@@ -70,7 +70,7 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
             order by ranked.level desc, ranked.xp desc, ranked.user_id)
           from (
             select member.level, member.xp, member.user_id
-            from neon.member_levels member
+            from prism.member_levels member
             where member.guild_id = guild.guild_id and (member.xp > 0 or member.level > 0)
             order by member.level desc, member.xp desc, member.user_id
             limit 10
@@ -81,7 +81,7 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
             order by ranked.voice_minutes desc, ranked.user_id)
           from (
             select member.voice_minutes, member.user_id
-            from neon.member_levels member
+            from prism.member_levels member
             where member.guild_id = guild.guild_id and member.voice_minutes > 0
             order by member.voice_minutes desc, member.user_id
             limit 10
@@ -93,8 +93,8 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
             order by discovered.rarity desc, discovered.copies desc, discovered.name, discovered.card_id)
           from (
             select card.card_id, card.name, card.rarity, count(*) as copies
-            from neon.user_cards owned
-            join neon.cards card on card.card_id = owned.card_id
+            from prism.user_cards owned
+            join prism.cards card on card.card_id = owned.card_id
             where owned.guild_id = guild.guild_id
               and (card.guild_id is null or card.guild_id = guild.guild_id)
               and card.rarity in ('legendary', 'neon_mythic')
@@ -103,8 +103,8 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
             limit 10
           ) discovered
         ), '[]'::jsonb) as cards
-      from neon.guilds guild
-      where guild.guild_id = ${guildId}::neon.snowflake
+      from prism.guilds guild
+      where guild.guild_id = ${guildId}::text
     `;
 
     if (!standings) return { state: "invalid", servers: servers.filter(({ key }) => key !== selected.key), preview: false };

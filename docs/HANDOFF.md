@@ -6,6 +6,41 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · แดชบอร์ด งาน C: ตรวจแผงกับหลังบ้าน
+
+วิธีตรวจ: จับคู่ทุกแผงใน `components/dashboard` กับ API ที่เรียก, อ่าน route และ lib ที่ใช้, เทียบตารางที่อ้างกับ `create table` ใน `supabase/migrations`, และอ่าน metadata ของ Supabase project จริง (`list_tables`, `information_schema.views`, `EXPLAIN` ไม่มี ANALYZE จึงไม่อ่านหรือเขียนข้อมูล)
+
+| แผง | บันทึกได้จริง? | ข้อมูลมาจากไหน | ปัญหา | แก้แล้ว/ต้องตัดสินใจ |
+|---|---|---|---|---|
+| Overview / Analytics | อ่านอย่างเดียว | `prism.*` (เดิมผ่าน view `neon.*`), `prism_notifications.*` | Games นับ `game_start` ที่ไม่มีใครเขียน, Open tickets นับ `closing` ที่ไม่มีจริง, Music (tracks) ไม่มีแหล่งข้อมูล (แสดง "ยังไม่มีข้อมูล" ถูกแล้ว), Owned cards เป็น 0 เสมอเพราะ card packs ยัง Planned | แก้ Games/Open tickets · ตัดสินใจ: Owned cards |
+| Settings → Music | ได้ (`prism.guilds.settings_json`) | — | บันทึกไม่ได้ถ้ายังไม่มีแถวกิลด์ (UPDATE เปล่า) · `musicEnabled` ใช้แค่หน้า readiness · DJ role ไม่มีใครอ่าน แต่ข้อความบอกว่าบังคับใช้ | แก้: upsert, อธิบายสวิตช์ตามจริง, ปิดช่อง DJ role ในโหมด live · ตัดสินใจ: DJ role |
+| Live alerts | ได้ | `prism_notifications.*` | — | — |
+| Embeds, Embed presets | ได้ | `prism_embeds.*` | — | — |
+| Welcome / Goodbye | ได้ | `prism_greetings.rules` | ส่งจริงต้องมี Member Worker (มีป้ายแล้ว) | — |
+| Server logs, Join roles, Protected roles, Raid | ได้ | `prism.guilds.settings_json`, `prism.audit_logs` | ต้องมี Member Worker (มีป้ายแล้ว) | — |
+| Cases, Member actions, Channels/Roles | ได้ | Discord REST + `prism.audit_logs`, `prism_greetings.member_activity` | — | — |
+| Spam protection (AutoMod) | ได้ | Discord AutoMod API | — | — |
+| Button roles | ได้ | ข้อความใน Discord (ไม่มีตาราง) | — | — |
+| Levels, Tickets, Automation, Staff, Anti-nuke, Chambers, Shards, Starboard, Scheduled, Auto-delete, Profiles | ได้ | `prism.guilds.settings_json` + `prism_community.*` | — | — |
+| Sticky, FAQ, Suggestions, Honeypot, Auto-reacts, Counters, Shop status, Reaction roles, Invite tracking | ได้ | `prism_community.*` | — | — |
+| Server setup | ได้ | `prism_dashboard.server_setup_*` | — | — |
+| Bot profile | ได้ | Discord API เท่านั้น | — | — |
+| Ticket / Invite insights | อ่านอย่างเดียว | `prism.tickets`, Discord invites | — | — |
+| Feature library | — | `feature-library-data.ts` | Planned 7 รายการตรวจแล้วว่ายังไม่มีโค้ด · คำอธิบาย Music & DJ role เกินจริง | แก้คำอธิบาย |
+
+สคีมา: ทุกตาราง `prism_*` ที่โค้ดใช้มี migration · ตารางหลัก `prism.*` (guilds, wallets, member_levels, transactions, tickets, cards, user_cards, social_alerts, audit_logs) ไม่มี `create table` ในรีโป (มีแค่ `alter`) และ `neon.*` เป็น view `select ... from prism.<table>` ที่ไม่มี migration ในรีโป ไม่ได้สร้างหรือลบสคีมาใด ๆ
+
+แก้ในโค้ด: `lib/dashboard/database.ts`, `overview-insights.ts`, `lib/leaderboard/database.ts` อ่าน `prism.*` ตรง (`::text` แทน `::neon.snowflake`), `updateGuildDashboardSettings` เป็น upsert พร้อมชื่อกิลด์, `tests/schema-references.test.ts` กันโค้ดกลับไปพึ่ง view `neon.*`, `guild-settings.tsx` ปิด DJ role ในโหมด live และไม่ส่งค่า DJ role ตอนบันทึก, `feature-library-data.ts` แก้คำอธิบาย Music
+
+ต้องให้เจ้าของตัดสินใจ:
+
+1. DJ role: เพิ่มให้ Music Worker อ่าน `djRoleId` จากฐานข้อมูล หรือเอาช่องออก
+2. View `neon.*`: หลังรอบนี้ไม่มีโค้ดในรีโปใช้แล้ว จะคงไว้หรือลบด้วย migration ใหม่ (ถ้ามีระบบนอกรีโปใช้อยู่ อย่าลบ)
+3. Owned cards ใน Overview เป็น 0 จนกว่า card packs จะทำ จะซ่อนไว้ก่อนหรือแสดง 0 ต่อ
+4. Supabase project เดียวกันมีตาราง 21 ตารางในสคีมา `yod_*` (ไม่ใช่ Prism) ที่ปิด RLS ซึ่ง anon key อ่านเขียนได้ ไม่ได้แก้เพราะไม่ใช่งานนี้และเปิด RLS โดยไม่มี policy จะทำให้แอปนั้นใช้ไม่ได้
+
+ผลตรวจ: local lint, typecheck, unit 168, integration 85 (+1 ข้าม), build ผ่าน · live (Supabase แบบไม่เขียนข้อมูล): EXPLAIN คำสั่ง Overview ใหม่และ upsert ผ่าน · Vercel runtime log เก็บแค่ 1 ชั่วโมงและไม่มี request จึงไม่ได้ยืนยันจาก log
+
 ## 5 ธันวาคม 2026 · แดชบอร์ด งาน B: ฟอร์มและตัวอย่าง
 
 - `form-kit.tsx` เป็นชุดฟิลด์กลาง: label ผูกด้วย `htmlFor`, hint ใช้ `aria-describedby` (ไม่ปนกับชื่อช่อง), `NumberField` แสดง “Allowed: a–b” เสมอ จึงตัดช่วงค่าออกจาก `suffix` ของทุกแผง, ช่อง optional มีคำว่า (optional)

@@ -57,7 +57,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'YouTube uploads', description: 'Opt into notifications for new uploads separately from LIVE streams.', state: 'planned' },
   ] },
   { title: 'Music & server tools', features: [
-    { title: 'Music & DJ role', description: 'Review music preferences and DJ settings. Voice playback requires the dedicated Lavalink Worker.', state: 'setup', view: 'music' },
+    { title: 'Music & DJ role', description: 'Turn on the Music readiness checks. Playback needs the Lavalink Music Worker; the DJ role isn’t enforced yet.', state: 'setup', view: 'music' },
     { title: 'Discord FAQ', description: 'Publish and update a Components V2 panel with common questions and answers.', state: 'setup', view: 'discord-faq' },
     { title: 'Request composer', description: 'Prepare an order, support or payment request to paste into Discord.', state: 'available', view: 'request-composer' },
     { title: 'Command guide', description: 'Find commands, permissions, examples, and availability.', state: 'available', view: 'commands' },
