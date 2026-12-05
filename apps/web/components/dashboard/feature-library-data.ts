@@ -24,8 +24,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Role directory', description: 'Inspect roles and manage names, colors, selected permissions, ordering, and assignments when permitted.', state: 'setup', view: 'roles' },
     { title: 'Feature library', description: 'Browse dashboard modules and check which features need setup.', state: 'available', view: 'features' },
     { title: 'Activity log', description: 'Filter recorded Prism events by date, module and actor.', state: 'setup', view: 'activity' },
-    { title: 'Staff & managers', description: 'Give a Discord role access to chosen dashboard modules without Manage Server. Each action still checks the member’s own Discord permissions.', state: 'setup', view: 'staff' },
-    { title: 'Settings export', description: 'Export Prism settings for a backup, with credentials and private content excluded.', state: 'planned' },
+    { title: 'Staff & managers', description: 'Give a Discord role access to chosen dashboard modules without Manage Server. Each action still checks the member’s own Discord permissions. Also download a settings backup and restore it.', state: 'setup', view: 'staff' },
   ] },
   { title: 'Moderation & safety', features: [
     { title: 'Spam protection', description: 'Configure Discord AutoMod rules for spam and excessive mentions.', state: 'setup', view: 'anti-spam' },
@@ -44,9 +43,8 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Invites', description: 'Review active link usage and track inferred inviters for new joins when the Member Worker is connected.', state: 'setup', view: 'invite-tracking' },
     { title: 'Verification', description: 'Let members accept the server rules to receive a role.', state: 'setup', view: 'verification' },
     { title: 'Reactions & roles', description: 'Configure opt-in roles and automatic channel reactions. Requires the Member Worker.', state: 'setup', view: 'reaction-roles' },
-    { title: 'Button roles', description: 'Publish a panel so members can opt into roles you approve.', state: 'setup', view: 'button-roles' },
+    { title: 'Button roles', description: 'Publish a panel so members can opt into roles you approve: Get/Remove buttons for one role, or a dropdown menu with up to 25 roles.', state: 'setup', view: 'button-roles' },
     { title: 'Refract · Auto roles', description: 'Give up to five roles when a member joins, immediately or after a delay, with role position checks. Requires the Member Worker.', state: 'setup', view: 'join-roles' },
-    { title: 'Role menus', description: 'Offer a compact Discord dropdown for selecting one or more community roles.', state: 'planned' },
   ] },
   { title: 'Live & announcements', features: [
     { title: 'Live alerts', description: 'Track Twitch, YouTube and TikTok accounts in one place, with custom messages, destinations and delivery status. Send test posts the saved alert once, labelled [TEST], without a live event.', state: 'setup', view: 'notifications' },
@@ -68,8 +66,8 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Auto delete & slowmode', description: 'Delete messages after a set time in chosen channels and set slowmode. Auto delete requires the Member Worker tick.', state: 'setup', view: 'auto-delete' },
   ] },
   { title: 'Support & progression', features: [
-    { title: 'Tickets & transcripts', description: 'Configure private tickets, publish the panel, review open tickets and open retained transcripts.', state: 'setup', view: 'tickets' },
-    { title: 'Ticket analytics', description: 'Review ticket volume, current backlog and median resolution time.', state: 'available', view: 'ticket-insights' },
+    { title: 'Tickets & transcripts', description: 'Configure private tickets, publish the panel, review open tickets and open retained transcripts. Staff can reopen a closed ticket, and members rate the help 1–5 by DM after it closes.', state: 'setup', view: 'tickets' },
+    { title: 'Ticket analytics', description: 'Review ticket volume, current backlog, median resolution time, time to first claim, tickets unclaimed over 24 hours and average rating.', state: 'available', view: 'ticket-insights' },
     { title: 'Card collection', description: 'Explore Prism cards, rarity tiers, and drop rates.', state: 'available', href: '/cards' },
     { title: 'Light · Levels', description: 'Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Includes /rank and an anonymous leaderboard. Requires the Member Worker.', state: 'setup', view: 'levels' },
     { title: 'Events', description: 'Create Discord scheduled events from the dashboard and see who is interested.', state: 'setup', view: 'events' },

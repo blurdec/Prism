@@ -115,3 +115,57 @@ export async function changeButtonRole(config: DiscordBotConfig, secret: string,
   await response.body?.cancel().catch(() => {})
   return response.ok ? button.action === 'add' ? 'added' : 'removed' : 'unavailable'
 }
+
+// Role menus: one Discord dropdown with up to 25 roles. The custom_id is signed over the guild, the mode and the exact
+// sorted role list, so a menu can only ever change the roles it was published with.
+const menuPrefix = 'prism:menu:'
+export const roleMenuLimit = 25
+
+function menuSignature(guildId: string, multi: boolean, roleIds: string[], secret: string) {
+  return signature(`menu:${guildId}:${multi ? 'm' : 's'}:${[...roleIds].sort().join(',')}`, secret)
+}
+
+export function roleMenuComponents(guildId: string, roles: { id: string; name: string }[], multi: boolean, secret: string) {
+  const customId = `${menuPrefix}${guildId}:${multi ? 'm' : 's'}:${menuSignature(guildId, multi, roles.map(role => role.id), secret)}`
+  return [{ type: 1, components: [{
+    type: 3, custom_id: customId, placeholder: multi ? 'Choose your roles' : 'Choose a role', min_values: 0, max_values: multi ? roles.length : 1,
+    options: roles.map(role => ({ label: role.name.slice(0, 100), value: role.id })),
+  }] }]
+}
+
+/** Reads the menu's role list from the message Discord sent with the interaction and checks it against the signature. */
+export function verifyRoleMenu(customId: string, guildId: string, message: unknown, secret: string) {
+  const [, , boundGuild, mode, tag, extra] = customId.split(':')
+  if (!customId.startsWith(menuPrefix) || boundGuild !== guildId || (mode !== 'm' && mode !== 's') || !tag || !/^[\w-]{22}$/.test(tag) || extra !== undefined) return null
+  const rows = isRecord(message) && Array.isArray(message.components) ? message.components : []
+  const select = rows.flatMap(row => isRecord(row) && Array.isArray(row.components) ? row.components : [])
+    .find(component => isRecord(component) && component.custom_id === customId)
+  const roleIds = isRecord(select) && Array.isArray(select.options)
+    ? select.options.map(option => isRecord(option) ? option.value : null) : []
+  if (!roleIds.length || roleIds.length > roleMenuLimit || !roleIds.every(isSnowflake) || new Set(roleIds).size !== roleIds.length) return null
+  const expected = menuSignature(guildId, mode === 'm', roleIds as string[], secret)
+  return timingSafeEqual(Buffer.from(tag), Buffer.from(expected)) ? { roleIds: roleIds as string[], multi: mode === 'm' } : null
+}
+
+export type MenuResult = { added: string[]; removed: string[]; failed: number } | 'unavailable'
+
+export async function changeMenuRoles(config: DiscordBotConfig, secret: string,
+  input: { customId: string; guildId: string; userId: string; message: unknown; held: string[]; selected: string[] }): Promise<MenuResult> {
+  const menu = verifyRoleMenu(input.customId, input.guildId, input.message, secret)
+  if (!menu || !input.selected.every(id => menu.roleIds.includes(id)) || (!menu.multi && input.selected.length > 1)) return 'unavailable'
+  const eligible = new Set((await eligibleButtonRoles(config, input.guildId))?.map(role => role.id) ?? [])
+  const held = new Set(input.held)
+  const add = input.selected.filter(id => !held.has(id) && eligible.has(id))
+  const remove = menu.roleIds.filter(id => held.has(id) && !input.selected.includes(id) && eligible.has(id))
+  const result = { added: [] as string[], removed: [] as string[], failed: 0 }
+  // One request at a time keeps Prism inside Discord's per-route rate limit for member role changes.
+  for (const [roleId, method] of [...add.map(id => [id, 'PUT'] as const), ...remove.map(id => [id, 'DELETE'] as const)]) {
+    const response = await discordFetch(config, `/guilds/${input.guildId}/members/${input.userId}/roles/${roleId}`, {
+      method, headers: { 'X-Audit-Log-Reason': encodeURIComponent('Prism role menu: member ' + (method === 'PUT' ? 'chose' : 'cleared') + ' the role') },
+    }).catch(() => null)
+    await response?.body?.cancel().catch(() => {})
+    if (response?.ok) (method === 'PUT' ? result.added : result.removed).push(roleId)
+    else result.failed++
+  }
+  return result
+}

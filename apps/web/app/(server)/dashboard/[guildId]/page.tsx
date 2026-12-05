@@ -59,6 +59,7 @@ import { ProfilesPanel } from '@/components/dashboard/profiles-panel'
 import { ChambersPanel } from '@/components/dashboard/chambers-panel'
 import { ServerToolsPanel } from '@/components/dashboard/server-tools-panel'
 import { StaffPanel } from '@/components/dashboard/staff-panel'
+import { BackupPanel } from '@/components/dashboard/backup-panel'
 import { AntiNukePanel } from '@/components/dashboard/anti-nuke-panel'
 
 type GuildParams = Promise<{ guildId: string }>
@@ -461,6 +462,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'staff' && <GuildSection primary id="staff" title="Staff & managers"
           description="Give roles access to chosen dashboard modules without Manage Server. Discord permissions are still checked for every action.">
           {!preview && <StaffPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+          {!preview && <div className="mt-8"><BackupPanel key={selectedGuild.id} guildId={selectedGuild.id} /></div>}
         </GuildSection>}
         {active.id === 'anti-nuke' && <GuildSection primary id="anti-nuke" title="Anti-nuke"
           description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles. Requires the Member Worker.">

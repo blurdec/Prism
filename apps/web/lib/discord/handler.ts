@@ -49,6 +49,8 @@ type Options = {
   schedule: (job: () => Promise<void>) => void
   edit: (target: InteractionTarget, body: MessageBody) => Promise<void>
   changeRole?: (input: { customId: string; guildId: string; userId: string }) => Promise<'added' | 'removed' | 'unavailable'>
+  changeMenu?: (input: { customId: string; guildId: string; userId: string; message: unknown; held: string[]; selected: string[] })
+    => Promise<{ added: string[]; removed: string[]; failed: number } | 'unavailable'>
   // Wave 2: ticket and giveaway buttons, /rank and server custom commands. Payload is the verified interaction.
   community?: {
     // Music buttons may answer with queue buttons of their own.
@@ -272,6 +274,32 @@ export async function handleInteraction(request: Request, options: Options): Pro
     options.schedule(async () => {
       const result = await change({ customId: interaction.customId, guildId, userId }).catch(() => 'unavailable' as const)
       await options.edit(interaction, { content: copy[result], allowed_mentions: { parse: [] } }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
+  }
+
+  if (interaction.type === 3 && interaction.componentType === 3 && interaction.customId.startsWith('prism:menu:')) {
+    const guildId = recordPayload?.guild_id
+    const member = record(recordPayload?.member)
+    const user = record(member?.user)
+    const userId = user?.id
+    const values = record(recordPayload?.data)?.values
+    const held = Array.isArray(member?.roles) ? member.roles.filter(isSnowflake) : null
+    const change = options.changeMenu
+    const thai = locale === 'th'
+    const unavailable = thai ? 'เมนูบทบาทนี้ใช้ไม่ได้ โปรดติดต่อผู้ดูแลเซิร์ฟเวอร์' : 'This role menu is unavailable. Contact a server manager.'
+    if (!change || !isSnowflake(guildId) || !isSnowflake(userId) || user?.bot === true || member?.pending === true || !held
+      || !Array.isArray(values) || !values.every(isSnowflake)) return privateReply(unavailable)
+    options.schedule(async () => {
+      const result = await change({ customId: interaction.customId, guildId, userId, message: recordPayload?.message, held, selected: values })
+        .catch(() => 'unavailable' as const)
+      const mention = (ids: string[]) => ids.map(id => `<@&${id}>`).join(', ')
+      const content = result === 'unavailable' ? unavailable : [
+        result.added.length ? (thai ? 'เพิ่ม ' : 'Added ') + mention(result.added) : '',
+        result.removed.length ? (thai ? 'นำออก ' : 'Removed ') + mention(result.removed) : '',
+        result.failed ? (thai ? `เปลี่ยนไม่สำเร็จ ${result.failed} บทบาท` : `${result.failed} role change${result.failed === 1 ? '' : 's'} failed.`) : '',
+      ].filter(Boolean).join('\n') || (thai ? 'บทบาทของคุณตรงกับที่เลือกอยู่แล้ว' : 'Your roles already match your choice.')
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] } }).catch(() => {})
     })
     return json({ type: 5, data: { flags: 64 } })
   }

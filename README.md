@@ -8,6 +8,29 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · งานค้างจาก audit รอบ 2: Role menu, Backup & restore, Ticket reopen/rating/SLA**
+
+- **Role menu แบบ dropdown**: แผง Button roles มีตัวเลือก "Panel style" แบบ Dropdown menu ใส่ได้สูงสุด 25 บทบาท และเลือกได้ว่าให้เลือกหลายบทบาทหรือบทบาทเดียว
+  - custom_id ลงลายเซ็นครอบรายการบทบาททั้งหมด
+  - เปลี่ยนเฉพาะบทบาทที่อยู่ในเมนู และใช้กฎความปลอดภัยเดียวกับ button roles
+  - เปลี่ยนทีละรายการพร้อม `X-Audit-Log-Reason`
+- **Backup & restore**: อยู่ใน Staff & managers (Manage Server เท่านั้น)
+  - ดาวน์โหลด JSON ของการตั้งค่าใน `settings_json` ไฟล์ไม่มี token และไม่มีข้อมูลสมาชิก
+  - ตอน restore ทุกโมดูลผ่านตัวตรวจเดิม และโมดูลที่อ้างบทบาทหรือห้องที่ไม่มีในเซิร์ฟเวอร์นี้จะถูกข้ามทั้งโมดูล
+  - sync slash commands ใหม่หลัง restore
+  - ยังไม่รวม Welcome, Live alerts และ AutoMod
+- **Tickets**:
+  - ปุ่ม Reopen สำหรับทีมดูแล (เคารพกฎทิกเก็ตเปิดได้คนละ 1 ใบ) และ transcript อัปเดตเมื่อปิดซ้ำ
+  - ส่ง DM ให้คะแนน 1–5 ดาวหลังปิด ลงลายเซ็นต่อเจ้าของ และนับคะแนนแรกเท่านั้น เก็บเป็น audit event ไม่มีตารางใหม่
+  - Ticket analytics เพิ่มเวลาถึงการรับเรื่องครั้งแรก (median), จำนวนที่ไม่มีคนรับเกิน 24 ชม. และคะแนนเฉลี่ย
+
+ผลตรวจในเครื่อง:
+- lint, typecheck และ build ผ่าน
+- unit 194/194 และ integration 115/115 (กับ Postgres 16 ในเครื่อง)
+- worker 43/43
+
+ยังไม่ได้ทดสอบในกิลด์จริงและยังไม่มีภาพหน้าจอ เพราะแดชบอร์ดอยู่หลัง login ยังไม่ทำ: Forms builder, Card trading (ต้องมีตารางใหม่ รออนุมัติ), AI summary (ต้องเลือก provider และ key), Visual automation builder, Control center, YouTube uploads, คุมคิวเพลงจากแดชบอร์ด และ playlist [รายละเอียด](docs/HANDOFF.md#audit-followups-2026-12-05)
+
 **5 ธันวาคม 2026 · Full audit + /warn, ลงโทษอัตโนมัติ, ทดสอบแจ้งเตือนไลฟ์** รายงานพร้อมหลักฐานอยู่ที่ [docs/AUDIT-2026-12-05.md](docs/AUDIT-2026-12-05.md)
 
 พบปัญหาหลักว่า Function รันที่ iad1 แต่ Supabase อยู่โซล ทำให้ `/api/status` วัด DB ได้ 1437ms จึงเพิ่ม `apps/web/vercel.json` ให้รันที่ `icn1`

@@ -206,3 +206,22 @@ test('music buttons are deferred privately, and the edit carries the queue butto
   await scheduled[0]!()
   assert.deepEqual((edits[0] as [unknown, unknown])[1], { content: 'ran prism:music:skip', allowed_mentions: { parse: [] }, components: buttons })
 })
+
+test('role menu choices are deferred privately and the reply mentions roles without pinging', async () => {
+  const { options, scheduled, edits } = context()
+  const calls: unknown[] = []
+  const changeMenu = async (input: unknown) => { calls.push(input); return { added: ['111111111111111111'], removed: [], failed: 0 } }
+  const pick = { ...command, type: 3, guild_id: '222222222222222222', locale: 'en-US',
+    member: { roles: ['333333333333333333'], user: { id: '444444444444444444' } },
+    message: { components: [] }, data: { component_type: 3, custom_id: 'prism:menu:222222222222222222:m:abcdefghijklmnopqrstuv', values: ['111111111111111111'] } }
+  const response = await handleInteraction(makeRequest(JSON.stringify(pick)), { ...options, changeMenu })
+  assert.deepEqual(await response.json(), { type: 5, data: { flags: 64 } })
+  await scheduled[0]!()
+  assert.deepEqual(calls[0], { customId: pick.data.custom_id, guildId: '222222222222222222', userId: '444444444444444444',
+    message: { components: [] }, held: ['333333333333333333'], selected: ['111111111111111111'] })
+  assert.deepEqual((edits[0] as [unknown, unknown])[1], { content: 'Added <@&111111111111111111>', allowed_mentions: { parse: [] } })
+
+  const bot = { ...pick, member: { ...pick.member, user: { id: '444444444444444444', bot: true } } }
+  const refused = await handleInteraction(makeRequest(JSON.stringify(bot)), { ...options, changeMenu })
+  assert.equal((await refused.json()).type, 4, 'bots get a private refusal without any role change')
+})

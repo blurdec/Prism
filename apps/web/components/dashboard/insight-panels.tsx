@@ -39,7 +39,9 @@ function TicketReport({ guildId, period }: { guildId: string; period: TicketRang
   return <div className="grid min-w-0 gap-4">
     <Metrics items={[['Waiting for a claim now', data.unassigned], ['Claimed now', data.claimed],
       ['Median time to close', resolutionLabel(data.medianResolutionSeconds)]]} />
-    <p className="muted text-xs">Resolution time covers tickets closed during this period. Daily totals use UTC and include today.</p>
+    <Metrics items={[['Median time to first claim', data.medianClaimSeconds === null ? 'No claims yet' : resolutionLabel(data.medianClaimSeconds)], ['Unclaimed over 24 hours', data.unclaimedOver24h],
+      ['Average rating', data.ratingAverage === null ? '—' : `${data.ratingAverage} / 5 (${numberFormat.format(data.ratingCount)})`]]} />
+    <p className="muted text-xs">Resolution time covers tickets closed during this period; time to first claim covers tickets opened in it. Ratings come from the 1–5 DM sent to the member when a ticket closes. Daily totals use UTC and include today.</p>
     {opened + closed === 0 ? <Notice>No ticket activity in this period.</Notice> : <figure className="grid min-w-0 gap-2">
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-sm bg-cyan-300" />Opened {numberFormat.format(opened)}</span>

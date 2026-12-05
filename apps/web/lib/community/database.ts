@@ -146,6 +146,31 @@ export async function closeTicket(config: DashboardConfig, guildId: string, tick
   return row ?? null
 }
 
+// Reopens a closed ticket unless its owner already has another one open (the one-open-ticket index decides).
+export async function reopenTicket(config: DashboardConfig, guildId: string, ticketId: string) {
+  const sql = database(config)
+  const rows = await sql<TicketRow[]>`
+    update prism.tickets t set status = 'open', claimed_by = null, closed_by = null, closed_at = null
+    where t.guild_id = ${guildId} and t.id = ${ticketId}::bigint and t.status = 'closed'
+      and not exists (select 1 from prism.tickets o where o.guild_id = t.guild_id and o.owner_id = t.owner_id and o.status <> 'closed')
+    returning ${ticketColumns(sql)}
+  `.signal(timeout())
+  return rows[0] ?? null
+}
+
+// Stores the first rating only. Returns false when the ticket is not closed, not the member's, or already rated.
+export async function rateTicket(config: DashboardConfig, guildId: string, ticketId: string, ownerId: string, score: number) {
+  const sql = database(config)
+  const rows = await sql<{ id: string }[]>`
+    insert into prism.audit_logs (guild_id, actor_id, event_type, details)
+    select ${guildId}, ${ownerId}, 'ticket.rated', jsonb_build_object('ticketId', ${ticketId}::text, 'rating', ${score}::int)
+    where exists (select 1 from prism.tickets where guild_id = ${guildId} and id = ${ticketId}::bigint and owner_id = ${ownerId} and status = 'closed')
+      and not exists (select 1 from prism.audit_logs where guild_id = ${guildId} and event_type = 'ticket.rated' and details->>'ticketId' = ${ticketId})
+    returning id::text
+  `.signal(timeout())
+  return rows.length > 0
+}
+
 export async function saveTranscript(config: DashboardConfig, guildId: string, transcript: Transcript, days: number) {
   const sql = database(config)
   await sql`
@@ -155,7 +180,8 @@ export async function saveTranscript(config: DashboardConfig, guildId: string, t
     insert into prism_community.ticket_transcripts (ticket_id, guild_id, body, message_count, expires_at)
     values (${transcript.ticketId}::bigint, ${guildId}, ${sql.json(transcript as never)}::jsonb, ${transcript.messages.length},
       now() + make_interval(days => ${days}::int))
-    on conflict (ticket_id) do nothing
+    -- A reopened ticket is closed again with its full history, so the newer transcript replaces the older one.
+    on conflict (ticket_id) do update set body = excluded.body, message_count = excluded.message_count, expires_at = excluded.expires_at
   `.signal(timeout(5_000))
 }
 

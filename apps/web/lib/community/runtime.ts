@@ -11,6 +11,7 @@ import { canRunCustomCommand, isRecord, type CommunitySettings, type LevelSettin
 import {
   buildTranscript, parseTicketCustomId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
   ticketWelcomePayload, transcriptMessageLimit,
+  parseTicketRating, ticketRatingPayload,
 } from './tickets'
 
 // Discord-facing work for Wave 2: ticket buttons, giveaway entries, custom commands, /rank, and
@@ -87,8 +88,40 @@ export async function handleTicketButton(rt: Runtime, ctx: InteractionContext, c
     await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, 'ticket.claimed', { ticketId: ticket.id, targetId: ticket.ownerId }).catch(() => {})
     return 'You claimed this ticket.'
   }
+  if (parsed.action === 'reopen') return reopenTicketChannel(rt, ctx, settings, ticket.id)
   if (ticket.ownerId !== ctx.member.userId && !isStaff(ctx.member, tickets.staffRoleId)) return 'Only the member who opened this ticket or the staff team can close it.'
   return closeTicketChannel(rt, ctx, settings, ticket.id)
+}
+
+// Staff reopen a closed ticket whose channel was kept: the owner sees it again and the transcript is refreshed on the next close.
+async function reopenTicketChannel(rt: Runtime, ctx: InteractionContext, settings: CommunitySettings, ticketId: string) {
+  const tickets = settings.tickets
+  if (!isStaff(ctx.member, tickets.staffRoleId)) return 'Only the staff team can reopen tickets.'
+  if (!tickets.staffRoleId) return 'Tickets are not set up in this server yet.'
+  const ticket = await db.reopenTicket(rt.config, ctx.guildId, ticketId).catch(() => null)
+  if (!ticket || !ticket.channelId) return 'This ticket cannot be reopened. It is already open, or its owner has another open ticket.'
+  const restored = await done(await send(rt, `/channels/${ticket.channelId}`, 'PATCH', {
+    name: `ticket-${ticketId}`,
+    permission_overwrites: ticketOverwrites({ guildId: ctx.guildId, botId: rt.botId, ownerId: ticket.ownerId, staffRoleId: tickets.staffRoleId, closed: false }),
+  }, `Prism ticket #${ticketId} reopened`))
+  if (!restored) {
+    // Put the ticket back to closed so the database matches what members can see.
+    await db.closeTicket(rt.config, ctx.guildId, ticketId, ctx.member.userId).catch(() => {})
+    return 'Discord did not let Prism reopen the channel. Check Prism’s Manage Channels and Manage Roles permissions.'
+  }
+  if (ctx.messageId) await done(await send(rt, `/channels/${ticket.channelId}/messages/${ctx.messageId}`, 'PATCH',
+    ticketWelcomePayload({ ticketId, ownerId: ticket.ownerId, staffRoleId: tickets.staffRoleId, status: 'open', claimedBy: null })))
+  await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, 'ticket.reopened', { ticketId, targetId: ticket.ownerId }).catch(() => {})
+  return 'Ticket reopened. The member can see the channel again.'
+}
+
+/** A rating button from the owner's DM. Works outside a server, so it takes the user ID instead of a server context. */
+export async function handleTicketRating(rt: Runtime, customId: string, userId: string) {
+  const rating = parseTicketRating(customId, userId, rt.config.sessionSecret)
+  if (!rating) return 'This rating button is no longer available.'
+  const saved = await db.rateTicket(rt.config, rating.guildId, rating.ticketId, userId, rating.score).catch(() => null)
+  if (saved === null) return 'Prism could not save your rating. Try again shortly.'
+  return saved ? `Thanks! You rated ticket #${rating.ticketId} ${'★'.repeat(rating.score)}.` : 'This ticket was already rated.'
 }
 
 async function openTicket(rt: Runtime, ctx: InteractionContext, settings: CommunitySettings) {
@@ -174,6 +207,12 @@ async function closeTicketChannel(rt: Runtime, ctx: InteractionContext, settings
   }
   await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, 'ticket.closed',
     { ticketId, targetId: ticket.ownerId, transcript: saved, deleted: removed }).catch(() => {})
+  // Ask the owner for a 1–5 rating by DM. Members who block DMs are simply not asked.
+  const dm = await body(await send(rt, '/users/@me/channels', 'POST', { recipient_id: ticket.ownerId }))
+  if (isRecord(dm) && isSnowflake(dm.id)) await done(await send(rt, `/channels/${dm.id}/messages`, 'POST', ticketRatingPayload({
+    guildId: ctx.guildId, guildName: ctx.guildName, ticketId, ownerId: ticket.ownerId, secret: rt.config.sessionSecret,
+    nonce: nonceFor(ctx.guildId, 'ticket-rate', ticketId),
+  })))
   if (tickets.transcripts && !saved) return 'Ticket closed, but Prism could not save the transcript. The channel was kept for the staff team.'
   return removed ? 'Ticket closed and the transcript was saved.' : 'Ticket closed. The channel is now visible only to the staff team.'
 }

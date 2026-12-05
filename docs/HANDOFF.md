@@ -4,6 +4,37 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="audit-followups-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · งานค้างจาก audit: Role menu, Backup, Ticket reopen/rating/SLA
+
+- **Role menu**: ต่อจาก `lib/discord/button-roles.ts` ไม่ได้สร้างระบบใหม่
+  - `roleMenuComponents()` สร้าง string select
+  - custom_id มีรูปแบบ `prism:menu:<guild>:<m|s>:<sig>` โดยลายเซ็นครอบรายการ role ID ที่เรียงแล้ว
+  - `verifyRoleMenu()` อ่านรายการตัวเลือกจาก `payload.message` แล้วตรวจลายเซ็น
+  - `changeMenuRoles()` เพิ่มบทบาทที่เลือก และถอดบทบาทในเมนูที่ไม่ได้เลือก ใช้เฉพาะบทบาทที่ `eligibleButtonRoles` ยังอนุญาต และส่งทีละคำขอ
+  - Handler: `componentType 3` + `prism:menu:` → defer แบบ ephemeral แล้ว edit ข้อความผลลัพธ์ (mention บทบาทโดยไม่ ping)
+  - Route `POST /api/dashboard/button-roles` รับ `{ kind: 'menu', roleIds, multi }`
+- **Backup**: `lib/dashboard/backup.ts` + `app/api/dashboard/backup/route.ts`
+  - GET ส่งออกไฟล์ ส่วน POST ใช้ restore
+  - restore ได้ 3 ครั้งต่อนาที รับไฟล์ได้สูงสุด 256 KB และต้องมีสิทธิ์ admin
+  - การเช็กว่า ID มีอยู่จริงในเซิร์ฟเวอร์ข้ามคีย์ `panelMessageId` และ `trustedUserIds`
+  - ถ้า restore ข้ามเซิร์ฟเวอร์ ระบบล้าง `panelChannelId/panelMessageId` ของ tickets
+  - restore จะ merge เฉพาะโมดูลที่ผ่านด้วย `||` โมดูลอื่นในเซิร์ฟเวอร์ไม่ถูกแตะ
+- **Tickets** (`lib/community/tickets.ts`, `runtime.ts`, `database.ts`):
+  - `reopenTicket()` ใช้ `not exists` ร่วมกับ index เปิดได้คนละ 1 ใบ ถ้า Discord ไม่ยอมเปิดห้อง ระบบปิดทิกเก็ตกลับ
+  - `saveTranscript` เปลี่ยนเป็น upsert
+  - Rating ส่ง DM ด้วย `ticketRatingPayload()`
+    - custom_id `prism:ticket:rate:<guild>:<ticket>:<1-5>:<sig>` ผูกกับเจ้าของ แต่คะแนนไม่ได้อยู่ในลายเซ็น เพราะเจ้าของเลือกคะแนนไหนก็ได้
+    - route รับปุ่มจาก DM ก่อน `readInteractionContext`
+    - `rateTicket()` บันทึก `ticket.rated` ครั้งเดียว (ถ้ากดพร้อมกันสองครั้งพอดีอาจได้ 2 แถว เป็นข้อจำกัดที่ยอมรับได้)
+  - SLA ใน `lib/dashboard/ticket-insights.ts`:
+    - median เวลาจากเปิดถึงเหตุการณ์ `ticket.claimed` แรก
+    - จำนวน open ที่เกิน 24 ชม.
+    - ค่าเฉลี่ยคะแนนในช่วงเวลาที่เลือก
+- **เทสต์ใหม่**: `role-menus.integration.ts`, `backup.integration.ts`, `ticket-lifecycle.integration.ts` และเทสต์ interaction ของ role menu
+  - Postgres ในเครื่องต้องมีตาราง `prism.tickets` และ `prism.member_levels` แบบฐาน (คอลัมน์ตาม Prod) ก่อนรัน migration `20261203000700`
+
 <a id="full-audit-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · Full audit, /warn, ลงโทษอัตโนมัติ, ทดสอบแจ้งเตือนไลฟ์

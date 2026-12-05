@@ -12,7 +12,7 @@ const botAccess = memberAccess | p.MANAGE_CHANNELS | p.MANAGE_MESSAGES
 export const ticketBotPermissions = p.VIEW_CHANNEL | p.SEND_MESSAGES | p.READ_MESSAGE_HISTORY | p.MANAGE_CHANNELS | p.MANAGE_ROLES
 
 export type TicketStatus = 'open' | 'claimed' | 'closed'
-export type TicketAction = 'claim' | 'close'
+export type TicketAction = 'claim' | 'close' | 'reopen'
 
 export function ticketActionId(action: TicketAction, ticketId: string) {
   return `prism:ticket:${action}:${ticketId}`
@@ -20,7 +20,7 @@ export function ticketActionId(action: TicketAction, ticketId: string) {
 
 export function parseTicketCustomId(customId: string): { action: 'open' } | { action: TicketAction; ticketId: string } | null {
   if (customId === ticketOpenId) return { action: 'open' }
-  const match = /^prism:ticket:(claim|close):([1-9][0-9]{0,18})$/.exec(customId)
+  const match = /^prism:ticket:(claim|close|reopen):([1-9][0-9]{0,18})$/.exec(customId)
   return match ? { action: match[1] as TicketAction, ticketId: match[2]! } : null
 }
 
@@ -66,7 +66,9 @@ export function ticketWelcomePayload(input: { ticketId: string; ownerId: string;
       textDisplay(`### Ticket #${input.ticketId}\n<@${input.ownerId}>, tell us what you need help with. <@&${input.staffRoleId}> will reply here.\n-# ${state}`),
       { type: 1, components: [
         button(input.claimedBy ? 'Claimed' : 'Claim', ticketActionId('claim', input.ticketId), 2, input.status !== 'open' || !!input.claimedBy),
-        button('Close', ticketActionId('close', input.ticketId), 4, input.status === 'closed'),
+        input.status === 'closed'
+          ? button('Reopen', ticketActionId('reopen', input.ticketId), 1)
+          : button('Close', ticketActionId('close', input.ticketId), 4),
       ] },
     ] }],
   }
@@ -165,6 +167,10 @@ const ticketThai: Record<string, string> = {
   'Bots cannot use tickets.': 'บอทใช้ทิกเก็ตไม่ได้',
   'Discord did not let Prism create the ticket channel. Check Prism’s permissions in the ticket category.': 'Discord ไม่ให้ Prism สร้างห้องทิกเก็ต ตรวจสิทธิ์ของ Prism ในหมวดหมู่ทิกเก็ต',
   'Only the member who opened this ticket or the staff team can close it.': 'ปิดได้เฉพาะคนที่เปิดทิกเก็ตนี้หรือทีมดูแล',
+  'Only the staff team can reopen tickets.': 'เปิดทิกเก็ตใหม่ได้เฉพาะทีมดูแล',
+  'This ticket cannot be reopened. It is already open, or its owner has another open ticket.': 'เปิดทิกเก็ตนี้ใหม่ไม่ได้ เพราะเปิดอยู่แล้ว หรือเจ้าของมีทิกเก็ตอื่นที่เปิดอยู่',
+  'Discord did not let Prism reopen the channel. Check Prism’s Manage Channels and Manage Roles permissions.': 'Discord ไม่ให้ Prism เปิดห้องอีกครั้ง ตรวจสิทธิ์ Manage Channels และ Manage Roles ของ Prism',
+  'Ticket reopened. The member can see the channel again.': 'เปิดทิกเก็ตใหม่แล้ว สมาชิกเห็นห้องนี้อีกครั้ง',
   'Only the staff team can claim tickets.': 'รับเรื่องได้เฉพาะทีมดูแล',
   'Prism could not load the ticket settings. Try again shortly.': 'Prism โหลดการตั้งค่าทิกเก็ตไม่สำเร็จ ลองใหม่อีกครั้ง',
   'Prism could not open a ticket right now. Try again shortly.': 'Prism เปิดทิกเก็ตไม่สำเร็จตอนนี้ ลองใหม่อีกครั้ง',
@@ -194,3 +200,33 @@ export function ticketReply(locale: 'th' | 'en', english: string) {
   if (existing) return `คุณมีทิกเก็ตที่เปิดอยู่แล้ว: ${existing[1]}`
   return ticketThai[english] ?? english
 }
+
+// ---------- Rating ----------
+// After a ticket closes, its owner gets a DM with 1–5 buttons. The custom_id is signed so a button can only rate the
+// ticket it was sent for; the server still checks that the presser owns that ticket and that it is closed.
+const ratePrefix = 'prism:ticket:rate:'
+
+function rateSignature(guildId: string, ticketId: string, ownerId: string, secret: string) {
+  return createHmac('sha256', Buffer.from(secret, 'hex')).update(`prism-ticket-rate-v1\0${guildId}\0${ticketId}\0${ownerId}`).digest('base64url').slice(0, 16)
+}
+
+export function ticketRatingPayload(input: { guildId: string; guildName: string; ticketId: string; ownerId: string; secret: string; nonce: string }) {
+  const tag = rateSignature(input.guildId, input.ticketId, input.ownerId, input.secret)
+  return {
+    nonce: input.nonce, enforce_nonce: true, allowed_mentions: { parse: [] },
+    content: `Your ticket #${input.ticketId} in ${input.guildName.slice(0, 100)} was closed. How did the staff team do?`,
+    components: [{ type: 1, components: [1, 2, 3, 4, 5].map(score => ({
+      type: 2, style: 2, label: '★'.repeat(score), custom_id: `${ratePrefix}${input.guildId}:${input.ticketId}:${score}:${tag}`,
+    })) }],
+  }
+}
+
+export function parseTicketRating(customId: string, userId: string, secret: string) {
+  const match = /^prism:ticket:rate:([1-9][0-9]{16,19}):([1-9][0-9]{0,18}):([1-5]):([\w-]{16})$/.exec(customId)
+  if (!match || !isSnowflake(userId)) return null
+  const [, guildId, ticketId, score, tag] = match
+  const expected = rateSignature(guildId!, ticketId!, userId, secret)
+  return timingSafeEqual(Buffer.from(tag!), Buffer.from(expected)) ? { guildId: guildId!, ticketId: ticketId!, score: Number(score) } : null
+}
+
+export const isTicketRating = (customId: string) => customId.startsWith(ratePrefix)

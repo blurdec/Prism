@@ -1,9 +1,10 @@
-import { changeButtonRole } from '@/lib/discord/button-roles'
+import { changeButtonRole, changeMenuRoles } from '@/lib/discord/button-roles'
 import { isSnowflake } from '@/types/discord'
 import { after } from 'next/server'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
-import { handleCommand, handleGiveawayButton, handleTicketButton, readInteractionContext, type Runtime } from '@/lib/community/runtime'
+import { handleCommand, handleGiveawayButton, handleTicketButton, handleTicketRating, readInteractionContext, type Runtime } from '@/lib/community/runtime'
+import { isTicketRating } from '@/lib/community/tickets'
 import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-runtime'
 import { readCommunitySettings } from '@/lib/community/database'
 import { isModerationCommand, moderationCommandNames } from '@/lib/safety/mod-commands'
@@ -36,12 +37,19 @@ export async function POST(request: Request) {
     schedule: after,
     edit: editOriginal,
     changeRole: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeButtonRole(config, secret, input) : undefined,
+    changeMenu: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeMenuRoles(config, secret, input) : undefined,
     suggestions: dashboard ? {
       open: (customId, payload) => openSuggestion(dashboard, customId, payload),
       finish: (customId, payload) => finishSuggestion(dashboard, customId, payload),
     } : undefined,
     community: community ? {
       async component(customId, payload) {
+        if (isTicketRating(customId)) {
+          // Rating buttons arrive in the owner's DM, where Discord sends `user` instead of `member`.
+          const user = isRecord(payload.user) ? payload.user : null
+          return user && typeof user.id === 'string' && user.bot !== true
+            ? handleTicketRating(community, customId, user.id) : 'This rating button is no longer available.'
+        }
         const context = readInteractionContext(payload)
         if (!context) return 'This button works only inside a server.'
         if (customId.startsWith(musicButtonPrefix)) {

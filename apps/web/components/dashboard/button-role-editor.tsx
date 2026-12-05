@@ -17,6 +17,8 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
   const [sending, setSending] = useState(false)
   const [url, setUrl] = useState('')
   const [reload, setReload] = useState(0)
+  const [style, setStyle] = useState<'buttons' | 'menu'>('buttons')
+  const menu = !verification && style === 'menu'
   const attempt = useRef<{ key: string; nonce: string } | null>(null)
 
   useEffect(() => {
@@ -41,7 +43,11 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
     event.preventDefault()
     if (sending || url) return
     const form = new FormData(event.currentTarget)
-    const changes = { roleId: form.get('roleId'), channelId: form.get('channelId'), message, ...(verification ? { kind } : {}) }
+    const roleIds = form.getAll('roleIds').map(String)
+    if (menu && (!roleIds.length || roleIds.length > 25)) { setError('Choose between 1 and 25 roles for the menu.'); return }
+    const changes = menu
+      ? { kind: 'menu', roleIds, multi: form.get('multi') === 'on', channelId: form.get('channelId'), message }
+      : { roleId: form.get('roleId'), channelId: form.get('channelId'), message, ...(verification ? { kind } : {}) }
     const key = JSON.stringify(changes)
     const current = attempt.current?.key === key ? attempt.current : { key, nonce: crypto.randomUUID().replaceAll('-', '').slice(0, 24) }
     attempt.current = current
@@ -80,12 +86,26 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
           {options.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
         </select>
       </label>
-      <label className="grid gap-1 text-sm">{verification ? 'Role granted after acceptance' : 'Role members can choose'}
+      {!verification && <label className="grid gap-1 text-sm">Panel style
+        <select className="field" value={style} onChange={event => setStyle(event.target.value as 'buttons' | 'menu')}>
+          <option value="buttons">Buttons (one role)</option>
+          <option value="menu">Dropdown menu (up to 25 roles)</option>
+        </select>
+      </label>}
+      {menu ? <>
+        <label className="grid gap-1 text-sm sm:col-span-2">Roles in the menu
+          <select className="field min-h-32" name="roleIds" multiple required size={Math.min(8, options.roles.length)}>
+            {options.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+          </select>
+          <span className="muted text-xs">Hold Ctrl (Cmd on Mac) to choose several. Up to 25 roles.</span>
+        </label>
+        <label className="flex min-h-11 items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" name="multi" className="size-4" defaultChecked /> Members can pick more than one role</label>
+      </> : <label className="grid gap-1 text-sm">{verification ? 'Role granted after acceptance' : 'Role members can choose'}
         <select className="field" name="roleId" defaultValue="" required>
           <option value="" disabled>Choose role</option>
           {options.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
         </select>
-      </label>
+      </label>}
       <label className="grid gap-1 text-sm sm:col-span-2">Panel message
         <textarea className="field" name="message" rows={3} maxLength={500} value={message} onChange={event => setMessage(event.target.value)} required placeholder="e.g. Pick the games you play to get pinged for game nights." />
       </label>
@@ -97,7 +117,9 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
         <span className="mt-3 inline-block rounded-lg bg-indigo-400/20 px-3 py-2 text-sm font-semibold text-indigo-100">Accept rules</span>
       </div>
       <p className="muted text-sm">Link or post your server rules where new members can see them. If you want the role to unlock other channels, set those channel permissions in Discord and keep the verification channel visible to new members.</p>
-    </> : <p className="muted text-sm">Prism posts a message with Get role and Remove role buttons. To stop new sign-ups, delete that message in Discord.</p>}
+    </> : <p className="muted text-sm">{menu
+      ? 'Prism posts a message with one dropdown. Members pick roles and clear the ones they unselect; with one-role menus, choosing a role removes the others in the menu. To stop new sign-ups, delete that message in Discord.'
+      : 'Prism posts a message with Get role and Remove role buttons. To stop new sign-ups, delete that message in Discord.'}</p>}
     {url ? <div role="status" className="flex flex-wrap items-center gap-3">
       <a href={url} className="button" target="_blank" rel="noopener noreferrer">Open published panel in Discord</a>
       <button type="button" className="button" onClick={() => setUrl('')}>Publish another panel</button>

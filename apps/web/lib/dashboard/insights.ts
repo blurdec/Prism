@@ -7,6 +7,9 @@ export const ticketRange = (value: string | null) => value === null ? 30 : ticke
 
 export type TicketInsights = {
   unassigned: number; claimed: number; medianResolutionSeconds: number | null
+  // SLA: median time from opening to the first claim, and open tickets nobody has claimed for over 24 hours.
+  medianClaimSeconds: number | null; unclaimedOver24h: number
+  ratingAverage: number | null; ratingCount: number
   days: { day: string; opened: number; closed: number }[]
 }
 
