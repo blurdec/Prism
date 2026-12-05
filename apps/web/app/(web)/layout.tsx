@@ -18,6 +18,9 @@ import { pageMetadata, prismIcons } from '@/lib/site-metadata'
 
 type LayoutProps = { children: ReactNode }
 
+const splashOnce = "try{if(sessionStorage.getItem('prism-splash'))document.documentElement.setAttribute('data-splash-seen','')}catch(e){}"
+
+
 export function generateMetadata(): Metadata {
   const locale = getLocale()
   return {
@@ -36,8 +39,10 @@ export default async function SiteLayout({ children }: LayoutProps) {
   const locale = getLocale()
 
   const links = { supportInvite: readSupportInvite(), voteUrl: readVoteUrl() }
-  return <html lang={locale}>
+  return <html lang={locale} suppressHydrationWarning>
     <body>
+      {/* Runs before first paint: the splash plays once per tab session, not on every full page load. */}
+      <script dangerouslySetInnerHTML={{ __html: splashOnce }} />
       <EntranceSplash />
       <LocaleProvider locale={locale}>
         <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>

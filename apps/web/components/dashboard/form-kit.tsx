@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { roleIssueText, type RoleIssue } from '@/lib/safety/roles'
 
 // Small form building blocks shared by the Wave 2 dashboard panels.
@@ -24,50 +24,118 @@ export function Toggle({ label, checked, onChange, hint, disabled }: { label: st
   </label>
 }
 
-export function NumberField({ label, value, onChange, range, suffix }: { label: string; value: number; onChange: (value: number) => void; range: readonly [number, number]; suffix?: string }) {
-  return <label className="grid gap-1 text-sm font-medium">{label}
+/** Hint under a field, linked with aria-describedby so it isn't read as part of the label. */
+function FieldHint({ id, children }: { id: string; children: ReactNode }) {
+  return <span id={id} className="muted text-xs font-normal leading-relaxed">{children}</span>
+}
+
+export function NumberField({ label, value, onChange, range, suffix, hint, example }: {
+  label: string; value: number; onChange: (value: number) => void; range: readonly [number, number]; suffix?: string
+  /** Extra explanation; the allowed range is always shown. */
+  hint?: string
+  example?: number
+}) {
+  const id = useId()
+  return <div className="grid gap-1 text-sm font-medium">
+    <label htmlFor={id}>{label}</label>
     <span className="flex flex-wrap items-center gap-2">
-      <input type="number" inputMode="numeric" className="field min-h-11 w-32" min={range[0]} max={range[1]} value={Number.isFinite(value) ? value : ''}
+      <input id={id} type="number" inputMode="numeric" className="field min-h-11 w-32" min={range[0]} max={range[1]} value={Number.isFinite(value) ? value : ''}
+        placeholder={example === undefined ? undefined : `e.g. ${example}`} aria-describedby={`${id}-hint`}
         onChange={event => onChange(Number(event.target.value))} required />
       {suffix && <span className="muted text-xs font-normal">{suffix}</span>}
     </span>
-  </label>
+    <FieldHint id={`${id}-hint`}>{hint ? `${hint} ` : ''}Allowed: {number.format(range[0])}–{number.format(range[1])}{suffix ? ` ${suffix}` : ''}.</FieldHint>
+  </div>
 }
 
-export function TextField({ label, value, onChange, max, multiline, hint, required = true, placeholder }: {
+export function TextField({ label, value, onChange, max, multiline, hint, required = true, placeholder, example, rows = 3 }: {
   label: string; value: string; onChange: (value: string) => void; max: number; multiline?: boolean; hint?: string; required?: boolean; placeholder?: string
+  /** Shown as "e.g. …" in the empty field when no placeholder is given. */
+  example?: string
+  rows?: number
 }) {
-  const props = { className: 'field min-h-11 w-full', value, maxLength: max, required, placeholder, onChange: (event: { target: { value: string } }) => onChange(event.target.value) }
-  return <label className="grid gap-1 text-sm font-medium">
-    <span className="flex justify-between gap-2">{label}<span className="muted text-xs font-normal">{value.length}/{max}</span></span>
-    {multiline ? <textarea rows={3} {...props} /> : <input {...props} />}
-    {hint && <span className="muted text-xs font-normal">{hint}</span>}
-  </label>
+  const id = useId()
+  const props = { id, className: 'field min-h-11 w-full', value, maxLength: max, required, placeholder: placeholder ?? (example ? `e.g. ${example}` : undefined),
+    'aria-describedby': hint ? `${id}-hint` : undefined, onChange: (event: { target: { value: string } }) => onChange(event.target.value) }
+  return <div className="grid gap-1 text-sm font-medium">
+    <span className="flex justify-between gap-2"><label htmlFor={id}>{label}{!required && <span className="muted font-normal"> (optional)</span>}</label>
+      <span className="muted text-xs font-normal" aria-hidden>{value.length}/{max}</span></span>
+    {multiline ? <textarea rows={rows} {...props} /> : <input {...props} />}
+    {hint && <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
+  </div>
+}
+
+/** How to copy an ID in Discord, shared by every ID field. */
+export const discordIdHint = 'In Discord, turn on Settings → Advanced → Developer Mode, then right-click the item and choose Copy ID (17–20 digits).'
+
+/** A Discord ID (snowflake) typed by hand. Prefer a picker; use this as the fallback. */
+export function IdField({ label, value, onChange, hint = discordIdHint, required = true }: {
+  label: string; value: string; onChange: (value: string) => void; hint?: string; required?: boolean
+}) {
+  const id = useId()
+  return <div className="grid gap-1 text-sm font-medium">
+    <label htmlFor={id}>{label}</label>
+    <input id={id} className="field min-h-11 w-full font-mono" inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={20} pattern="[0-9]{17,20}"
+      placeholder="e.g. 1100000000000000000" required={required} aria-describedby={`${id}-hint`} value={value} onChange={event => onChange(event.target.value.trim())} />
+    <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
+  </div>
+}
+
+/**
+ * Channel dropdown first; typing an ID by hand stays available behind "Enter an ID instead" for channels Prism can't list.
+ */
+export function ChannelPicker({ label, value, onChange, channels, empty = 'Choose a channel', hint, optionLabel = channelLabel }: {
+  label: string; value: string; onChange: (value: string) => void; channels: PickerChannel[] | null
+  empty?: string; hint?: string; optionLabel?: (channel: PickerChannel) => string
+}) {
+  const listed = !!channels?.some(channel => channel.id === value)
+  const [manual, setManual] = useState(() => !!value && channels !== null && !listed)
+  const id = useId()
+  return <div className="grid gap-2">
+    {channels && channels.length > 0 && <div className="grid gap-1 text-sm font-medium">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} className="field min-h-11 w-full" value={listed ? value : ''} aria-describedby={hint ? `${id}-hint` : undefined}
+        onChange={event => { if (event.target.value) { onChange(event.target.value); setManual(false) } }}>
+        <option value="">{value && !listed ? `Channel ID ${value} (not in the list)` : empty}</option>
+        {channels.map(channel => <option key={channel.id} value={channel.id}>{optionLabel(channel)}</option>)}
+      </select>
+      {hint && <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
+    </div>}
+    {channels && channels.length > 0
+      ? <details className="text-sm" open={manual} onToggle={event => setManual(event.currentTarget.open)}>
+        <summary className="muted inline-flex min-h-11 cursor-pointer items-center text-xs">Can’t find the channel? Enter its ID instead</summary>
+        {manual && <div className="mt-1"><IdField label="Channel ID" value={value} onChange={onChange} required={false} /></div>}
+      </details>
+      : <IdField label={label} value={value} onChange={onChange}
+        hint={`${channels === null ? 'Prism couldn’t list channels right now, so enter the ID by hand. ' : ''}${discordIdHint}`} />}
+  </div>
 }
 
 export function SelectField({ label, value, onChange, options, empty, hint }: {
   label: string; value: string | null; onChange: (value: string | null) => void; options: { id: string; label: string; disabled?: boolean }[]; empty: string; hint?: string
 }) {
-  return <label className="grid gap-1 text-sm font-medium">{label}
-    <select className="field min-h-11 w-full" value={value ?? ''} onChange={event => onChange(event.target.value || null)}>
+  const id = useId()
+  return <div className="grid gap-1 text-sm font-medium">
+    <label htmlFor={id}>{label}</label>
+    <select id={id} className="field min-h-11 w-full" value={value ?? ''} aria-describedby={hint ? `${id}-hint` : undefined} onChange={event => onChange(event.target.value || null)}>
       <option value="">{empty}</option>
       {options.map(option => <option key={option.id} value={option.id} disabled={option.disabled}>{option.label}</option>)}
     </select>
-    {hint && <span className="muted text-xs font-normal">{hint}</span>}
-  </label>
+    {hint && <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
+  </div>
 }
 
 export const channelLabel = (channel: PickerChannel) => (channel.type === 4 ? 'Category · ' : channel.type === 2 || channel.type === 13 ? 'Voice · ' : '#') + channel.name
 export const roleOptions = (roles: PickerRole[], assignable = false) =>
   roles.map(role => ({ id: role.id, label: role.name + (assignable && role.assignIssue ? ` (unavailable: ${roleIssueText[role.assignIssue]})` : ''), disabled: assignable && !!role.assignIssue }))
 
-export function Checklist({ legend, items, selected, onChange, limit }: {
-  legend: string; items: { id: string; label: string }[]; selected: string[]; onChange: (ids: string[]) => void; limit: number
+export function Checklist({ legend, items, selected, onChange, limit, empty = 'Nothing to choose from yet. Create it in Discord, then reload this page.' }: {
+  legend: string; items: { id: string; label: string }[]; selected: string[]; onChange: (ids: string[]) => void; limit: number; empty?: string
 }) {
   return <fieldset className="grid gap-2">
     <legend className="text-sm font-medium">{legend} <span className="muted font-normal">({selected.length}/{limit})</span></legend>
     <div className="max-h-56 overflow-y-auto rounded-[15px] border border-white/10 p-2">
-      {items.length === 0 && <p className="muted p-2 text-sm">Nothing to choose from.</p>}
+      {items.length === 0 && <p className="muted p-2 text-sm">{empty}</p>}
       {items.map(item => {
         const checked = selected.includes(item.id)
         return <label key={item.id} className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm hover:bg-white/5">
@@ -84,12 +152,24 @@ export function errorText(cause: unknown, fallback: string) {
   return cause instanceof Error && cause.name !== 'TimeoutError' && cause.name !== 'AbortError' ? cause.message : fallback
 }
 
+/** The server's own message when it sent one, otherwise a plain explanation of the HTTP status. */
+export function failureText(response: Response, body: unknown, fallback: string) {
+  const message = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : null
+  if (message) return message
+  const wait = Number(response.headers.get('retry-after'))
+  if (response.status === 401) return 'Your Discord sign-in has expired. Reload the page and sign in again.'
+  if (response.status === 403) return 'Your account or Prism lacks the Discord permission this needs.'
+  if (response.status === 429) return wait > 0 ? `Too many requests. Try again in ${Math.ceil(wait)} seconds.` : 'Too many requests. Wait a moment and try again.'
+  if (response.status >= 500) return 'Discord or the Prism database didn’t respond. Nothing was changed; try again shortly.'
+  return fallback
+}
+
 export async function send<T = Record<string, unknown>>(endpoint: string, method: 'PATCH' | 'POST', guildId: string, changes: unknown): Promise<T> {
   const response = await fetch(endpoint, {
     method, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(25_000), body: JSON.stringify({ guildId, changes }),
   })
   const body = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(body?.error ?? 'Discord or the database did not confirm the change.')
+  if (!response.ok) throw new Error(failureText(response, body, 'Discord or the database did not confirm the change.'))
   return body as T
 }
 
@@ -102,7 +182,7 @@ export function useDashboardData<T>(url: string, reload: number) {
     fetch(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
       .then(async response => {
         const body = await response.json().catch(() => null)
-        if (!response.ok) throw new Error(body?.error ?? 'Could not load this page.')
+        if (!response.ok) throw new Error(failureText(response, body, 'Could not load this page.'))
         setData(body as T)
         setError('')
       })
@@ -116,6 +196,21 @@ export function LoadState({ error, retry }: { error: string; retry: () => void }
   if (!error) return <p className="muted text-sm" role="status">Loading from Discord…</p>
   return <div className="space-y-3"><Notice tone="error">{error}</Notice>
     <button type="button" className="button min-h-11" onClick={retry}>Try again</button></div>
+}
+
+/** One empty state for every panel: what is missing, why, and what to do next. */
+export function EmptyState({ title, reason, action, children }: { title: string; reason: string; action?: string; children?: ReactNode }) {
+  return <div className="rounded-[15px] border border-dashed border-white/15 px-4 py-5 text-sm" role="status">
+    <p className="font-semibold">{title}</p>
+    <p className="muted mt-1 leading-relaxed">{reason}</p>
+    {action && <p className="mt-2 leading-relaxed"><span className="font-medium">Next step:</span> {action}</p>}
+    {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
+  </div>
+}
+
+/** Marks sample or preview content so it is never mistaken for live data. */
+export function SampleBadge({ label = 'Sample' }: { label?: string }) {
+  return <span className="inline-flex items-center rounded-full border border-amber-300/40 bg-amber-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-100">{label}</span>
 }
 
 export const newRequestId = () => crypto.randomUUID()
@@ -136,7 +231,7 @@ export function useModuleSave<T>(endpoint: string, guildId: string, module: stri
     try {
       const body = await send<{ settings?: T; reminders?: T; notice?: string | null }>(endpoint, 'PATCH', guildId, { module, settings })
       onSaved((body.settings ?? body.reminders ?? settings) as T)
-      setResult(body.notice ? { tone: 'warn', text: 'Saved. ' + body.notice } : { tone: 'ok', text: 'Saved.' })
+      setResult(body.notice ? { tone: 'warn', text: 'Saved, with a warning: ' + body.notice } : { tone: 'ok', text: 'Saved. Prism uses the new settings from now on.' })
     } catch (cause) {
       setResult({ tone: 'error', text: errorText(cause, 'Could not confirm the save. Refresh before retrying.') })
     } finally {

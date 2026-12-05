@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { antiNukeActions, toolLimits, type AntiNukeAction, type AntiNukeSettings } from '@/lib/community/settings'
-import { Checklist, LoadState, Notice, NumberField, SaveButton, SelectField, Toggle, channelLabel, dateFormat, useDashboardData, useModuleSave, type PickerChannel } from './form-kit'
+import { Checklist, LoadState, Notice, NumberField, SaveButton, SelectField, Toggle, channelLabel, dateFormat, useDashboardData, useModuleSave, type PickerChannel, EmptyState } from './form-kit'
 
 type Loaded = {
   settings: AntiNukeSettings; databaseAvailable: boolean; channels: PickerChannel[]; relayConfigured: boolean; canEdit: boolean
@@ -63,7 +63,7 @@ export function AntiNukePanel({ guildId }: { guildId: string }) {
     </form>
     <section className="grid gap-2" aria-labelledby="antinuke-recent">
       <h3 id="antinuke-recent" className="text-base font-semibold">Recent alerts</h3>
-      {data.triggers.length === 0 ? <p className="muted text-sm">No alerts yet.</p> :
+      {data.triggers.length === 0 ? <EmptyState title="No alerts yet" reason="Prism hasn’t seen anyone make mass changes that cross your limit." action="Nothing to do. Alerts appear here and in the alert channel when the limit is reached." /> :
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
           {data.triggers.map(row => <li key={row.createdAt + row.actorId} className="px-3 py-2 text-sm">
             <span className="font-mono text-xs">{row.actorId}</span> · {row.count} changes · latest {data.labels[row.action]?.toLowerCase() ?? row.action}

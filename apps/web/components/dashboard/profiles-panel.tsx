@@ -2,10 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { isUnicodeEmoji, toolLimits, type Facet, type ProfileSettings } from '@/lib/community/settings'
-import {
-  LoadState, Notice, NumberField, SaveButton, SelectField, TextField, Toggle, errorText, number, send, shortId, useDashboardData, useModuleSave,
-  type Result,
-} from './form-kit'
+import { LoadState, Notice, NumberField, SaveButton, SelectField, TextField, Toggle, errorText, number, send, shortId, useDashboardData, useModuleSave, type Result, EmptyState } from './form-kit'
 
 type Loaded = { settings: ProfileSettings; holders: Record<string, number>; lightEnabled: boolean }
 const endpoint = '/api/dashboard/profiles'
@@ -47,15 +44,15 @@ export function ProfilesPanel({ guildId }: { guildId: string }) {
       <Toggle label="Turn on profiles" checked={settings.enabled} onChange={enabled => update({ enabled })}
         hint="Adds /profile view and /profile bio. Profiles show Light level, Shards and Facets when those modules are on." />
       <fieldset className="grid gap-3"><legend className="text-sm font-medium">Facets <span className="muted font-normal">({settings.facets.length}/{toolLimits.facets})</span></legend>
-        {settings.facets.length === 0 && <p className="muted text-sm">No Facets yet. Add one below.</p>}
+        {settings.facets.length === 0 && <EmptyState title="No Facets yet" reason="This server has no profile Facets." action="Add one below with a name and emoji, then save." />}
         {settings.facets.map((facet, index) => <div key={facet.id} className="grid gap-3 rounded-lg border border-white/10 p-3">
           <div className="grid gap-3 sm:grid-cols-[6rem_1fr]">
             <label className="grid gap-1 text-sm font-medium">Emoji
               <input className="field min-h-11 w-full" value={facet.emoji} maxLength={8} placeholder="✨" onChange={event => setFacet(index, { emoji: event.target.value.trim() })} />
             </label>
-            <TextField label="Name" value={facet.name} max={toolLimits.facetName} onChange={name => setFacet(index, { name })} />
+            <TextField label="Name" example="Night owl" value={facet.name} max={toolLimits.facetName} onChange={name => setFacet(index, { name })} />
           </div>
-          <TextField label="Description" value={facet.description} max={toolLimits.facetDescription} required={false} onChange={description => setFacet(index, { description })} />
+          <TextField label="Description" example="Most active after midnight" value={facet.description} max={toolLimits.facetDescription} required={false} onChange={description => setFacet(index, { description })} />
           <Toggle label="Unlock automatically at a Light level" checked={facet.autoLevel !== null} disabled={!data.lightEnabled && facet.autoLevel === null}
             hint={data.lightEnabled ? undefined : 'Turn on Light · Levels to use this.'} onChange={on => setFacet(index, { autoLevel: on ? 10 : null })} />
           {facet.autoLevel !== null && <NumberField label="Level" value={facet.autoLevel} range={toolLimits.facetLevel} onChange={autoLevel => setFacet(index, { autoLevel })} />}

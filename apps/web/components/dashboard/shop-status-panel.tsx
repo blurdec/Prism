@@ -49,7 +49,7 @@ export function ShopStatusPanel({ guildId }: { guildId: string }) {
       <fieldset disabled={busy} className="grid min-w-0 max-w-2xl gap-4">
         <Toggle label="Enable scheduled renames" checked={rule.enabled} onChange={enabled => update({ enabled })} />
         <SelectField label="Status channel" value={rule.channelId || null} onChange={channelId => update({ channelId: channelId ?? '' })} empty="Choose a channel" options={options} />
-        <TextField label="Time zone" value={rule.zone} onChange={zone => update({ zone })} max={64} hint="Use an IANA time zone such as Asia/Bangkok or UTC." />
+        <TextField label="Time zone" example="Asia/Bangkok" value={rule.zone} onChange={zone => update({ zone })} max={64} hint="Use an IANA time zone such as Asia/Bangkok or UTC." />
         <fieldset className="flex flex-wrap gap-2">
           <legend className="mb-2 text-sm font-medium">Opening days</legend>
           {weekdays.map((label, day) => <label key={label} className="flex min-h-11 items-center gap-1 rounded-lg border border-white/10 px-2 text-sm">
@@ -61,8 +61,8 @@ export function ShopStatusPanel({ guildId }: { guildId: string }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm">Opening time<input className="field min-h-11 min-w-0 w-full" type="time" value={rule.opens} required onChange={event => update({ opens: event.target.value })} /></label>
           <label className="grid gap-1 text-sm">Closing time<input className="field min-h-11 min-w-0 w-full" type="time" value={rule.closes} required onChange={event => update({ closes: event.target.value })} /></label>
-          <TextField label="Open channel name" value={rule.openName} onChange={openName => update({ openName })} max={80} />
-          <TextField label="Closed channel name" value={rule.closedName} onChange={closedName => update({ closedName })} max={80} />
+          <TextField label="Open channel name" example="🟢-open" value={rule.openName} onChange={openName => update({ openName })} max={80} />
+          <TextField label="Closed channel name" example="🔴-closed" value={rule.closedName} onChange={closedName => update({ closedName })} max={80} />
         </div>
         <p className="muted text-sm">Use lowercase letters, digits and hyphens for channel names. A closing time earlier than opening means the shop closes the next day. Discord renames share a 10-minute cooldown.</p>
         {result && <Notice tone={result.tone}>{result.text}</Notice>}

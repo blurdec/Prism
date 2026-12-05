@@ -1,5 +1,6 @@
 'use client'
 
+import { discordIdHint } from './form-kit'
 import { useState, type FormEvent } from 'react'
 import { parseResourceChange } from '@/lib/dashboard/resource-changes'
 
@@ -46,7 +47,8 @@ export function ModerationActions({ guildId }: { guildId: string }) {
   return <form onSubmit={submit} className="max-w-xl">
     <fieldset className="grid min-w-0 gap-3" disabled={busy}>
       <label className="grid gap-1 text-sm font-medium">Discord member ID
-        <input name="member" className="field min-h-11 w-full" required inputMode="numeric" pattern="[0-9]{17,20}" maxLength={20} />
+        <input name="member" className="field min-h-11 w-full" required inputMode="numeric" pattern="[0-9]{17,20}" maxLength={20} placeholder="e.g. 1100000000000000000" />
+              <span className="muted text-xs font-normal leading-relaxed">{discordIdHint}</span>
       </label>
       <label className="grid gap-1 text-sm font-medium">Action
         <select className="field min-h-11 w-full" value={action} onChange={event => { setAction(event.target.value); setResult(null) }}>
@@ -60,7 +62,8 @@ export function ModerationActions({ guildId }: { guildId: string }) {
         </select>
       </label>}
       <label className="grid gap-1 text-sm font-medium">Audit reason
-        <input name="reason" className="field min-h-11 w-full" required maxLength={90} />
+        <input name="reason" className="field min-h-11 w-full" required maxLength={90} placeholder="e.g. Repeated spam after a warning" />
+              <span className="muted text-xs font-normal leading-relaxed">Saved in Discord’s audit log. Up to 90 characters.</span>
       </label>
       <button type="submit" className="button button-primary min-h-11 w-fit">{busy ? 'Submitting…' : 'Review and apply'}</button>
     </fieldset>

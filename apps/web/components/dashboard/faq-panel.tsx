@@ -58,9 +58,9 @@ function FaqEditor({ guildId, data }: { guildId: string; data: LoadedFaq }) {
         Publishing in a different channel creates a new post. The old FAQ remains in its original channel.
       </Notice>}
       {entries.map((entry, index) => <div key={entry.id} className="grid min-w-0 gap-2 rounded-xl border border-white/10 p-3">
-        <TextField label={'Question ' + (index + 1)} value={entry.question} max={maxFaqQuestion}
+        <TextField label={'Question ' + (index + 1)} example="How do I get the Member role?" value={entry.question} max={maxFaqQuestion}
           onChange={question => edit(entry.id, { question })} />
-        <TextField label={'Answer ' + (index + 1)} value={entry.answer} max={maxFaqAnswer} multiline
+        <TextField label={'Answer ' + (index + 1)} example="React with ✅ in #rules and the role is added in a few seconds." value={entry.answer} max={maxFaqAnswer} multiline
           onChange={answer => edit(entry.id, { answer })} />
         {entries.length > 1 && <button type="button" className="button min-h-11 w-fit" aria-label={'Remove question ' + (index + 1)}
           onClick={() => setEntries(current => current.filter(item => item.id !== entry.id))}>Remove question</button>}

@@ -73,7 +73,7 @@ function CounterForm({ guildId, data, metric, refresh }: { guildId: string; data
       <Toggle label="Enable channel counter" checked={rule.enabled} onChange={enabled => update({ enabled })} />
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <SelectField label="Counter channel" value={rule.channelId || null} onChange={channelId => update({ channelId: channelId ?? '' })} empty="Choose a channel" options={channels} />
-        <TextField label="Name prefix" value={rule.prefix} onChange={prefix => update({ prefix })} max={40} hint="Use lowercase letters, digits and hyphens. Begin and end with a letter or digit." />
+        <TextField label="Name prefix" example="members" value={rule.prefix} onChange={prefix => update({ prefix })} max={40} hint="Use lowercase letters, digits and hyphens. Begin and end with a letter or digit." />
       </div>
       {valid && <p className="muted break-words text-xs">Channel name: <code>{stored?.lastCount == null ? rule.prefix + '-COUNT' : counterChannelName(rule.prefix, stored.lastCount)}</code></p>}
       {stored?.issue && <Notice tone="warn">{stored.issue}</Notice>}

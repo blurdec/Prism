@@ -1,5 +1,6 @@
 'use client'
 
+import { SampleBadge } from './form-kit'
 import { Save, Send } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
@@ -188,7 +189,10 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
         {notice && !notice.error && <p role="status" className="text-sm text-cyan-100">{notice.code === 'sent' ? t('ส่งข้อความแล้ว', 'Message sent.') : t('บันทึกแบบร่างในเซิร์ฟเวอร์แล้ว', 'Draft saved to your server.')}</p>}
         {message && <a className="text-sm font-semibold text-cyan-100 underline" href={`https://discord.com/channels/${guildId}/${message.channelId}/${message.id}`} target="_blank" rel="noopener noreferrer">{t('เปิดข้อความใน Discord', 'View message in Discord')}</a>}
       </form>
-      <EmbedPreview id={`${id}-preview`} label={t('ตัวอย่างข้อความใน Discord', 'Discord message preview')} template={draft.template} />
+      <div className="min-w-0 space-y-2">
+        <p className="flex items-center gap-2 text-xs"><SampleBadge label={t('ตัวอย่าง', 'Sample')} /><span className="muted">{t('แสดงว่าข้อความจะหน้าตาแบบไหน ยังไม่ได้ส่ง', 'How the message will look. Nothing is sent until you press Send.')}</span></p>
+        <EmbedPreview id={`${id}-preview`} label={t('ตัวอย่างข้อความใน Discord', 'Discord message preview')} template={draft.template} />
+      </div>
     </div>
   )
 }

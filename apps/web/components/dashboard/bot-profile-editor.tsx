@@ -1,7 +1,34 @@
 'use client'
 
+import { ImageIcon, UserRound } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { SampleBadge } from './form-kit'
 import type { BotProfileChange } from '@/lib/dashboard/bot-profile'
+
+type ImageField = 'avatar' | 'banner'
+type Picked = { file: File; url: string; width: number; height: number; problem: string | null }
+
+// Discord's guidance: avatars are square; profile banners are 5:2 (600 × 240 minimum). Uploads are capped at 1 MB here.
+const imageRules: Record<ImageField, { label: string; size: string; ratio: number; min: [number, number] }> = {
+  avatar: { label: 'Server avatar', size: 'Square, at least 128 × 128 px (512 × 512 recommended). PNG or JPEG, up to 1 MB.', ratio: 1, min: [128, 128] },
+  banner: { label: 'Server banner', size: '5:2, at least 600 × 240 px (1200 × 480 recommended). PNG or JPEG, up to 1 MB.', ratio: 2.5, min: [600, 240] },
+}
+
+async function inspect(file: File, field: ImageField): Promise<Picked> {
+  const url = URL.createObjectURL(file)
+  const image = new Image()
+  image.src = url
+  await image.decode().catch(() => undefined)
+  const { naturalWidth: width, naturalHeight: height } = image
+  const rule = imageRules[field]
+  const problem = !['image/png', 'image/jpeg'].includes(file.type) ? 'Use a PNG or JPEG image.'
+    : file.size > 1024 * 1024 ? `This file is ${(file.size / 1024 / 1024).toFixed(1)} MB. Use one up to 1 MB.`
+      : !width ? 'This image could not be read.'
+        : width < rule.min[0] || height < rule.min[1] ? `This image is ${width} × ${height} px, smaller than ${rule.min[0]} × ${rule.min[1]}. Discord will make it blurry.`
+          : Math.abs(width / height - rule.ratio) > 0.15 ? `This image is ${width} × ${height} px. Discord will crop it to ${field === 'avatar' ? 'a square' : '5:2'}.`
+            : null
+  return { file, url, width, height, problem }
+}
 
 type Profile = { nick: string; bio: string | null; hasAvatar: boolean; hasBanner: boolean; canChangeNickname: boolean }
 const endpoint = '/api/dashboard/bot-profile'
@@ -21,6 +48,9 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [nick, setNick] = useState('')
+  const [bio, setBio] = useState('')
+  const [picked, setPicked] = useState<Record<ImageField, Picked | null>>({ avatar: null, banner: null })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -28,7 +58,7 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
       .then(async response => {
         const body = await response.json()
         if (!response.ok) throw new Error(body.error || 'Could not load the server profile.')
-        if (!controller.signal.aborted) setProfile(body)
+        if (!controller.signal.aborted) { setProfile(body); setNick(body.nick ?? ''); setBio(body.bio ?? '') }
       })
       .catch(error => {
         if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Could not load the server profile.')
@@ -36,7 +66,7 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
     return () => controller.abort()
   }, [guildId, retry])
 
-  async function save(getChanges: () => BotProfileChange | Promise<BotProfileChange>) {
+  async function save(getChanges: () => BotProfileChange | Promise<BotProfileChange>, done: string, after?: () => void) {
     if (busy) return
     setBusy(true)
     setError('')
@@ -50,7 +80,8 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
       const body = await response.json()
       if (!response.ok) throw new Error(body.error || 'Discord did not update the profile.')
       setProfile(body)
-      setStatus('Server profile updated in Discord.')
+      setStatus(done)
+      after?.()
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update the server profile.')
     } finally {
@@ -61,69 +92,108 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
   function saveText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!profile) return
-    const fields = new FormData(event.currentTarget)
-    const nick = String(fields.get('nick') ?? '').trim()
-    const bio = String(fields.get('bio') ?? '').trim()
     const changes: BotProfileChange = {}
-    if (profile.canChangeNickname && nick !== profile.nick) changes.nick = nick || null
-    if (bio !== (profile.bio ?? '')) changes.bio = bio || null
-    if (!Object.keys(changes).length) { setError(''); setStatus('There are no changes to save.'); return }
-    void save(() => changes)
+    if (profile.canChangeNickname && nick.trim() !== profile.nick) changes.nick = nick.trim() || null
+    if (bio.trim() && bio.trim() !== (profile.bio ?? '')) changes.bio = bio.trim()
+    else if (!bio.trim() && profile.bio) changes.bio = null // a known bio was emptied: clear it
+    if (!Object.keys(changes).length) { setError(''); setStatus('Nothing changed, so nothing was sent to Discord.'); return }
+    const saved = [changes.nick !== undefined && 'nickname', changes.bio !== undefined && 'bio'].filter(Boolean).join(' and ')
+    void save(() => changes, `Saved the ${saved} in Discord.`)
   }
 
-  function saveImage(event: FormEvent<HTMLFormElement>, field: 'avatar' | 'banner') {
+  async function pick(field: ImageField, file: File | undefined) {
+    if (picked[field]) URL.revokeObjectURL(picked[field].url)
+    setPicked(current => ({ ...current, [field]: null }))
+    if (file) { const next = await inspect(file, field); setPicked(current => ({ ...current, [field]: next })) }
+  }
+
+  function saveImage(event: FormEvent<HTMLFormElement>, field: ImageField) {
     event.preventDefault()
-    const file = new FormData(event.currentTarget).get(field)
+    const choice = picked[field]
+    const form = event.currentTarget
     void save(async () => {
-      if (!(file instanceof File) || !file.size || file.size > 1024 * 1024 || !['image/png', 'image/jpeg'].includes(file.type)) {
-        throw new Error('Choose a PNG or JPEG image up to 1 MB.')
-      }
-      return { [field]: await dataUrl(file) }
-    })
+      if (!choice) throw new Error('Choose an image first.')
+      if (choice.file.size > 1024 * 1024 || !['image/png', 'image/jpeg'].includes(choice.file.type)) throw new Error('Choose a PNG or JPEG image up to 1 MB.')
+      return { [field]: await dataUrl(choice.file) }
+    }, `Uploaded the new ${field} to Discord.`, () => { form.reset(); void pick(field, undefined) })
   }
 
   if (!profile && !error) return <p className="muted text-sm" role="status">Loading Prism’s profile from Discord…</p>
+  const previewName = nick.trim() || profile?.nick || 'Prism'
   return <div className="grid gap-4">
+    <p className="muted max-w-3xl text-sm leading-relaxed">These settings change how Prism appears in this server only. Its global name, avatar and bio stay the same everywhere else.</p>
     {error && <div className="grid gap-2">
       <p role="alert" className="text-sm text-red-300">{error}</p>
       <button type="button" className="button min-h-11 w-fit" onClick={() => { setError(''); setRetry(value => value + 1) }}>Reload profile</button>
     </div>}
     {status && <p className="text-sm text-emerald-300" role="status">{status}</p>}
-    {profile && <>
-      <form key={profile.nick + ':' + profile.bio} onSubmit={saveText}>
-        <fieldset disabled={busy} className="grid min-w-0 gap-3">
-          <label className="grid gap-1 text-sm">Server nickname
-            <input className="field min-h-11 w-full" name="nick" defaultValue={profile.nick} disabled={!profile.canChangeNickname} maxLength={32} />
-          </label>
-          {!profile.canChangeNickname && <p className="muted text-sm">Give Prism the Change Nickname permission in Discord to edit this field.</p>}
-          <label className="grid gap-1 text-sm">Server bio
-            <textarea className="field w-full resize-y" name="bio" rows={3} defaultValue={profile.bio ?? ''} maxLength={190} />
-          </label>
-          <p className="muted text-xs">{profile.bio === null ? 'Discord did not return the current bio. Enter a new one or reset it.' : 'Clear a field to restore its default.'}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" className="button hotspot-button min-h-11 w-fit">{busy ? 'Saving…' : 'Save profile'}</button>
-            {profile.bio !== '' && <button type="button" className="button min-h-11" onClick={() => void save(() => ({ bio: null }))}>Reset bio</button>}
-          </div>
-        </fieldset>
-      </form>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(['avatar', 'banner'] as const).map(field => {
-          const custom = field === 'avatar' ? profile.hasAvatar : profile.hasBanner
-          return <form key={field} onSubmit={event => saveImage(event, field)} className="min-w-0 rounded-xl border border-white/10 p-3">
-            <fieldset disabled={busy} className="grid min-w-0 gap-2">
-              <label className="grid min-w-0 gap-1 text-sm">
-                {field === 'avatar' ? 'Server avatar' : 'Server banner'}
-                <input name={field} className="field min-h-11 w-full min-w-0 text-xs" type="file" accept="image/png,image/jpeg" required />
-              </label>
-              <p className="muted text-xs">{custom ? 'Custom image set.' : 'Using the default image.'} PNG or JPEG, up to 1 MB.</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="submit" className="button min-h-11">Upload</button>
-                {custom && <button type="button" className="button min-h-11" onClick={() => void save(() => ({ [field]: null }))}>Reset</button>}
-              </div>
-            </fieldset>
-          </form>
-        })}
+    {profile && <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+      <div className="grid min-w-0 gap-4">
+        <form onSubmit={saveText} className="min-w-0 rounded-xl border border-white/10 p-4">
+          <fieldset disabled={busy} className="grid min-w-0 gap-3">
+            <legend className="mb-1 text-sm font-semibold">Name and bio</legend>
+            <div className="grid gap-1 text-sm">
+              <label htmlFor="bot-nick">Server nickname</label>
+              <input id="bot-nick" className="field min-h-11 w-full" value={nick} onChange={event => setNick(event.target.value)} disabled={!profile.canChangeNickname}
+                maxLength={32} placeholder="e.g. Prism FM" aria-describedby="bot-nick-hint" />
+              <span id="bot-nick-hint" className="muted text-xs">{profile.canChangeNickname ? 'Up to 32 characters. Leave empty to use the name “Prism”.' : 'Give Prism the Change Nickname permission in Discord to edit this.'}</span>
+            </div>
+            <div className="grid gap-1 text-sm">
+              <span className="flex justify-between gap-2"><label htmlFor="bot-bio">Server bio</label><span className="muted text-xs" aria-hidden>{bio.length}/190</span></span>
+              <textarea id="bot-bio" className="field w-full resize-y" rows={3} value={bio} onChange={event => setBio(event.target.value)} maxLength={190}
+                placeholder="e.g. Music, live alerts and cards for our community. Type /help to start." aria-describedby="bot-bio-hint" />
+              <span id="bot-bio-hint" className="muted text-xs leading-relaxed">{profile.bio === null
+                ? 'Discord doesn’t send back the bio that is already set, so this box starts empty even when a bio exists. Type a new bio to replace it, or use Clear bio.'
+                : 'Up to 190 characters.'}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="button button-primary min-h-11 w-fit">{busy ? 'Saving…' : 'Save nickname and bio'}</button>
+              {profile.bio !== '' && <button type="button" className="button min-h-11"
+                onClick={() => { if (window.confirm('Remove Prism’s server bio? The bot’s global bio will show instead.')) void save(() => ({ bio: null }), 'Cleared the server bio.', () => setBio('')) }}>Clear bio</button>}
+            </div>
+          </fieldset>
+        </form>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(['avatar', 'banner'] as const).map(field => {
+            const custom = field === 'avatar' ? profile.hasAvatar : profile.hasBanner
+            const choice = picked[field]
+            const rule = imageRules[field]
+            return <form key={field} onSubmit={event => saveImage(event, field)} className="min-w-0 rounded-xl border border-white/10 p-4">
+              <fieldset disabled={busy} className="grid min-w-0 gap-2">
+                <legend className="mb-1 text-sm font-semibold">{rule.label}</legend>
+                <p className="muted text-xs">Now: {custom ? 'a custom image for this server.' : 'Prism’s default image.'}</p>
+                <label className="grid min-w-0 gap-1 text-sm" htmlFor={`bot-${field}`}>Choose an image</label>
+                <input id={`bot-${field}`} name={field} className="field min-h-11 w-full min-w-0 text-xs" type="file" accept="image/png,image/jpeg"
+                  aria-describedby={`bot-${field}-hint`} onChange={event => void pick(field, event.target.files?.[0])} />
+                <span id={`bot-${field}-hint`} className="muted text-xs leading-relaxed">{rule.size}</span>
+                {choice?.problem && <p className="text-xs text-amber-200" role="status">{choice.problem}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" className="button min-h-11" disabled={!choice}>Upload {field}</button>
+                  {custom && <button type="button" className="button min-h-11" onClick={() => void save(() => ({ [field]: null }), `Removed the custom ${field}. Prism’s default is back.`)}>Use default {field}</button>}
+                </div>
+              </fieldset>
+            </form>
+          })}
+        </div>
       </div>
-    </>}
+      <aside className="min-w-0" aria-label="Profile preview">
+        <p className="mb-2 flex items-center gap-2 text-xs"><SampleBadge label="Preview" /><span className="muted">Not saved until you press a save or upload button.</span></p>
+        <div className="overflow-hidden rounded-xl border border-white/10 bg-[#111214]">
+          <div className="grid aspect-[5/2] place-items-center bg-gradient-to-br from-violet-500/30 to-cyan-400/20 bg-cover bg-center"
+            style={picked.banner ? { backgroundImage: `url(${JSON.stringify(picked.banner.url)})` } : undefined}>
+            {!picked.banner && <span className="muted flex items-center gap-1 text-xs"><ImageIcon size={14} aria-hidden />{profile.hasBanner ? 'Current custom banner' : 'Default banner'}</span>}
+          </div>
+          <div className="px-4 pb-4">
+            <div className="-mt-9 grid size-[72px] place-items-center overflow-hidden rounded-full border-[6px] border-[#111214] bg-violet-500/40 bg-cover bg-center"
+              style={picked.avatar ? { backgroundImage: `url(${JSON.stringify(picked.avatar.url)})` } : undefined}>
+              {!picked.avatar && <UserRound size={28} aria-hidden className="text-white/70" />}
+            </div>
+            <p className="mt-2 break-words text-lg font-semibold">{previewName}</p>
+            <p className="muted text-xs">BOT</p>
+            <p className="mt-3 whitespace-pre-wrap break-words text-sm">{bio.trim() || <span className="muted">{profile.bio === null ? 'Current bio isn’t shown by Discord.' : 'No server bio. The global bio shows instead.'}</span>}</p>
+          </div>
+        </div>
+      </aside>
+    </div>}
   </div>
 }

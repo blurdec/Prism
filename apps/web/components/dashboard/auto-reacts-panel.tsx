@@ -52,7 +52,7 @@ export function AutoReactsPanel({ guildId }: { guildId: string }) {
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
         <SelectField label="Channel" value={channelId} onChange={setChannelId} empty="Choose a channel"
           options={available.map(channel => ({ id: channel.id, label: '#' + channel.name }))} />
-        <TextField label="Reaction" value={reaction} onChange={setReaction} max={160}
+        <TextField label="Reaction" example="U+2705" value={reaction} onChange={setReaction} max={160}
           hint="Enter a Unicode code point such as U+2705 or a reaction from this server as name:ID." />
         <button type="submit" className="button hotspot-button min-h-11 w-fit"
           disabled={busy || !available.some(channel => channel.id === channelId) || !reaction.trim()}>{busy ? 'Saving…' : 'Save reaction'}</button>

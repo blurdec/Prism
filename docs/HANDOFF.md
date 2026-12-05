@@ -6,6 +6,17 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · แดชบอร์ด งาน B: ฟอร์มและตัวอย่าง
+
+- `form-kit.tsx` เป็นชุดฟิลด์กลาง: label ผูกด้วย `htmlFor`, hint ใช้ `aria-describedby` (ไม่ปนกับชื่อช่อง), `NumberField` แสดง “Allowed: a–b” เสมอ จึงตัดช่วงค่าออกจาก `suffix` ของทุกแผง, ช่อง optional มีคำว่า (optional)
+- ใหม่: `IdField`, `discordIdHint`, `ChannelPicker`, `EmptyState`, `SampleBadge`, `failureText` (`send` และ `useDashboardData` ใช้ตัวนี้เมื่อ API ไม่ส่งข้อความ)
+- Live alerts (`notification-editor.tsx`): dropdown ห้องเป็นหลัก กรอก ID เองได้ใน details ที่ซ่อนไว้ (หรือแสดงเลยถ้า Prism ดึงรายการห้องไม่ได้), ตัวอย่างและวิธีหา ID ต่อแพลตฟอร์ม, ตารางความหมายตัวแปร, EmptyState เมื่อยังไม่มีบัญชี, ข้อความหลังบันทึกบอกว่าเปิดหรือพักแจ้งเตือน
+- Bot profile (`bot-profile-editor.tsx`): ฟอร์มชื่อและ bio เป็นแบบ controlled, ปุ่ม “Save nickname and bio” / “Clear bio” (ถามยืนยัน) / “Upload avatar|banner” / “Use default …”, ตรวจขนาดและสัดส่วนรูปก่อนอัปโหลด (avatar สี่เหลี่ยม ≥128px, banner 5:2 ≥600×240, ≤1 MB), การ์ดพรีวิวที่ใช้รูปที่เลือก Discord ไม่ส่ง bio เดิมกลับ (`bio: null`) จึงอธิบายใต้ช่อง
+- EmptyState ใช้ใน automation, community (poll/giveaway), levels, profiles, scheduled messages, shards, anti-nuke และรายการล่าสุดของ safety ป้าย Sample อยู่บนพรีวิวของ live alerts, embeds, greetings, button roles
+- หน้าโหลด: script inline ใน `app/(web)/layout.tsx` ตั้ง `data-splash-seen` ก่อน paint ถ้า sessionStorage มี `prism-splash` แล้ว CSS ซ่อน splash
+- ไม่แตะ API, validator หรือ migration การแก้ทั้งหมดอยู่ฝั่ง UI
+- ผลตรวจ local: lint, typecheck, unit 167, integration 85 (+1 ข้าม), build ผ่าน ตรวจภาพจากหน้าทดสอบชั่วคราวด้วย `next dev` (ลบแล้ว) ที่ 1440 และ 390px ไม่มี error ใน console, splash ขึ้นครั้งแรกและไม่ขึ้นเมื่อเปลี่ยนหน้า ยังไม่ได้ตรวจแผงจริงที่ล็อกอิน
+
 ## 5 ธันวาคม 2026 · แดชบอร์ด งาน A: cache สิทธิ์ Discord
 
 - อาการ: หน้าแดชบอร์ดขึ้น "Couldn't load server data" + "We couldn't verify your Discord permissions" เมื่อสลับแท็บถี่ สาเหตุคือ `readDiscordIdentity` (`apps/web/lib/dashboard/discord.ts`) เรียก Discord สองครั้งทุก request ทั้ง `getDashboard` และ API route (settings, automod, greetings, notifications, button-roles, resources, embeds, safety และทุก route ที่ผ่าน `lib/safety/request.ts`) จึงโดน per-user rate limit หรือ timeout 5 วินาที แล้วถูกรวมเป็นข้อความเดียว
@@ -15,7 +26,7 @@
 - Route ที่ใช้รหัส (settings, notifications, embeds) ใช้รหัส `discord_rate_limited`/`discord_down` (settings) หรือ `rate_limited` เดิม (notifications, embeds) พร้อม `Retry-After` เพื่อให้ editor ฝั่ง client แสดงข้อความที่มีอยู่แล้ว
 - ข้อแลกเปลี่ยน: ถ้าเจ้าของถอนสิทธิ์ Manage Server ใน Discord แดชบอร์ดอาจยังเปิดได้อีกไม่เกิน 2 นาที (หรือไม่เกิน 15 นาทีถ้า Discord ล่มพอดี) cache อยู่ในหน่วยความจำของแต่ละ instance ไม่แชร์กัน
 - เทสต์: `tests/identity-cache.test.ts` (hit/miss, dedupe, stale-on-error, 401 ไม่ใช้ของเก่า, ขนาดจำกัด, คีย์ไม่มี token ดิบ, Retry-After) และ `tests/discord-identity.integration.ts` (fetch mock ทั้งหมด) แก้ `security-routes.integration.ts` ให้คาดว่าเรียก Discord 2 ครั้งแทน 40 และ `community.integration.ts` ล้าง cache หลังเปลี่ยนสิทธิ์ในเทสต์
-- ผลตรวจ local: lint, typecheck, unit 174, integration 85 (+1 ข้าม), build ผ่าน ยังไม่ได้เปิดหน้าจริงกับ Discord (ทดสอบ 429 จริงไม่ได้โดยไม่ยิง Discord)
+- ผลตรวจ local: lint, typecheck, unit 167, integration 85 (+1 ข้าม), build ผ่าน ยังไม่ได้เปิดหน้าจริงกับ Discord (ทดสอบ 429 จริงไม่ได้โดยไม่ยิง Discord)
 
 ## 5 ธันวาคม 2026 · ลบ Rust worker
 

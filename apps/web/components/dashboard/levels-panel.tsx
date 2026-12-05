@@ -3,10 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { communityLimits, type LevelSettings } from '@/lib/community/settings'
 import { xpForLevel } from '@/lib/community/levels'
-import {
-  Checklist, LoadState, Notice, NumberField, SelectField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData,
-  type PickerChannel, type PickerRole, type Result,
-} from './form-kit'
+import { Checklist, LoadState, Notice, NumberField, SelectField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData, type PickerChannel, type PickerRole, type Result, EmptyState } from './form-kit'
 
 type Pair = { you: boolean; prism: boolean }
 type Loaded = {
@@ -39,7 +36,7 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
       const body = await send<{ settings: LevelSettings; notice: string | null }>(endpoint, 'PATCH', guildId, { module: 'levels', settings })
       setData({ ...data, settings: body.settings })
       setDraft(null)
-      setResult(body.notice ? { tone: 'warn', text: 'Saved. ' + body.notice } : { tone: 'ok', text: 'Saved.' })
+      setResult(body.notice ? { tone: 'warn', text: 'Saved, with a warning: ' + body.notice } : { tone: 'ok', text: 'Saved. Prism uses the new settings from now on.' })
     } catch (cause) {
       setResult({ tone: 'error', text: errorText(cause, 'Could not confirm the save. Refresh before retrying.') })
     } finally {
@@ -63,7 +60,7 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
         <NumberField label="Light per message, from" value={settings.minXp} range={communityLimits.xp} onChange={minXp => update({ minXp })} />
         <NumberField label="to" value={settings.maxXp} range={communityLimits.xp} onChange={maxXp => update({ maxXp })} />
       </div>
-      <NumberField label="Cooldown" value={settings.cooldownSeconds} range={communityLimits.cooldownSeconds} suffix="seconds between rewards (30–3600)" onChange={cooldownSeconds => update({ cooldownSeconds })} />
+      <NumberField label="Cooldown" value={settings.cooldownSeconds} range={communityLimits.cooldownSeconds} suffix="seconds" hint="A member earns Light at most once per cooldown, so spamming doesn’t help." onChange={cooldownSeconds => update({ cooldownSeconds })} />
       <Toggle label="Award Light for voice participation" checked={settings.voiceEnabled}
         onChange={voiceEnabled => update({ voiceEnabled })}
         hint="Members earn Light for each full minute in a regular voice channel with at least two unmuted, undeafened people. AFK rooms, stage channels and bots do not count." />
@@ -103,7 +100,7 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
       <h3 id="light-board" className="text-base font-semibold">Leaderboard</h3>
       <p className="muted text-sm">Ranks show level and Light only, without names or IDs, the same way as the public leaderboard.
         {data.published ? ' This server is listed on the public leaderboard.' : ' This server is not listed on the public leaderboard.'}</p>
-      {!data.board ? <Notice tone="warn">The leaderboard is unavailable right now.</Notice> : data.board.members === 0 ? <p className="muted text-sm">No member has earned Light yet.</p> : <>
+      {!data.board ? <Notice tone="warn">The leaderboard is unavailable right now.</Notice> : data.board.members === 0 ? <EmptyState title="No Light earned yet" reason="No member has earned Light in this server so far." action="Light comes from chatting and voice once the Member Worker is running. Check back after members have been active." /> : <>
         <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
           {[['Members ranked', data.board.members], ['Active this week', data.board.activeThisWeek], ['Total Light', Number(data.board.totalXp)], ['Light from voice', Number(data.board.voiceXp)]].map(([label, value]) =>
             <div key={label} className="rounded-lg border border-white/10 p-3"><dt className="muted text-xs">{label}</dt><dd className="text-lg font-semibold">{number.format(Number(value))}</dd></div>)}

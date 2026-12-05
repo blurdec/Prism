@@ -2,10 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { postLimits } from '@/lib/community/settings'
-import {
-  LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, dateFormat, errorText, newRequestId, send, useDashboardData,
-  type PickerChannel, type Result,
-} from './form-kit'
+import { LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, dateFormat, errorText, newRequestId, send, useDashboardData, type PickerChannel, type Result, EmptyState } from './form-kit'
 
 export type CommunityView = 'events' | 'polls' | 'giveaways'
 type Pair = { you: boolean; prism: boolean }
@@ -73,7 +70,7 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
       {blocked && <Notice tone="warn">{blocked}</Notice>}
       <form onSubmit={submit} className="grid max-w-2xl gap-4">
         <SelectField label="Channel" value={poll.channelId} empty="Choose a channel" options={textChannels} onChange={channelId => setPoll({ ...poll, channelId })} />
-        <TextField label="Question" value={poll.question} max={postLimits.question} onChange={question => setPoll({ ...poll, question })} />
+        <TextField label="Question" example="Which game night should we hold next?" value={poll.question} max={postLimits.question} onChange={question => setPoll({ ...poll, question })} />
         <fieldset className="grid gap-2"><legend className="text-sm font-medium">Answers ({poll.answers.length}/{postLimits.answers[1]})</legend>
           {poll.answers.map((answer, index) => <div key={index} className="flex gap-2">
             <input className="field min-h-11 min-w-0 flex-1" value={answer} maxLength={postLimits.answer} required aria-label={`Answer ${index + 1}`}
@@ -82,14 +79,14 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
           </div>)}
           {poll.answers.length < postLimits.answers[1] && <button type="button" className="button min-h-11 w-fit" onClick={() => setPoll({ ...poll, answers: [...poll.answers, ''] })}>Add answer</button>}
         </fieldset>
-        <NumberField label="Open for" value={poll.hours} range={postLimits.pollHours} suffix="hours (up to 768)" onChange={hours => setPoll({ ...poll, hours })} />
+        <NumberField label="Open for" value={poll.hours} range={postLimits.pollHours} suffix="hours" hint="768 hours is 32 days, Discord’s maximum." onChange={hours => setPoll({ ...poll, hours })} />
         <Toggle label="Allow more than one answer" checked={poll.multiselect} onChange={multiselect => setPoll({ ...poll, multiselect })} />
         <p className="muted text-xs">Polls use Discord’s native poll, so each member can vote once and change their vote until it closes.</p>
         {feedback}
         <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || !!blocked}>{busy ? 'Posting…' : 'Post poll'}</button>
       </form>
       <section className="grid gap-2"><h3 className="text-base font-semibold">Recent polls</h3>
-        {!data.polls?.length ? <p className="muted text-sm">{data.polls ? 'No polls posted from the dashboard yet.' : 'Poll history is unavailable right now.'}</p> :
+        {!data.polls?.length ? (data.polls ? <EmptyState title="No polls yet" reason="No poll has been posted from the dashboard." action="Fill in the form above to post your first poll." /> : <Notice tone="warn">Poll history couldn’t be loaded right now. Reload the page to try again.</Notice>) :
           <ul className="divide-y divide-white/10 rounded-lg border border-white/10">{data.polls.map(item => <li key={item.id} className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm">
             <a className="min-w-0 break-words underline" href={`https://discord.com/channels/${guildId}/${item.channelId}/${item.messageId}`} target="_blank" rel="noopener noreferrer">{item.question}</a>
             <time className="muted text-xs" dateTime={item.createdAt}>{dateFormat.format(new Date(item.createdAt))}</time>
@@ -110,15 +107,15 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
     return <div className="min-w-0 space-y-6">
       {blocked && <Notice tone="warn">{blocked}</Notice>}
       <form onSubmit={submit} className="grid max-w-2xl gap-4">
-        <TextField label="Event name" value={event.name} max={postLimits.eventName} onChange={name => setEvent({ ...event, name })} />
-        <TextField label="Description (optional)" value={event.description} max={postLimits.eventDescription} multiline required={false} onChange={description => setEvent({ ...event, description })} />
+        <TextField label="Event name" example="Friday movie night" value={event.name} max={postLimits.eventName} onChange={name => setEvent({ ...event, name })} />
+        <TextField label="Description" example="We’ll vote on the film at 8 PM." value={event.description} max={postLimits.eventDescription} multiline required={false} onChange={description => setEvent({ ...event, description })} />
         <fieldset className="flex flex-wrap gap-4"><legend className="mb-1 text-sm font-medium">Where</legend>
           {(['location', 'channel'] as const).map(place => <label key={place} className="flex min-h-11 items-center gap-2 text-sm">
             <input type="radio" name="place" checked={event.place === place} onChange={() => setEvent({ ...event, place })} />{place === 'location' ? 'A place or link' : 'A voice or stage channel'}
           </label>)}
         </fieldset>
         {event.place === 'location'
-          ? <TextField label="Location" value={event.location} max={postLimits.location} onChange={location => setEvent({ ...event, location })} />
+          ? <TextField label="Location" example="Siam Paragon, 4th floor" hint="A place or link outside Discord." value={event.location} max={postLimits.location} onChange={location => setEvent({ ...event, location })} />
           : <SelectField label="Channel" value={event.channelId} empty="Choose a voice or stage channel" onChange={channelId => setEvent({ ...event, channelId })}
             options={data.voiceChannels.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} />}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -149,10 +146,10 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
     {blocked && <Notice tone="warn">{blocked}</Notice>}
     <form onSubmit={submit} className="grid max-w-2xl gap-4">
       <SelectField label="Channel" value={giveaway.channelId} empty="Choose a channel" options={textChannels} onChange={channelId => setGiveaway({ ...giveaway, channelId })} />
-      <TextField label="Prize" value={giveaway.prize} max={postLimits.prize} onChange={prize => setGiveaway({ ...giveaway, prize })} />
+      <TextField label="Prize" example="Discord Nitro (1 month)" value={giveaway.prize} max={postLimits.prize} onChange={prize => setGiveaway({ ...giveaway, prize })} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <NumberField label="Winners" value={giveaway.winners} range={postLimits.winners} suffix="1–20" onChange={winners => setGiveaway({ ...giveaway, winners })} />
-        <NumberField label="Runs for" value={giveaway.minutes} range={postLimits.giveawayMinutes} suffix="minutes (up to 30 days)" onChange={minutes => setGiveaway({ ...giveaway, minutes })} />
+        <NumberField label="Winners" value={giveaway.winners} range={postLimits.winners}  onChange={winners => setGiveaway({ ...giveaway, winners })} />
+        <NumberField label="Runs for" value={giveaway.minutes} range={postLimits.giveawayMinutes} suffix="minutes" hint="1440 minutes is one day; up to 30 days." onChange={minutes => setGiveaway({ ...giveaway, minutes })} />
       </div>
       <SelectField label="Required role (optional)" value={giveaway.requiredRoleId} empty="Anyone can enter" onChange={requiredRoleId => setGiveaway({ ...giveaway, requiredRoleId })}
         options={data.roles.map(role => ({ id: role.id, label: role.name }))} />
@@ -161,7 +158,7 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
       <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || !!blocked}>{busy ? 'Posting…' : 'Start giveaway'}</button>
     </form>
     <section className="grid gap-2"><h3 className="text-base font-semibold">Giveaways</h3>
-      {!data.giveaways?.length ? <p className="muted text-sm">{data.giveaways ? 'No giveaways yet.' : 'Giveaways are unavailable right now.'}</p> :
+      {!data.giveaways?.length ? (data.giveaways ? <EmptyState title="No giveaways yet" reason="No giveaway has been started from the dashboard." action="Choose a channel and a prize above to start one." /> : <Notice tone="warn">Giveaways couldn’t be loaded right now. Reload the page to try again.</Notice>) :
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">{data.giveaways.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
           <span className="min-w-0 break-words">{item.prize}<span className="muted block text-xs">
             {item.status === 'running' ? `Ends ${dateFormat.format(new Date(item.endsAt))}` : item.status === 'cancelled' ? 'Cancelled' : `Ended · ${item.winnerIds.length} winner${item.winnerIds.length === 1 ? '' : 's'}`}

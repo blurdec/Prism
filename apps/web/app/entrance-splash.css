@@ -19,6 +19,7 @@
   transition: opacity 480ms ease, visibility 0s linear 480ms;
 }
 .entrance-splash[data-ready] { opacity: 0; visibility: hidden; }
+html[data-splash-seen] .entrance-splash { display: none; }
 
 .entrance-splash-grid {
   position: absolute;

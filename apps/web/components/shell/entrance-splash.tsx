@@ -7,6 +7,8 @@ export function EntranceSplash() {
   const [progress, setProgress] = useState(8)
 
   useEffect(() => {
+    if (document.documentElement.hasAttribute('data-splash-seen')) return
+    try { sessionStorage.setItem('prism-splash', '1') } catch { /* private mode: the splash just plays again */ }
     const startedAt = Date.now()
     let dismissed = false
     let minimumTimer: ReturnType<typeof setTimeout> | undefined

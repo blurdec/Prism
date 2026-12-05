@@ -109,13 +109,15 @@ export function StickyEditor({ guildId }: { guildId: string }) {
             </select>
           </div>
           <label className="grid gap-1 text-sm">Message
-            <textarea className="field w-full resize-y" rows={4} maxLength={2000} required value={content} onChange={event => setContent(event.target.value)} />
+            <textarea className="field w-full resize-y" rows={4} maxLength={2000} required value={content} placeholder="e.g. 📌 Read #rules first. Post buy/sell offers in #market only." onChange={event => setContent(event.target.value)} />
           </label>
           <label className="grid gap-1 text-sm">Cooldown in seconds
-            <input type="number" className="field min-h-11 w-full max-w-48" min={60} max={3600} required value={seconds} onChange={event => setSeconds(event.target.value)} />
+            <input type="number" className="field min-h-11 w-full max-w-48" min={60} max={3600} required value={seconds} placeholder="e.g. 300" onChange={event => setSeconds(event.target.value)} />
+              <span className="muted text-xs font-normal leading-relaxed">Prism reposts at most once per cooldown. Allowed: 60–3,600 seconds.</span>
           </label>
           <label className="grid gap-1 text-sm">Stop reposting at (optional)
             <input type="datetime-local" className="field min-h-11 w-full max-w-xs" value={expires} onChange={event => setExpires(event.target.value)} />
+              <span className="muted text-xs font-normal leading-relaxed">Leave empty to keep reposting until you remove it.</span>
             <span className="muted text-xs">Uses your browser’s time zone. The last Discord post stays in the channel.</span>
           </label>
           {active?.expired

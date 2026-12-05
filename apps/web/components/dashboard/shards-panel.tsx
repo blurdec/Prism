@@ -2,10 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { toolLimits, type ShardSettings } from '@/lib/community/settings'
-import {
-  LoadState, Notice, NumberField, SaveButton, Stats, TextField, Toggle, dateFormat, errorText, newRequestId, number, send, useDashboardData, useModuleSave,
-  type Result,
-} from './form-kit'
+import { LoadState, Notice, NumberField, SaveButton, Stats, TextField, Toggle, dateFormat, errorText, newRequestId, number, send, useDashboardData, useModuleSave, type Result, EmptyState } from './form-kit'
 
 type Transaction = { id: string; userId: string | null; type: string; amount: string; balanceAfter: string | null; actorId: string | null; createdAt: string }
 type Loaded = {
@@ -57,12 +54,12 @@ export function ShardsPanel({ guildId }: { guildId: string }) {
     <form onSubmit={event => { event.preventDefault(); void saver.save(settings) }} className="grid max-w-2xl gap-4">
       <Toggle label="Turn on Shards" checked={settings.enabled} onChange={enabled => update({ enabled })}
         hint="Adds the /shards command: balance, daily, work and, if allowed, two games." />
-      <NumberField label="Daily reward" value={settings.dailyAmount} range={toolLimits.shardAmount} suffix="Shards, once per day (Bangkok time)" onChange={dailyAmount => update({ dailyAmount })} />
+      <NumberField label="Daily reward" value={settings.dailyAmount} range={toolLimits.shardAmount} suffix="Shards" hint="Claimable once per day; resets at midnight Bangkok time." onChange={dailyAmount => update({ dailyAmount })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField label="Work pays from" value={settings.workMin} range={toolLimits.shardAmount} onChange={workMin => update({ workMin })} />
         <NumberField label="to" value={settings.workMax} range={toolLimits.shardAmount} onChange={workMax => update({ workMax })} />
       </div>
-      <NumberField label="Work cooldown" value={settings.workCooldownMinutes} range={toolLimits.workCooldownMinutes} suffix="minutes (5–1440)" onChange={workCooldownMinutes => update({ workCooldownMinutes })} />
+      <NumberField label="Work cooldown" value={settings.workCooldownMinutes} range={toolLimits.workCooldownMinutes} suffix="minutes" onChange={workCooldownMinutes => update({ workCooldownMinutes })} />
       <Toggle label="Allow games (coin flip and dice)" checked={settings.games} onChange={games => update({ games })}
         hint="Coin flip doubles the bet or loses it. Dice pays five times the bet for a correct guess (1 in 6)." />
       {settings.games && <NumberField label="Highest bet" value={settings.maxBet} range={toolLimits.maxBet} suffix="Shards" onChange={maxBet => update({ maxBet })} />}
@@ -87,8 +84,8 @@ export function ShardsPanel({ guildId }: { guildId: string }) {
         <input className="field min-h-11 w-full" inputMode="numeric" pattern="\d{17,20}" required value={adjust.userId}
           onChange={event => setAdjust({ ...adjust, userId: event.target.value, requestId: '' })} />
       </label>
-      <NumberField label="Amount" value={adjust.amount} range={toolLimits.adjust} suffix="negative to remove" onChange={amount => setAdjust({ ...adjust, amount, requestId: '' })} />
-      <TextField label="Reason" value={adjust.reason} max={toolLimits.reason} onChange={reason => setAdjust({ ...adjust, reason, requestId: '' })} />
+      <NumberField label="Amount" value={adjust.amount} range={toolLimits.adjust} suffix="Shards" hint="Use a negative number, such as -50, to take Shards away." onChange={amount => setAdjust({ ...adjust, amount, requestId: '' })} />
+      <TextField label="Reason" example="Event prize, 12 Dec" hint="Stored in the activity log." value={adjust.reason} max={toolLimits.reason} onChange={reason => setAdjust({ ...adjust, reason, requestId: '' })} />
       {adjustResult && <Notice tone={adjustResult.tone}>{adjustResult.text}</Notice>}
       <SaveButton busy={adjusting} label="Apply" disabled={!data.databaseAvailable || adjust.amount === 0} />
     </form>
@@ -100,7 +97,7 @@ export function ShardsPanel({ guildId }: { guildId: string }) {
           <input className="field min-h-11 w-56" inputMode="numeric" value={filter} onChange={event => { setFilter(event.target.value.trim()); setPage(1) }} />
         </label>
       </div>
-      {data.history.transactions.length === 0 ? <p className="muted text-sm">No transactions yet.</p> :
+      {data.history.transactions.length === 0 ? <EmptyState title="No transactions yet" reason="No member has earned or spent Shards here so far." action="Members earn Shards with /daily and /work once the economy is on." /> :
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
           {data.history.transactions.map(row => <li key={row.id} className="grid gap-1 px-3 py-2 text-sm sm:grid-cols-[1fr_auto]">
             <span className="min-w-0 break-words">{typeLabels[row.type] ?? row.type} · <span className="font-mono text-xs">{row.userId}</span>

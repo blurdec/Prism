@@ -1,5 +1,6 @@
 'use client'
 
+import { SampleBadge } from './form-kit'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 type Option = { id: string; name: string }
@@ -86,12 +87,12 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
         </select>
       </label>
       <label className="grid gap-1 text-sm sm:col-span-2">Panel message
-        <textarea className="field" name="message" rows={3} maxLength={500} value={message} onChange={event => setMessage(event.target.value)} required />
+        <textarea className="field" name="message" rows={3} maxLength={500} value={message} onChange={event => setMessage(event.target.value)} required placeholder="e.g. Pick the games you play to get pinged for game nights." />
       </label>
     </fieldset>
     {verification ? <>
       <div className="rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-4">
-        <p className="muted mb-2 text-xs font-semibold">Discord preview</p>
+        <p className="muted mb-2 flex items-center gap-2 text-xs font-semibold">Discord preview <SampleBadge /></p>
         <p className="whitespace-pre-wrap break-words text-sm">{message.trim() || 'Your message appears here.'}</p>
         <span className="mt-3 inline-block rounded-lg bg-indigo-400/20 px-3 py-2 text-sm font-semibold text-indigo-100">Accept rules</span>
       </div>

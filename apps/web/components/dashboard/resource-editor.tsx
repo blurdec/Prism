@@ -1,5 +1,6 @@
 'use client'
 
+import { discordIdHint } from './form-kit'
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
@@ -100,7 +101,9 @@ export function ResourceEditor(props: Props) {
           </label>}
           {(create || selected) && <div key={kind + ':' + target} className="grid min-w-0 gap-3">
             {(roleDetails || kind === 'channel-create' || kind === 'channel-rename') && <label className="grid gap-1 text-sm font-medium">Name
-              <input className="field min-h-11 w-full" name="name" required maxLength={100} defaultValue={selected?.name ?? ''} />
+              <input className="field min-h-11 w-full" name="name" required maxLength={100} defaultValue={selected?.name ?? ''}
+                placeholder={kind.startsWith('role') ? 'e.g. Event team' : 'e.g. announcements'} />
+              <span className="muted text-xs font-normal leading-relaxed">{kind.startsWith('role') ? 'Up to 100 characters.' : 'Text channels: lowercase letters, numbers and hyphens; Discord converts spaces to hyphens.'}</span>
             </label>}
             {roleDetails && <>
               <label className="flex min-h-11 items-center gap-2 text-sm font-medium">Color
@@ -137,11 +140,13 @@ export function ResourceEditor(props: Props) {
             {props.view === 'channels' && <Link className="text-sm text-cyan-100 underline"
               href={'/dashboard/' + props.guildId + '?view=auto-delete#slowmode'}>Manage slowmode</Link>}
             {kind.endsWith('-position') && <label className="grid gap-1 text-sm font-medium">New position
-              <input className="field min-h-11 w-full" type="number" name="position" min={kind === 'role-position' ? 1 : 0} max={500} required />
+              <input className="field min-h-11 w-full" type="number" name="position" min={kind === 'role-position' ? 1 : 0} max={500} required placeholder="e.g. 3" />
+              <span className="muted text-xs font-normal leading-relaxed">{kind === 'role-position' ? '1 is just above @everyone. Higher numbers sit higher in the list, but never above Prism’s own top role.' : '0 is the top of its category.'}</span>
             </label>}
             {kind === 'role-member' && <>
               <label className="grid gap-1 text-sm font-medium">Discord member ID
-                <input className="field min-h-11 w-full" name="userId" inputMode="numeric" pattern="[0-9]{17,20}" required />
+                <input className="field min-h-11 w-full" name="userId" inputMode="numeric" pattern="[0-9]{17,20}" required placeholder="e.g. 1100000000000000000" />
+              <span className="muted text-xs font-normal leading-relaxed">{discordIdHint}</span>
               </label>
               <label className="grid gap-1 text-sm font-medium">Membership
                 <select name="grant" className="field min-h-11 w-full"><option value="grant">Assign role</option><option value="remove">Remove role</option></select>
@@ -153,7 +158,7 @@ export function ResourceEditor(props: Props) {
             </label>}
             {remove && <label className="grid gap-1 text-sm font-medium text-rose-100">
               Enter the current name to confirm deletion
-              <input className="field min-h-11 w-full" name="confirm" required maxLength={100} />
+              <input className="field min-h-11 w-full" name="confirm" required maxLength={100} placeholder={selected?.name} autoComplete="off" />
             </label>}
             <button className={`button min-h-11 w-fit ${remove ? 'text-rose-100' : 'button-primary'}`} type="submit">
               {pending ? 'Saving…' : remove ? 'Permanently delete' : 'Apply in Discord'}

@@ -3,6 +3,7 @@
 import { Plus, Save, Trash2 } from 'lucide-react'
 import { liveUrl, notificationAccountLimit, notificationPlatforms, parseExternalRule, platformNames, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { EmbedPreview } from './embed-preview'
+import { ChannelPicker, EmptyState, SampleBadge } from './form-kit'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
@@ -17,7 +18,7 @@ const errors = {
   forbidden: { th: 'บัญชีของคุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', en: 'Your account cannot manage this server.' },
   invalid_content_type: { th: 'รูปแบบการบันทึกไม่ถูกต้อง โปรดโหลดหน้านี้ใหม่', en: 'The submission format is invalid. Reload this page.' },
   request_too_large: { th: 'ข้อความยาวเกินกำหนด', en: 'The message is too long.' },
-  invalid_request: { th: 'ตรวจข้อมูลช่องต้นทาง ID ห้อง Discord และข้อความก่อนบันทึก', en: 'Check the platform account, Discord channel ID, and message.' },
+  invalid_request: { th: 'ตรวจข้อมูลช่องต้นทาง ID ห้อง Discord และข้อความก่อนบันทึก', en: 'Check the account format, choose a Discord channel, and make sure the message isn’t empty.' },
   invalid_channel: { th: 'เลือกห้องข้อความที่ Prism ส่ง Embed ได้ในเซิร์ฟเวอร์นี้', en: 'Choose a text channel in this server where Prism can send embeds.' },
   twitch_user_not_found: { th: 'ไม่พบช่อง Twitch นี้', en: 'This Twitch channel was not found.' },
   rate_limited: { th: 'รอสักครู่แล้วลองบันทึกอีกครั้ง', en: 'Wait a moment before saving again.' },
@@ -281,6 +282,17 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   })
   const sourceLabel = platform === 'youtube' ? t('ID ช่อง YouTube', 'YouTube channel ID')
     : platform === 'tiktok' ? t('ชื่อผู้ใช้ TikTok', 'TikTok username') : t('ชื่อผู้ใช้ Twitch', 'Twitch username')
+  const sourceExample = platform === 'youtube' ? 'e.g. UCxxxxxxxxxxxxxxxxxxxxxx' : platform === 'tiktok' ? 'e.g. prism.live' : 'e.g. prism_live'
+  const sourceHint = platform === 'youtube'
+    ? t('ID ช่องขึ้นต้นด้วย UC ยาว 24 ตัว ดูได้ที่ YouTube Studio → การตั้งค่า → ช่อง → ขั้นสูง (ไม่ใช่ @handle)', 'The channel ID starts with UC and is 24 characters. Find it in YouTube Studio → Settings → Channel → Advanced settings (not your @handle).')
+    : platform === 'tiktok' ? t('ชื่อผู้ใช้หลัง @ ในลิงก์โปรไฟล์ tiktok.com/@ชื่อ', 'The username after @ in your profile link, tiktok.com/@name. The @ is optional.')
+      : t('ชื่อในลิงก์ช่อง twitch.tv/ชื่อ ตัวอักษร ตัวเลข หรือ _ ไม่เกิน 25 ตัว', 'The name in your channel link, twitch.tv/name. Letters, numbers or _, up to 25 characters.')
+  const visibleTokens = notificationTemplateTokens.filter(token => platform === 'twitch' || (token !== 'twitchLogin' && token !== 'game'))
+  const tokenHelp: Record<(typeof notificationTemplateTokens)[number], string> = {
+    streamer: t('ชื่อที่แสดงของสตรีมเมอร์', 'Streamer display name'), twitchLogin: t('ชื่อผู้ใช้ Twitch', 'Twitch username'),
+    account: t('บัญชีต้นทาง', 'Tracked account'), platform: t('ชื่อแพลตฟอร์ม', 'Platform name'), url: t('ลิงก์ไลฟ์', 'Link to the stream'),
+    title: t('ชื่อไลฟ์', 'Stream title'), game: t('หมวดเกมบน Twitch', 'Twitch category'),
+  }
   const fields = [
     { key: 'content', label: t('ข้อความเหนือการ์ด', 'Message above the embed'), rows: 2 },
     { key: 'title', label: t('หัวข้อ Embed', 'Embed title'), rows: 1 },
@@ -310,6 +322,11 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           })}
         </ul>
       </section>}
+      {!preview && state === 'ready' && accounts.length === 0 && <div className="xl:col-span-2"><EmptyState
+        title={t(`ยังไม่ได้ติดตามบัญชี ${platformNames[platform]}`, `No ${platformNames[platform]} accounts yet`)}
+        reason={providerReady ? t('ยังไม่มีบัญชีที่ตั้งแจ้งเตือนไว้สำหรับแพลตฟอร์มนี้', 'Nothing is set up to post alerts for this platform.')
+          : t('เจ้าของบอทยังไม่ได้ตั้ง credential ของแพลตฟอร์มนี้ จึงบันทึกได้แต่ยังเปิดแจ้งเตือนไม่ได้', 'The bot owner hasn’t set up this platform’s credentials, so alerts can be saved but not switched on yet.')}
+        action={t('กรอกบัญชีและเลือกห้องด้านล่าง แล้วกดบันทึก', 'Enter the account and choose a channel below, then save.')} /></div>}
       <form ref={editor} tabIndex={-1} className="panel min-w-0 space-y-4" onSubmit={save}>
         <div>
           <h3 className="text-base font-semibold">{t('แก้ไขข้อความแจ้งเตือน', 'Edit notification')}</h3>
@@ -335,27 +352,18 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           </button>}
         </div>
         <fieldset className="min-w-0 space-y-4 disabled:opacity-60" disabled={working}>
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-source`}>
-              {sourceLabel}
-              <input className="field w-full" id={`${id}-source`} autoCapitalize="none" spellCheck={false} maxLength={25} readOnly={!!selected} required
-                value={draft.source} onChange={event => { setDraft({ ...draft, source: event.target.value }); setState('ready') }} />
-            </label>
-            <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-channel`}>
-              {t('ID ห้อง Discord', 'Discord channel ID')}
-              <input className="field w-full" id={`${id}-channel`} inputMode="numeric" maxLength={20} pattern="[0-9]{17,20}" required aria-describedby={`${id}-channel-help`}
-                value={draft.channelId} onChange={event => { setDraft({ ...draft, channelId: event.target.value }); setState('ready') }} />
-            </label>
+          <div className="grid min-w-0 gap-1 text-sm font-medium">
+            <label htmlFor={`${id}-source`}>{sourceLabel}</label>
+            <input className="field min-h-11 w-full" id={`${id}-source`} autoCapitalize="none" spellCheck={false} maxLength={platform === 'youtube' ? 24 : 25} readOnly={!!selected} required
+              placeholder={sourceExample} aria-describedby={`${id}-source-help`}
+              value={draft.source} onChange={event => { setDraft({ ...draft, source: event.target.value }); setState('ready') }} />
+            <span id={`${id}-source-help`} className="muted text-xs font-normal leading-relaxed">{selected ? t('เปลี่ยนบัญชีไม่ได้ ให้นำออกแล้วเพิ่มใหม่', 'The account can’t be renamed. Remove it and add the new one instead.') : sourceHint}</span>
           </div>
-          {platform === 'youtube' && <p className="muted text-xs">{t('ใช้รหัสช่องที่ขึ้นต้นด้วย UC จาก YouTube Studio', 'Use the channel ID starting with UC, available in YouTube Studio.')}</p>}
-          {!preview && !!channels?.length && <label className="grid gap-1 text-sm font-medium">Choose a Discord channel
-            <select className="field min-h-11 w-full" value={channels.some(option => option.id === draft.channelId) ? draft.channelId : ''}
-              onChange={event => { if (event.target.value) { setDraft(current => ({ ...current, channelId: event.target.value })); setState('ready') } }}>
-              <option value="">Select an accessible channel</option>
-              {channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}{channel.canEmbed ? '' : ' (text only)'}</option>)}
-            </select>
-          </label>}
-          <p id={`${id}-channel-help`} className="muted text-xs">{t('เปิดโหมดนักพัฒนาใน Discord แล้วคลิกขวาที่ห้องเพื่อคัดลอก ID', 'Enable Developer Mode in Discord, then right-click the channel to copy its ID.')}</p>
+          <ChannelPicker label={t('ห้อง Discord ที่จะโพสต์แจ้งเตือน', 'Discord channel for alerts')} value={draft.channelId}
+            channels={preview ? [] : channels?.map(channel => ({ id: channel.id, name: channel.name + (channel.canEmbed ? '' : ' (text only, no embeds)'), type: 0 })) ?? null}
+            empty={t('เลือกห้องที่ Prism ส่งข้อความได้', 'Choose a channel Prism can post in')}
+            hint={t('รายการนี้แสดงเฉพาะห้องที่ Prism มองเห็นและส่งข้อความได้', 'Only channels Prism can see and post in are listed.')}
+            onChange={channelId => { setDraft(current => ({ ...current, channelId })); setState('ready') }} />
           {fields.map(({ key, label, rows }) => (
             <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">
               {label}
@@ -364,9 +372,12 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
             </label>
           ))}
           <div>
-            <p className="muted mb-2 text-xs">{t('เพิ่มตัวแปรในช่องข้อความที่เลือกล่าสุด', 'Insert a variable into the last focused message field')}</p>
+            <p className="muted mb-2 text-xs">{t('กดเพื่อแทรกตัวแปรในช่องข้อความที่เลือกล่าสุด ระบบจะแทนค่าจริงตอนส่ง', 'Click to insert a variable into the last focused message field. Prism fills in the real value when it posts.')}</p>
+            <dl className="muted mb-2 grid gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr]">
+              {visibleTokens.map(token => <div key={token} className="contents"><dt className="font-mono text-slate-300">{`{${token}}`}</dt><dd>{tokenHelp[token]}</dd></div>)}
+            </dl>
             <div className="flex flex-wrap gap-1.5">
-              {notificationTemplateTokens.filter(token => platform === 'twitch' || (token !== 'twitchLogin' && token !== 'game')).map(token => (
+              {visibleTokens.map(token => (
                 <button key={token} type="button" className="button min-h-9 px-2 py-1 font-mono text-xs"
                   onClick={() => updateTemplate(field, (draft.template[field] + `{${token}}`).slice(0, notificationTemplateLimits[field]))}>
                   {`{${token}}`}
@@ -401,14 +412,19 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
         {problem && <p role="alert" className="text-sm text-rose-200">{errors[problem][locale]}</p>}
         {state === 'load-error' && <button className="button" type="button" onClick={() => { setProblem(null); setState('loading'); setRetry(value => value + 1) }}>{t('ลองโหลดอีกครั้ง', 'Try loading again')}</button>}
         {state === 'removed' && <p role="status" className="text-sm text-cyan-100">{t('นำบัญชีออกแล้ว', 'Account removed.')}</p>}
-        {state === 'saved' && <p role="status" className="text-sm text-cyan-100">{preview ? t('บันทึกแบบร่างในเบราว์เซอร์แล้ว', 'Draft saved in this browser.') : t('บันทึกการตั้งค่าแล้ว', 'Alert settings saved.')}</p>}
+        {state === 'saved' && <p role="status" className="text-sm text-cyan-100">{preview ? t('บันทึกแบบร่างในเบราว์เซอร์แล้ว', 'Draft saved in this browser.')
+          : draft.enabled ? t('บันทึกแล้ว Prism จะโพสต์เมื่อบัญชีนี้เริ่มไลฟ์', 'Saved. Prism will post when this account goes live.')
+            : t('บันทึกแล้ว แจ้งเตือนยังปิดอยู่ ติ๊ก “เปิดแจ้งเตือน” แล้วบันทึกเพื่อเริ่มใช้', 'Saved, but alerts are paused. Tick “Enable live alerts” and save to turn them on.')}</p>}
         {!preview && subscription && <p className="muted text-sm">{subscription === 'enabled'
           ? t('Twitch ยืนยันการสมัครแล้ว', 'Twitch subscription confirmed.')
           : subscription === 'webhook_callback_verification_pending'
             ? t('กำลังรอ Twitch ยืนยันการสมัคร', 'Waiting for Twitch to confirm the subscription.')
             : t('การสมัคร Twitch หยุดทำงาน ลองบันทึกการตั้งค่าอีกครั้ง', 'The Twitch subscription is inactive. Try saving the alert again.')}</p>}
       </form>
-      <EmbedPreview id={`${id}-preview`} label={t('ตัวอย่างข้อความใน Discord', 'Discord message preview')} template={sample} />
+      <div className="min-w-0 space-y-2">
+        <p className="flex items-center gap-2 text-xs"><SampleBadge label={t('ตัวอย่าง', 'Sample')} /><span className="muted">{t('ใช้ข้อมูลสมมติ ข้อความจริงจะใช้ชื่อและลิงก์ไลฟ์จริง', 'Uses made-up stream details. Real alerts use the live stream’s title and link.')}</span></p>
+        <EmbedPreview id={`${id}-preview`} label={t('ตัวอย่างข้อความใน Discord', 'Discord message preview')} template={sample} />
+      </div>
     </div>
   )
 }

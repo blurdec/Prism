@@ -67,7 +67,7 @@ export function TicketsPanel({ guildId }: { guildId: string }) {
     const body = await send<{ settings: TicketSettings }>(endpoint, 'PATCH', guildId, { module: 'tickets', settings })
     setData({ ...data, settings: body.settings })
     setDraft(null)
-    setResult({ tone: 'ok', text: 'Saved.' })
+    setResult({ tone: 'ok', text: 'Saved. Prism uses the new settings from now on.' })
   }) }
 
   const publish = () => run(async () => {
@@ -106,12 +106,12 @@ export function TicketsPanel({ guildId }: { guildId: string }) {
       </div>
       <SelectField label="Log channel (optional)" value={settings.logChannelId} empty="No log channel" onChange={logChannelId => update({ logChannelId })}
         options={data.channels.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} hint="Prism posts a note here when a ticket closes." />
-      <TextField label="Panel title" value={settings.title} max={communityLimits.ticketTitle} onChange={title => update({ title })} />
-      <TextField label="Panel message" value={settings.message} max={communityLimits.ticketMessage} multiline onChange={message => update({ message })} />
-      <TextField label="Button label" value={settings.buttonLabel} max={communityLimits.buttonLabel} onChange={buttonLabel => update({ buttonLabel })} />
+      <TextField label="Panel title" example="Need help?" value={settings.title} max={communityLimits.ticketTitle} onChange={title => update({ title })} />
+      <TextField label="Panel message" example="Press the button below to open a private ticket with our staff." value={settings.message} max={communityLimits.ticketMessage} multiline onChange={message => update({ message })} />
+      <TextField label="Button label" example="Open a ticket" value={settings.buttonLabel} max={communityLimits.buttonLabel} onChange={buttonLabel => update({ buttonLabel })} />
       <Toggle label="Save a transcript when a ticket closes" checked={settings.transcripts} onChange={transcripts => update({ transcripts, deleteOnClose: transcripts && settings.deleteOnClose })}
         hint="Stored privately by Prism. Staff open it from this page through a link that expires after 60 seconds. Attachments keep only their name and size." />
-      {settings.transcripts && <NumberField label="Keep transcripts for" value={settings.transcriptDays} range={communityLimits.transcriptDays} suffix="days (7–365)" onChange={transcriptDays => update({ transcriptDays })} />}
+      {settings.transcripts && <NumberField label="Keep transcripts for" value={settings.transcriptDays} range={communityLimits.transcriptDays} suffix="days" onChange={transcriptDays => update({ transcriptDays })} />}
       <Toggle label="Delete the channel after the transcript is saved" checked={settings.deleteOnClose} disabled={!settings.transcripts}
         onChange={deleteOnClose => update({ deleteOnClose })} hint="Otherwise the closed channel stays visible to the staff team only." />
       {result && <Notice tone={result.tone}>{result.text}</Notice>}

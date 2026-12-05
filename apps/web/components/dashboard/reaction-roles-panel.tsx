@@ -60,8 +60,9 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
           <SelectField label="Channel" value={channelId} onChange={setChannelId} options={data.channels.map(item => ({ id: item.id, label: '#' + item.name }))} empty="Choose a channel" />
           <SelectField label="Role" value={roleId} onChange={setRoleId} options={roles} empty="Choose a role" />
         </div>
-        <TextField label="Message link or ID" value={message} onChange={setMessage} max={170} />
-        <TextField label="Reaction" value={reaction} onChange={setReaction} max={160}
+        <TextField label="Message link or ID" value={message} onChange={setMessage} max={170}
+          example="https://discord.com/channels/…/…/…" hint="Right-click the message in Discord and choose Copy Message Link." />
+        <TextField label="Reaction" example="✅" value={reaction} onChange={setReaction} max={160}
           hint="Enter one Unicode reaction, a code point such as U+2705, or a custom reaction as name:ID." />
         <button type="submit" className="button hotspot-button min-h-11 w-fit"
           disabled={busy || !channelId || !roleId || occupied.has(roleId) || !message.trim() || !reaction.trim()}>

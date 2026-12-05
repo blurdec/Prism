@@ -28,13 +28,13 @@ export function RequestComposer() {
         if (kind) update({ kind })
       }}>{requestKinds.map(([kind, name]) => <option key={kind} value={kind}>{name}</option>)}</select>
     </label>
-    <TextField label="Reference" value={draft.reference} onChange={reference => update({ reference })} max={40}
+    <TextField label="Reference" example="ORDER-1042" value={draft.reference} onChange={reference => update({ reference })} max={40}
       hint="Use letters, digits, dashes or underscores." />
     {draft.kind === 'payment' && <label className="grid gap-1 text-sm">Amount in Thai baht
       <input className="field min-h-11 w-full" inputMode="decimal" maxLength={10} value={draft.amount} onChange={event => update({ amount: event.target.value })} />
       <span className="muted text-xs">Enter a positive amount with up to two decimal places.</span>
     </label>}
-    <TextField label="Request details" value={draft.details} onChange={details => update({ details })} max={1000} multiline />
+    <TextField label="Request details" example="2 × T-shirt (M), deliver to Bangkok" value={draft.details} onChange={details => update({ details })} max={1000} multiline />
     {draft.kind === 'payment' && <Notice>Payment status is confirmed by your team. The composer does not receive money or check slips.</Notice>}
     {text && <label className="grid gap-1 text-sm">Message preview
       <textarea className="field w-full resize-y" value={text} rows={6} readOnly />

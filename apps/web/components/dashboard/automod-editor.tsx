@@ -99,9 +99,10 @@ export function AutoModEditor({ guildId }: { guildId: string }) {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={rule.enabled} /> Enable blocking</label>
             {rule.kind === 'mentions' && <>
               <label className="block text-sm">Mentions allowed per message
-                <input name="mentionLimit" type="number" min={1} max={50} step={1} defaultValue={rule.mentionLimit} required
+                <input name="mentionLimit" type="number" min={1} max={50} step={1} defaultValue={rule.mentionLimit} required placeholder="e.g. 5" aria-describedby="mention-limit-hint"
                   className="mt-2 block w-full rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-white" />
               </label>
+              <p id="mention-limit-hint" className="muted text-xs">Discord blocks messages that mention more people or roles than this. Allowed: 1–50.</p>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="detectRaids" defaultChecked={rule.detectRaids} /> Detect mention raids</label>
             </>}
             <button type="submit" className="button button-primary min-h-11">{saving === rule.kind ? 'Saving…' : 'Save rule'}</button>

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { EmptyState, Notice, NumberField, Toggle } from './form-kit'
 import { roleIssueText, type RoleIssue } from '@/lib/safety/roles'
 import { riskFactorLabels, type RiskFactor } from '@/lib/safety/risk'
 import {
@@ -21,19 +22,13 @@ const endpoint = '/api/dashboard/safety'
 const moduleFor: Record<SafetyView, SafetyModule> = { 'server-logs': 'serverLogs', 'join-roles': 'joinRoles', immunity: 'immunityRoles', raid: 'raidProtection' }
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
 
-function Notice({ tone = 'muted', children }: { tone?: 'muted' | 'error' | 'ok' | 'warn'; children: ReactNode }) {
-  const styles = { muted: 'border-white/10 text-slate-300', error: 'border-rose-400/30 bg-rose-500/10 text-rose-100',
-    ok: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-100', warn: 'border-amber-400/30 bg-amber-500/10 text-amber-100' }
-  return <p className={`rounded-lg border px-3 py-2 text-sm ${styles[tone]}`} role={tone === 'error' ? 'alert' : 'status'}>{children}</p>
-}
-
 function RoleChecklist({ roles, selected, onChange, limit, disableIssue, legend }: {
   roles: Role[]; selected: string[]; onChange: (ids: string[]) => void; limit: number; disableIssue?: boolean; legend: string
 }) {
   return <fieldset className="grid gap-2">
     <legend className="text-sm font-medium">{legend} <span className="muted font-normal">({selected.length}/{limit})</span></legend>
     <div className="max-h-64 overflow-y-auto rounded-[15px] border border-white/10 p-2">
-      {roles.length === 0 && <p className="muted p-2 text-sm">No roles found in this server.</p>}
+      {roles.length === 0 && <p className="muted p-2 text-sm">No roles in this server yet. Create one in Discord (Server Settings → Roles), then reload.</p>}
       {roles.map(role => {
         const checked = selected.includes(role.id)
         const blocked = disableIssue && role.assignIssue && !checked
@@ -49,30 +44,13 @@ function RoleChecklist({ roles, selected, onChange, limit, disableIssue, legend 
   </fieldset>
 }
 
-function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (value: boolean) => void; hint?: string }) {
-  return <label className="flex min-h-11 items-start gap-3 text-sm">
-    <input type="checkbox" className="mt-1 size-4 shrink-0" checked={checked} onChange={event => onChange(event.target.checked)} />
-    <span>{label}{hint && <span className="muted block text-xs">{hint}</span>}</span>
-  </label>
-}
-
-function NumberField({ label, value, onChange, range, suffix }: { label: string; value: number; onChange: (value: number) => void; range: readonly [number, number]; suffix?: string }) {
-  return <label className="grid gap-1 text-sm font-medium">{label}
-    <span className="flex items-center gap-2">
-      <input type="number" inputMode="numeric" className="field min-h-11 w-32" min={range[0]} max={range[1]} value={value}
-        onChange={event => onChange(Number(event.target.value))} required />
-      {suffix && <span className="muted text-xs font-normal">{suffix}</span>}
-    </span>
-  </label>
-}
-
 function permissionLine(pair: Pair, label: string) {
   if (pair.you && pair.prism) return null
   return `${[!pair.you && 'your account', !pair.prism && 'Prism'].filter(Boolean).join(' and ')} need${pair.you || pair.prism ? 's' : ''} ${label}.`
 }
 
-function RecentList({ items, empty }: { items: Recent[]; empty: string }) {
-  if (!items.length) return <p className="muted text-sm">{empty}</p>
+function RecentList({ items, empty, action }: { items: Recent[]; empty: string; action: string }) {
+  if (!items.length) return <EmptyState title="Nothing recorded yet" reason={empty} action={action} />
   return <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
     {items.slice(0, 10).map(item => <li key={item.id} className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm">
       <span className="min-w-0 break-words">{describe(item)}</span>
@@ -145,7 +123,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
       const body = await response.json().catch(() => null)
       if (!response.ok) throw new Error(body?.error ?? 'Could not save these settings.')
       setData(current => current && { ...current, settings: { ...current.settings, [safetyModule]: body.settings } })
-      setResult(body.notice ? { tone: 'warn', text: 'Saved. ' + body.notice } : { tone: 'ok', text: 'Saved.' })
+      setResult(body.notice ? { tone: 'warn', text: 'Saved, with a warning: ' + body.notice } : { tone: 'ok', text: 'Saved. Prism uses the new settings from now on.' })
     } catch (cause) {
       setResult({ tone: 'error', text: cause instanceof Error && cause.name !== 'TimeoutError' ? cause.message : 'Could not confirm the save. Refresh before retrying.' })
     } finally {
@@ -219,12 +197,12 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
         </fieldset>
         <RoleChecklist legend="Ignored roles" roles={data.roles} selected={logs.ignoredRoleIds} limit={safetyLimits.ignoredRoles}
           onChange={ids => update('serverLogs', { ignoredRoleIds: ids })} />
-        <NumberField label="Keep log records for" value={logs.retentionDays} range={safetyLimits.retentionDays} suffix="days (1–90)"
+        <NumberField label="Keep log records for" value={logs.retentionDays} range={safetyLimits.retentionDays} suffix="days"
           onChange={value => update('serverLogs', { retentionDays: value })} />
         <p className="muted text-xs">Prism keeps only the event type, member ID, channel ID, and delivery status for the period above. Message text is posted to the log channel and never saved.</p>
         {footer}
         <h3 className="mt-2 text-base font-semibold">Recent log deliveries</h3>
-        <RecentList items={recent.filter(item => item.eventType.startsWith('serverlog.'))} empty="No log events have been delivered yet." />
+        <RecentList items={recent.filter(item => item.eventType.startsWith('serverlog.'))} empty="No log events have been delivered yet." action="Choose a log channel above and save. Events appear once the Member Worker relays them." />
       </form>
     })()}
 
@@ -236,7 +214,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
         <Toggle label="Give roles when a member joins" checked={roles.enabled} onChange={value => update('joinRoles', { enabled: value })} />
         <RoleChecklist legend="Roles to give" roles={data.roles} selected={roles.roleIds} limit={safetyLimits.joinRoles} disableIssue
           onChange={ids => update('joinRoles', { roleIds: ids })} />
-        <NumberField label="Delay" value={roles.delayMinutes} range={safetyLimits.delayMinutes} suffix="minutes (0 gives roles immediately, up to 60)"
+        <NumberField label="Delay" value={roles.delayMinutes} range={safetyLimits.delayMinutes} suffix="minutes" hint="0 gives roles as soon as a member joins."
           onChange={value => update('joinRoles', { delayMinutes: value })} />
         <Toggle label="Also give roles to bots" checked={roles.includeBots} onChange={value => update('joinRoles', { includeBots: value })} />
         <Toggle label="Hold roles for joins flagged by raid protection" checked={roles.holdFlagged} onChange={value => update('joinRoles', { holdFlagged: value })}
@@ -244,7 +222,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
         <p className="muted text-xs">Prism checks its role position and permissions before every assignment. Delayed roles are held by the Member Worker and are lost if it restarts before the delay ends.</p>
         {footer}
         <h3 className="mt-2 text-base font-semibold">Recent problems</h3>
-        <RecentList items={recent.filter(item => item.eventType === 'autorole.failed')} empty="No failed role assignments recorded." />
+        <RecentList items={recent.filter(item => item.eventType === 'autorole.failed')} empty="No failed role assignments recorded." action="Nothing to fix. Failures appear here if Prism can’t give a join role." />
       </form>
     })()}
 
@@ -276,7 +254,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
             hint="Signals: account age, default avatar, and join bursts recorded by the Member Worker." />
           <NumberField label="Flag joins with a risk score of at least" value={raid.threshold} range={safetyLimits.threshold} suffix="out of 100"
             onChange={value => update('raidProtection', { threshold: value })} />
-          <NumberField label="Minimum account age" value={raid.minAccountAgeDays} range={safetyLimits.minAccountAgeDays} suffix="days (0 turns the age check off)"
+          <NumberField label="Minimum account age" value={raid.minAccountAgeDays} range={safetyLimits.minAccountAgeDays} suffix="days" hint="0 turns the age check off."
             onChange={value => update('raidProtection', { minAccountAgeDays: value })} />
           <div className="grid gap-4 sm:grid-cols-2">
             <NumberField label="Join burst: joins" value={raid.burstJoins} range={safetyLimits.burstJoins} onChange={value => update('raidProtection', { burstJoins: value })} />
@@ -296,7 +274,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
           {footer}
         </form>
         <section className="grid gap-2"><h3 className="text-base font-semibold">Recent raid activity</h3>
-          <RecentList items={recent.filter(item => item.eventType.startsWith('raid.'))} empty="No flagged joins or lockdowns recorded." />
+          <RecentList items={recent.filter(item => item.eventType.startsWith('raid.'))} empty="No flagged joins or lockdowns recorded." action="Nothing to do. Risky joins and lockdowns are listed here when they happen." />
         </section>
       </div>
     })()}

@@ -38,9 +38,9 @@ export function ChambersPanel({ guildId }: { guildId: string }) {
         options={voice.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} hint="Members join this channel to get their own Chamber." />
       <SelectField label="Category for Chambers" value={settings.categoryId} empty="Choose a category" onChange={categoryId => update({ categoryId })}
         options={categories.map(channel => ({ id: channel.id, label: channel.name }))} hint="New Chambers copy this category’s permissions." />
-      <TextField label="Chamber name" value={settings.nameTemplate} max={toolLimits.chamberName} onChange={nameTemplate => update({ nameTemplate })}
+      <TextField label="Chamber name" example="{name}’s room" value={settings.nameTemplate} max={toolLimits.chamberName} onChange={nameTemplate => update({ nameTemplate })}
         hint="{name} becomes the member’s display name. Members can rename their Chamber once every 10 minutes." />
-      <NumberField label="Member limit" value={settings.userLimit} range={toolLimits.userLimit} suffix="0 for no limit" onChange={userLimit => update({ userLimit })} />
+      <NumberField label="Member limit" value={settings.userLimit} range={toolLimits.userLimit} suffix="members" hint="0 means no limit." onChange={userLimit => update({ userLimit })} />
       {saver.result && <Notice tone={saver.result.tone}>{saver.result.text}</Notice>}
       <SaveButton busy={saver.busy} disabled={!data.databaseAvailable || (settings.enabled && (!settings.lobbyChannelId || !settings.categoryId))} />
     </form>

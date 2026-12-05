@@ -2,10 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { isUnicodeEmoji, toolLimits, type AutoDeleteSettings, type ReminderSettings, type StarboardSettings } from '@/lib/community/settings'
-import {
-  Checklist, LoadState, Notice, NumberField, SaveButton, SelectField, Stats, TextField, Toggle, channelLabel, dateFormat, errorText, newRequestId,
-  send, shortId, useDashboardData, useModuleSave, type PickerChannel, type Result,
-} from './form-kit'
+import { Checklist, LoadState, Notice, NumberField, SaveButton, SelectField, Stats, TextField, Toggle, channelLabel, dateFormat, errorText, newRequestId, send, shortId, useDashboardData, useModuleSave, type PickerChannel, type Result, EmptyState } from './form-kit'
 
 export type ServerToolView = 'starboard' | 'scheduled' | 'auto-delete'
 
@@ -124,7 +121,7 @@ function ScheduledPanel({ guildId }: { guildId: string }) {
       <h3 id="schedule-new" className="text-base font-semibold">Schedule a message <span className="muted text-sm font-normal">({active}/{data.limit})</span></h3>
       <SelectField label="Channel" value={form.channelId || null} empty="Choose a channel" onChange={channelId => setForm({ ...form, channelId: channelId ?? '', requestId: '' })}
         options={data.channels.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} />
-      <TextField label="Message" value={form.content} max={toolLimits.scheduledContent} multiline onChange={content => setForm({ ...form, content, requestId: '' })}
+      <TextField label="Message" example="Weekly reminder: the event starts Saturday at 8 PM." value={form.content} max={toolLimits.scheduledContent} multiline onChange={content => setForm({ ...form, content, requestId: '' })}
         hint="Mentions in scheduled messages do not ping anyone." />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm font-medium">Send at (your time)
@@ -138,7 +135,7 @@ function ScheduledPanel({ guildId }: { guildId: string }) {
     </form>
     <section className="grid gap-2" aria-labelledby="schedule-list">
       <h3 id="schedule-list" className="text-base font-semibold">Scheduled messages</h3>
-      {data.messages.length === 0 ? <p className="muted text-sm">Nothing scheduled.</p> :
+      {data.messages.length === 0 ? <EmptyState title="Nothing scheduled" reason="No scheduled messages are waiting to be posted." action="Write a message above, pick a channel and a time, then schedule it." /> :
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
           {data.messages.map(row => <li key={row.id} className="grid gap-2 px-3 py-2 text-sm sm:grid-cols-[1fr_auto] sm:items-center">
             <span className="min-w-0 break-words">#{channelName(row.channelId)} · {row.content.slice(0, 120)}
@@ -227,7 +224,7 @@ function AutoDeletePanel({ guildId }: { guildId: string }) {
           const channel = data.channels.find(item => item.id === channelId)
           setSlow({ channelId: channelId ?? '', seconds: channel?.slowmode ?? 0 })
         }} options={data.channels.filter(channel => channel.canSetSlowmode).map(channel => ({ id: channel.id, label: `${channelLabel(channel)} · ${duration(channel.slowmode)}` }))} />
-        <NumberField label="Delay" value={slow.seconds} range={[0, 21600]} suffix="seconds (0 turns it off)"
+        <NumberField label="Delay" value={slow.seconds} range={[0, 21600]} suffix="seconds" hint="0 turns slow mode off. 21,600 seconds is 6 hours."
           onChange={seconds => setSlow({ ...slow, seconds })} />
       </div>
       {slowResult && <Notice tone={slowResult.tone}>{slowResult.text}</Notice>}

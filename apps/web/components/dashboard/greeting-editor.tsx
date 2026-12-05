@@ -1,5 +1,6 @@
 'use client'
 
+import { SampleBadge } from './form-kit'
 import Image from 'next/image'
 import { useEffect, useState, type FormEvent } from 'react'
 import { defaultGreeting, greetingPayload, templateOptions, type Greeting, type GreetingKind } from '@/lib/greetings/template'
@@ -117,10 +118,10 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
           </select>
         </label>
         {rule.format === 'embed' && <label className="grid gap-1 text-sm">Embed title
-          <input className="field w-full" maxLength={120} value={rule.title} onChange={event => update({ title: event.target.value })} />
+          <input className="field w-full" maxLength={120} value={rule.title} placeholder="e.g. Welcome to {server}!" onChange={event => update({ title: event.target.value })} />
         </label>}
         <label className="grid gap-1 text-sm">Message
-          <textarea className="field w-full" rows={4} required maxLength={1000} value={rule.body} onChange={event => update({ body: event.target.value })} />
+          <textarea className="field w-full" rows={4} required maxLength={1000} value={rule.body} placeholder="e.g. Welcome, {member}! You’re member #{count} in {server}." onChange={event => update({ body: event.target.value })} />
         </label>
         <div className="flex flex-wrap gap-2" aria-label="Message variables">
           {['member', 'username', 'server', 'count'].map(variable => <button type="button" key={variable}
@@ -130,16 +131,17 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
             {'{' + variable + '}'}
           </button>)}
         </div>
+        <p className="muted text-xs leading-relaxed">{'{member}'} mentions the member, {'{username}'} is their name without a mention, {'{server}'} is this server’s name and {'{count}'} is the member count.</p>
         {kind === 'welcome' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.ping} onChange={event => update({ ping: event.target.checked })} /> Notify the new member when the message includes {'{member}'}</label>}
         {rule.format === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
           <label className="flex items-center gap-3 text-sm">Accent color
             <input type="color" value={rule.color} onChange={event => update({ color: event.target.value })} />
           </label>
           <label className="grid gap-1 text-sm">Banner image URL
-            <input className="field w-full" type="url" placeholder="https://…" maxLength={500} value={rule.banner} onChange={event => update({ banner: event.target.value })} />
+            <input className="field w-full" type="url" placeholder="e.g. https://example.com/banner.png" maxLength={500} value={rule.banner} onChange={event => update({ banner: event.target.value })} />
           </label>
           <label className="grid gap-1 text-sm">Footer
-            <input className="field w-full" maxLength={120} value={rule.footer} onChange={event => update({ footer: event.target.value })} />
+            <input className="field w-full" maxLength={120} value={rule.footer} placeholder="e.g. Enjoy your stay" onChange={event => update({ footer: event.target.value })} />
           </label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.avatar} onChange={event => update({ avatar: event.target.checked })} /> Show member avatar</label>
           {!dm && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rule.card} onChange={event => update({ card: event.target.checked })} />
@@ -151,7 +153,8 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
       {saved && <p role="status" className="text-sm text-emerald-200">Message settings saved.</p>}
     </form>
     <section className="panel min-w-0 space-y-3">
-      <h3 className="font-semibold">Message preview</h3>
+      <h3 className="flex flex-wrap items-center gap-2 font-semibold">Message preview <SampleBadge /></h3>
+      <p className="muted text-xs">Variables are filled with sample values. Nothing is posted until a member joins or leaves.</p>
       <div className="rounded-lg bg-[#191925] p-3">
         <p className="text-sm font-semibold text-indigo-200">Prism</p>
         {embed ? <div className="mt-2 min-w-0 space-y-2 rounded border-l-4 bg-black/25 p-3" style={{ borderColor: rule.color }}>

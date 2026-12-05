@@ -89,7 +89,7 @@ function SuggestionQueue({ guildId, status, page, setPage }: { guildId: string; 
           <p className="whitespace-pre-wrap break-words text-sm">{entry.content}</p>
           {entry.note && <p className="muted whitespace-pre-wrap break-words text-sm">{entry.note}</p>}
           {entry.status === 'pending' && (reviewId === entry.id ? <div className="grid gap-2">
-            <TextField label="Note for the member" value={note} onChange={setNote} max={maxSuggestionReview} required={false} multiline />
+            <TextField label="Note for the member" example="Thanks! We’ll add this next week." value={note} onChange={setNote} max={maxSuggestionReview} required={false} multiline />
             <div className="flex flex-wrap gap-2">
               <button className="button min-h-11" type="button" disabled={busy} onClick={() => void review(entry.id, 'accepted')}>Accept</button>
               <button className="button min-h-11" type="button" disabled={busy} onClick={() => void review(entry.id, 'rejected')}>Decline</button>
