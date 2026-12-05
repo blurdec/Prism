@@ -4,6 +4,22 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="prism-music-design-preview"></a>
+
+## 5 ธันวาคม 2026 · Prism Music ใน Discord
+
+- `/setup` สร้างหมวด Prism Music ห้อง `#prism-music` และห้องเสียง โพสต์แผงที่อัปเดตตามคิว ใช้ advisory lock และ nonce กันการโพสต์ซ้ำ คงแบนเนอร์ Prism และการ์ดยืนยันเพลงแยกใน Discord
+- แถวควบคุมมี Stop, Previous, Pause/Resume, Next และ Shuffle แยกระดับเสียง −10/+10 ไว้อีกแถว ย้อนเพลงด้วยประวัติคิวไม่เกิน 20 รายการ Shuffle ใช้สิทธิ์ Manage Server ตามเดิม และ Volume จำกัด 0–100%
+- ปุ่มใช้ Discord HTTP Interactions แบบ defer และคิว PostgreSQL ของ `/music` บน main Worker ตรวจห้องข้อความ ตัวระบุแผง เพลงปัจจุบัน และสิทธิ์ในห้องเสียงก่อนแตะ Lavalink ใช้ interaction ID ของคิวเดิมกันประมวลผลซ้ำ ต้องลง migration `20261205000400_prism_music_panel_controls.sql` หลัง migration ของ `/music`
+- ไอคอนเป็น Lucide PNG ที่อัปโหลดให้ Discord App ผ่านสคริปต์เมื่อได้รับอนุมัติ หากยังไม่ได้ตั้ง ID จะใช้ชื่อปุ่มแทน [วิธีเปิดใช้](../apps/voice-worker/README.md#discord-music-panel-controls)
+- ตรวจ Voice Worker 45 เทสต์ เว็บเฉพาะ Music, Interactions และ Setup 28 เทสต์ พร้อม TypeScript และ lint ผ่าน ตรวจ migration และ RLS ใน PGlite ตรวจภาพ 320, 390 และ 1200 px ด้วย Chromium จาก payload ปุ่มจริงและข้อมูลเพลงตัวอย่าง
+- รุ่นถัดมาย้ายปุ่มขนส่งเพลง ระดับเสียง และลิงก์ห้องเสียงไปอยู่ใน Components V2 Container เดียวกับเพลงและแบนเนอร์ `/setup` โพสต์ Container โดยตรง และ Worker รองรับการอัปเดตทั้งการ์ดเก่าที่มี footer marker กับการ์ดใหม่ที่มี Text Display marker โดยตรวจเจ้าของข้อความก่อนแก้
+- เพิ่มปุ่ม EN/TH ข้างเมนูบน Navbar สาธารณะ คุกกี้ `prism-language` ใช้เลือกข้อความเดิมที่แปลไว้ ปรับภาษาเอกสารและ Open Graph ตามภาษาที่เลือก รักษา canonical เดิมและเริ่มต้นอังกฤษ พื้นที่ตั้งค่าเซิร์ฟเวอร์รายกิลด์และเนื้อหาคู่มือที่มีเฉพาะอังกฤษยังใช้ข้อความเดิม
+- เจ้าของอนุมัติปล่อยรุ่นนี้ ปุ่ม EN/TH ใช้กรอบ โฟกัส และเอฟเฟกต์ร่วมกับ Navbar และคงพื้นที่กดอย่างน้อย 44 px บนมือถือ ตรวจ lint, TypeScript, Production Build และเทสต์เว็บ/Worker ในเครื่องก่อน push
+- ใช้ Supabase Production ลง `20261205000300_prism_music_commands.sql` และ `20261205000400_prism_music_panel_controls.sql` แล้ว ตรวจ constraint สำหรับ Previous/Volume และยืนยันว่าเปิด RLS และปิดสิทธิ์ anon/authenticated
+- เว็บปล่อยผ่าน Vercel Git integration บน `main` ฝั่ง Discord ยังต้องเชื่อมโฮสต์ Music Worker และตั้ง `PRISM_MUSIC_DATABASE_URL` และ `PRISM_MUSIC_GUILD_IDS` ให้ตรงกับเว็บ จากนั้นลงทะเบียน `/setup` ในกิลด์ทดสอบและเริ่ม Worker/Lavalink ตาม [คู่มือ](../apps/voice-worker/README.md#discord-music-panel-controls) ไอคอน Discord App ยังรออัปโหลด ป้ายข้อความเป็น fallback
+
+
 <a id="public-dashboard-catalog"></a>
 
 ## 5 ธันวาคม 2026 · บอท Discord ส่วน G: ฟีเจอร์ที่เคยเป็น Planned

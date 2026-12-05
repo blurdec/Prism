@@ -1,7 +1,7 @@
 import { searchIdentifier } from './lavalink.js'
 
 type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'shuffle' | 'clear' | 'invalid' }
-export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number }
+export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number } | { type: 'previous' } | { type: 'volume'; value: number }
 
 export function parseCommand(content: string, prefix: string): Command | null {
   const message = content.trim()

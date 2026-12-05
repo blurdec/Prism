@@ -49,7 +49,7 @@ export function pageMetadata({ title, description, path, locale = 'en', index = 
     robots: index ? undefined : { index: false, follow: true },
     openGraph: {
       type: 'website',
-      locale: 'en_US',
+      locale: locale === 'th' ? 'th_TH' : 'en_US',
       siteName: 'Prism',
       title: socialTitle,
       description,

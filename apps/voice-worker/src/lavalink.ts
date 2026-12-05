@@ -2,7 +2,18 @@ import { LoadType, type Node, type Shoukaku, type Track as LavalinkTrack } from 
 import type { Track as CatalogTrack } from './catalog.js'
 
 export const minimumLavalinkVersion = '4.2.2'
-export type PlaybackTrack = { title: string; encoded: string }
+export type PlaybackTrack = { title: string; encoded: string; artist?: string; durationMs?: number; artworkUrl?: string }
+
+function soundCloudArtwork(value: string | undefined) {
+  if (!value || value.length > 512) return undefined
+  try {
+    const url = new URL(value)
+    if (url.protocol === 'https:' && url.hostname.endsWith('.sndcdn.com') && !url.port && !url.username && !url.password) return url.href
+  } catch {
+    // Invalid artwork does not affect playback.
+  }
+  return undefined
+}
 
 export function supportsDAVE(version: string) {
   const match = /^4\.(\d+)\.(\d+)$/.exec(version.trim())
@@ -45,7 +56,15 @@ export async function resolveTrack(node: Node, query: string, catalogTrack: Cata
   }
   if (typeof track?.encoded !== 'string' || !track.encoded) return null
   const title = catalogTrack?.title ?? (track.info.title?.replace(/[\p{C}]/gu, '').trim().slice(0, 150) || 'SoundCloud track')
-  return { title, encoded: track.encoded }
+  const artist = track.info.author?.replace(/[\p{C}]/gu, '').trim().slice(0, 100)
+  const durationMs = track.info.length
+  const artworkUrl = catalogTrack ? undefined : soundCloudArtwork(track.info.artworkUrl)
+  return {
+    title, encoded: track.encoded,
+    ...(artist && { artist }),
+    ...(Number.isSafeInteger(durationMs) && durationMs > 0 && { durationMs }),
+    ...(artworkUrl && { artworkUrl }),
+  }
 }
 
 export function trackHasRequest(track: object, id: string) {

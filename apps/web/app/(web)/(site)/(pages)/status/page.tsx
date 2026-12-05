@@ -1,4 +1,4 @@
-import { getLocale } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
 import { pageMetadata } from '@/lib/site-metadata'
 import { StatusBoard } from './status-board'
 
@@ -17,14 +17,14 @@ const copy = {
   },
 }
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   const { title, description } = copy[locale]
   return pageMetadata({ title, description, path: '/status', locale })
 }
 
-export default function StatusPage() {
-  const t = copy[getLocale()]
+export default async function StatusPage() {
+  const t = copy[await getLocale()]
   return (
     <main className="page-shell pb-16">
       <header className="page-head">

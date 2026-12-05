@@ -1,7 +1,8 @@
 import { ArrowRight, ArrowUpRight, BadgeCheck, LogIn, Plus } from 'lucide-react'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
-import { getLocale, localize, localizePath } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize, localizePath } from '@/lib/i18n'
 import { RetryButton } from '@/components/dashboard/retry-button'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
@@ -9,8 +10,8 @@ import { ServerPicker } from '@/components/dashboard/server-picker'
 import { getDashboard } from '@/lib/dashboard'
 import { readInviteResult } from '@/lib/discord/invite-result'
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   return pageMetadata({
     title: localize(locale, 'แดชบอร์ดแอดมิน', 'Admin dashboard'),
     description: localize(locale, 'เลือกเซิร์ฟเวอร์ Discord เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server to view activity and configure Prism.'),
@@ -28,7 +29,7 @@ function verifiedReturn(query: DashboardQuery) {
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<DashboardQuery> }) {
-  const locale = getLocale()
+  const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const [data, query] = await Promise.all([getDashboard(undefined, locale), searchParams])
   const { guilds, loginUrl, status } = data

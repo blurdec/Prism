@@ -1,10 +1,11 @@
-import { getLocale, localize } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 import { ArrowUpRight } from 'lucide-react'
 import { CommandDirectory } from '@/components/commands/command-directory'
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   return pageMetadata({
     locale, path: '/commands',
     title: localize(locale, 'คู่มือคำสั่ง Discord', 'Discord Command Guide'),
@@ -12,8 +13,8 @@ export function generateMetadata() {
   })
 }
 
-export default function CommandsPage() {
-  const locale = getLocale()
+export default async function CommandsPage() {
+  const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   return (
     <main className="page-shell pb-20">

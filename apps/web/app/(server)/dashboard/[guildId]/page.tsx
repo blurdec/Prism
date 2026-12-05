@@ -5,7 +5,7 @@ import { LiveOverview } from '@/components/dashboard/live-overview'
 import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
-import { getLocale, localize, localizePath } from '@/lib/i18n'
+import { defaultLocale, localize, localizePath } from '@/lib/i18n'
 import { ChevronsUpDown, ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
@@ -65,7 +65,7 @@ type GuildParams = Promise<{ guildId: string }>
 
 export async function generateMetadata({ params }: { params: GuildParams }) {
   const { guildId } = await params
-  const locale = getLocale()
+  const locale = defaultLocale
   return pageMetadata({
     title: localize(locale, 'จัดการเซิร์ฟเวอร์', 'Server settings'),
     description: localize(locale, 'จัดการเพลง ห้อง เครดิต และทิกเก็ตในแดชบอร์ด Prism', 'Manage music, channels, credits, and tickets in the Prism dashboard.'),
@@ -157,7 +157,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   if (request === 'economy') redirect('/dashboard/' + encodeURIComponent(guildId) + '?view=shards')
   const requested: Section = sections.find(section => section.id === request) ?? groups[0].items[0]
   const needsDatabase = ['overview', 'analytics', 'music'].includes(requested.id)
-  const locale = getLocale()
+  const locale = defaultLocale
   const t = (th: string, en: string) => localize(locale, th, en)
   const data = await getDashboard(guildId, locale, needsDatabase)
   // Managers see only the modules their role grants; admins see everything.

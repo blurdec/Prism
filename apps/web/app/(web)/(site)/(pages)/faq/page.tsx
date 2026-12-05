@@ -1,5 +1,6 @@
 import Link from '@/components/i18n/link'
-import { getLocale, localize } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize } from '@/lib/i18n'
 import { Activity, ArrowDown, ArrowUpRight, BookOpen, Boxes, ChevronDown, Headphones, MessageSquare, Users } from 'lucide-react'
 import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 import { readSupportInvite } from '@/lib/discord/support-invite'
@@ -10,8 +11,8 @@ const pageCopy = {
   en: { title: 'Frequently asked questions', description: 'Review the permissions Prism requests, learn how to enable features, and find support.' },
 }
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   return pageMetadata({ ...pageCopy[locale], path: '/faq', locale })
 }
 
@@ -40,8 +41,8 @@ const permissionGroups = [
 
 const textLink = 'text-link font-medium'
 
-export default function FaqPage() {
-  const locale = getLocale()
+export default async function FaqPage() {
+  const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const supportInvite = readSupportInvite()
   const questions = [

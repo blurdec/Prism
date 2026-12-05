@@ -1,9 +1,9 @@
 import { DemoTabs } from '@/components/demo/tabs'
 import { PreviewBadge } from '@/components/home/preview-badge'
-import { getLocale } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
 import { pageMetadata } from '@/lib/site-metadata'
 
-export function generateMetadata() {
+export async function generateMetadata() {
   return pageMetadata({
     title: 'Interactive Demo',
     description: 'Try the Prism music player, card games, and Discord channel setup in your browser.',
@@ -17,7 +17,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
   return (
     <main className="page-shell pb-16">
       <header className="page-head">
-        <div className="eyebrow"><PreviewBadge locale={getLocale()} /></div>
+        <div className="eyebrow"><PreviewBadge locale={await getLocale()} /></div>
         <h1>Try Prism</h1>
         <p>Try playback controls, play card games, or preview channel layouts with sample data. No Discord sign-in required.</p>
       </header>

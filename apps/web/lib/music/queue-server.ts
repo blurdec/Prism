@@ -53,7 +53,7 @@ export async function runMusicRequest(store: MusicStore, row: MusicRow, wait: Wa
     await wait.sleep(wait.stepMs)
     const outcome = await store.read(row.id).catch(() => null)
     if (outcome?.state === 'done' && outcome.result) {
-      return { content: outcome.result, components: outcome.playing ? musicButtons(row.locale === 'th') : undefined }
+      return { content: outcome.result, components: outcome.playing && (!row.query || row.action === 'play') ? musicButtons(row.locale === 'th') : undefined }
     }
     if (outcome?.state === 'running') claimed = true
   }

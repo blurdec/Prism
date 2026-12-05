@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { musicButtons, musicCommand, musicRow, parseMusicButton, parseMusicCommand } from '../lib/music/commands'
+import { musicButtons, musicCommand, musicRow, parseMusicButton, parseMusicCommand, parseMusicPanelButton } from '../lib/music/commands'
+
+test('music panel scopes buttons to the current request and validates volume bounds', () => {
+  const id = '00000000-0000-4000-8000-000000000001'
+  const channel = '123456789012345678'
+  const message = '223456789012345678'
+  assert.deepEqual(parseMusicPanelButton('prism:music:previous:' + id, channel, message),
+    { action: 'previous', query: `${id}:${channel}:${message}`, position: null })
+  assert.equal(parseMusicPanelButton('prism:music:volume:' + id + ':0', channel, message)?.position, 0)
+  assert.equal(parseMusicPanelButton('prism:music:volume:' + id + ':101', channel, message), null)
+  assert.equal(parseMusicPanelButton('prism:music:pause:' + id + ':50', channel, message), null)
+})
 
 const data = (name: string, options: unknown[] = []) => ({ name: 'music', options: [{ type: 1, name, options }] })
 

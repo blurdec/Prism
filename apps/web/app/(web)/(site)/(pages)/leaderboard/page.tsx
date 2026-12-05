@@ -1,6 +1,7 @@
 import { ArrowUpRight, Coins, Crown, Gem, Mic, Radar, Shield, Signal } from "lucide-react";
 import Link from "@/components/i18n/link";
-import { getLocale, localize, type Locale } from "@/lib/i18n";
+import { getLocale } from '@/lib/site-locale'
+import { localize, type Locale } from '@/lib/i18n'
 import type { ReactNode } from "react";
 import { pageMetadata } from "@/lib/site-metadata";
 import { readLeaderboard } from "@/lib/leaderboard/database";
@@ -10,8 +11,8 @@ import styles from "./leaderboard.module.css";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata() {
-  const locale = getLocale();
+export async function generateMetadata() {
+  const locale = await getLocale();
   return pageMetadata({
     title: localize(locale, "กระดานอันดับ", "Leaderboard"),
     description: localize(locale, "ดูผู้นำด้านเครดิต เลเวล และกิจกรรมเสียง พร้อมการ์ด Legendary และ Prism Mythic ที่ค้นพบในเซิร์ฟเวอร์ Prism", "Compare credit, level, and voice rankings and see Legendary and Prism Mythic cards discovered in Prism servers."),
@@ -56,7 +57,7 @@ function RankList({ rows, empty, locale }: { rows: { name?: string; score: React
 }
 
 export default async function LeaderboardPage({ searchParams }: { searchParams: Promise<{ server?: string | string[] }> }) {
-  const locale = getLocale();
+  const locale = await getLocale();
   const { server } = await searchParams;
   const t = (th: string, en: string) => localize(locale, th, en);
   const number = new Intl.NumberFormat(locale);

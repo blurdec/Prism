@@ -2,6 +2,9 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/jetbrains-mono'
+import '@fontsource/ibm-plex-sans-thai/400.css'
+import '@fontsource/ibm-plex-sans-thai/600.css'
+import '@fontsource/ibm-plex-sans-thai/700.css'
 import '../globals.css'
 import '../landing.css'
 import '../product.css'
@@ -13,7 +16,8 @@ import { PublicAnalytics } from '@/components/shell/public-analytics'
 import { Footer, Navigation } from '@/components/shell/navigation'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { readVoteUrl } from '@/lib/discord/vote-url'
-import { getLocale, localize } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize } from '@/lib/i18n'
 import { pageMetadata, prismIcons } from '@/lib/site-metadata'
 
 type LayoutProps = { children: ReactNode }
@@ -21,12 +25,12 @@ type LayoutProps = { children: ReactNode }
 const splashOnce = "try{if(sessionStorage.getItem('prism-splash'))document.documentElement.setAttribute('data-splash-seen','')}catch(e){}"
 
 
-export function generateMetadata(): Metadata {
-  const locale = getLocale()
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
   return {
     ...pageMetadata({
       title: 'Prism',
-      description: 'Elevate your Discord community.',
+      description: localize(locale, 'ดูแลชุมชน Discord ของคุณด้วย Prism', 'Elevate your Discord community.'),
       path: '/',
       locale,
     }),
@@ -36,7 +40,7 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function SiteLayout({ children }: LayoutProps) {
-  const locale = getLocale()
+  const locale = await getLocale()
 
   const links = { supportInvite: readSupportInvite(), voteUrl: readVoteUrl() }
   return <html lang={locale} suppressHydrationWarning>

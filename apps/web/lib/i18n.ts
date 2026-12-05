@@ -1,17 +1,14 @@
 import { guidePath, guides } from './docs'
 
-// Legacy localized records remain readable while all public surfaces use English.
 export type Locale = 'en' | 'th'
 export type Localized<T = string> = Record<Locale, T>
 
 export const defaultLocale: Locale = 'en'
 
-export function getLocale(): Locale {
-  return defaultLocale
-}
+export const siteLocaleCookie = 'prism-language'
 
-export function localize<T>(_locale: Locale, _th: T, en: T): T {
-  return en
+export function localize<T>(locale: Locale, th: T, en: T): T {
+  return locale === 'th' ? th : en
 }
 
 export function pagePath(path: string): string {

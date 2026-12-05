@@ -6,7 +6,7 @@ import { isSnowflake } from '../../types/discord'
 // so the website queues each request in prism.music_commands and the worker writes the reply back.
 export const musicActions = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove'] as const
 export type MusicAction = typeof musicActions[number]
-export type MusicRequest = { action: MusicAction; query: string | null; position: number | null }
+export type MusicRequest = { action: MusicAction | 'previous' | 'volume'; query: string | null; position: number | null }
 
 const sub = (name: MusicAction, description: string, options: NonNullable<GuildCommand['options']> = []) => ({ type: 1, name, description, options })
 
@@ -50,6 +50,13 @@ const buttonActions = ['pause', 'resume', 'skip', 'stop', 'queue'] as const sati
 export function parseMusicButton(customId: string): MusicRequest | null {
   const action = customId.startsWith(musicButtonPrefix) ? customId.slice(musicButtonPrefix.length) : ''
   return buttonActions.some(item => item === action) ? { action: action as MusicAction, query: null, position: null } : null
+}
+
+export function parseMusicPanelButton(customId: string, channelId: string, messageId: string): MusicRequest | null {
+  if (!isSnowflake(channelId) || !isSnowflake(messageId)) return null
+  const match = /^prism:music:(stop|previous|pause|resume|skip|shuffle|volume):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(?::(0|[1-9][0-9]?|100))?$/.exec(customId)
+  if (!match?.[1] || (match[1] === 'volume') !== (match[3] !== undefined)) return null
+  return { action: match[1] as MusicRequest['action'], query: `${match[2]}:${channelId}:${messageId}`, position: match[3] === undefined ? null : Number(match[3]) }
 }
 
 export function musicButtons(thai: boolean) {

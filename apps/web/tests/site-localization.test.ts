@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { configuredVoteUrl } from '../lib/discord/vote-config'
-import { getLocale, localize, localizePath, publicPages } from '../lib/i18n'
+import { defaultLocale, localize, localizePath, publicPages } from '../lib/i18n'
 import { pageMetadata } from '../lib/site-metadata'
 import sitemap from '../app/sitemap'
 
-test('English is the only public language and links use canonical paths', () => {
-  assert.equal(getLocale(), 'en')
-  assert.equal(localize('th', 'Thai', 'English'), 'English')
+test('English is the default, Thai selects Thai copy and both use canonical paths', () => {
+  assert.equal(defaultLocale, 'en')
+  assert.equal(localize('en', 'Thai', 'English'), 'English')
+  assert.equal(localize('th', 'Thai', 'English'), 'Thai')
   assert.equal(localizePath('/en/demo?tab=rooms#preview', 'en'), '/demo?tab=rooms#preview')
   assert.equal(localizePath('/th/premium', 'th'), '/plans')
   assert.equal(localizePath('/', 'en'), '/')

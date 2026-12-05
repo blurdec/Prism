@@ -50,7 +50,7 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
     if (!current) calls.push(write(base, 'POST', { type: 1, name: command.name, ...definition, contexts: [0] }))
     else if (current.shape !== commandShape(definition)) calls.push(write(`${base}/${current.id}`, 'PATCH', definition))
   }
-  for (const item of existing) if (!desired.some(command => command.name === item.name)) calls.push(write(`${base}/${item.id}`, 'DELETE'))
+  for (const item of existing) if (item.name !== 'setup' && !desired.some(command => command.name === item.name)) calls.push(write(`${base}/${item.id}`, 'DELETE'))
   const results = await Promise.allSettled(calls)
   let failed = 0
   for (const result of results) {

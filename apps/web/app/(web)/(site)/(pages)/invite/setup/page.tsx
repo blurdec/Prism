@@ -1,9 +1,10 @@
 import Link from '@/components/i18n/link'
-import { getLocale, localize } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   return pageMetadata({
     title: localize(locale, 'เชื่อมต่อ Discord', 'Discord setup'),
     description: localize(locale, 'สถานะลิงก์เชิญ Prism เข้า Discord', 'See the status of the Prism Discord invite.'),
@@ -11,8 +12,8 @@ export function generateMetadata() {
   })
 }
 
-export default function InviteSetupPage() {
-  const locale = getLocale()
+export default async function InviteSetupPage() {
+  const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   return (
     <main className="page-shell pb-16">

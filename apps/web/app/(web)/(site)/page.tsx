@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { ArrowRight, BookOpen, LayoutDashboard, LifeBuoy, Plus, UserPlus } from 'lucide-react'
 import { AvailabilityBadge } from '@/components/product/availability'
 import type { Availability } from '@/lib/product'
-import { getLocale, localize, localizePath } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
 import { previewDashboard } from '@/lib/dashboard/preview'
 import { readSupportInvite } from '@/lib/discord/support-invite'
@@ -12,8 +13,8 @@ import { DiscordPreview } from '@/components/home/discord-preview'
 import { ProductShowcase } from '@/components/product/showcase'
 import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 
-export default function Home() {
-  const locale = getLocale()
+export default async function Home() {
+  const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const href = (path: string) => localizePath(path, locale)
   const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: new URL(href('/'), siteUrl).href, inLanguage: locale }

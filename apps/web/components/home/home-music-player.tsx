@@ -4,6 +4,8 @@ import Image from 'next/image'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { formatTime } from '@/components/demo/tracks'
+import { useLocale } from '@/components/i18n/locale-provider'
+import { localize } from '@/lib/i18n'
 
 // Official music videos, all checked to allow embedding.
 const queue = [
@@ -43,6 +45,8 @@ function loadYouTubeApi() {
 }
 
 export function HomeMusicPlayer() {
+  const locale = useLocale()
+  const t = (th: string, en: string) => localize(locale, th, en)
   const mount = useRef<HTMLDivElement>(null)
   const player = useRef<YTPlayer | null>(null)
   const [index, setIndex] = useState(0)
@@ -51,7 +55,7 @@ export function HomeMusicPlayer() {
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'video' | 'network' | null>(null)
   const indexRef = useRef(index)
   indexRef.current = index
   const track = queue[index] ?? queue[0]
@@ -71,7 +75,7 @@ export function HomeMusicPlayer() {
 
   async function start(next: number) {
     setStarted(true)
-    setError('')
+    setError(null)
     try {
       const YT = await loadYouTubeApi()
       if (!mount.current || player.current) return
@@ -92,12 +96,12 @@ export function HomeMusicPlayer() {
             // 0 = ended: continue with the next track, stop after the last one.
             if (data === 0 && indexRef.current < queue.length - 1) select(indexRef.current + 1, true)
           },
-          onError: () => { setPlaying(false); setError('This video can’t be played here. Try another track.') },
+          onError: () => { setPlaying(false); setError('video') },
         },
       })
     } catch {
       setStarted(false)
-      setError('YouTube couldn’t load. Check your connection and press Play again.')
+      setError('network')
     }
   }
 
@@ -107,7 +111,7 @@ export function HomeMusicPlayer() {
     setIndex(next)
     setPosition(0)
     setDuration(0)
-    setError('')
+    setError(null)
     if (!player.current) return play && !started ? void start(next) : undefined
     if (play) player.current.loadVideoById(nextTrack.id)
     else player.current.cueVideoById(nextTrack.id)
@@ -119,14 +123,14 @@ export function HomeMusicPlayer() {
     else player.current.playVideo()
   }
 
-  return <div className="sound-lab" role="group" aria-label="Prism Sound Lab music player">
+  return <div className="sound-lab" role="group" aria-label={t('เครื่องเล่นเพลง Prism Sound Lab', 'Prism Sound Lab music player')}>
     <div className="sound-backdrop" aria-hidden><Image unoptimized key={track.id} src={cover(track.id, 'mqdefault')} alt="" fill sizes="1px" /></div>
     <section className="sound-deck" aria-labelledby="sound-deck-heading">
       <div className="sound-screen">
         {/* The YouTube player replaces this element on first play and stays visible, as YouTube's terms require. */}
         <div ref={mount} />
         {/* The cover stays on top until the player is ready, then fades out. */}
-        {!ready && <button type="button" className="sound-poster" data-loading={started || undefined} disabled={started} onClick={() => void start(index)} aria-label={`Play ${track.title} by ${track.artist}`}>
+        {!ready && <button type="button" className="sound-poster" data-loading={started || undefined} disabled={started} onClick={() => void start(index)} aria-label={t(`เล่น ${track.title} โดย ${track.artist}`, `Play ${track.title} by ${track.artist}`)}>
           <Image unoptimized src={cover(track.id, 'maxresdefault')} alt="" fill sizes="(max-width: 670px) 100vw, 60vw" />
           <span className="sound-poster-play" aria-hidden><Play size={26} fill="currentColor" /></span>
         </button>}
@@ -137,15 +141,15 @@ export function HomeMusicPlayer() {
           <h3 id="sound-deck-heading">{track.title}</h3>
         </div>
         <div className="sound-controls">
-          <button type="button" aria-label="Previous track" disabled={index === 0} onClick={() => select(index - 1, playing)}><SkipBack size={18} strokeWidth={2} absoluteStrokeWidth aria-hidden /></button>
-          <button type="button" className="sound-play" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlayback}>
+          <button type="button" aria-label={t('เพลงก่อนหน้า', 'Previous track')} disabled={index === 0} onClick={() => select(index - 1, playing)}><SkipBack size={18} strokeWidth={2} absoluteStrokeWidth aria-hidden /></button>
+          <button type="button" className="sound-play" aria-label={playing ? t('พักเพลง', 'Pause') : t('เล่นเพลง', 'Play')} onClick={togglePlayback}>
             {playing ? <Pause size={20} fill="currentColor" aria-hidden /> : <Play size={20} fill="currentColor" aria-hidden />}
           </button>
-          <button type="button" aria-label="Next track" disabled={index === queue.length - 1} onClick={() => select(index + 1, playing)}><SkipForward size={18} strokeWidth={2} absoluteStrokeWidth aria-hidden /></button>
+          <button type="button" aria-label={t('เพลงถัดไป', 'Next track')} disabled={index === queue.length - 1} onClick={() => select(index + 1, playing)}><SkipForward size={18} strokeWidth={2} absoluteStrokeWidth aria-hidden /></button>
         </div>
       </div>
       <div className="sound-seek">
-        <input type="range" aria-label="Playback position" min={0} max={duration || 1} step={0.1} value={position}
+        <input type="range" aria-label={t('ตำแหน่งการเล่นเพลง', 'Playback position')} min={0} max={duration || 1} step={0.1} value={position}
           disabled={!duration} style={{ '--progress': `${duration ? (position / duration) * 100 : 0}%` } as CSSProperties}
           onChange={event => {
             const seconds = Number(event.target.value)
@@ -154,17 +158,19 @@ export function HomeMusicPlayer() {
           }} />
         <div><span>{formatTime(position)}</span><span>{duration ? formatTime(duration) : '–:––'}</span></div>
       </div>
-      {error && <p role="alert" className="sound-error">{error}</p>}
+      {error && <p role="alert" className="sound-error">{error === 'video'
+        ? t('เล่นวิดีโอนี้ไม่ได้ ลองเลือกเพลงอื่น', 'This video can’t be played here. Try another track.')
+        : t('โหลด YouTube ไม่สำเร็จ ตรวจการเชื่อมต่อแล้วกดเล่นอีกครั้ง', 'YouTube couldn’t load. Check your connection and press Play again.')}</p>}
     </section>
     <section className="sound-queue" aria-labelledby="sound-queue-heading">
-      <h3 id="sound-queue-heading" className="sound-queue-title">Queue</h3>
+      <h3 id="sound-queue-heading" className="sound-queue-title">{t('คิวเพลง', 'Queue')}</h3>
       <ul>
         {queue.map((item, next) => (
           <li key={item.id}>
             <button type="button" aria-pressed={index === next} onClick={() => select(next, true)}>
               <span className="sound-thumb"><Image unoptimized src={cover(item.id, 'mqdefault')} alt="" width={320} height={180} loading="lazy" /></span>
               <span className="sound-track-text"><strong>{item.title}</strong><span>{item.artist}</span></span>
-              {index === next && playing && <span className="sound-eq" aria-label="Now playing"><i /><i /><i /></span>}
+              {index === next && playing && <span className="sound-eq" aria-label={t('กำลังเล่น', 'Now playing')}><i /><i /><i /></span>}
             </button>
           </li>
         ))}

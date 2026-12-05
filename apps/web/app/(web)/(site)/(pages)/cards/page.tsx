@@ -1,9 +1,10 @@
-import { getLocale, localize } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 import { CardCodex } from "@/components/cards/card-codex";
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   return pageMetadata({
     locale, path: '/cards',
     title: localize(locale, 'คลังการ์ดสะสม', 'Card Codex'),
@@ -11,6 +12,6 @@ export function generateMetadata() {
   })
 }
 
-export default function CardsPage() {
+export default async function CardsPage() {
   return <CardCodex />;
 }

@@ -1,9 +1,10 @@
 import { FeatureDetail } from '@/components/features/feature-detail'
-import { getLocale, localize } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   return pageMetadata({
     locale,
     title: localize(locale, 'จัดห้อง Discord ด้วยเทมเพลต', 'Discord channel templates'),
@@ -12,6 +13,6 @@ export function generateMetadata() {
   })
 }
 
-export default function RoomsPage() {
-  return <FeatureDetail locale={getLocale()} feature="rooms" />
+export default async function RoomsPage() {
+  return <FeatureDetail locale={await getLocale()} feature="rooms" />
 }

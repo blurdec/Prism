@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { PlaybackTrack } from './lavalink.js'
 
 export type Request = { track: PlaybackTrack; requestedBy: string; id: string }
@@ -6,6 +7,20 @@ const queueLimit = 20
 export class MusicQueue {
   current: Request | null = null
   private readonly queued: Request[] = []
+  private readonly history: Request[] = []
+
+  get canGoBack() {
+    return !!this.current && this.history.length > 0 && this.queued.length < queueLimit
+  }
+
+  previous(): Request | null {
+    if (!this.current || !this.canGoBack) return null
+    const prior = this.history.pop()
+    if (!prior) return null
+    this.queued.unshift({ ...this.current, id: randomUUID() })
+    this.current = { ...prior, id: randomUUID() }
+    return this.current
+  }
 
   get waiting(): readonly Request[] {
     return this.queued
@@ -40,6 +55,10 @@ export class MusicQueue {
   }
 
   next(): Request | null {
+    if (this.current) {
+      this.history.push(this.current)
+      if (this.history.length > queueLimit) this.history.shift()
+    }
     this.current = this.queued.shift() ?? null
     return this.current
   }

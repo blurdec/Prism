@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { log } from './log.js'
-import { Client, Events, GatewayIntentBits, PermissionFlagsBits, ChannelType, type Guild, type GuildMember, type Message, type VoiceChannel } from 'discord.js'
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, ComponentType, Events, GatewayIntentBits, MessageFlags, PermissionFlagsBits, ChannelType, type Guild, type GuildMember, type Message, type VoiceChannel } from 'discord.js'
 import postgres from 'postgres'
 import { Connectors, Shoukaku, type Player } from 'shoukaku'
 import { readCatalog, type Track as CatalogTrack } from './catalog.js'
@@ -9,7 +9,9 @@ import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
 import { sqlMusicQueueStore, startMusicQueue, type QueuedRequest, type Reply } from './music-queue.js'
 import { assertLavalinkVersion, closeLavalink, resolveTrack, trackHasRequest } from './lavalink.js'
-import { MusicQueue } from './queue.js'
+import { MusicQueue, type Request as TrackRequest } from './queue.js'
+import { musicPanel, musicQueueEmbed, musicRequestEmbed, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
+import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
 import { startShardReporter } from './shard-status.js'
 
 type PlaybackCommand = Exclude<Command, { type: 'help' | 'ping' | 'list' | 'invalid' }>
@@ -28,6 +30,7 @@ const client = new Client({ intents: [
 async function run() {
   const config = readWorkerConfig(process.env)
   const queueUrl = readMusicQueueUrl(process.env)
+  const panelIcons = musicIcons(process.env.PRISM_MUSIC_ICON_IDS)
   const catalog = config.catalogPath ? await readCatalog(config.catalogPath) : new Map<string, CatalogTrack>()
   await assertLavalinkVersion(config.origin, config.password)
 
@@ -56,12 +59,84 @@ async function run() {
     return result
   }
 
+  const panelTimers = new Map<string, NodeJS.Timeout>()
+  const panelRevisions = new Map<string, string>()
+  const dirtyPanels = new Set<string>()
+
+  function findSetupRoom(guildId: string) {
+    const guild = client.guilds.cache.get(guildId)
+    const rooms = guild?.channels.cache.filter(channel => channel.type === ChannelType.GuildText
+      && channel.name === 'prism-music' && channel.parent?.name === 'Prism Music' && setupPanelMessageId(channel.topic))
+    if (rooms?.size !== 1) return null
+    const room = rooms.first()
+    return room?.type === ChannelType.GuildText ? room : null
+  }
+
+  function refreshSetupPanel(guildId: string) {
+    if (shuttingDown) return
+    if (panelTimers.has(guildId)) {
+      dirtyPanels.add(guildId)
+      return
+    }
+    const timer = setTimeout(() => {
+      dirtyPanels.delete(guildId)
+      void (async () => {
+        const channel = findSetupRoom(guildId)
+        if (!channel) return
+        const id = setupPanelMessageId(channel.topic)
+        if (!id) return
+        const session = sessions.get(guildId)
+        const request = session?.queue.current
+        const track = request?.track ?? null
+        const embed = musicQueueEmbed(track, session?.queue.waiting.map(request => request.track) ?? [],
+          { paused: session?.player.paused ?? false, position: session?.player.position ?? 0 }, config.prefix)
+        const voice = session ? channel.guild.channels.cache.get(session.channelId)
+          : channel.guild.channels.cache.find(item => item.type === ChannelType.GuildVoice
+            && item.name === 'Prism Music' && item.parentId === channel.parentId)
+        const rows: ActionRowBuilder<ButtonBuilder>[] = []
+        if (queueUrl && request && session) {
+          embed.addFields({ name: 'Volume', value: `${session.player.volume}%` })
+          rows.push(...playbackRows({ id: request.id, paused: session.player.paused, previous: session.queue.canGoBack,
+            waiting: session.queue.waiting.length, volume: session.player.volume }, panelIcons))
+        }
+        if (voice) {
+          rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link)
+            .setLabel('Open voice room').setURL(`https://discord.com/channels/${guildId}/${voice.id}`)))
+        }
+        if (!track) {
+          embed.setTitle('What would you like to hear?')
+          if (voice) embed.setDescription(`The queue is empty. Join <#${voice.id}> and request a song with \`${config.prefix} play <song title>\`.`)
+        }
+        const panel = musicPanel(embed, track ? (session?.player.paused ? 'Paused' : 'Now playing') : 'Ready to play', rows)
+        const stamp = id + ':' + JSON.stringify(panel.toJSON())
+        if (panelRevisions.get(guildId) === stamp) return
+        const message = await channel.messages.fetch({ message: id, cache: false, force: true })
+        const isSetupPanel = message.embeds.some(embed => embed.footer?.text === setupPanelMarker)
+          || message.components.some(component => component.type === ComponentType.Container
+            && component.components.some(item => item.type === ComponentType.TextDisplay && item.content === setupPanelCaption))
+        if (message.author.id !== client.user?.id || !isSetupPanel) return
+        await message.edit({ content: null, embeds: [], flags: MessageFlags.IsComponentsV2, components: [panel],
+          allowedMentions: { parse: [], repliedUser: false } })
+        panelRevisions.set(guildId, stamp)
+      })().catch(() => log.warn('Prism could not refresh the Discord music panel.')).finally(() => {
+        panelTimers.delete(guildId)
+        if (dirtyPanels.delete(guildId)) refreshSetupPanel(guildId)
+      })
+    }, 1_000)
+    timer.unref()
+    panelTimers.set(guildId, timer)
+  }
+
   async function disconnect(guildId: string, expected?: Session) {
     const session = sessions.get(guildId)
     if (!session || (expected && expected !== session)) return
     sessions.delete(guildId)
     if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
-    await lavalink.leaveVoiceChannel(guildId)
+    try {
+      await lavalink.leaveVoiceChannel(guildId)
+    } finally {
+      refreshSetupPanel(guildId)
+    }
   }
 
   async function playNext(guildId: string, session: Session, stopWhenEmpty = false) {
@@ -85,14 +160,20 @@ async function run() {
         }).catch(() => log.error('Prism could not close an idle Lavalink player.'))
       }, 30_000)
       session.disconnectTimer.unref()
+      refreshSetupPanel(guildId)
       return
     }
 
+    await playTrack(guildId, session, request)
+  }
+
+  async function playTrack(guildId: string, session: Session, request: TrackRequest) {
     try {
       await session.player.playTrack({
         track: { encoded: request.track.encoded, userData: { prismRequestId: request.id } },
         paused: false,
       })
+      refreshSetupPanel(guildId)
     } catch (error) {
       // An uncertain REST result must not leave a phantom current track or start another one.
       await disconnect(guildId, session)
@@ -160,7 +241,8 @@ async function run() {
       if (!session.queue.add({ id: randomUUID(), track, requestedBy: member.id })) return say('queueFull', {}, true)
       const alreadyPlaying = session.queue.current !== null
       if (!alreadyPlaying) await playNext(guildId, session)
-      return say(alreadyPlaying ? 'added' : 'nowPlaying', { title: track.title }, true)
+      return { ...say(alreadyPlaying ? 'added' : 'nowPlaying', { title: track.title }, true),
+        notice: { track, position: alreadyPlaying ? session.queue.waiting.length : 0 } }
     }
 
     if (!session?.queue.current) {
@@ -195,6 +277,18 @@ async function run() {
       return say('stopped')
     }
     if (!nodeVersionVerified) return say('reconnecting', {}, true)
+    if (command.type === 'previous') {
+      const prior = session.queue.previous()
+      if (!prior) return say('noPrevious', {}, true)
+      await playTrack(guildId, session, prior)
+      return say('nowPlaying', { title: prior.track.title }, true)
+    }
+    if (command.type === 'volume') {
+      const { lower, higher } = volumeSteps(session.player.volume)
+      if (command.value === session.player.volume || (command.value !== lower && command.value !== higher)) return say('stalePanel', {}, true)
+      await session.player.setGlobalVolume(command.value)
+      return say('volumeSet', { volume: command.value }, true)
+    }
     if (command.type === 'skip') {
       await playNext(guildId, session, true)
       return session.queue.current ? say('skipped', { title: session.queue.current.track.title }, true) : say('skippedEmpty')
@@ -222,18 +316,41 @@ async function run() {
       return
     }
     const reply = await handle(message.guild, message.member, command, 'en')
-    await send(reply.text)
+    const bot = message.guild.members.me
+    const embedAllowed = bot && message.channel.permissionsFor(bot)?.has(PermissionFlagsBits.EmbedLinks)
+    const session = sessions.get(message.guildId)
+    const embed = reply.notice ? musicRequestEmbed(reply.notice.track, reply.notice.position)
+      : command.type === 'queue' && reply.playing && session ? musicQueueEmbed(session.queue.current?.track ?? null,
+        session.queue.waiting.map(item => item.track), session.player, config.prefix)
+        : null
+    if (embed && embedAllowed) await message.reply({ embeds: [embed], allowedMentions: { parse: [], repliedUser: false } })
+    else await send(reply.text)
   }
 
   async function handleQueued(request: QueuedRequest): Promise<Reply> {
     const guild = client.guilds.cache.get(request.guildId)
-    const member = guild ? await guild.members.fetch(request.userId).catch(() => null) : null
+    const member = guild ? await guild.members.fetch({ user: request.userId, force: !!request.panel }).catch(() => null) : null
     if (!guild || !member) return { text: text(request.locale, 'notInServer'), playing: false }
     const command = request.command
     if (command.type === 'help' || command.type === 'ping' || command.type === 'list' || command.type === 'invalid') {
       return { text: text(request.locale, 'failed'), playing: false }
     }
-    return serialize(request.guildId, () => handle(guild, member, command, request.locale))
+    return serialize(request.guildId, async () => {
+      try {
+        if (request.panel) {
+          const room = findSetupRoom(guild.id)
+          const session = sessions.get(guild.id)
+          if (room?.id !== request.panel.channelId || setupPanelMessageId(room.topic) !== request.panel.messageId
+            || !session || session.queue.current?.id !== request.panel.requestId
+            || (command.type === 'pause' && session.player.paused) || (command.type === 'resume' && !session.player.paused)) {
+            return { text: text(request.locale, 'stalePanel'), playing: !!session?.queue.current }
+          }
+        }
+        return await handle(guild, member, command, request.locale)
+      } finally {
+        refreshSetupPanel(guild.id)
+      }
+    })
   }
 
   lavalink.on('close', () => {
@@ -273,7 +390,10 @@ async function run() {
     void serialize(key, () => handleMessage(message, command)).catch(() => {
       log.error('A Prism music command failed.')
       void message.reply({ content: 'Could not complete the music command.', allowedMentions: { parse: [], repliedUser: false } }).catch(() => {})
-    }).finally(() => busyGuilds.delete(key))
+    }).finally(() => {
+      busyGuilds.delete(key)
+      if (!['help', 'invalid', 'ping', 'list', 'queue'].includes(command.type)) refreshSetupPanel(key)
+    })
   })
 
   client.on(Events.VoiceStateUpdate, (_, state) => {
@@ -283,7 +403,10 @@ async function run() {
       void serialize(state.guild.id, () => disconnect(state.guild.id, session)).catch(() => {})
     }
   })
-  client.once(Events.ClientReady, () => log.info('Prism Music connected to the Discord Gateway.'))
+  client.once(Events.ClientReady, () => {
+    log.info('Prism Music connected to the Discord Gateway.')
+    for (const guildId of config.guildIds) refreshSetupPanel(guildId)
+  })
   client.on(Events.Error, () => log.error('Discord Gateway connection error.'))
 
   const stopShardReporter = startShardReporter(client, () => nodeVersionVerified ? 'ready' : 'connecting')
@@ -305,6 +428,8 @@ async function run() {
     if (shuttingDown) return
     shuttingDown = true
     stopShardReporter()
+    for (const timer of panelTimers.values()) clearTimeout(timer)
+    panelTimers.clear()
     musicQueue?.stop()
     void queueSql?.end({ timeout: 5 }).catch(() => {})
     if (reconnectTimer) clearTimeout(reconnectTimer)

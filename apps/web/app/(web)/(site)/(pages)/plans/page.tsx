@@ -1,16 +1,17 @@
-import { getLocale, localize, localizePath } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize, localizePath } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 
 import { AvailabilityBadge } from '@/components/product/availability'
 import { features } from '@/lib/product'
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   return pageMetadata({ title: localize(locale, 'แผนใช้งาน Prism', 'Prism plans'), description: localize(locale, 'ฟีเจอร์ในแผนฟรีและแผนพัฒนา', 'See what is included for free and what is on the roadmap.'), path: '/plans', locale })
 }
 
-export default function PlansPage() {
-  const locale = getLocale()
+export default async function PlansPage() {
+  const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   return <main className="page-shell product-page">
     <header className="product-page-header"><h1>{t('เริ่มใช้ฟรีกับ Prism', 'Start with Prism for free')}</h1><p>{t('ดูสิ่งที่เปิดให้ใช้และข้อจำกัดของเบต้าก่อนติดตั้ง', 'See what you can use today and review beta limits before installing.')}</p></header>

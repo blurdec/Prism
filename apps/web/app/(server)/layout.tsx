@@ -6,7 +6,7 @@ import '../globals.css'
 import '../landing.css'
 import '../product.css'
 import { LocaleProvider } from '@/components/i18n/locale-provider'
-import { getLocale, localize } from '@/lib/i18n'
+import { defaultLocale, localize } from '@/lib/i18n'
 import { prismIcons, siteUrl } from '@/lib/site-metadata'
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 }
 
 export default function ServerLayout({ children }: { children: ReactNode }) {
-  const locale = getLocale()
+  const locale = defaultLocale
   return (
     <html lang={locale}>
       <body>

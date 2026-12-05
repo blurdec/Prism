@@ -1,0 +1,149 @@
+import 'server-only'
+import type { InteractionContext, Runtime } from '@/lib/community/runtime'
+import { database } from '@/lib/dashboard/database'
+import { channelPermissions, permissionBits as p } from '@/lib/discord/permissions'
+import { readChannelPermissionContext } from '@/lib/notifications/discord'
+import { isRecord } from '@/lib/notifications/template'
+import { nonceFor } from '@/lib/safety/engine'
+import { has } from '@/lib/safety/request'
+import { readSetupContext, type SetupContext } from '@/lib/server-setup/discord'
+import { isSnowflake } from '@/types/discord'
+
+const marker = 'Prism Music · Setup panel'
+const caption = '-# ' + marker
+const artwork = 'https://prism-bot-community.vercel.app/brand/'
+const categoryName = 'Prism Music'
+const textName = 'prism-music'
+const voiceName = 'Prism Music'
+
+async function write(rt: Runtime, path: string, payload: Record<string, unknown>, actor: string) {
+  const response = await rt.discord(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': encodeURIComponent('Prism music setup by Discord user ' + actor) },
+    body: JSON.stringify(payload),
+  })
+  if (response.status === 429) {
+    const retry = Number(response.headers.get('retry-after'))
+    await response.body?.cancel().catch(() => {})
+    throw new Error(Number.isFinite(retry) && retry > 0 ? `Discord is rate-limiting setup. Retry in ${Math.ceil(retry)} seconds.` : 'Discord is rate-limiting setup. Try again shortly.')
+  }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error('Discord rejected a setup action. Check Prism’s permissions and channel limits.')
+  }
+  const result: unknown = await response.json()
+  if (!isRecord(result) || !isSnowflake(result.id)) throw new Error('Discord did not confirm the setup action. Run /setup again to recover.')
+  return result.id
+}
+
+type Panel = { channelId: string; messageId: string }
+type ChannelAccess = (channelId: string) => Promise<{ topic: string } | null>
+type ReadSetup = () => Promise<SetupContext | null>
+type Provisioned = { panel: Panel | null; content: string }
+
+export async function provisionMusicRooms(
+  rt: Runtime, ctx: InteractionContext, saved: Panel | null, readSetup: ReadSetup, canPost: ChannelAccess,
+): Promise<Provisioned> {
+  const setup = await readSetup()
+  if (!setup || !has(BigInt(setup.snapshot.shared), p.MANAGE_CHANNELS)) {
+    return { panel: null, content: 'You and Prism both need Manage Channels to set up the music rooms.' }
+  }
+  const { guildId, member } = ctx
+  const channels = setup.snapshot.channels
+  const guildChannels = `/guilds/${guildId}/channels`
+  async function ensure(name: string, type: number, parentId: string | null) {
+    const matches = channels.filter(channel => channel.type === type && channel.name === name && channel.parentId === parentId)
+    if (matches.length > 1) throw new Error(`More than one “${name}” exists under the same category. Choose unique room names before running /setup again.`)
+    return matches[0]?.id ?? write(rt, guildChannels, { name, type, ...(parentId && { parent_id: parentId }) }, member.userId)
+  }
+  try {
+    const categoryId = await ensure(categoryName, 4, null)
+    const channelId = await ensure(textName, 0, categoryId)
+    const voiceId = await ensure(voiceName, 2, categoryId)
+    const access = await canPost(channelId)
+    if (!access) return { panel: null, content: `In <#${channelId}>, Prism needs View Channel, Manage Channels, Send Messages, Embed Links and Read Message History. Update the permissions and run /setup again.` }
+    const path = `/channels/${channelId}/messages`
+    let messageId: string | null = null
+    if (saved?.channelId === channelId) {
+      const current = await rt.discord(path + '/' + saved.messageId)
+      await current.body?.cancel().catch(() => {})
+      if (current.ok) messageId = saved.messageId
+      else if (current.status !== 404) return { panel: null, content: 'Prism couldn’t check the existing panel. Try /setup again shortly.' }
+    }
+    if (!messageId) {
+      const history = await rt.discord(path + '?limit=25')
+      if (!history.ok) {
+        await history.body?.cancel().catch(() => {})
+        return { panel: null, content: 'Prism couldn’t check for the music panel. Check the room permissions and try again.' }
+      }
+      const rows: unknown = await history.json()
+      if (!Array.isArray(rows)) return { panel: null, content: 'Discord didn’t return the music room history. Try /setup again.' }
+      const existing: unknown = rows.find(item => isRecord(item) && isSnowflake(item.id) && isRecord(item.author) && item.author.id === rt.botId
+        && ((Array.isArray(item.embeds) && item.embeds.some(embed => isRecord(embed) && isRecord(embed.footer) && embed.footer.text === marker))
+          || (Array.isArray(item.components) && item.components.some(component => isRecord(component) && component.type === 17 && Array.isArray(component.components)
+            && component.components.some(child => isRecord(child) && child.type === 10 && child.content === caption)))))
+      const configured = process.env.PRISM_MUSIC_PREFIX?.trim()
+      const prefix = configured && /^[!.$?][a-z\d-]{1,15}$/i.test(configured) ? configured : '!prism'
+      messageId = isRecord(existing) && isSnowflake(existing.id) ? existing.id : await write(rt, path, {
+        flags: 32768,
+        components: [{ type: 17, accent_color: 0xb99af7, components: [
+          { type: 10, content: `-# Prism Music · Ready to play\n### What would you like to hear?\nThe queue is empty. Join <#${voiceId}> and request a song with \`${prefix} play <song title>\`.` },
+          { type: 12, items: [{ media: { url: artwork + 'prism-music-banner.webp' }, description: 'Prism Music banner' }] },
+          { type: 14, divider: true, spacing: 1 },
+          { type: 1, components: [{ type: 2, style: 5, label: 'Open voice room', url: `https://discord.com/channels/${guildId}/${voiceId}` }] },
+          { type: 10, content: caption },
+        ] }],
+        allowed_mentions: { parse: [] }, nonce: nonceFor('music-setup', guildId, channelId, saved?.messageId ?? ''), enforce_nonce: true,
+      }, member.userId)
+    }
+    const panel = { channelId, messageId }
+    const pointer = `Prism Music panel: ${messageId}`
+    const lines = access.topic ? access.topic.split('\n') : []
+    const topic = [...lines.filter(line => !/^Prism Music panel: \d{17,20}$/.test(line)), pointer].join('\n')
+    if (access.topic !== topic) {
+      if (topic.length > 1_024) return { panel, content: `The panel is in <#${channelId}>. Shorten the room topic and run /setup again so Prism can update that panel during playback.` }
+      const updated = await rt.discord(`/channels/${channelId}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic }),
+      }).catch(() => null)
+      await updated?.body?.cancel().catch(() => {})
+      if (!updated?.ok) return { panel, content: `The panel is in <#${channelId}>. Prism couldn’t link it for playback updates. Check Manage Channels and run /setup again.` }
+    }
+    return { panel, content: `Prism Music is set up in <#${channelId}>. Join <#${voiceId}> to play music.\nhttps://discord.com/channels/${guildId}/${channelId}/${messageId}` }
+  } catch (error) {
+    const content = error instanceof Error && /^(?:Discord|More than one)/.test(error.message)
+      ? error.message : 'Prism couldn’t finish the setup. Run /setup again to recover.'
+    return { panel: null, content }
+  }
+}
+
+export async function handleMusicSetup(rt: Runtime, ctx: InteractionContext, bot: { discordBotId: string; discordBotToken: string }) {
+  if (ctx.member.bot || !has(ctx.member.permissions, p.MANAGE_CHANNELS)) return 'You need Manage Channels to run /setup.'
+  if (!process.env.PRISM_MUSIC_GUILD_IDS?.split(',').some(id => id.trim() === ctx.guildId)) return 'Prism Music isn’t enabled for this server.'
+  const { guildId } = ctx
+  return database(rt.config).begin(async tx => {
+    const [lock] = await tx<{ acquired: boolean }[]>`select pg_try_advisory_xact_lock(hashtextextended('prism:music-setup:' || ${guildId}, 0)) as acquired`
+    if (!lock?.acquired) return 'Music setup is already running. Wait a moment and try again.'
+    const [saved] = await tx<{ panel: unknown }[]>`select settings_json->'musicSetup' as panel from prism.guilds where guild_id = ${guildId}`
+    const value = saved?.panel
+    const current = isRecord(value) && isSnowflake(value.channelId) && isSnowflake(value.messageId) ? { channelId: value.channelId, messageId: value.messageId } : null
+    const result = await provisionMusicRooms(rt, ctx, current, () => readSetupContext(bot, guildId, ctx.member.userId), async channelId => {
+      const [context, response] = await Promise.all([
+        readChannelPermissionContext(bot, guildId, ctx.member.userId), rt.discord(`/channels/${channelId}`),
+      ])
+      if (!response.ok) { await response.body?.cancel().catch(() => {}); return null }
+      const channel: unknown = await response.json()
+      if (!context || !isRecord(channel) || channel.guild_id !== guildId || !Array.isArray(channel.permission_overwrites)) return null
+      const botBits = channelPermissions(guildId, rt.botId, context.botRoles, context.roles, channel.permission_overwrites)
+      const memberBits = channelPermissions(guildId, ctx.member.userId, context.viewerRoles, context.roles, channel.permission_overwrites)
+      return (ctx.member.userId === context.ownerId || has(memberBits, p.VIEW_CHANNEL))
+        && has(botBits, p.VIEW_CHANNEL | p.MANAGE_CHANNELS | p.SEND_MESSAGES | p.EMBED_LINKS | p.READ_MESSAGE_HISTORY)
+        ? { topic: typeof channel.topic === 'string' ? channel.topic : '' } : null
+    })
+    if (result.panel) await tx`
+      insert into prism.guilds (guild_id, name, settings_json)
+      values (${guildId}, ${guildId}, jsonb_build_object('musicSetup', ${tx.json(result.panel)}::jsonb))
+      on conflict (guild_id) do update set settings_json = prism.guilds.settings_json || excluded.settings_json
+    `
+    return result.content
+  })
+}

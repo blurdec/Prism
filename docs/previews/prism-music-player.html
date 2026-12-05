@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism Music | Design preview</title>
+<style>
+  :root{color-scheme:dark;font:16px system-ui,sans-serif;--ink:#f4f2fa;--muted:#aba8ba;--line:#302e3a;--panel:#1a1921;--purple:#bfa9ff;--cyan:#8ee1e9}
+  *{box-sizing:border-box} body{margin:0;color:var(--ink);background:#101016 radial-gradient(ellipse at 24% 0%,#29213b,transparent 58%) fixed}
+  main{max-width:1080px;margin:auto;padding:48px 28px 58px}
+  p,h1,h2,h3{margin:0} .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .identity,.row{display:flex;align-items:center;gap:11px}.identity p{font-size:15px;font-weight:710}.identity img{width:36px;height:36px;border-radius:12px}
+  .preview{display:flex;align-items:center;gap:8px;color:#e5dbff;font-size:12px;background:#251f33;border:1px solid #423556;padding:7px 10px;border-radius:7px}
+  .preview b,.track-state i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--purple)}
+  header{padding:25px 0 23px} h1{font-size:38px;letter-spacing:-.05em;line-height:1.05}
+  header p{margin-top:8px;color:var(--muted);font-size:14px}
+  .console{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(270px,1fr);gap:16px;align-items:start}
+  .stack{display:grid;gap:16px;min-width:0}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:17px}
+  .player{position:relative;padding:19px;overflow:hidden;background:linear-gradient(146deg,#231d2f 0%,#1a1921 46%)}
+  .player::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#b990fd,#79dce3)}
+  .track-state{color:#e2d6ff;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700}
+  .track-state i{background:var(--cyan)} .now{display:grid;grid-template-columns:118px minmax(0,1fr);gap:17px;align-items:center;margin:13px 0 15px}
+  .cover{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:linear-gradient(141deg,#151932,#45478a 47%,#8f54cd);overflow:hidden}
+  .cover svg{width:100%;height:100%;display:block}.cover.horizon{background:linear-gradient(150deg,#18243a,#287180);filter:hue-rotate(312deg)}
+  .cover.haze{background:linear-gradient(150deg,#302345,#794483);filter:hue-rotate(37deg)}
+  .cover.drift{background:linear-gradient(150deg,#1b274b,#484d88);filter:hue-rotate(334deg)}
+  .title{font-size:clamp(25px,4vw,35px);letter-spacing:-.048em;line-height:1.03;overflow-wrap:anywhere}.by{color:var(--muted);margin-top:5px;font-size:14px}
+  .progress{margin-top:16px;height:6px;background:#393646;border-radius:5px;overflow:hidden}
+  .progress span{display:block;width:32%;height:100%;background:linear-gradient(90deg,#a983ef,#9bdfed)}
+  .times{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .next{border-block:1px solid var(--line);padding:11px 0;display:flex;align-items:center;gap:9px;font-size:13px}
+  .next-label{color:var(--muted);font-size:12px}.next .cover,.queue .cover{width:34px;border-radius:7px;flex:none}
+  .next .length,.queue .length{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .transport{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:13px 0}
+  .key,.request{border:1px solid #363244;background:#24222d;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+  .key{font-size:11px;font-weight:650;white-space:nowrap}.key svg,.request svg,.setting svg,.empty svg{width:15px;height:15px;flex:none}
+  .key.stop{color:#ffc3cd;background:#34212b;border-color:#502f3d}.key.pause{color:#17111f;background:var(--purple);border-color:transparent}
+  .settings{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:6px}
+  .setting{display:flex;justify-content:center;align-items:center;min-width:0;min-height:34px;gap:6px;padding:5px;border-radius:7px;background:#21202a;color:#eeeaf8;font-size:11px;font-weight:620;white-space:nowrap}
+  .setting:has(.meter){flex-wrap:wrap}.meter{height:3px;width:28px;border-radius:3px;background:linear-gradient(90deg,var(--purple) 80%,#42404c 80%)}
+  .toggle{width:21px;height:12px;border-radius:10px;background:#a789e9;position:relative}.toggle::after{content:"";position:absolute;inset:2px 2px 2px auto;width:8px;border-radius:50%;background:#fff}
+  .request{width:100%;margin-top:11px;color:#f0e7ff;border-color:#78639c;background:#2a2336;font-size:13px;font-weight:680}
+  .request svg{color:var(--purple)} .queue,.request-panel{padding:16px}
+  .aside-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.aside-title h2,.empty h2{font-size:16px;letter-spacing:-.02em}
+  .aside-title span{font-size:12px;color:var(--muted)} .queue ol{display:grid;gap:2px;margin:10px 0 0;padding:0;list-style:none}
+  .queue li{display:flex;align-items:center;gap:9px;padding:8px 6px;min-width:0}.queue li:first-child{background:#282334;border-radius:9px}
+  .queue .num{flex:none;width:11px;color:var(--muted);font-size:11px;text-align:center}.queue strong{font-size:13px;display:block}
+  .queue small,.empty p,.request-panel p{font-size:12px;color:var(--muted)} .empty{display:flex;align-items:center;gap:12px;padding:14px 16px}
+  .empty .empty-mark{display:grid;place-items:center;width:35px;height:35px;flex:none;border-radius:9px;background:#2a2337;color:var(--purple)}
+  .empty .copy{flex:1;min-width:0}.empty p{margin-top:3px}.empty .request{width:auto;margin:0;padding:0 12px;flex:none}
+  .request-panel h2{font-size:16px}.request-panel p{margin-top:4px;line-height:1.45}.form{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  .form strong{font-size:12px}.field-preview{margin-top:5px;background:#121118;border:1px solid #393446;border-radius:7px;padding:9px;color:var(--muted);font-size:12px}
+  .form .request{background:#363047;border-color:#544769}.label{font-size:11px;color:var(--muted);text-align:right;margin-top:7px}
+  @media(max-width:700px){main{max-width:465px;padding:24px 14px 33px}header{padding:20px 0 17px}h1{font-size:31px}.console{grid-template-columns:minmax(0,1fr);gap:13px}.stack{gap:13px}.current,.aside{display:contents}.player{padding:14px}.now{grid-template-columns:76px minmax(0,1fr);gap:12px}.title{font-size:26px}.progress{margin-top:9px}.transport{gap:4px}.key{flex-direction:column;gap:2px;font-size:9px;min-height:42px}.key svg{width:14px;height:14px}.setting{font-size:10px;gap:4px}.setting svg{width:12px;height:12px}.meter{width:18px}.toggle{width:17px}.queue{grid-row:2}.empty{grid-row:3;padding:12px}.empty .request{font-size:11px;padding:0 7px}.empty .request svg{display:none}}
+  @media(max-width:360px){.player{padding:11px}.settings{grid-template-columns:1fr 1fr}.setting:first-child{grid-column:1/-1}.empty .request{white-space:nowrap}}
+</style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="air" x2=".8" y2="1"><stop stop-color="#5a68ca"/><stop offset=".47" stop-color="#6bd9ed"/><stop offset="1" stop-color="#7965d4"/></linearGradient>
+    <linearGradient id="ridge" x2="1" y2="1"><stop stop-color="#9d72e0"/><stop offset=".46" stop-color="#504998"/><stop offset="1" stop-color="#161b3c"/></linearGradient>
+    <linearGradient id="light" x2="1" y2="1"><stop stop-color="#b778ec"/><stop offset=".5" stop-color="#a4ecff"/><stop offset="1" stop-color="#656cd9"/></linearGradient>
+  </defs>
+  <symbol id="cover" viewBox="0 0 100 100"><path d="M0 65C22 44 36 29 48 43S67 46 81 31L100 22V100H0Z" fill="url(#air)"/><path d="M0 73C20 59 35 40 50 53S72 53 87 42 96 36 100 37V100H0Z" fill="url(#ridge)"/><path d="M0 73C20 59 35 40 50 53S72 53 87 42 96 36 100 37" fill="none" stroke="url(#light)" stroke-width="2.4"/><path d="M17 79c15-8 20-10 28-9m35-42 2-6m-5 3 8 1" stroke="#bce9ff" stroke-width=".8" fill="none" opacity=".65"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="previous" viewBox="0 0 24 24"><path d="M19 5v14L8 12zm-14 0v14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M5 5v14l11-7zm14 0v14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h3c5 0 5 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-1 4-3m3-6c2-3 3-3 5-3h3m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="repeat" viewBox="0 0 24 24"><path d="M2 11V9a3 3 0 0 1 3-3h15l-3-3m3 3-3 3m5 4v2a3 3 0 0 1-3 3H4l3 3m-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v12M9 18c0 3-6 4-6 1 0-2 4-4 6-1Zm12-3c0 3-6 4-6 1 0-2 4-4 6-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<main>
+  <div class="top"><div class="identity"><img src="../../apps/web/public/brand/prism-avatar.webp" alt=""><p>Prism Music</p></div><p class="preview"><b></b> Design preview</p></div>
+  <header><h1>Music player</h1><p>Player, queue and song request layouts for Discord. Sample session, read-only.</p></header>
+  <div class="console">
+    <div class="stack current">
+      <section class="panel player" aria-labelledby="current-title">
+        <p class="track-state"><i aria-hidden="true"></i> Now playing</p>
+        <div class="now">
+          <span class="cover" aria-hidden="true"><svg><use href="#cover"/></svg></span>
+          <div><h2 class="title" id="current-title">Snowlight</h2><p class="by">Prism Studio</p>
+          <div class="progress" role="progressbar" aria-label="Playback position" aria-valuemin="0" aria-valuemax="275" aria-valuenow="88"><span></span></div>
+          <div class="times"><span>1:28</span><span>4:35</span></div></div>
+        </div>
+        <div class="next"><span class="next-label">Next up</span><span class="cover horizon" aria-hidden="true"><svg><use href="#cover"/></svg></span><strong>Horizon</strong><span class="length">3:12</span></div>
+        <div class="transport" aria-label="Playback controls in the proposed design">
+          <span class="key stop"><svg aria-hidden="true"><use href="#stop"/></svg>Stop</span><span class="key"><svg aria-hidden="true"><use href="#previous"/></svg>Previous</span>
+          <span class="key pause"><svg aria-hidden="true"><use href="#pause"/></svg>Pause</span><span class="key"><svg aria-hidden="true"><use href="#next"/></svg>Next</span>
+          <span class="key"><svg aria-hidden="true"><use href="#shuffle"/></svg>Shuffle</span>
+        </div>
+        <div class="settings"><span class="setting"><svg aria-hidden="true"><use href="#volume"/></svg>Volume 80% <span class="meter" aria-hidden="true"></span></span><span class="setting">Autoplay on <i class="toggle" aria-hidden="true"></i></span><span class="setting"><svg aria-hidden="true"><use href="#repeat"/></svg>Loop off</span></div>
+        <p class="request"><svg aria-hidden="true"><use href="#music"/></svg>Request a song</p>
+      </section>
+      <section class="panel empty"><span class="empty-mark"><svg aria-hidden="true"><use href="#music"/></svg></span><div class="copy"><h2>Queue is empty</h2><p>Request a song to start listening.</p></div><span class="request">Request a song</span></section>
+    </div>
+    <div class="stack aside">
+      <section class="panel queue"><div class="aside-title"><h2>Queue</h2><span>3 songs</span></div><ol>
+        <li><span class="num" aria-hidden="true">1</span><span class="cover horizon" aria-hidden="true"><svg><use href="#cover"/></svg></span><div><strong>Horizon</strong><small>Prism Studio</small></div><span class="length">3:12</span></li>
+        <li><span class="num" aria-hidden="true">2</span><span class="cover haze" aria-hidden="true"><svg><use href="#cover"/></svg></span><div><strong>Violet Haze</strong><small>Prism Studio</small></div><span class="length">4:21</span></li>
+        <li><span class="num" aria-hidden="true">3</span><span class="cover drift" aria-hidden="true"><svg><use href="#cover"/></svg></span><div><strong>Drift</strong><small>Prism Studio</small></div><span class="length">2:58</span></li>
+      </ol></section>
+      <section class="panel request-panel" aria-label="Request modal preview"><h2>Request a song</h2><p>Search SoundCloud by song title or enter a Prism catalog ID.</p><div class="form"><strong>Song title or catalog ID</strong><div class="field-preview">Horizon</div><span class="request">Add to queue</span></div><p class="label">Modal preview</p></section>
+    </div>
+  </div>
+</main>
+</html>

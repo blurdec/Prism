@@ -8,7 +8,9 @@ import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-r
 import { readCommunitySettings } from '@/lib/community/database'
 import { isModCommand, modCommandNames } from '@/lib/safety/mod-commands'
 import { handleModCommand } from '@/lib/safety/mod-commands-server'
-import { musicButtonPrefix, parseMusicButton, parseMusicCommand } from '@/lib/music/commands'
+import { musicButtonPrefix, parseMusicButton, parseMusicCommand, parseMusicPanelButton } from '@/lib/music/commands'
+import { handleMusicSetup } from '@/lib/discord/music-setup'
+import { isRecord } from '@/lib/notifications/template'
 import { handleMusic } from '@/lib/music/queue-server'
 import { ticketReply } from '@/lib/community/tickets'
 import { toolReply } from '@/lib/community/tool-replies'
@@ -43,13 +45,18 @@ export async function POST(request: Request) {
         const context = readInteractionContext(payload)
         if (!context) return 'This button works only inside a server.'
         if (customId.startsWith(musicButtonPrefix)) {
-          return handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicButton(customId))
+          const message = payload.message
+          const scoped = context.messageId && isRecord(message) && isRecord(message.author) && message.author.id === community.botId
+            ? parseMusicPanelButton(customId, context.channelId, context.messageId) : null
+          return handleMusic(community.config, payload, context.guildId, context.member.userId,
+            context.member.bot ? null : scoped ?? parseMusicButton(customId))
         }
         return customId.startsWith('prism:ticket:') ? ticketReply(context.locale ?? 'th', await handleTicketButton(community, context, customId)) : handleGiveawayButton(community, context, customId)
       },
       async command(name, payload) {
         const context = readInteractionContext(payload)
         if (!context) return null
+        if (name === 'setup' && config) return { content: await handleMusicSetup(community, context, config), private: true }
         if (name === 'music') {
           const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicCommand(payload.data))
           return { ...reply, private: true }
@@ -63,7 +70,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...modCommandNames, 'music'],
+      deferred: [...deferredToolCommands, ...modCommandNames, 'music', 'setup'],
     } : undefined,
   })
 }

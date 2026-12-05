@@ -1,5 +1,6 @@
 import Link from '@/components/i18n/link'
-import { getLocale, localize } from '@/lib/i18n'
+import { getLocale } from '@/lib/site-locale'
+import { localize } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 
 const copy = {
@@ -41,16 +42,16 @@ const copy = {
   },
 }
 
-export function generateMetadata() {
-  const locale = getLocale()
+export async function generateMetadata() {
+  const locale = await getLocale()
   const { title, description } = copy[locale]
   return pageMetadata({ title, description, path: '/terms', locale })
 }
 
 const linkStyle = 'text-link font-medium'
 
-export default function TermsPage() {
-  const locale = getLocale()
+export default async function TermsPage() {
+  const locale = await getLocale()
   const t = copy[locale]
   const sections = [
     ['features', t.featuresTitle, t.features],
