@@ -14,10 +14,11 @@ export type Interaction =
 export type MessageBody = {
   content: string
   allowed_mentions: { parse: [] }
-  components?: [{
+  // An empty list removes a message's buttons (a finished blackjack round).
+  components?: {
     type: 1
-    components: { type: 2; style: 2; label: string; custom_id: string }[]
-  }]
+    components: { type: 2; style: 1 | 2; label: string; custom_id: string }[]
+  }[]
 }
 
 export function isSnowflake(value: unknown): value is string {

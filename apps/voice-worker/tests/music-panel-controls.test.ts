@@ -27,7 +27,8 @@ test('panel volume requests carry the track, channel and message and reject unsc
   assert.deepEqual(readQueuedRow(row)?.panel, { requestId: id, channelId, messageId })
   assert.deepEqual(readQueuedRow(row)?.command, { type: 'volume', value: 0 })
   assert.equal(readQueuedRow({ ...row, position: 101 }), null)
-  assert.equal(readQueuedRow({ ...row, query: null }), null)
+  assert.deepEqual(readQueuedRow({ ...row, query: null })?.command, { type: 'volume', value: 0, exact: true }, 'without a panel it is /volume')
+  assert.equal(readQueuedRow({ ...row, query: 'not-a-panel' }), null)
 })
 
 test('previous restores the last track without dropping the current one or reusing stale button IDs', () => {

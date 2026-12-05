@@ -9,6 +9,7 @@ import * as db from './database'
 import type { InteractionContext, Runtime } from './runtime'
 import { isRecord, type CommunitySettings } from './settings'
 import * as tdb from './tools-db'
+import { blackjackButtons, blackjackDeck, blackjackText, parseBlackjackButton, playBlackjack, type BlackjackState } from './blackjack'
 import { drawCard } from '@/components/cards/catalog'
 import {
   cardPrices, cardsCopy, drawText, findCard, inventoryText, isPack, notEnoughText, parseTradeButton, tradeCopy, tradeInsufficientText,
@@ -16,7 +17,7 @@ import {
 } from '@/lib/cards/discord'
 import {
   antiNukeAlert, auditActionTypes, bangkokDay, chamberBotPermissions, chamberName, chamberOverwrites, coinflip, commandInput, countStars,
-  dangerousPermissions, dice, expiredMessages, heldFacets, plainText, profileText, shardText, starboardPayload, validBet, windowKey, workAmount,
+  dangerousPermissions, dice, expiredMessages, slots, slotSymbols, heldFacets, plainText, profileText, shardText, starboardPayload, validBet, windowKey, workAmount,
   type AuditEntryEvent,
 } from './tools'
 
@@ -50,7 +51,7 @@ export async function handleToolCommand(rt: Runtime, ctx: InteractionContext, na
   const input = commandInput(payload.data)
   const interactionId = isSnowflake(payload.id) ? payload.id : null
   if (!interactionId) return 'Discord sent an incomplete command. Try again.'
-  if (name === 'shards') return shardsCommand(rt, ctx, input, interactionId, settings)
+  if (name === 'shards') return shardsCommand(rt, ctx, input, interactionId, settings, payload)
   if (name === 'profile') return profileCommand(rt, ctx, input, settings)
   if (name === 'chamber') return chamberCommand(rt, ctx, input, settings)
   if (name === 'cards') return input.sub === 'trade' ? cardTradeOffer(rt, ctx, input, interactionId, payload) : cardsCommandReply(rt, ctx, input, interactionId, settings)
@@ -59,7 +60,7 @@ export async function handleToolCommand(rt: Runtime, ctx: InteractionContext, na
 
 type Input = ReturnType<typeof commandInput>
 
-async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {
+async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings, payload: Record<string, unknown>) {
   const shards = settings.shards
   if (!shards.enabled) return 'Shards are turned off in this server.'
   const base = { userId: ctx.member.userId, actorId: ctx.member.userId, key: 'cmd:' + interactionId }
@@ -88,8 +89,37 @@ async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input,
       if (result.status === 'insufficient') return 'Prism could not pay you right now.'
       return `You worked and earned **${shardText(result.amount)}**. Balance: ${shardText(result.balance)}.`
     }
+    case 'pay': {
+      const target = input.values.member
+      const amount = input.values.amount
+      if (!isSnowflake(target) || typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1 || amount > 1_000_000) return 'Choose a member and an amount of at least 1 Shard.'
+      if (target === ctx.member.userId) return 'You cannot pay yourself.'
+      const resolved = isRecord(payload.data) && isRecord(payload.data.resolved) && isRecord(payload.data.resolved.users) ? payload.data.resolved.users[target] : null
+      if (isRecord(resolved) && resolved.bot === true) return 'Bots cannot hold Shards.'
+      const result = await tdb.transferShards(rt.config, ctx.guildId, ctx.guildName, { fromId: ctx.member.userId, toId: target, amount, key: 'pay:' + interactionId }).catch(() => null)
+      if (!result) return 'Prism could not reach the Shards database. Try again shortly.'
+      if (result.status === 'insufficient') return `You only have ${shardText(result.balance)}.`
+      return `You gave **${shardText(amount)}** to <@${target}>. Balance: ${shardText(result.balance)}.`
+    }
+    case 'leaderboard': {
+      const top = await tdb.readShardLeaders(rt.config, ctx.guildId).catch(() => null)
+      if (!top) return 'Prism could not load the leaderboard right now.'
+      if (!top.length) return 'Nobody has Shards yet. Start with /daily.'
+      return `**Shards leaderboard**\n${top.map((row, index) => `${index + 1}. <@${row.userId}> · ${shardText(row.balance)}`).join('\n')}`
+    }
+    case 'history': {
+      const page = await tdb.listTransactions(rt.config, ctx.guildId, 1, ctx.member.userId).catch(() => null)
+      if (!page) return 'Prism could not load your history right now.'
+      const rows = page.transactions.slice(0, 10)
+      if (!rows.length) return 'You have no Shards history yet. Start with /daily.'
+      return `**Your Shards history**\n${rows.map(row => {
+        const amount = Number(row.amount)
+        return `<t:${Math.floor(Date.parse(row.createdAt) / 1000)}:R> · ${row.type} · ${amount >= 0 ? '+' : '−'}${shardText(Math.abs(amount))}`
+      }).join('\n')}`
+    }
     case 'coinflip':
-    case 'dice': {
+    case 'dice':
+    case 'slots': {
       if (!shards.games) return 'Shards games are turned off in this server.'
       const bet = input.values.bet
       if (!validBet(bet, shards)) return `Bet between 10 and ${shardText(shards.maxBet)}.`
@@ -98,6 +128,9 @@ async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input,
         const side = input.values.side
         if (side !== 'heads' && side !== 'tails') return 'Choose heads or tails.'
         outcome = coinflip(bet, side, randomInt(0, 2) === 0 ? 0.25 : 0.75)
+      } else if (input.sub === 'slots') {
+        const reel = () => randomInt(0, slotSymbols.length)
+        outcome = slots(bet, [reel(), reel(), reel()])
       } else {
         const guess = input.values.number
         if (typeof guess !== 'number' || !Number.isInteger(guess) || guess < 1 || guess > 6) return 'Guess a number from 1 to 6.'
@@ -108,6 +141,7 @@ async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input,
       if (result.status === 'insufficient') return `You need at least ${shardText(bet)} to place that bet. Balance: ${shardText(result.balance)}.`
       if (result.status === 'cooldown') return 'Try again shortly.'
       const won = result.amount > 0
+      if (result.amount === 0) return `${outcome.detail} Balance: ${shardText(result.balance)}.`
       return `${outcome.detail} ${won ? `You won **${shardText(result.amount)}**!` : `You lost ${shardText(-result.amount)}.`} Balance: ${shardText(result.balance)}.`
     }
   }
@@ -453,4 +487,47 @@ export async function handleAuditEvent(rt: Runtime, guildId: string, guildName: 
   }))
   await db.audit(rt.config, guildId, guildName, null, 'antinuke.response', { targetId: event.actorId, action, count, stripped: stripped.length, mode: guard.mode }).catch(() => {})
   return { count, triggered: true, stripped }
+}
+
+// ---------- /blackjack ----------
+// The bet is taken when the round starts; Hit and Stand rebuild the round from the signed buttons (see blackjack.ts).
+
+type BlackjackReply = { content: string; components: ReturnType<typeof blackjackButtons> }
+
+async function finishBlackjack(rt: Runtime, ctx: InteractionContext, state: BlackjackState, stand: boolean, thai: boolean): Promise<BlackjackReply> {
+  const view = playBlackjack(blackjackDeck(state.round, rt.config.sessionSecret), state, stand)
+  if (!view.finished) return { content: blackjackText(view, state.bet, null, thai, shardText), components: blackjackButtons(ctx.guildId, ctx.member.userId, state, rt.config.sessionSecret, thai) }
+  const settled = view.payout > 0
+    ? await tdb.applyShards(rt.config, ctx.guildId, ctx.guildName, { userId: ctx.member.userId, actorId: ctx.member.userId, type: 'blackjack', amount: view.payout,
+      key: `bj:${state.round}:end`, guard: { kind: 'adjust' }, details: { bet: state.bet, outcome: view.outcome } }).catch(() => null)
+    : await tdb.readWallet(rt.config, ctx.guildId, ctx.member.userId).then(wallet => wallet && { balance: wallet.balance }).catch(() => null)
+  if (!settled) return { content: thai ? 'Prism เชื่อมต่อฐานข้อมูล Shards ไม่สำเร็จ กดปุ่มอีกครั้ง' : 'Prism could not reach the Shards database. Press the button again.',
+    components: blackjackButtons(ctx.guildId, ctx.member.userId, state, rt.config.sessionSecret, thai) }
+  return { content: blackjackText(view, state.bet, settled.balance, thai, shardText), components: [] }
+}
+
+export async function startBlackjack(rt: Runtime, ctx: InteractionContext, payload: Record<string, unknown>, settings: CommunitySettings): Promise<{ content: string; components?: BlackjackReply['components'] }> {
+  const thai = (ctx.locale ?? 'th') === 'th'
+  const shards = settings.shards
+  if (ctx.member.bot) return { content: 'Bots cannot use this command.' }
+  if (!shards.enabled) return { content: 'Shards are turned off in this server.' }
+  if (!shards.games) return { content: 'Shards games are turned off in this server.' }
+  const round = isSnowflake(payload.id) ? payload.id : null
+  if (!round) return { content: 'Discord sent an incomplete command. Try again.' }
+  const bet = commandInput(payload.data).values.bet
+  if (!validBet(bet, shards)) return { content: `Bet between 10 and ${shardText(shards.maxBet)}.` }
+  const taken = await tdb.applyShards(rt.config, ctx.guildId, ctx.guildName, { userId: ctx.member.userId, actorId: ctx.member.userId, type: 'blackjack',
+    amount: -bet, key: `bj:${round}`, guard: { kind: 'stake', stake: bet }, details: { bet } }).catch(() => null)
+  if (!taken) return { content: 'Prism could not reach the Shards database. Try again shortly.' }
+  if (taken.status === 'insufficient') return { content: `You need at least ${shardText(bet)} to place that bet. Balance: ${shardText(taken.balance)}.` }
+  if (taken.status === 'cooldown') return { content: 'Try again shortly.' }
+  return finishBlackjack(rt, ctx, { round, bet, taken: 2 }, false, thai)
+}
+
+export async function blackjackButton(rt: Runtime, ctx: InteractionContext, customId: string): Promise<BlackjackReply | string> {
+  const thai = (ctx.locale ?? 'th') === 'th'
+  const parsed = parseBlackjackButton(customId, ctx.guildId, ctx.member.userId, rt.config.sessionSecret)
+  if (!parsed) return thai ? 'ปุ่มนี้เป็นของรอบที่คนอื่นเล่นอยู่ เริ่มรอบของคุณด้วย /blackjack' : 'This round belongs to someone else. Start your own with /blackjack.'
+  const state = parsed.action === 'hit' ? { ...parsed.state, taken: parsed.state.taken + 1 } : parsed.state
+  return finishBlackjack(rt, ctx, state, parsed.action === 'stand', thai)
 }

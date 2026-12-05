@@ -1,4 +1,4 @@
-// Thai versions of the /shards, /voice and /cards replies. The runtime writes English; Thai is the default
+// Thai versions of the Shards (/daily, /pay ...), /voice and /cards replies. The runtime writes English; Thai is the default
 // for members whose Discord language is not English. Unknown replies stay in English rather than guessing.
 type Rule = readonly [RegExp, (match: RegExpExecArray) => string]
 
@@ -29,6 +29,13 @@ const exact: Record<string, string> = {
   'Your Chamber is locked. Nobody new can join.': 'ล็อก Chamber แล้ว คนใหม่เข้าไม่ได้',
   'Your Chamber is open again.': 'เปิด Chamber ให้เข้าได้อีกครั้งแล้ว',
   'Choose a /voice subcommand.': 'เลือกคำสั่งย่อยของ /voice',
+  'Choose a member and an amount of at least 1 Shard.': 'เลือกสมาชิกและจำนวนอย่างน้อย 1 Shard',
+  'You cannot pay yourself.': 'โอน Shards ให้ตัวเองไม่ได้',
+  'Bots cannot hold Shards.': 'บอทรับ Shards ไม่ได้',
+  'Prism could not load the leaderboard right now.': 'Prism โหลดอันดับไม่สำเร็จ ลองใหม่อีกครั้ง',
+  'Nobody has Shards yet. Start with /daily.': 'ยังไม่มีใครมี Shards เริ่มจาก /daily',
+  'Prism could not load your history right now.': 'Prism โหลดประวัติของคุณไม่สำเร็จ ลองใหม่อีกครั้ง',
+  'You have no Shards history yet. Start with /daily.': 'ยังไม่มีประวัติ Shards เริ่มจาก /daily',
 }
 
 const outcome = (m: RegExpExecArray) => `${m[2] ? `คุณชนะ **${m[2]}**!` : `คุณเสีย ${m[3]}`} ยอดคงเหลือ: ${m[4]}`
@@ -45,6 +52,13 @@ const rules: Rule[] = [
   [/^The coin landed on \*\*(heads|tails)\*\*\. (?:You won \*\*(.+?)\*\*!|You lost (.+?)\.) Balance: (.+)\.$/,
     m => `เหรียญออก **${m[1] === 'heads' ? 'หัว' : 'ก้อย'}** ${outcome(m)}`],
   [/^The die rolled \*\*(\d)\*\*\. (?:You won \*\*(.+?)\*\*!|You lost (.+?)\.) Balance: (.+)\.$/, m => `ลูกเต๋าออก **${m[1]}** ${outcome(m)}`],
+  [/^(\[ .+ \]) Three of a kind! (?:You won \*\*(.+?)\*\*!|You lost (.+?)\.) Balance: (.+)\.$/u, m => `${m[1]} ได้สามตัวเหมือนกัน! ${outcome(m)}`],
+  [/^(\[ .+ \]) Two of a kind returns your bet\. Balance: (.+)\.$/u, m => `${m[1]} ได้สองตัวเหมือนกัน คืนเงินเดิมพัน ยอดคงเหลือ: ${m[2]}`],
+  [/^(\[ .+ \]) (?:You won \*\*(.+?)\*\*!|You lost (.+?)\.) Balance: (.+)\.$/u, m => `${m[1]} ${outcome(m)}`],
+  [/^You only have (.+)\.$/, m => `คุณมีแค่ ${m[1]}`],
+  [/^You gave \*\*(.+?)\*\* to (<@\d+>)\. Balance: (.+)\.$/, m => `โอน **${m[1]}** ให้ ${m[2]} แล้ว ยอดคงเหลือ: ${m[3]}`],
+  [/^\*\*Shards leaderboard\*\*\n/, m => `**อันดับ Shards**\n${m.input.slice(m[0].length)}`],
+  [/^\*\*Your Shards history\*\*\n/, m => `**ประวัติ Shards ของคุณ**\n${m.input.slice(m[0].length)}`],
   [/^Renamed your Chamber to \*\*(.+)\*\*\.$/s, m => `เปลี่ยนชื่อ Chamber เป็น **${m[1]}** แล้ว`],
   [/^Your Chamber now fits (\d+) members\.$/, m => `Chamber ของคุณรับได้ ${m[1]} คนแล้ว`],
 ]

@@ -9,7 +9,7 @@ export const modCommandNames = ['timeout', 'kick', 'ban'] as const
 export type ModCommandName = typeof modCommandNames[number]
 // /warn and /warns ride on the same switch; they record and read warning cases instead of changing the member.
 export const warnCommandNames = ['warn', 'warnings'] as const
-export const moderationCommandNames = [...modCommandNames, ...warnCommandNames] as const
+export const moderationCommandNames = [...modCommandNames, ...warnCommandNames, 'purge'] as const
 export const maxTimeoutMinutes = 40_320 // Discord's limit: 28 days
 
 const member = { type: 6, name: 'member', description: 'Member to act on', required: true }
@@ -23,7 +23,41 @@ export const moderationCommands: GuildCommand[] = [
   { name: 'warn', description: 'Record a warning in the member’s case history', default_member_permissions: String(p.MODERATE_MEMBERS),
     options: [member, reason, { type: 5, name: 'dm', description: 'Send the member a DM with the reason (default: yes)', required: false }] },
   { name: 'warnings', description: 'See a member’s recent warnings', default_member_permissions: String(p.MODERATE_MEMBERS), options: [{ ...member, description: 'Member to look up' }] },
+  { name: 'purge', description: 'Delete recent messages in this channel (up to 100, under 14 days old)', default_member_permissions: String(p.MANAGE_MESSAGES),
+    options: [
+      { type: 4, name: 'amount', description: 'How many messages to check, 1–100', required: true, min_value: 1, max_value: 100 },
+      { type: 6, name: 'member', description: 'Only delete messages from this member' },
+      { type: 5, name: 'bots', description: 'Only delete messages from bots' },
+    ] },
 ]
+
+export type PurgeCommand = { amount: number; userId: string | null; botsOnly: boolean }
+
+export function parsePurgeCommand(values: Record<string, string | number | boolean>): PurgeCommand | null {
+  const amount = values.amount
+  if (typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1 || amount > 100) return null
+  if (values.member !== undefined && !isSnowflake(values.member)) return null
+  return { amount, userId: typeof values.member === 'string' ? values.member : null, botsOnly: values.bots === true }
+}
+
+// Discord bulk-deletes only messages younger than 14 days; keep a minute of margin. Pinned messages are kept.
+const bulkAgeLimit = 14 * 86_400_000 - 60_000
+
+/** Picks the message IDs /purge may delete from the newest `amount` messages Discord returned. */
+export function purgeTargets(messages: unknown[], command: PurgeCommand, now = Date.now()) {
+  const ids: string[] = []
+  let tooOld = 0
+  for (const message of messages.slice(0, command.amount)) {
+    if (typeof message !== 'object' || message === null) continue
+    const { id, timestamp, author, pinned } = message as { id?: unknown; timestamp?: unknown; author?: { id?: unknown; bot?: unknown }; pinned?: unknown }
+    if (!isSnowflake(id) || typeof timestamp !== 'string' || pinned === true) continue
+    if (command.userId && author?.id !== command.userId) continue
+    if (command.botsOnly && author?.bot !== true) continue
+    if (now - Date.parse(timestamp) > bulkAgeLimit) { tooOld++; continue }
+    ids.push(id)
+  }
+  return { ids, tooOld }
+}
 
 export function isModerationCommand(name: string): name is typeof moderationCommandNames[number] {
   return moderationCommandNames.some(item => item === name)

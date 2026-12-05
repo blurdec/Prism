@@ -45,6 +45,9 @@ export function readQueuedRow(row: QueuedRow): QueuedRequest | null {
   else if (row.command === 'remove' && Number.isInteger(row.position) && row.position! >= 1 && row.position! <= 20) command = { type: 'remove', position: row.position! }
   else if (row.command === 'previous' && panel) command = { type: 'previous' }
   else if (row.command === 'volume' && panel && row.position !== null && Number.isInteger(row.position) && row.position >= 0 && row.position <= 100) command = { type: 'volume', value: row.position }
+  // /volume percent:<n> sets any level from 0 to 100; the panel buttons only move one step.
+  else if (row.command === 'volume' && !row.query && row.position !== null && Number.isInteger(row.position) && row.position >= 0 && row.position <= 100) command = { type: 'volume', value: row.position, exact: true }
+  else if (row.command === 'join' && !row.query) command = { type: 'join' }
   else if (simple.some(type => type === row.command)) command = { type: row.command as typeof simple[number] }
   return command ? { id: row.id, guildId: row.guild_id, userId: row.user_id, locale, command, ...(panel && { panel }) } : null
 }

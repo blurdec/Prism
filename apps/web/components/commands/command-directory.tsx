@@ -4,7 +4,7 @@ import { useLocale } from '@/components/i18n/locale-provider'
 import { availabilityLabels, type Availability } from '@/lib/product'
 import { localize } from '@/lib/i18n'
 import { useRef, useState } from 'react'
-import { Bell, Coins, Grid2X2, LayoutTemplate, Layers3, ListFilter, Music2, Search, Ticket, X } from 'lucide-react'
+import { Bell, Coins, Grid2X2, Layers3, ListFilter, Music2, Search, Ticket, X } from 'lucide-react'
 import { bitfield, botEmbed, categories, commands, type CategoryId, type Command } from './catalog'
 import { CommandCard } from './command-card'
 
@@ -14,7 +14,6 @@ const filters = [
     music: Music2,
     economy: Coins,
     cards: Layers3,
-    decorator: LayoutTemplate,
     ticket: Ticket,
     admin: Bell,
   }[category.id] })),
@@ -25,7 +24,7 @@ type StatusFilter = 'all' | Availability
 
 const statusFilters = [
   { id: 'all', th: 'ทุกสถานะ', en: 'All statuses' },
-  ...(['available', 'beta', 'coming-soon'] as const).map(id => ({ id, ...availabilityLabels[id] })),
+  ...(['available', 'beta'] as const).map(id => ({ id, ...availabilityLabels[id] })),
 ] as const
 
 function matchesStatus(command: Command, status: StatusFilter) {
@@ -133,12 +132,12 @@ export function CommandDirectory() {
           </div>
         )}
 
-        {(category === 'all' || category === 'admin') && !terms.length && (status === 'all' || status === 'coming-soon') && (
+        {(category === 'all' || category === 'admin') && !terms.length && status === 'all' && (
           <section className="panel mt-7 flex gap-3 p-4! sm:p-5!">
             <div>
               <h2 className="font-semibold">{t('ประกาศไลฟ์และบันทึกเหตุการณ์', 'Livestream announcements and logs')}</h2>
               <p className="muted mt-1 text-sm leading-relaxed">
-                {t('พิมพ์เขียวระบุให้ผู้ดูแลเชื่อมบัญชี YouTube, Twitch และ TikTok แล้วเลือกห้องปลายทาง รวมถึงตั้งค่าบันทึกเหตุการณ์ผ่านแดชบอร์ด', 'The plan lets administrators connect YouTube, Twitch, and TikTok accounts, select a channel, and configure logs in the dashboard.')}
+                {t('ผู้ดูแลเชื่อม YouTube, Twitch และ TikTok แล้วเลือกห้องปลายทาง รวมถึงตั้งค่าบันทึกเหตุการณ์ได้ในแดชบอร์ด ไม่ต้องใช้คำสั่ง', 'Administrators connect YouTube, Twitch and TikTok, choose a channel and set up logs in the dashboard; no command needed.')}
                 {' '}
                 {t('ข้อความแจ้งเตือนแบบ Embed ต้องใช้สิทธิ์', 'Embedded notifications need these permissions')} <code className="wrap-anywhere font-mono">{botEmbed.join(', ')}</code> {t('ในห้องปลายทาง', 'in the destination channel')} (Bitfield <code className="font-mono text-zinc-300">{bitfield(botEmbed)}</code>). {t('ระบบใช้รหัสไลฟ์หรือวิดีโอเพื่อป้องกันการแจ้งเตือนซ้ำ', 'Stream or video IDs prevent duplicate notifications.')}
               </p>

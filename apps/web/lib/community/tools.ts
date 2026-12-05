@@ -30,7 +30,15 @@ export function toolCommands(settings: Pick<CommunitySettings, 'shards' | 'profi
         sub('coinflip', 'Bet Shards on a coin flip', [bet, { type: 3, name: 'side', description: 'Heads or tails', required: true,
           choices: [{ name: 'Heads', value: 'heads' }, { name: 'Tails', value: 'tails' }] }]),
         sub('dice', 'Guess the die roll and win five times your bet', [bet, { type: 4, name: 'number', description: 'Your guess', required: true, min_value: 1, max_value: 6 }]),
+        sub('slots', 'Spin three reels: three of a kind pays up to ten times your bet', [bet]),
+        sub('blackjack', 'Play a hand of blackjack against the dealer', [bet]),
       ] : []),
+      sub('pay', 'Give some of your Shards to another member', [
+        { type: 6, name: 'member', description: 'Who receives the Shards', required: true },
+        { type: 4, name: 'amount', description: 'How many Shards', required: true, min_value: 1, max_value: 1_000_000 },
+      ]),
+      sub('leaderboard', 'Show the 10 members with the most Shards'),
+      sub('history', 'Show your last 10 Shards changes'),
     ] })
   }
   if (settings.profiles.enabled) {
@@ -110,6 +118,19 @@ export function coinflip(bet: number, side: 'heads' | 'tails', roll: number): Ga
 // A correct guess pays five times the bet (four times as profit); a wrong one loses the bet.
 export function dice(bet: number, guess: number, rolled: number): GameResult {
   return { won: rolled === guess, amount: rolled === guess ? bet * 4 : -bet, detail: `The die rolled **${rolled}**.` }
+}
+
+export const slotSymbols = ['🍒', '🍋', '🔔', '💎', '7️⃣'] as const
+const slotPayout: Record<(typeof slotSymbols)[number], number> = { '🍒': 4, '🍋': 4, '🔔': 4, '💎': 7, '7️⃣': 10 }
+
+// Three of a kind pays the bet times the symbol's multiplier (7️⃣ ×10, 💎 ×7, others ×4); two of a kind returns
+// the bet; anything else loses it. Each reel is an index into slotSymbols.
+export function slots(bet: number, reels: readonly [number, number, number]): GameResult {
+  const [a, b, c] = reels.map(index => slotSymbols[index] ?? slotSymbols[0])
+  const line = `[ ${a} ${b} ${c} ]`
+  if (a === b && b === c) return { won: true, amount: bet * (slotPayout[a!] - 1), detail: `${line} Three of a kind!` }
+  if (a === b || b === c || a === c) return { won: false, amount: 0, detail: `${line} Two of a kind returns your bet.` }
+  return { won: false, amount: -bet, detail: line }
 }
 
 export function validBet(value: unknown, settings: ShardSettings): value is number {

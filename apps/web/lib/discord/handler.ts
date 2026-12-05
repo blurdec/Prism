@@ -16,7 +16,7 @@ const messages = {
     prompt: 'พิมพ์ Prism เพื่อยืนยัน', confirmed: 'Prism ได้รับ Modal สำเร็จ',
     invalid: 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism',
     unsupported: 'Prism ยังไม่รองรับคำสั่งหรือการดำเนินการนี้',
-    help: 'คำสั่งของ Prism\n/help — แสดงรายการคำสั่ง\n/ping — ตรวจสอบว่าบอทออนไลน์และตอบสนอง\n/status — ตรวจสอบการเชื่อมต่อ Discord Interactions\n\nคำสั่งเพลง: /play <ชื่อเพลง>, /queue, /remove <ลำดับ>, /shuffle, /clear, /pause, /resume, /skip และ /stop (เปิดได้ที่แดชบอร์ด → Music)',
+    help: 'คำสั่งของ Prism\n/help — แสดงรายการคำสั่ง\n/ping — ตรวจสอบว่าบอทออนไลน์และตอบสนอง\n/status — ตรวจสอบการเชื่อมต่อ Discord Interactions\n\nเพลง: /play, /queue, /skip, /pause, /resume, /stop, /shuffle, /clear, /remove, /volume, /join, /leave\nShards: /balance, /daily, /work, /pay, /leaderboard, /history, /coinflip, /dice, /slots, /blackjack, /cards\nเลเวล: /rank, /levels · ทิกเก็ต: /ticket · ห้องเสียง: /voice · อื่น ๆ: /profile, /remind\nดูแล: /warn, /warns, /timeout, /kick, /ban, /purge\n(คำสั่งจะขึ้นเมื่อเปิดระบบนั้นในแดชบอร์ด)',
     pong: 'Pong! Prism ออนไลน์และพร้อมตอบสนอง',
   },
   en: {
@@ -25,7 +25,7 @@ const messages = {
     prompt: 'Type Prism to confirm', confirmed: 'Prism received your form.',
     invalid: 'Open the form again and type Prism.',
     unsupported: 'Prism does not support this command or action yet.',
-    help: 'Prism commands\n/help — Show the command list\n/ping — Check whether the bot is online and responding\n/status — Check the Discord interactions connection\n\nMusic: /play <song>, /queue, /remove <position>, /shuffle, /clear, /pause, /resume, /skip and /stop (turn on in Dashboard → Music)',
+    help: 'Prism commands\n/help — Show the command list\n/ping — Check whether the bot is online and responding\n/status — Check the Discord interactions connection\n\nMusic: /play, /queue, /skip, /pause, /resume, /stop, /shuffle, /clear, /remove, /volume, /join, /leave\nShards: /balance, /daily, /work, /pay, /leaderboard, /history, /coinflip, /dice, /slots, /blackjack, /cards\nLevels: /rank, /levels · Tickets: /ticket · Voice rooms: /voice · More: /profile, /remind\nModeration: /warn, /warns, /timeout, /kick, /ban, /purge\n(Commands appear once their module is on in the dashboard.)',
     pong: 'Pong! Prism is online and responding.',
   },
 } as const
@@ -250,6 +250,18 @@ export async function handleInteraction(request: Request, options: Options): Pro
       await options.edit(interaction, { content, allowed_mentions: { parse: [] } }).catch(() => {})
     })
     return json({ type: 5, data: { flags: 64 } })
+  }
+
+  // Blackjack buttons change the round's own message (deferred update) instead of answering with a new one.
+  if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId.startsWith('prism:bj:')) {
+    const component = options.community?.component
+    if (!component || !recordPayload) return privateReply(copy.unsupported)
+    options.schedule(async () => {
+      const reply = await component(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
+      const { content, components } = typeof reply === 'string' ? { content: reply, components: undefined } : reply
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] }, ...(components ? { components } : {}) }).catch(() => {})
+    })
+    return json({ type: 6 })
   }
 
   if (interaction.type === 3 && interaction.componentType === 2

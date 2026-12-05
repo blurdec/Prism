@@ -8,8 +8,9 @@ import type { GuildCommand } from '../community/tools'
 /** Groups whose subcommands become top-level commands: /music play → /play. */
 const flattened: Record<string, string> = {
   play: 'music', queue: 'music', skip: 'music', pause: 'music', resume: 'music', stop: 'music',
-  shuffle: 'music', clear: 'music', remove: 'music',
-  balance: 'shards', daily: 'shards', work: 'shards', coinflip: 'shards', dice: 'shards',
+  shuffle: 'music', clear: 'music', remove: 'music', volume: 'music', join: 'music', leave: 'music',
+  balance: 'shards', daily: 'shards', work: 'shards', coinflip: 'shards', dice: 'shards', slots: 'shards', blackjack: 'shards',
+  pay: 'shards', leaderboard: 'shards', history: 'shards',
 }
 /** Plain renames, short name → internal name. */
 const renamed: Record<string, string> = { status: 'prism-status', warns: 'warnings', voice: 'chamber' }

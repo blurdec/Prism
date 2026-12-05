@@ -3,7 +3,6 @@ import { localize, localizePath } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 
 import { AvailabilityBadge } from '@/components/product/availability'
-import { features } from '@/lib/product'
 
 export async function generateMetadata() {
   const locale = await getLocale()
@@ -21,7 +20,7 @@ export default async function PlansPage() {
         <a className="button button-primary" href={localizePath('/invite', locale)}>{t('เพิ่มใน Discord', 'Add to Discord')}</a>
       </section>
       <section className="product-plan"><AvailabilityBadge status="coming-soon" locale={locale} /><h2>{t('แผนพัฒนา', 'Roadmap')}</h2>
-        <ul>{features.filter(feature => feature.status === 'coming-soon').map(feature => <li key={feature.id}>{feature.title[locale]}</li>)}<li>{t('เครดิตและคลังการ์ดถาวร', 'Persistent cards and credits')}</li><li>{t('ข้อจำกัดและสิทธิ์ของแผนในอนาคตยังอยู่ระหว่างกำหนด', 'Future plan limits and entitlements are still to be decided.')}</li></ul>
+        <ul><li>{t('ข้อจำกัดและสิทธิ์ของแผนในอนาคตยังอยู่ระหว่างกำหนด', 'Future plan limits and entitlements are still to be decided.')}</li></ul>
         <a className="button" href={localizePath('/docs#roadmap', locale)}>{t('ดูแผนพัฒนา', 'View roadmap')}</a>
       </section>
     </div>

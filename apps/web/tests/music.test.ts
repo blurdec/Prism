@@ -37,7 +37,12 @@ test('queue buttons accept only the five controls and are labelled in the member
 })
 
 test('/music defines every subcommand, and the queued row keeps the interaction id and language', () => {
-  assert.deepEqual(musicCommand.options?.map(option => option.name), ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove'])
+  assert.deepEqual(musicCommand.options?.map(option => option.name), ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave'])
+  const parse = (sub: string, options: unknown[] = []) => parseMusicCommand({ options: [{ type: 1, name: sub, options }] })
+  assert.deepEqual(parse('volume', [{ type: 4, name: 'percent', value: 40 }]), { action: 'volume', query: null, position: 40 })
+  assert.equal(parse('volume', [{ type: 4, name: 'percent', value: 101 }]), null)
+  assert.deepEqual(parse('leave'), { action: 'stop', query: null, position: null })
+  assert.deepEqual(parse('join'), { action: 'join', query: null, position: null })
   const request = { action: 'skip' as const, query: null, position: null }
   assert.deepEqual(musicRow({ id: '223456789012345678', locale: 'en-US' }, request, '323456789012345678', '123456789012345678'),
     { id: '223456789012345678', guildId: '123456789012345678', userId: '323456789012345678', locale: 'en', ...request })

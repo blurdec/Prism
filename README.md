@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · ใส่คำสั่งที่ยังเป็น "เร็ว ๆ นี้" ให้ใช้งานได้** ตามที่เจ้าของสั่ง (commit บน main ในเครื่อง **ยังไม่ push**)
+
+- **Shards:** `/pay` (โอน ล็อกกระเป๋าทั้งสองฝั่งตามลำดับ กันโอนซ้ำด้วย idempotency key), `/leaderboard` (10 อันดับ), `/history` (10 รายการล่าสุด), `/slots` (สามตัวจ่าย ×4/×7/×10, สองตัวคืนเงิน), `/blackjack` (ปุ่ม Hit/Stand ไม่เก็บสถานะใน DB: สับไพ่จาก HMAC ของ id รอบ ปุ่มลงลายเซ็น หักเดิมพันตอนเริ่ม จ่ายครั้งเดียวด้วย key `bj:<รอบ>:end` · ทิ้งรอบกลางคันถือว่าเสียเดิมพัน)
+- **เพลง:** `/volume percent:0–100`, `/join` (เข้าห้องแล้วออกเองถ้าว่าง 5 นาที), `/leave` (= stop) · **ต้องรัน migration `20261205000900_prism_music_join.sql` บน Production** ก่อนใช้ `/join` (เพิ่ม `join` ใน check constraint ของ `prism.music_commands`)
+- **ดูแล:** `/purge amount:1–100 [member] [bots]` (ต้องมี Manage Messages ข้ามข้อความปักหมุดและเก่ากว่า 14 วัน) แทน `/clear` ในแผนเดิมเพราะชื่อชนกับ `/clear` ของเพลง
+- **ทิกเก็ต:** `/ticket open|claim|close` ใช้ตรรกะเดียวกับปุ่ม (claim/close หา ticket จากห้องที่พิมพ์) ขึ้นเมื่อเปิด Tickets และ Save หน้า Tickets ตอนนี้ sync คำสั่งด้วย · แผงทิกเก็ตและ transcript ยังทำในแดชบอร์ด
+- **Decorator:** ไม่ทำเป็นคำสั่ง ใช้แดชบอร์ด → Server setup (มีอยู่แล้ว) · ลบรายการ "เร็ว ๆ นี้" ที่ไม่มีจริงออกจากหน้าคำสั่ง ป้าย Room setup และ Support tickets เป็น Beta · `/help` แสดงคำสั่งครบ
+- ผลตรวจ: lint, typecheck, build ผ่าน · unit 214/214 · integration 118 ผ่าน 15 ข้าม (ไม่มี Postgres ที่มี schema `prism` หลัก) · worker 48/48 · ยังไม่ได้ทดสอบใน Discord จริง
+
 **5 ธันวาคม 2026 · คำสั่งสั้นแบบบอทดัง** ตามที่เจ้าของสั่ง (commit บน main ในเครื่อง **ยังไม่ push**)
 
 - ดูหน้าคำสั่งของ Chompu (`/play`, `/skip`, `/queue` ฯลฯ ระดับบนสุด), Carl-bot (`/warn`, `/warns`, `/timeout`, `/giveaway`, `/reminder`) และ Koya (`/daily`, `/balance`, `/warns`, `/level`, `/tempvoice`) เปิดหน้า MEE6 แล้วแต่ดึงรายการคำสั่งไม่ได้ ส่วน Dyno เปิดไม่ได้ (proxy บล็อก docs.dyno.gg) เพิ่มโดเมนเหล่านี้ใน allowlist ของ environment `prism` แล้ว

@@ -38,6 +38,8 @@ const copy = {
   failed: ['ทำคำสั่งเพลงไม่สำเร็จ', 'Could not complete the music command.'],
   dashboardManager: ['ต้องมีสิทธิ์ Manage Server จึงจะคุมเพลงจากแดชบอร์ดได้', 'You need Manage Server to control music from the dashboard.'],
   playlistMissing: ['ไม่พบ playlist นี้แล้ว', 'That playlist no longer exists.'],
+  joined: ['เข้าห้องเสียงแล้ว ใช้ /play ขอเพลงได้เลย (ถ้าไม่มีเพลงภายใน 5 นาที Prism จะออกเอง)', 'Joined your voice channel. Request a song with /play (Prism leaves after 5 minutes without music).'],
+  alreadyJoined: ['Prism อยู่ในห้องเสียงนี้แล้ว', 'Prism is already in this voice channel.'],
   playlistQueued: ['เพิ่ม {added} จาก {total} เพลงใน playlist เข้าคิวแล้ว', 'Queued {added} of {total} playlist tracks.'],
 } as const satisfies Record<string, readonly [string, string]>
 

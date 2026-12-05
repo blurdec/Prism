@@ -12,8 +12,8 @@ const member = '1100000000000000005'
 test('moderation commands are hidden from members without the matching Discord permission', () => {
   const byName = Object.fromEntries(moderationCommands.map(command => [command.name, command.default_member_permissions]))
   assert.deepEqual(byName, { timeout: String(p.MODERATE_MEMBERS), kick: String(p.KICK_MEMBERS), ban: String(p.BAN_MEMBERS),
-    warn: String(p.MODERATE_MEMBERS), warnings: String(p.MODERATE_MEMBERS) })
-  for (const name of ['timeout', 'kick', 'ban', 'warn', 'warnings']) assert.ok(reservedCommandNames.includes(name), name + ' cannot be taken by a custom command')
+    warn: String(p.MODERATE_MEMBERS), warnings: String(p.MODERATE_MEMBERS), purge: String(p.MANAGE_MESSAGES) })
+  for (const name of ['timeout', 'kick', 'ban', 'warn', 'warnings', 'purge']) assert.ok(reservedCommandNames.includes(name), name + ' cannot be taken by a custom command')
 })
 
 test('the module defaults to off and accepts only { enabled }', () => {

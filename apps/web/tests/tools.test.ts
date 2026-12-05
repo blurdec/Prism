@@ -49,7 +49,7 @@ test('slash commands follow the modules and compare stably with what Discord ret
   const on = { ...defaults, shards: { ...defaults.shards, enabled: true, games: false }, reminders: { enabled: true, maxPerMember: 3 } }
   const commands = toolCommands(on)
   assert.deepEqual(commands.map(command => command.name), ['shards', 'remind'])
-  assert.deepEqual(commands[0]!.options!.map(option => option.name), ['balance', 'daily', 'work'], 'games hidden when off')
+  assert.deepEqual(commands[0]!.options!.map(option => option.name), ['balance', 'daily', 'work', 'pay', 'leaderboard', 'history'], 'games hidden when off')
   // Discord echoes extra fields and omits required:false; the comparison ignores both.
   const echoed = { ...commands[1]!, id: '1', version: '2', options: commands[1]!.options!.map(option => ({ ...option, name_localizations: null,
     options: option.options?.map(inner => ({ ...inner, required: inner.required ?? false })) })) }

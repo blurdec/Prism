@@ -14,6 +14,16 @@ export const ticketBotPermissions = p.VIEW_CHANNEL | p.SEND_MESSAGES | p.READ_ME
 export type TicketStatus = 'open' | 'claimed' | 'closed'
 export type TicketAction = 'claim' | 'close' | 'reopen'
 
+// /ticket open|claim|close: the same actions as the panel and ticket buttons, for members who prefer typing.
+export const ticketCommand = {
+  name: 'ticket', description: 'Open, claim or close a support ticket',
+  options: [
+    { type: 1, name: 'open', description: 'Open a private ticket with the staff team' },
+    { type: 1, name: 'claim', description: 'Claim the ticket in this channel (staff only)' },
+    { type: 1, name: 'close', description: 'Close the ticket in this channel' },
+  ],
+}
+
 export function ticketActionId(action: TicketAction, ticketId: string) {
   return `prism:ticket:${action}:${ticketId}`
 }
@@ -165,6 +175,8 @@ export function verifyTranscriptLink(secret: string, ticketId: string, params: U
 // Ticket button replies in Thai (the default) or English. The runtime writes English; this maps each reply.
 const ticketThai: Record<string, string> = {
   'Bots cannot use tickets.': 'บอทใช้ทิกเก็ตไม่ได้',
+  'Use this command inside a ticket channel.': 'ใช้คำสั่งนี้ในห้องทิกเก็ต',
+  'Choose /ticket open, claim or close.': 'เลือก /ticket open, claim หรือ close',
   'Discord did not let Prism create the ticket channel. Check Prism’s permissions in the ticket category.': 'Discord ไม่ให้ Prism สร้างห้องทิกเก็ต ตรวจสิทธิ์ของ Prism ในหมวดหมู่ทิกเก็ต',
   'Only the member who opened this ticket or the staff team can close it.': 'ปิดได้เฉพาะคนที่เปิดทิกเก็ตนี้หรือทีมดูแล',
   'Only the staff team can reopen tickets.': 'เปิดทิกเก็ตใหม่ได้เฉพาะทีมดูแล',

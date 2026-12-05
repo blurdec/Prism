@@ -7,9 +7,10 @@ import { moderationCommands } from '@/lib/safety/mod-commands'
 import { musicCommand } from '@/lib/music/commands'
 import { cardsCommand } from '@/lib/cards/discord'
 import { toShortCommands } from '@/lib/discord/short-commands'
+import { ticketCommand } from './tickets'
 
 export type { GuildCommand } from './tools'
-export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled'>
+export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled' | 'tickets'>
 
 // Prism's guild-scoped commands for the modules that are turned on, registered under their short names
 // (/play, /daily, /warns, /voice ...; see lib/discord/short-commands.ts).
@@ -24,6 +25,7 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     ...(settings.shards.enabled ? [cardsCommand] : []),
     ...(settings.modCommands.enabled ? moderationCommands : []),
     ...(settings.musicEnabled ? [musicCommand] : []),
+    ...(settings.tickets.enabled ? [ticketCommand] : []),
   ])
 }
 

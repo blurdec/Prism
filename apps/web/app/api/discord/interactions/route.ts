@@ -3,9 +3,11 @@ import { isSnowflake } from '@/types/discord'
 import { after } from 'next/server'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
-import { handleCommand, handleGiveawayButton, handleTicketButton, handleTicketRating, readInteractionContext, type Runtime } from '@/lib/community/runtime'
+import { handleCommand, handleGiveawayButton, handleTicketButton, handleTicketCommand, handleTicketRating, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { isTicketRating } from '@/lib/community/tickets'
-import { deferredToolCommands, handleToolCommand, handleTradeButton } from '@/lib/community/tools-runtime'
+import { blackjackButton, deferredToolCommands, handleToolCommand, handleTradeButton, startBlackjack } from '@/lib/community/tools-runtime'
+import { blackjackPrefix } from '@/lib/community/blackjack'
+import { commandInput } from '@/lib/community/tools'
 import { readCommunitySettings } from '@/lib/community/database'
 import { tradePrefix } from '@/lib/cards/discord'
 import { finishForm, openForm } from '@/lib/community/forms-server'
@@ -65,6 +67,10 @@ export async function POST(request: Request) {
           return handleMusic(community.config, payload, context.guildId, context.member.userId,
             context.member.bot ? null : scoped ?? parseMusicButton(customId))
         }
+        if (customId.startsWith(blackjackPrefix)) {
+          if (context.member.bot) return 'Bots cannot use this command.'
+          return blackjackButton(community, context, customId)
+        }
         if (customId.startsWith(tradePrefix)) {
           if (context.member.bot) return 'Bots cannot trade cards.'
           const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
@@ -80,7 +86,17 @@ export async function POST(request: Request) {
           const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicCommand(payload.data))
           return { ...reply, private: true }
         }
+        if (name === 'ticket') {
+          const sub = isRecord(payload.data) && Array.isArray(payload.data.options) && isRecord(payload.data.options[0]) ? String(payload.data.options[0].name) : ''
+          return { content: ticketReply(context.locale ?? 'th', await handleTicketCommand(community, context, sub)), private: true }
+        }
         if (isModerationCommand(name)) return { content: await handleModCommand(community.config, config!, context, name, payload), private: true }
+        if (name === 'shards' && commandInput(payload.data).sub === 'blackjack') {
+          const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
+          if (!settings) return { content: 'Prism could not load this server’s settings. Try again shortly.', private: true }
+          const reply = await startBlackjack(community, context, payload, settings)
+          return { content: toolReply(context.locale ?? 'th', reply.content), components: reply.components, private: true }
+        }
         if (deferredToolCommands.includes(name)) {
           const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
           if (!settings) return { content: 'Prism could not load this server’s settings. Try again shortly.', private: true }
@@ -89,7 +105,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'setup'],
+      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'setup', 'ticket'],
     } : undefined,
   })
 }

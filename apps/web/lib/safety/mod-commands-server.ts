@@ -7,7 +7,8 @@ import type { InteractionContext } from '@/lib/community/runtime'
 import { readCommunitySettings } from '@/lib/community/database'
 import { caseTypeFor } from './cases'
 import { readSafetySettings, readWarnings, recordAudit } from './database'
-import { modFailureText, modSuccessText, parseModCommand, parseWarnCommand, warnReplyText, warningsText } from './mod-commands'
+import { modFailureText, modSuccessText, parseModCommand, parsePurgeCommand, parseWarnCommand, purgeTargets, warnReplyText, warningsText } from './mod-commands'
+import { discordFetch } from '@/lib/notifications/discord'
 import { issueWarning } from './warn-server'
 import { permissionBits as p } from '@/lib/discord/permissions'
 
@@ -18,6 +19,7 @@ export async function handleModCommand(config: DashboardConfig, bot: DiscordBotC
   const say = (th: string, en: string) => thai ? th : en
   if (ctx.member.bot) return say('บอทใช้คำสั่งนี้ไม่ได้', 'Bots cannot use this command.')
   if (name === 'warn' || name === 'warnings') return handleWarnCommand(config, bot, ctx, name, payload, thai)
+  if (name === 'purge') return handlePurge(config, bot, ctx, payload, thai)
   const action = parseModCommand(name, commandInput(payload.data).values)
   if (!action) return say('ระบุสมาชิก เหตุผล (ไม่เกิน 300 ตัวอักษร) และจำนวนนาทีให้ถูกต้อง', 'Choose a member, a reason of up to 300 characters and a valid number of minutes.')
   const [community, safety] = await Promise.all([
@@ -71,4 +73,36 @@ async function handleWarnCommand(config: DashboardConfig, bot: DiscordBotConfig,
   } catch {
     return say('Discord หรือฐานข้อมูลเคสยืนยันไม่ได้ ตรวจรายการเคสก่อนลองใหม่', 'Could not reach Discord or the case database. Check the case list before retrying.')
   }
+}
+
+async function handlePurge(config: DashboardConfig, bot: DiscordBotConfig, ctx: InteractionContext, payload: Record<string, unknown>, thai: boolean): Promise<string> {
+  const say = (th: string, en: string) => thai ? th : en
+  const command = parsePurgeCommand(commandInput(payload.data).values)
+  if (!command) return say('ระบุจำนวนข้อความ 1–100', 'Choose between 1 and 100 messages.')
+  // Discord hides the command from members without Manage Messages; check again in case a server override shows it.
+  if ((ctx.member.permissions & (p.MANAGE_MESSAGES | p.ADMINISTRATOR)) === 0n)
+    return say('ต้องมีสิทธิ์ Manage Messages เพื่อลบข้อความ', 'You need the Manage Messages permission to delete messages.')
+  const community = await readCommunitySettings(config, ctx.guildId).catch(() => undefined)
+  if (community === undefined) return say('Prism อ่านการตั้งค่าของเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกสักครู่', 'Prism could not load this server’s settings. Try again shortly.')
+  if (!community?.modCommands.enabled) return say('คำสั่งดูแลสมาชิกปิดอยู่ในแดชบอร์ด', 'Moderation commands are turned off in the dashboard.')
+  const listed = await discordFetch(bot, `/channels/${ctx.channelId}/messages?limit=${command.amount}`).catch(() => null)
+  if (!listed?.ok) {
+    await listed?.body?.cancel().catch(() => {})
+    return say('Prism อ่านข้อความในห้องนี้ไม่ได้ ตรวจสิทธิ์ View Channel และ Read Message History', 'Prism could not read this channel. Check its View Channel and Read Message History permissions.')
+  }
+  const messages = await listed.json().catch(() => null)
+  const { ids, tooOld } = purgeTargets(Array.isArray(messages) ? messages : [], command)
+  if (!ids.length) return say('ไม่มีข้อความที่ลบได้ (ลบได้เฉพาะข้อความอายุไม่เกิน 14 วันและไม่ได้ปักหมุด)', 'No messages to delete. Only unpinned messages under 14 days old can be deleted.')
+  const reason = { 'X-Audit-Log-Reason': encodeURIComponent(`Prism /purge by ${ctx.member.userId}`) }
+  const deleted = ids.length === 1
+    ? await discordFetch(bot, `/channels/${ctx.channelId}/messages/${ids[0]}`, { method: 'DELETE', headers: reason }).catch(() => null)
+    : await discordFetch(bot, `/channels/${ctx.channelId}/messages/bulk-delete`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...reason }, body: JSON.stringify({ messages: ids }),
+    }).catch(() => null)
+  await deleted?.body?.cancel().catch(() => {})
+  if (!deleted?.ok) return say('Discord ไม่ยอมให้ลบ ตรวจสิทธิ์ Manage Messages ของ Prism ในห้องนี้', 'Discord did not allow the deletion. Check Prism’s Manage Messages permission in this channel.')
+  await recordAudit(config, ctx.guildId, ctx.guildName, { actorId: ctx.member.userId, eventType: 'purge.messages',
+    details: { channelId: ctx.channelId, count: ids.length, ...(command.userId && { targetId: command.userId }), source: 'command' } }, undefined, 120).catch(() => {})
+  const skipped = tooOld ? say(` ข้าม ${tooOld} ข้อความที่เก่ากว่า 14 วัน`, ` Skipped ${tooOld} older than 14 days.`) : ''
+  return say(`ลบ ${ids.length} ข้อความแล้ว`, `Deleted ${ids.length} message${ids.length === 1 ? '' : 's'}.`) + skipped
 }

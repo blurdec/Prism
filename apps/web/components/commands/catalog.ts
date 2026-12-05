@@ -7,7 +7,6 @@ export const categories = [
   { id: 'music', label: 'เพลง', en: 'Music' },
   { id: 'economy', label: 'เครดิตและเกม', en: 'Economy' },
   { id: 'cards', label: 'การ์ดสะสม', en: 'Cards' },
-  { id: 'decorator', label: 'จัดเซิร์ฟเวอร์', en: 'Decorator' },
   { id: 'ticket', label: 'ระบบทิกเก็ต', en: 'Ticket' },
   { id: 'admin', label: 'ดูแลและแจ้งเตือน', en: 'Admin & Notifications' },
 ] as const
@@ -18,10 +17,8 @@ export type CategoryId = Category['id']
 export const actorBase = ['VIEW_CHANNEL', 'USE_APPLICATION_COMMANDS'] as const satisfies readonly Permission[]
 const botText = ['VIEW_CHANNEL', 'SEND_MESSAGES'] as const satisfies readonly Permission[]
 export const botEmbed = [...botText, 'EMBED_LINKS'] as const satisfies readonly Permission[]
-const botAudio = ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] as const satisfies readonly Permission[]
 const botTicket = [...botEmbed, 'MANAGE_CHANNELS', 'MANAGE_ROLES'] as const satisfies readonly Permission[]
 
-type PlannedStatus = 'spec' | 'proposal'
 type Rules = {
   actor?: readonly Permission[]
   bot?: readonly Permission[]
@@ -38,17 +35,6 @@ export type Command = {
   syntax?: string
 } & Rules
 
-function planned(
-  category: CategoryId,
-  name: string,
-  description: Localized,
-  example: string | Localized,
-  _status: PlannedStatus,
-  rules: Rules = {},
-): Command {
-  return { category, name, description, example, status: 'coming-soon', ...rules }
-}
-
 const copy = (th: string, en: string): Localized => ({ th, en })
 
 // Moderation commands that exist: registered per server when Cases → Moderation slash commands is on.
@@ -58,8 +44,6 @@ function moderation(name: string, description: Localized, example: Localized, ru
   return { category: 'admin', name, description, example, status: 'beta', ...rules, condition }
 }
 
-const sameVoice = copy('ผู้ใช้ต้องอยู่ในห้องเสียงเดียวกับบอท', 'You must be in the same voice channel as the bot.')
-const credits = copy('ใช้เครดิตเสมือน Prism', 'This uses virtual Prism credits.')
 const ticketStaff = copy('ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้', 'You must be a member of the support team with access to this ticket.')
 const aboveTarget = copy('ลำดับบทบาทสูงสุดของผู้ใช้และบอทต้องสูงกว่าเป้าหมาย โดยเจ้าของเซิร์ฟเวอร์ได้รับข้อยกเว้นสำหรับลำดับบทบาทของผู้ใช้', 'Your highest role and the bot’s highest role must both outrank the target’s. The server owner is exempt from the user-side role check.')
 
@@ -76,15 +60,20 @@ const musicVerbs = [
   ['resume', 'เล่นเพลงต่อ', 'Resume the current track.', playbackControl],
   ['skip', 'ข้ามเพลง', 'Skip the current track.', playbackControl],
   ['stop', 'หยุดและออกจากห้อง', 'Stop playback and disconnect.', playbackControl],
+  ['leave', 'ให้ Prism หยุดเพลงและออกจากห้องเสียง', 'Stop the music and have Prism leave the voice channel.', playbackControl],
+  ['join', 'เรียก Prism เข้าห้องเสียงที่คุณอยู่ (ออกเองถ้าไม่มีเพลง 5 นาที)', 'Bring Prism into your voice channel. It leaves after 5 idle minutes.', connectedVoice],
+  ['volume', 'ปรับระดับเสียง 0–100', 'Set the playback volume from 0 to 100.', playbackControl, '<0–100>', '65'],
 ] as const
+
+const musicOption: Record<string, string> = { play: 'query', volume: 'percent' }
 
 export const commands: Command[] = [
   // /music runs through the website and the Music Worker (Dashboard → Music adds it to the server).
   ...musicVerbs.map(([verb, th, en, requirement, usage, example]): Command => ({
     category: 'music', status: 'beta', name: `/${verb}`,
-    description: copy(th, en), syntax: usage ? `/${verb} ${verb === 'play' ? 'query' : 'position'}:${usage}` : `/${verb}`,
-    example: example ? `/${verb} ${verb === 'play' ? 'query' : 'position'}:${example}` : `/${verb}`,
-    bot: verb === 'play' ? ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] : [],
+    description: copy(th, en), syntax: usage ? `/${verb} ${musicOption[verb] ?? 'position'}:${usage}` : `/${verb}`,
+    example: example ? `/${verb} ${musicOption[verb] ?? 'position'}:${example}` : `/${verb}`,
+    bot: verb === 'play' || verb === 'join' ? ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] : [],
     actor: requirement === queueManagement ? ['MANAGE_GUILD'] : undefined,
     condition: copy('เปิดได้ที่แดชบอร์ด → Music และต้องตั้ง Music Worker พร้อม PRISM_MUSIC_DATABASE_URL',
       'Turn on in Dashboard → Music. Needs the Music Worker with PRISM_MUSIC_DATABASE_URL set.'),
@@ -103,10 +92,6 @@ export const commands: Command[] = [
     cooldown: copy('ตัวจัดการปัจจุบันไม่มีคูลดาวน์ระดับแอป', 'The current handler has no application-level cooldown.'),
   },
 
-  planned('music', '/join', copy('ให้ Prism เข้าห้องเสียงที่คุณอยู่', 'Have Prism join your voice channel.'), '/join', 'proposal', { bot: botAudio, condition: copy('ผู้ใช้ต้องเข้าห้องเสียงก่อน', 'You must join a voice channel first.') }),
-  planned('music', '/volume', copy('ปรับระดับเสียงที่บอทส่งเข้าห้องเสียง', 'Adjust the bot’s volume in the voice channel.'), '/volume percent:65', 'proposal', { bot: botAudio, condition: sameVoice }),
-  planned('music', '/leave', copy('ให้ Prism ออกจากห้องเสียง', 'Have Prism leave the voice channel.'), '/leave', 'proposal', { condition: sameVoice }),
-
   // Shards and cards that exist: registered per server when Dashboard → Shards is on.
   ...([
     ['balance', 'ดูยอด Shards และอันดับของคุณ', 'Check your Shards and rank.', '/balance'],
@@ -114,6 +99,11 @@ export const commands: Command[] = [
     ['work', 'ทำงานรับ Shards ตามช่วงรอที่ตั้งไว้', 'Work for Shards after the configured cooldown.', '/work'],
     ['coinflip', 'วางเดิมพัน Shards ทายหัวหรือก้อย', 'Bet Shards on heads or tails.', '/coinflip bet:50 side:heads'],
     ['dice', 'วางเดิมพัน Shards ทายเลขลูกเต๋า ถูกได้ 5 เท่า', 'Bet Shards on a die roll; a correct guess pays five times.', '/dice bet:50 number:4'],
+    ['slots', 'หมุนสล็อต 3 ช่อง ได้สามตัวเหมือนกันจ่ายสูงสุด 10 เท่า สองตัวคืนเงินเดิมพัน', 'Spin three reels. Three of a kind pays up to ten times; two of a kind returns your bet.', '/slots bet:50'],
+    ['blackjack', 'เล่นแบล็กแจ็กกับเจ้ามือ กดจั่วหรืออยู่ ชนะได้ 2 เท่า แบล็กแจ็กได้ 2.5 เท่า', 'Play blackjack against the dealer with Hit and Stand buttons. A win pays 2×, a natural 2.5×.', '/blackjack bet:50'],
+    ['pay', 'โอน Shards ให้สมาชิกคนอื่น', 'Give Shards to another member.', '/pay member:@Ari amount:100'],
+    ['leaderboard', 'ดู 10 อันดับ Shards สูงสุดในเซิร์ฟเวอร์', 'See the 10 members with the most Shards.', '/leaderboard'],
+    ['history', 'ดูรายการรับจ่าย Shards ล่าสุด 10 รายการของคุณ', 'See your 10 latest Shards transactions.', '/history'],
   ] as const).map(([sub, th, en, example]): Command => ({
     category: 'economy', name: `/${sub}`, description: copy(th, en), example, status: 'beta', bot: [],
     condition: copy('เปิดได้ที่แดชบอร์ด → Shards (เกมเปิดแยกได้)', 'Turn on in Dashboard → Shards. Games can be turned on separately.'),
@@ -128,42 +118,21 @@ export const commands: Command[] = [
     condition: copy('ใช้ได้เมื่อเปิด Shards ในแดชบอร์ด อัตราออกเหมือนหน้า Cards', 'Available while Shards is on. Odds match the Cards page.'),
     cooldown: copy('ไม่มีคูลดาวน์ คำสั่งที่ส่งซ้ำไม่หัก Shards ซ้ำ', 'No cooldown. A retried command never charges twice.'),
   })),
-  planned('economy', '/pay', copy('โอนเครดิต Prism ให้สมาชิกคนอื่นในเซิร์ฟเวอร์', 'Send Prism credits to another server member.'), '/pay member:@Ari amount:100', 'spec', { condition: copy('ต้องมียอดเครดิตเพียงพอ', 'You need enough credits to complete this action.') }),
-  planned('economy', '/leaderboard', copy('ดูอันดับยอดเครดิต Prism ของสมาชิก', 'See how members rank by Prism credit balance.'), '/leaderboard', 'spec', { bot: botEmbed }),
-  planned('economy', '/history', copy('ดูรายการรับ จ่าย และโอนเครดิตของคุณ', 'View credits earned, spent, and transferred.'), '/history', 'spec'),
-  planned('economy', '/slots', copy('หมุนสล็อตและดูผลของรอบ', 'Spin the slots and see the result.'), '/slots amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
-  planned('economy', '/blackjack', copy('เริ่มรอบแบล็กแจ็กเพื่อเลือกจั่วหรืออยู่', 'Start a hand of blackjack and choose whether to hit or stand.'), '/blackjack amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
 
 
-  planned('decorator', '/decorator preview', copy('เทียบธีมกับโครงสร้างปัจจุบันเพื่อดูห้องที่ใช้ต่อ ห้องที่จะสร้าง และสิทธิ์ที่ขาด', 'Compare a theme with your server to see which channels will be reused or created and which permissions are missing.'), copy('/decorator preview theme:study-and-chill locale:th', '/decorator preview theme:study-and-chill locale:en'), 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL'], condition: copy('เป็นทางลัดที่เสนอสำหรับพรีวิวในแดชบอร์ด', 'Proposed shortcut for the dashboard preview.'),
-  }),
-  planned('decorator', '/decorator apply', copy('สร้างห้องและหมวดหมู่จากธีมที่ตรวจพรีวิวแล้ว งานเดิมรันต่อได้โดยไม่สร้างห้องซ้ำ', 'Create channels and categories from a reviewed theme. An existing job can resume without duplicating channels.'), '/decorator apply template:study-and-chill', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS'], condition: copy('ต้องยืนยันพรีวิวก่อน หากธีมแก้สิทธิ์เฉพาะช่อง บอทต้องมี MANAGE_ROLES เพิ่ม', 'Confirm the preview first. Themes that change channel overrides also require MANAGE_ROLES on the bot.'),
-  }),
-  planned('decorator', '/decorator status', copy('ตรวจสถานะและผลการสร้างห้องของงานที่เริ่มไว้', 'Check the status and results of an existing channel setup job.'), '/decorator status job:example-job', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: [],
-  }),
+  // Tickets that exist: /ticket is registered per server while Dashboard → Tickets is on. The panel and transcripts stay in the dashboard.
+  ...([
+    ['open', 'เปิดห้องช่วยเหลือส่วนตัวกับทีมดูแล (เหมือนกดปุ่มบนแผง)', 'Open a private support channel with the staff team, like the panel button.', null],
+    ['claim', 'รับเรื่องทิกเก็ตในห้องนี้ ให้ผู้เปิดรู้ว่าใครช่วยอยู่', 'Claim the ticket in this channel so the member knows who is helping.', ticketStaff],
+    ['close', 'ปิดทิกเก็ตในห้องนี้และเก็บประวัติการสนทนา', 'Close the ticket in this channel and keep its transcript.', copy('ผู้เปิดทิกเก็ตหรือทีมดูแล', 'The member who opened it or the staff team.')],
+  ] as const).map(([sub, th, en, who]): Command => ({
+    category: 'ticket', name: `/ticket ${sub}`, description: copy(th, en), example: `/ticket ${sub}`, status: 'beta', bot: botTicket,
+    condition: who ? copy(`${who.th} · เปิดได้ที่แดชบอร์ด → Tickets`, `${who.en} Turn on in Dashboard → Tickets.`) : copy('เปิดได้ที่แดชบอร์ด → Tickets', 'Turn on in Dashboard → Tickets.'),
+  })),
 
-  planned('ticket', '/ticket panel', copy('เผยแพร่แผงเปิดทิกเก็ตพร้อมปุ่มเลือกหัวข้อ', 'Publish a ticket panel with controls to choose a topic.'), '/ticket panel channel:#support', 'proposal', {
-    actor: ['MANAGE_GUILD'], bot: botEmbed, condition: copy('บอทต้องส่งข้อความและ Embed ได้ในห้องที่จะวางแผง', 'The bot must be able to send messages and embeds in the target channel.'),
-  }),
-  planned('ticket', '/ticket open', copy('เลือกหัวข้อเพื่อเปิดห้องช่วยเหลือส่วนตัว', 'Choose a topic and open a private support channel.'), '/ticket open topic:technical', 'proposal', {
-    bot: botTicket, condition: copy('ขั้นตอนหลักเริ่มจากปุ่มบนแผง และใช้สิทธิ์เฉพาะผู้เปิดกับทีมดูแล', 'The main flow starts from the panel button. Access is restricted to the requester and support staff.'),
-  }),
-  planned('ticket', '/ticket claim', copy('รับเรื่องเพื่อให้ผู้เปิดทิกเก็ตรู้ว่าใครกำลังช่วยเหลือ', 'Claim a ticket so the requester knows who is helping.'), '/ticket claim', 'proposal', {
-    bot: botText, condition: ticketStaff,
-  }),
-  planned('ticket', '/ticket close', copy('ปิดทิกเก็ตและเก็บประวัติการสนทนาสำหรับผู้มีสิทธิ์', 'Close a ticket and retain its transcript for authorized users.'), copy('/ticket close reason:แก้ไขแล้ว', '/ticket close reason:Resolved'), 'proposal', {
-    bot: [...botTicket, 'READ_MESSAGE_HISTORY'], condition: ticketStaff,
-  }),
-  planned('ticket', '/ticket transcript', copy('ขอเปิดประวัติของทิกเก็ตที่คุณมีสิทธิ์เข้าถึง', 'Request a transcript for a ticket you can access.'), '/ticket transcript ticket:example-ticket', 'proposal', {
-    condition: copy('ส่งลิงก์ประวัติที่เก็บไว้ให้เฉพาะผู้เปิดทิกเก็ตและทีมดูแลที่มีสิทธิ์', 'Stored transcripts are shared only with the requester and authorized support staff.'),
-  }),
-
-  planned('admin', '/clear', copy('ลบข้อความได้ถึง 100 ข้อความต่อครั้ง พร้อมตัวกรองสมาชิกหรือข้อความบอท', 'Delete up to 100 messages at a time, with filters for members or bot messages.'), '/clear amount:20 filter:bots', 'spec', {
+  moderation('/purge', copy('ลบข้อความล่าสุดได้ถึง 100 ข้อความ เลือกเฉพาะสมาชิกหรือเฉพาะบอทได้ ข้ามข้อความที่ปักหมุด', 'Delete up to 100 recent messages, optionally only from one member or from bots. Pinned messages are kept.'), copy('/purge amount:20 bots:true', '/purge amount:20 bots:true'), {
     actor: ['MANAGE_MESSAGES'], bot: ['VIEW_CHANNEL', 'READ_MESSAGE_HISTORY', 'MANAGE_MESSAGES'],
-    condition: copy('Discord อนุญาตให้ลบแบบกลุ่มเฉพาะข้อความที่อายุน้อยกว่า 14 วัน', 'Discord allows bulk deletion only for messages under 14 days old.'),
+    condition: copy('Discord ลบแบบกลุ่มได้เฉพาะข้อความที่อายุน้อยกว่า 14 วัน', 'Discord bulk-deletes only messages under 14 days old.'),
   }),
   moderation('/warn', copy('บันทึกคำเตือนพร้อมเหตุผลในประวัติเคส และส่ง DM แจ้งสมาชิก (ปิดได้ด้วย dm:false)', 'Record a warning with its reason in the case history and DM the member (dm:false skips the DM).'), copy('/warn member:@Ari reason:ส่งข้อความซ้ำ', '/warn member:@Ari reason:Repeated messages'), {
     actor: ['MODERATE_MEMBERS'], bot: [], condition: copy('ผู้ใช้ต้องมียศสูงกว่าเป้าหมาย ถ้าเปิด Cases → Automatic punishment คำเตือนที่ครบจำนวนจะลงโทษอัตโนมัติด้วยสิทธิ์ของผู้เตือน', 'Your highest role must outrank the member. With Cases → Automatic punishment on, the warning that reaches the count applies the punishment with your permissions.'),

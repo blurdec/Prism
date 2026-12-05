@@ -9,7 +9,7 @@ import { earnsXp, levelCopy, levelFromXp, levelsText, rankText, rewardChanges, r
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
 import { canRunCustomCommand, isRecord, ruleApplies, type CommunitySettings, type LevelSettings } from './settings'
 import {
-  buildTranscript, parseTicketCustomId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
+  buildTranscript, parseTicketCustomId, ticketActionId, ticketOpenId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
   ticketWelcomePayload, transcriptMessageLimit,
   parseTicketRating, ticketRatingPayload,
 } from './tickets'
@@ -91,6 +91,16 @@ export async function handleTicketButton(rt: Runtime, ctx: InteractionContext, c
   if (parsed.action === 'reopen') return reopenTicketChannel(rt, ctx, settings, ticket.id)
   if (ticket.ownerId !== ctx.member.userId && !isStaff(ctx.member, tickets.staffRoleId)) return 'Only the member who opened this ticket or the staff team can close it.'
   return closeTicketChannel(rt, ctx, settings, ticket.id)
+}
+
+// /ticket open|claim|close typed by a member. claim and close act on the ticket of the channel they are typed in.
+export async function handleTicketCommand(rt: Runtime, ctx: InteractionContext, sub: string): Promise<string> {
+  if (sub === 'open') return handleTicketButton(rt, ctx, ticketOpenId)
+  if (sub !== 'claim' && sub !== 'close') return 'Choose /ticket open, claim or close.'
+  const ticket = await db.ticketForChannel(rt.config, ctx.guildId, ctx.channelId).catch(() => undefined)
+  if (ticket === undefined) return 'Prism could not load the ticket settings. Try again shortly.'
+  if (!ticket) return 'Use this command inside a ticket channel.'
+  return handleTicketButton(rt, { ...ctx, messageId: null }, ticketActionId(sub, ticket.id))
 }
 
 // Staff reopen a closed ticket whose channel was kept: the owner sees it again and the transcript is refreshed on the next close.

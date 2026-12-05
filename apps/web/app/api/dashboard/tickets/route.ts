@@ -5,6 +5,7 @@ import { canUseNotificationChannel, discordFetch, listVisibleGuildChannels } fro
 import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/request'
 import { isSnowflake } from '@/types/discord'
 import * as db from '@/lib/community/database'
+import { desiredGuildCommands, syncGuildCommands } from '@/lib/community/commands'
 import { pageNumber, pickerChannels, pickerRoles } from '@/lib/community/request'
 import { defaultCommunity, isRecord, parseCommunityChange, type TicketSettings } from '@/lib/community/settings'
 import { panelPayload, signTranscriptLink, ticketBotPermissions } from '@/lib/community/tickets'
@@ -77,7 +78,10 @@ export async function PATCH(request: NextRequest) {
     next.panelChannelId = stored?.tickets.panelChannelId ?? null
     next.panelMessageId = stored?.tickets.panelMessageId ?? null
     await db.saveCommunityModule(config, guildId, guildName, viewer.id, { module: 'tickets', settings: next })
-    return json({ settings: next })
+    // /ticket appears in Discord while tickets are on and disappears when they are turned off.
+    const notice = await syncGuildCommands(bot, guildId, desiredGuildCommands({ ...(stored ?? defaultCommunity()), tickets: next }))
+      .catch(() => 'Saved, but Prism could not update the server’s slash commands. Save again to retry.')
+    return json({ settings: next, notice })
   } catch {
     return fail(502, 'Could not reach Discord or the settings database. Try again.')
   }

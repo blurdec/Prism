@@ -126,6 +126,16 @@ export async function readTicket(config: DashboardConfig, guildId: string, ticke
   return row ?? null
 }
 
+// The ticket a channel belongs to, newest first, for /ticket claim and /ticket close typed inside it.
+export async function ticketForChannel(config: DashboardConfig, guildId: string, channelId: string) {
+  const sql = database(config)
+  const [row] = await sql<TicketRow[]>`
+    select ${ticketColumns(sql)} from prism.tickets t where t.guild_id = ${guildId} and t.channel_id = ${channelId}
+    order by t.id desc limit 1
+  `.signal(timeout())
+  return row ?? null
+}
+
 // Atomic transitions: only the first claim or close succeeds; repeats return null.
 export async function claimTicket(config: DashboardConfig, guildId: string, ticketId: string, staffId: string) {
   const sql = database(config)

@@ -1,5 +1,5 @@
-type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'shuffle' | 'clear' | 'invalid' }
-export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number } | { type: 'previous' } | { type: 'volume'; value: number }
+type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'shuffle' | 'clear' | 'join' | 'invalid' }
+export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number } | { type: 'previous' } | { type: 'volume'; value: number; exact?: true }
 
 function readLavalinkOrigin(value: string | undefined) {
   try {

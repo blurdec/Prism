@@ -68,6 +68,52 @@ export async function applyShards(config: DashboardConfig, guildId: string, name
   })
 }
 
+export type TransferResult = { status: 'ok' | 'duplicate'; balance: number } | { status: 'insufficient'; balance: number }
+
+// Moves Shards between two members in one transaction. Both wallets are locked in a fixed order so two opposite
+// transfers cannot deadlock; the key is recorded on both sides (":out" and ":in"), so a retried command pays once.
+export async function transferShards(config: DashboardConfig, guildId: string, name: string,
+  transfer: { fromId: string; toId: string; amount: number; key: string }): Promise<TransferResult> {
+  const sql = database(config)
+  return sql.begin(async tx => {
+    await tx`insert into prism.guilds (guild_id, name) values (${guildId}, ${guildName(name, guildId)}) on conflict (guild_id) do nothing`
+    for (const userId of [transfer.fromId, transfer.toId].sort()) {
+      await tx`insert into prism.wallets (guild_id, user_id) values (${guildId}, ${userId}) on conflict (guild_id, user_id) do nothing`
+      await tx`select 1 from prism.wallets where guild_id = ${guildId} and user_id = ${userId} for update`
+    }
+    const [prior] = await tx<{ balance_after: string | null }[]>`
+      select balance_after::text from prism.transactions where guild_id = ${guildId} and idempotency_key = ${transfer.key + ':out'}
+    `
+    const [from] = await tx<{ balance: string }[]>`select balance::text from prism.wallets where guild_id = ${guildId} and user_id = ${transfer.fromId}`
+    if (prior) return { status: 'duplicate', balance: Number(prior.balance_after ?? from!.balance) }
+    if (Number(from!.balance) < transfer.amount) return { status: 'insufficient', balance: Number(from!.balance) }
+    const [sent] = await tx<{ balance: string }[]>`
+      update prism.wallets set balance = balance - ${transfer.amount}, updated_at = now()
+      where guild_id = ${guildId} and user_id = ${transfer.fromId} returning balance::text
+    `
+    const [received] = await tx<{ balance: string }[]>`
+      update prism.wallets set balance = balance + ${transfer.amount}, updated_at = now()
+      where guild_id = ${guildId} and user_id = ${transfer.toId} returning balance::text
+    `
+    await tx`
+      insert into prism.transactions (guild_id, user_id, type, amount, idempotency_key, balance_after, actor_id, details) values
+        (${guildId}, ${transfer.fromId}, 'pay', ${-transfer.amount}, ${transfer.key + ':out'}, ${sent!.balance}::bigint, ${transfer.fromId}, ${tx.json({ to: transfer.toId })}::jsonb),
+        (${guildId}, ${transfer.toId}, 'pay', ${transfer.amount}, ${transfer.key + ':in'}, ${received!.balance}::bigint, ${transfer.fromId}, ${tx.json({ from: transfer.fromId })}::jsonb)
+    `
+    return { status: 'ok', balance: Number(sent!.balance) }
+  })
+}
+
+/** The top 10 wallets with member IDs, for /leaderboard inside the server (mentions never ping). */
+export async function readShardLeaders(config: DashboardConfig, guildId: string) {
+  const sql = database(config)
+  const rows = await sql<{ userId: string; balance: string }[]>`
+    select user_id as "userId", balance::text from prism.wallets
+    where guild_id = ${guildId} and balance > 0 order by balance desc, user_id limit 10
+  `.signal(timeout())
+  return rows.map(row => ({ userId: row.userId, balance: Number(row.balance) }))
+}
+
 // ---------- Cards ----------
 
 export type CardDraw = { userId: string; key: string; pack: string; price: number; card: { id: string; name: string; rarity: string } }

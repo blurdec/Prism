@@ -89,3 +89,10 @@ test('a failing command still gets a reply, and a failing claim is logged withou
   queue.stop()
   assert.deepEqual(errors, ['claim'])
 })
+
+test('/volume sets any level and /join is accepted only from Discord', () => {
+  assert.deepEqual(readQueuedRow(row({ command: 'volume', position: 35 }))?.command, { type: 'volume', value: 35, exact: true })
+  assert.equal(readQueuedRow(row({ command: 'volume', position: 101 })), null)
+  assert.deepEqual(readQueuedRow(row({ command: 'join' }))?.command, { type: 'join' })
+  assert.equal(readQueuedRow(row({ command: 'join', origin: 'dashboard' })), null)
+})

@@ -160,17 +160,22 @@ async function run() {
           throw error
         }
       }
-      session.disconnectTimer = setTimeout(() => {
-        void serialize(guildId, async () => {
-          if (!session.queue.current) await disconnect(guildId, session)
-        }).catch(() => log.error('Prism could not close an idle Lavalink player.'))
-      }, 30_000)
-      session.disconnectTimer.unref()
+      leaveWhenIdle(guildId, session, 30_000)
       refreshSetupPanel(guildId)
       return
     }
 
     await playTrack(guildId, session, request)
+  }
+
+  function leaveWhenIdle(guildId: string, session: Session, ms: number) {
+    if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
+    session.disconnectTimer = setTimeout(() => {
+      void serialize(guildId, async () => {
+        if (!session.queue.current) await disconnect(guildId, session)
+      }).catch(() => log.error('Prism could not close an idle Lavalink player.'))
+    }, ms)
+    session.disconnectTimer.unref()
   }
 
   async function playTrack(guildId: string, session: Session, request: TrackRequest) {
@@ -247,7 +252,7 @@ async function run() {
     void serialize(player.guild, () => disconnect(player.guild, session)).catch(() => {})
   })
 
-  // Shared by !prism (English) and /music (the member's language). Returns the reply instead of sending it.
+  // Shared by the music slash commands and the dashboard (the member's language). Returns the reply instead of sending it.
   // remote: a dashboard request. The member needs Manage Server instead of being in the voice channel, and controls
   // the session where Prism already plays; starting playback still joins the member's own voice channel.
   async function handle(guild: Guild, member: GuildMember | null, command: PlaybackCommand, locale: Locale, remote = false): Promise<Reply> {
@@ -283,6 +288,20 @@ async function run() {
       if (!alreadyPlaying) await playNext(guildId, session)
       return { ...say(alreadyPlaying ? 'added' : 'nowPlaying', { title: track.title }, true),
         notice: { track, position: alreadyPlaying ? session.queue.waiting.length : 0 } }
+    }
+
+    if (command.type === 'join') {
+      if (session) return say('alreadyJoined', {}, !!session.queue.current)
+      const node = nodeVersionVerified && lavalink.nodes.get(nodeOption.identifier)?.connected
+      if (!node) return say('reconnecting')
+      const botMember = guild.members.me ?? await guild.members.fetchMe()
+      if (!channel.permissionsFor(botMember)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) {
+        return say('needPermissions')
+      }
+      const joined = await connect(channel)
+      if (!joined) return say('connectFailed')
+      leaveWhenIdle(guildId, joined, 300_000)
+      return say('joined')
     }
 
     if (!session?.queue.current) {
@@ -325,7 +344,7 @@ async function run() {
     }
     if (command.type === 'volume') {
       const { lower, higher } = volumeSteps(session.player.volume)
-      if (command.value === session.player.volume || (command.value !== lower && command.value !== higher)) return say('stalePanel', {}, true)
+      if (!command.exact && (command.value === session.player.volume || (command.value !== lower && command.value !== higher))) return say('stalePanel', {}, true)
       await session.player.setVolume(command.value)
       return say('volumeSet', { volume: command.value }, true)
     }

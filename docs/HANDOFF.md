@@ -4,6 +4,16 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="planned-commands-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · คำสั่งที่ค้างในแผน
+
+- Shards: `tools-runtime.ts` (`pay`, `leaderboard`, `history`, `slots`, `startBlackjack`, `blackjackButton`), `tools-db.ts` (`transferShards`, `readShardLeaders`), `blackjack.ts` (สำรับจาก HMAC, ปุ่มลงลายเซ็น `prism:bj:<hit|stand>:<round>:<bet>:<taken>:<sig>`) · ปุ่ม blackjack ตอบด้วย type 6 แล้วแก้ข้อความเดิม (`handler.ts`) · `MessageBody.components` รับรายการว่างเพื่อลบปุ่ม
+- เพลง: `lib/music/commands.ts` (`volume`, `join`, `leave`) · worker `index.ts` (`join`, `leaveWhenIdle`, volume แบบค่าตรง) · migration `20261205000900_prism_music_join.sql` **ยังไม่ได้รันบน Production**
+- `/purge`: `mod-commands.ts` (`parsePurgeCommand`, `purgeTargets`), `mod-commands-server.ts` (`handlePurge`, audit `purge.messages`)
+- `/ticket`: `tickets.ts` (`ticketCommand`), `runtime.ts` (`handleTicketCommand`), `database.ts` (`ticketForChannel`) · `CommandSettings` รวม `tickets` และ `app/api/dashboard/tickets` sync คำสั่งตอน Save
+- เทสต์ใหม่: `blackjack.test.ts`, `economy-commands.test.ts` และเพิ่มใน `mod-commands.integration.ts`
+
 <a id="short-commands-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · คำสั่งสั้น

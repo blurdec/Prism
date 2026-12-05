@@ -4,11 +4,11 @@ import { isSnowflake } from '../../types/discord'
 
 // /music and its queue buttons. Discord sends these to the website; the Music Worker holds the voice connection,
 // so the website queues each request in prism.music_commands and the worker writes the reply back.
-export const musicActions = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove'] as const
+export const musicActions = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'join'] as const
 export type MusicAction = typeof musicActions[number]
 export type MusicRequest = { action: MusicAction | 'previous' | 'volume'; query: string | null; position: number | null }
-
-const sub = (name: MusicAction, description: string, options: NonNullable<GuildCommand['options']> = []) => ({ type: 1, name, description, options })
+// 'volume' and 'leave' are subcommands without an action of their own: /volume carries the level, /leave is /stop.
+const sub = (name: MusicAction | 'volume' | 'leave', description: string, options: NonNullable<GuildCommand['options']> = []) => ({ type: 1, name, description, options })
 
 export const musicCommand: GuildCommand = {
   name: 'music',
@@ -23,6 +23,9 @@ export const musicCommand: GuildCommand = {
     sub('shuffle', 'Shuffle the waiting songs (server managers)'),
     sub('clear', 'Clear the waiting songs (server managers)'),
     sub('remove', 'Remove a waiting song', [{ type: 4, name: 'position', description: 'Queue position, 1–20', required: true, min_value: 1, max_value: 20 }]),
+    sub('volume', 'Set the playback volume', [{ type: 4, name: 'percent', description: 'Volume, 0–100', required: true, min_value: 0, max_value: 100 }]),
+    sub('join', 'Bring Prism into your voice channel'),
+    sub('leave', 'Stop the music and make Prism leave'),
   ],
 }
 
@@ -31,6 +34,11 @@ const isAction = (value: unknown): value is MusicAction => musicActions.some(act
 /** Reads a /music interaction's data. Returns null when the subcommand or its option is missing or out of range. */
 export function parseMusicCommand(data: unknown): MusicRequest | null {
   const { sub: action, values } = commandInput(data)
+  if (action === 'leave') return { action: 'stop', query: null, position: null }
+  if (action === 'volume') {
+    const percent = values.percent
+    return typeof percent === 'number' && Number.isInteger(percent) && percent >= 0 && percent <= 100 ? { action, query: null, position: percent } : null
+  }
   if (!isAction(action)) return null
   if (action === 'play') {
     const query = typeof values.query === 'string' ? values.query.trim().replace(/\s+/g, ' ') : ''
