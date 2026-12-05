@@ -8,7 +8,7 @@ Everything Prism runs outside Vercel, started with one command. Vercel keeps the
 | `music` | `/music`, the music panel from `/setup`, and the dashboard music controls |
 | `lavalink` | The audio server Music plays through (Lavalink 4.2.2, DAVE voice encryption, no public port) |
 
-Prism uses **slash commands only** (`/music play`, `/rank`, `/help` …). There are no `!` prefix commands.
+Prism uses **slash commands only** (`/play`, `/rank`, `/help` …). There are no `!` prefix commands.
 
 ## Start everything
 
@@ -18,14 +18,14 @@ On an always-on machine with Docker (a small VPS or a home server):
 2. In `apps/voice-worker`, run `./setup.sh`. It asks for the bot token, the server IDs for music and the website's Supabase connection string (Supabase → Connect → Session pooler), creates `.env` (mode 600) with fresh shared secrets, and prints the three values to add on Vercel.
 3. On Vercel (Production) add `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` and `PRISM_MUSIC_GUILD_IDS` exactly as printed, then redeploy.
 4. `docker compose up -d --build`, then `docker compose logs --tail=50 members music lavalink`.
-5. Optional, once: from `apps/web`, `DISCORD_APPLICATION_ID=… DISCORD_BOT_TOKEN=… node scripts/register-global-commands.mjs` registers `/help`, `/ping` and `/prism-status` and removes any old global command such as `/neon-status`.
+5. Optional, once: from `apps/web`, `DISCORD_APPLICATION_ID=… DISCORD_BOT_TOKEN=… node scripts/register-global-commands.mjs` registers `/help`, `/ping` and `/status` and removes any old global command such as `/neon-status`.
 6. In the dashboard, open **Setup & permissions**: Member Worker and Music should show ready within a minute. Turn on Music in **Dashboard → Music** to add `/music` to a server.
 
 Still optional after this: Live alerts need `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `TWITCH_EVENTSUB_SECRET`, `YOUTUBE_DATA_API_KEY` or `TIKTOK_LIVE_RELAY_SECRET` on Vercel for the platforms you use.
 
 Run exactly one copy of this stack per bot token. Two copies would answer every event twice.
 
-The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Lavalink stays on the Compose network with no host port; for a separately hosted node set `LAVALINK_URL` to its HTTP(S) origin and use TLS outside a trusted network. The supplied Lavalink configuration enables SoundCloud search and local files only; links and other sources are refused. `/music play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
+The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Lavalink stays on the Compose network with no host port; for a separately hosted node set `LAVALINK_URL` to its HTTP(S) origin and use TLS outside a trusted network. The supplied Lavalink configuration enables SoundCloud search and local files only; links and other sources are refused. `/play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
 
 ## Optional audio catalog
 
@@ -43,13 +43,13 @@ Files must be stereo Ogg Opus at 48 kHz. Convert audio you have approval to stre
 
 | Command | Action |
 | --- | --- |
-| `/music play query:<title or catalog-id>` | Start or queue a track |
-| `/music queue` | Show the current track and the next tracks |
-| `/music pause` / `/music resume` | Pause or resume the current track |
-| `/music skip` | Advance to the next track |
-| `/music stop` | Clear the queue and disconnect |
-| `/music remove position:<n>` | Remove a queued track |
-| `/music shuffle` / `/music clear` | Shuffle or clear the waiting queue (Manage Server) |
+| `/play query:<title or catalog-id>` | Start or queue a track |
+| `/queue` | Show the current track and the next tracks |
+| `/pause` / `/resume` | Pause or resume the current track |
+| `/skip` | Advance to the next track |
+| `/stop` | Clear the queue and disconnect |
+| `/remove position:<n>` | Remove a queued track |
+| `/shuffle` / `/clear` | Shuffle or clear the waiting queue (Manage Server) |
 
 ## /music slash command
 
@@ -159,9 +159,9 @@ The member worker also feeds **Community → Light · Levels**, **Rays · Autore
 
 The member worker also feeds the Wave 3 server tools. No extra process or environment variable is needed, but the worker now asks Discord for three more gateway intents: **GuildVoiceStates**, **GuildMessageReactions** and **GuildModeration**. These are not privileged, so nothing changes in the Developer Portal.
 
-- **Chambers (private voice rooms):** voice joins, moves and leaves are forwarded only for servers with Chambers on. Joining the lobby creates one room per member and moves them in; the room is deleted once it is empty. Prism needs **Manage Channels** and **Move Members**, plus **Manage Roles** for `/chamber lock`.
+- **Chambers (private voice rooms):** voice joins, moves and leaves are forwarded only for servers with Chambers on. Joining the lobby creates one room per member and moves them in; the room is deleted once it is empty. Prism needs **Manage Channels** and **Move Members**, plus **Manage Roles** for `/voice lock`.
 - **Starboard:** reaction adds and removes are batched for 3 seconds per message before they are forwarded. Prism needs **Read Message History** in watched channels and **Send Messages** and **Embed Links** in the board channel. Copying the message text needs Message Content, the same switch as server logs.
 - **Anti-nuke:** the worker forwards audit log entries for channel delete, role delete, ban, kick, webhook create and bot add. Prism needs **View Audit Log**, and **Manage Roles** if the dashboard is set to strip roles. The default mode only posts an alert; Prism never bans.
 - **Scheduled messages, `/remind` and auto delete** run from the same `/api/webhooks/community-tick` call the worker makes every minute. Auto delete needs **Manage Messages** and **Read Message History** in each channel.
 - **Limits:** 120 forwarded tool events per server per minute, sharing the 24 in-flight requests. Run one worker only.
-- **`/shards`, `/profile`, `/chamber` and `/remind`** go through Discord interactions on the web app, not through the worker.
+- **`/shards`, `/profile`, `/voice` and `/remind`** go through Discord interactions on the web app, not through the worker.

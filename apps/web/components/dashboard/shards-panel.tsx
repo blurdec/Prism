@@ -53,7 +53,7 @@ export function ShardsPanel({ guildId }: { guildId: string }) {
     {!data.databaseAvailable && <Notice tone="warn">The Shards database is unavailable. Changes cannot be saved right now.</Notice>}
     <form onSubmit={event => { event.preventDefault(); void saver.save(settings) }} className="grid max-w-2xl gap-4">
       <Toggle label="Turn on Shards" checked={settings.enabled} onChange={enabled => update({ enabled })}
-        hint="Adds the /shards command: balance, daily, work and, if allowed, two games." />
+        hint="Adds /balance, /daily, /work and, if allowed, /coinflip and /dice." />
       <NumberField label="Daily reward" value={settings.dailyAmount} range={toolLimits.shardAmount} suffix="Shards" hint="Claimable once per day; resets at midnight Bangkok time." onChange={dailyAmount => update({ dailyAmount })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField label="Work pays from" value={settings.workMin} range={toolLimits.shardAmount} onChange={workMin => update({ workMin })} />

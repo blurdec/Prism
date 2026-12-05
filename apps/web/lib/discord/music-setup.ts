@@ -85,7 +85,7 @@ export async function provisionMusicRooms(
       messageId = isRecord(existing) && isSnowflake(existing.id) ? existing.id : await write(rt, path, {
         flags: 32768,
         components: [{ type: 17, accent_color: 0xb99af7, components: [
-          { type: 10, content: `-# Prism Music · Ready to play\n### What would you like to hear?\nThe queue is empty. Join <#${voiceId}> and request a song with \`/music play\`.` },
+          { type: 10, content: `-# Prism Music · Ready to play\n### What would you like to hear?\nThe queue is empty. Join <#${voiceId}> and request a song with \`/play\`.` },
           { type: 12, items: [{ media: { url: artwork + 'prism-music-banner.webp' }, description: 'Prism Music banner' }] },
           { type: 14, divider: true, spacing: 1 },
           { type: 1, components: [{ type: 2, style: 5, label: 'Open voice room', url: `https://discord.com/channels/${guildId}/${voiceId}` }] },

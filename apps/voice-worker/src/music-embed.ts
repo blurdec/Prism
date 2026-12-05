@@ -19,7 +19,7 @@ function progress(position: number, duration: number) {
 export function musicQueueEmbed(current: PlaybackTrack | null, waiting: readonly PlaybackTrack[], playback: { paused: boolean; position: number }) {
   const embed = new EmbedBuilder().setColor(0xa68af0).setAuthor({ name: 'Prism Music' })
   if (!current) {
-    return embed.setTitle('Queue is empty').setDescription(`Request a track with \`/music play\`.`)
+    return embed.setTitle('Queue is empty').setDescription(`Request a track with \`/play\`.`)
   }
 
   const lines = [current.artist ? escapeMarkdown(current.artist) : 'Unknown artist']
@@ -33,7 +33,7 @@ export function musicQueueEmbed(current: PlaybackTrack | null, waiting: readonly
     if (waiting.length > entries.length) entries.push(`And ${waiting.length - entries.length} more`)
     embed.addFields({ name: `Next up · ${waiting.length} queued`, value: entries.join('\n') })
   } else {
-    embed.addFields({ name: 'Queue is empty', value: `Request the next song with \`/music play\`.` })
+    embed.addFields({ name: 'Queue is empty', value: `Request the next song with \`/play\`.` })
   }
   return embed
 }

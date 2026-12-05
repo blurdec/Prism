@@ -36,5 +36,5 @@ export function readMusicQueueUrl(env: NodeJS.ProcessEnv) {
   } catch {
     // Same error for malformed and unsupported values, without echoing the secret.
   }
-  throw new Error('Set PRISM_MUSIC_DATABASE_URL to the website\'s postgres:// connection string (with its password), so /music works.')
+  throw new Error('Set PRISM_MUSIC_DATABASE_URL to the website\'s postgres:// connection string (with its password), so the music commands work.')
 }

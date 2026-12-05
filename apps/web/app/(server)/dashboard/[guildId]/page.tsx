@@ -452,7 +452,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <AutomationPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
         {active.id === 'shards' && <GuildSection primary id="shards" title="Shards"
-          description="Members earn Shards with /shards daily and /shards work and can bet them in two small games. Every change is recorded.">
+          description="Members earn Shards with /daily and /work and can bet them in two small games. Every change is recorded.">
           {!preview && <ShardsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
           <Link className="button min-h-11 w-fit" href="/cards">Open card collection</Link>
         </GuildSection>}

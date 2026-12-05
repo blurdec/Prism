@@ -111,7 +111,7 @@ async function run() {
         }
         if (!track) {
           embed.setTitle('What would you like to hear?')
-          if (voice) embed.setDescription(`The queue is empty. Join <#${voice.id}> and request a song with \`/music play\`.`)
+          if (voice) embed.setDescription(`The queue is empty. Join <#${voice.id}> and request a song with \`/play\`.`)
         }
         const panel = musicPanel(embed, track ? (session?.player.paused ? 'Paused' : 'Now playing') : 'Ready to play', rows)
         const stamp = id + ':' + JSON.stringify(panel.toJSON())

@@ -19,12 +19,13 @@ function store(outcomes: ({ state: string; result: string | null; playing: boole
   return { value, calls }
 }
 
-test('/music is registered only while Settings → Music is on, and other saves keep it', () => {
+test('music commands are registered only while Settings → Music is on, and other saves keep them', () => {
   const names = (settings: ReturnType<typeof defaultCommunity>) => desiredGuildCommands(settings).map(command => command.name)
+  const music = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove']
   assert.deepEqual(names(defaultCommunity()), [])
   const stored = readCommunity({ musicEnabled: true })
-  assert.deepEqual(names(stored), ['music'])
-  assert.deepEqual(names({ ...stored, modCommands: { enabled: true } }), ['timeout', 'kick', 'ban', 'warn', 'warnings', 'music'])
+  assert.deepEqual(names(stored), music)
+  assert.deepEqual(names({ ...stored, modCommands: { enabled: true } }), ['timeout', 'kick', 'ban', 'warn', 'warns', ...music])
 })
 
 test('the worker reply is returned with queue buttons while a song is playing', async () => {

@@ -1,4 +1,4 @@
-// Thai versions of the /shards, /chamber and /cards replies. The runtime writes English; Thai is the default
+// Thai versions of the /shards, /voice and /cards replies. The runtime writes English; Thai is the default
 // for members whose Discord language is not English. Unknown replies stay in English rather than guessing.
 type Rule = readonly [RegExp, (match: RegExpExecArray) => string]
 
@@ -13,7 +13,7 @@ const exact: Record<string, string> = {
   'Choose heads or tails.': 'เลือกหัวหรือก้อย',
   'Guess a number from 1 to 6.': 'ทายเลข 1 ถึง 6',
   'Try again shortly.': 'ลองใหม่อีกครั้งในอีกสักครู่',
-  'Choose a /shards subcommand.': 'เลือกคำสั่งย่อยของ /shards',
+  'Choose a Shards command: /balance, /daily or /work.': 'เลือกคำสั่ง Shards: /balance, /daily หรือ /work',
   'Chambers are turned off in this server.': 'ระบบ Chambers ปิดอยู่ในเซิร์ฟเวอร์นี้',
   'Prism could not reach the Chambers database. Try again shortly.': 'Prism เชื่อมต่อฐานข้อมูล Chambers ไม่สำเร็จ ลองใหม่อีกครั้ง',
   'You don’t have a Chamber. Join the lobby voice channel to create one.': 'คุณยังไม่มี Chamber เข้าห้องเสียง lobby เพื่อสร้างห้องของคุณ',
@@ -28,7 +28,7 @@ const exact: Record<string, string> = {
   'Discord did not accept the change.': 'Discord ไม่ยอมรับการเปลี่ยนแปลง',
   'Your Chamber is locked. Nobody new can join.': 'ล็อก Chamber แล้ว คนใหม่เข้าไม่ได้',
   'Your Chamber is open again.': 'เปิด Chamber ให้เข้าได้อีกครั้งแล้ว',
-  'Choose a /chamber subcommand.': 'เลือกคำสั่งย่อยของ /chamber',
+  'Choose a /voice subcommand.': 'เลือกคำสั่งย่อยของ /voice',
 }
 
 const outcome = (m: RegExpExecArray) => `${m[2] ? `คุณชนะ **${m[2]}**!` : `คุณเสีย ${m[3]}`} ยอดคงเหลือ: ${m[4]}`

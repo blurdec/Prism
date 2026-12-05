@@ -20,7 +20,7 @@ import {
   type AuditEntryEvent,
 } from './tools'
 
-// Discord-facing work for Wave 3: /shards, /profile, /chamber and /remind, voice and reaction events from the
+// Discord-facing work for Wave 3: /shards, /profile, /voice and /remind, voice and reaction events from the
 // Member Worker (Chambers, Starboard), the once-a-minute tick (scheduled messages, reminders, auto delete),
 // and Anti-nuke audit log entries.
 
@@ -111,7 +111,7 @@ async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input,
       return `${outcome.detail} ${won ? `You won **${shardText(result.amount)}**!` : `You lost ${shardText(-result.amount)}.`} Balance: ${shardText(result.balance)}.`
     }
   }
-  return 'Choose a /shards subcommand.'
+  return 'Choose a Shards command: /balance, /daily or /work.'
 }
 
 async function cardsCommandReply(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {
@@ -231,7 +231,7 @@ async function chamberCommand(rt: Runtime, ctx: InteractionContext, input: Input
     await tdb.setChamberLocked(rt.config, ctx.guildId, chamber.id, locked).catch(() => {})
     return locked ? 'Your Chamber is locked. Nobody new can join.' : 'Your Chamber is open again.'
   }
-  return 'Choose a /chamber subcommand.'
+  return 'Choose a /voice subcommand.'
 }
 
 async function remindCommand(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {

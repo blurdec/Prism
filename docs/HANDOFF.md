@@ -4,6 +4,14 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="short-commands-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · คำสั่งสั้น
+
+- `lib/discord/short-commands.ts`: `toShortCommands()` แตก subcommand ของ `music` และ `shards` เป็นคำสั่งระดับบน และเปลี่ยนชื่อ `prism-status`→`status`, `warnings`→`warns`, `chamber`→`voice` · `expandShortCommand()` ถูกเรียกใน `handleInteraction` หลัง JSON.parse เพื่อแปลงกลับเป็นรูปภายใน (`data.name` = กลุ่ม, `options[0]` = subcommand) · ใช้ `Object.hasOwn` กันชื่ออย่าง `toString`
+- `reservedCommandNames` รวม `shortCommandNames` · global script ลงทะเบียน `/status`
+- เทสต์: `tests/short-commands.test.ts` และปรับ `mod-commands.integration.ts`, `music.integration.ts`
+
 <a id="slash-only-single-stack-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · Slash commands อย่างเดียว, ลบ Neon, รวม Worker เป็น stack เดียว

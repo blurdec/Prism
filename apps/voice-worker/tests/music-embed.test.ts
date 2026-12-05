@@ -38,7 +38,7 @@ test('music embed distinguishes an empty session, an empty queue, and missing tr
   const playback = { position: Number.NaN, paused: false }
   const empty = musicQueueEmbed(null, [], playback).toJSON()
   assert.equal(empty.title, 'Queue is empty')
-  assert.match(empty.description ?? '', /\/music play/)
+  assert.match(empty.description ?? '', /\/play/)
   const active = musicQueueEmbed({ title: 'Untimed', encoded: 'fixture' }, [], playback).toJSON()
   assert.equal(active.description, 'Unknown artist')
   assert.equal(active.thumbnail, undefined)

@@ -96,7 +96,7 @@ export function CasesPanel({ guildId }: { guildId: string }) {
       if (!response.ok) throw new Error(body?.error ?? 'The setting was not saved.')
       setData(current => current && { ...current, commands: enabled })
       setCommandResult(body.notice ? { ok: false, text: body.notice }
-        : { ok: true, text: enabled ? 'Saved. /timeout, /kick, /ban, /warn and /warnings are registered in this server.' : 'Saved. The moderation commands were removed from this server.' })
+        : { ok: true, text: enabled ? 'Saved. /timeout, /kick, /ban, /warn and /warns are registered in this server.' : 'Saved. The moderation commands were removed from this server.' })
     } catch (cause) {
       setCommandResult({ ok: false, text: cause instanceof Error && cause.name !== 'TimeoutError' ? cause.message : 'Could not confirm the change. Refresh before retrying.' })
     } finally {
@@ -131,9 +131,9 @@ export function CasesPanel({ guildId }: { guildId: string }) {
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" className="size-4" checked={data.commands} disabled={commandBusy || !data.canChangeCommands}
           onChange={event => void toggleCommands(event.target.checked)} />
-        Use /timeout, /kick, /ban, /warn and /warnings in Discord
+        Use /timeout, /kick, /ban, /warn and /warns in Discord
       </label>
-      <p className="muted text-xs leading-relaxed">Discord shows each command only to members with Timeout, Kick or Ban Members (/warn and /warnings need Timeout Members). Prism runs the same checks as this page: the moderator and Prism must both outrank the member, protected roles are skipped, and every action is recorded below with its reason.{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
+      <p className="muted text-xs leading-relaxed">Discord shows each command only to members with Timeout, Kick or Ban Members (/warn and /warns need Timeout Members). Prism runs the same checks as this page: the moderator and Prism must both outrank the member, protected roles are skipped, and every action is recorded below with its reason.{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
       {commandResult && <p role={commandResult.ok ? 'status' : 'alert'} className={'text-sm ' + (commandResult.ok ? 'text-emerald-200' : 'text-amber-100')}>{commandResult.text}</p>}
     </section>}
     {rule && data && <form onSubmit={saveRule} className="grid max-w-xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="escalation-title">

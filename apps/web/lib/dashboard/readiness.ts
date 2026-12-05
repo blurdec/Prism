@@ -247,7 +247,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   add('chambers', 'Chambers', 'chambers', !!chambers?.enabled, [
     worker('lobby joins create Chambers'), interactions(),
     guildPermission('MANAGE_CHANNELS', 'to create and delete Chambers'), guildPermission('MOVE_MEMBERS', 'to move members into their Chamber'),
-    guildPermission('MANAGE_ROLES', 'for /chamber lock', false),
+    guildPermission('MANAGE_ROLES', 'for /voice lock', false),
     ...channel(chambers?.lobbyChannelId, 'Lobby voice', [2], ['VIEW_CHANNEL', 'CONNECT', 'MOVE_MEMBERS']),
     ...(chambers?.categoryId ? channel(chambers.categoryId, 'Chamber category', [4], ['VIEW_CHANNEL', 'MANAGE_CHANNELS']) : []),
   ])

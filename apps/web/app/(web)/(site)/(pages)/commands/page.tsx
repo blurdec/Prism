@@ -26,7 +26,7 @@ export default async function CommandsPage() {
         </div>
         <div className="panel p-4!">
           <p className="text-sm font-medium">{t('ลองในเซิร์ฟเวอร์ทดสอบ', 'Try in a test server')}</p>
-          <code className="mt-2 block font-mono text-[.9375rem] text-[#c7d2fe]">/prism-status</code>
+          <code className="mt-2 block font-mono text-[.9375rem] text-[#c7d2fe]">/status</code>
           <p className="muted mt-2 text-sm leading-relaxed">{t('ใช้ได้หลังลงทะเบียนคำสั่งในเซิร์ฟเวอร์ทดสอบ', 'Available once the command is registered in a test server.')}</p>
         </div>
       </header>

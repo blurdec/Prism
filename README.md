@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · คำสั่งสั้นแบบบอทดัง** ตามที่เจ้าของสั่ง (commit บน main ในเครื่อง **ยังไม่ push**)
+
+- ดูหน้าคำสั่งของ Chompu (`/play`, `/skip`, `/queue` ฯลฯ ระดับบนสุด), Carl-bot (`/warn`, `/warns`, `/timeout`, `/giveaway`, `/reminder`) และ Koya (`/daily`, `/balance`, `/warns`, `/level`, `/tempvoice`) เปิดหน้า MEE6 แล้วแต่ดึงรายการคำสั่งไม่ได้ ส่วน Dyno เปิดไม่ได้ (proxy บล็อก docs.dyno.gg) เพิ่มโดเมนเหล่านี้ใน allowlist ของ environment `prism` แล้ว
+- ชื่อใหม่ที่ Discord แสดง: `/play` `/queue` `/skip` `/pause` `/resume` `/stop` `/shuffle` `/clear` `/remove` (แทน `/music ...`), `/balance` `/daily` `/work` `/coinflip` `/dice` (แทน `/shards ...`), `/status` (แทน `/prism-status`), `/warns` (แทน `/warnings`), `/voice` (แทน `/chamber`) ส่วน `/rank`, `/levels`, `/cards`, `/profile`, `/remind`, `/warn`, `/timeout`, `/kick`, `/ban`, `/setup` และ `/help`, `/ping` ใช้ชื่อเดิม
+- ทำผ่าน `lib/discord/short-commands.ts` ไฟล์เดียว: แปลงชื่อตอนลงทะเบียน (`desiredGuildCommands`) และแปลงกลับเป็นชื่อภายในตอนรับ interaction โค้ดจัดการคำสั่งไม่เปลี่ยน ชื่อเก่าที่ยังค้างใน Discord ยังทำงานจนกว่าจะถูกลบ
+- ชื่อสั้นถูกกันไว้ไม่ให้ใช้เป็น custom command (ตรวจ Production แล้วไม่มี custom command ที่ชนกัน)
+- **เซิร์ฟเวอร์เดิมเห็นชื่อใหม่เมื่อกด Save ในแดชบอร์ดหนึ่งครั้ง** (sync ลบชื่อเก่าและเพิ่มชื่อใหม่) global `/status` ต้องรัน `register-global-commands.mjs`
+- ผลตรวจ: lint, typecheck, build ผ่าน · unit 206/206 · integration 117 ผ่าน 15 ข้าม (ไม่มี Postgres ที่มี schema `prism` หลัก) · worker 47/47 · ยังไม่ได้ทดสอบใน Discord จริง
+
 **5 ธันวาคม 2026 · ใช้คำสั่ง / อย่างเดียว, เอาชื่อ Neon ออก และรัน Worker ทั้งหมดด้วยคำสั่งเดียว** ตามที่เจ้าของสั่ง (commit บน main ในเครื่อง **ยังไม่ push**)
 
 - **คำสั่ง: ใช้ `/` อย่างเดียว** เลิก `!prism` ทั้งหมด เพลงใช้ `/music` (ผ่านเว็บ → ตาราง `prism.music_commands` → Music Worker)

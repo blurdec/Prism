@@ -6,14 +6,15 @@ import { commandShape, toolCommands, type GuildCommand } from './tools'
 import { moderationCommands } from '@/lib/safety/mod-commands'
 import { musicCommand } from '@/lib/music/commands'
 import { cardsCommand } from '@/lib/cards/discord'
+import { toShortCommands } from '@/lib/discord/short-commands'
 
 export type { GuildCommand } from './tools'
 export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled'>
 
-// Prism's guild-scoped commands: /rank when Light is on, each Rays custom command, and the Wave 3
-// /shards, /profile, /chamber and /remind commands for the modules that are turned on.
+// Prism's guild-scoped commands for the modules that are turned on, registered under their short names
+// (/play, /daily, /warns, /voice ...; see lib/discord/short-commands.ts).
 export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] {
-  return [
+  return toShortCommands([
     ...(settings.levels.enabled || settings.levels.voiceEnabled ? [
       { name: 'rank', description: 'Show your Light level and rank in this server' },
       { name: 'levels', description: 'Show the top 10 Light levels in this server' },
@@ -23,7 +24,7 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     ...(settings.shards.enabled ? [cardsCommand] : []),
     ...(settings.modCommands.enabled ? moderationCommands : []),
     ...(settings.musicEnabled ? [musicCommand] : []),
-  ]
+  ])
 }
 
 // Makes the guild's Prism commands match the settings: creates, updates and removes only what differs,

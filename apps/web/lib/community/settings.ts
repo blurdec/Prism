@@ -1,4 +1,5 @@
 import { isSnowflake } from '../../types/discord'
+import { shortCommandNames } from '../discord/short-commands'
 import { defaultForms, parseForms, type FormSettings } from './forms'
 
 // Wave 2 settings live in prism.guilds.settings_json next to the Wave 1 modules, one key per module.
@@ -137,7 +138,8 @@ const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as 
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban', 'warn', 'warnings', 'music']
+// Includes the short names Discord shows (/play, /daily, /warns ...) and the internal ones they map to.
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban', 'warn', 'warnings', 'music', ...shortCommandNames]
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),

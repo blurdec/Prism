@@ -2,6 +2,7 @@ import { createPublicKey, verify } from 'node:crypto'
 import { isSnowflake, type Interaction, type InteractionTarget, type MessageBody } from '../../types/discord'
 import { type Locale } from '../i18n'
 import { suggestionPrefix, type suggestionModal } from '../community/suggestion-signing'
+import { expandShortCommand } from './short-commands'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
@@ -15,7 +16,7 @@ const messages = {
     prompt: 'พิมพ์ Prism เพื่อยืนยัน', confirmed: 'Prism ได้รับ Modal สำเร็จ',
     invalid: 'กรุณาเปิด Modal อีกครั้งแล้วพิมพ์ Prism',
     unsupported: 'Prism ยังไม่รองรับคำสั่งหรือการดำเนินการนี้',
-    help: 'คำสั่งของ Prism\n/help — แสดงรายการคำสั่ง\n/ping — ตรวจสอบว่าบอทออนไลน์และตอบสนอง\n/prism-status — ตรวจสอบการเชื่อมต่อ Discord Interactions\n\nคำสั่งเพลง: /music play <ชื่อเพลง>, /music queue, /music remove <ลำดับ>, /music shuffle, /music clear, /music pause, /music resume, /music skip และ /music stop (เปิดได้ที่แดชบอร์ด → Music)',
+    help: 'คำสั่งของ Prism\n/help — แสดงรายการคำสั่ง\n/ping — ตรวจสอบว่าบอทออนไลน์และตอบสนอง\n/status — ตรวจสอบการเชื่อมต่อ Discord Interactions\n\nคำสั่งเพลง: /play <ชื่อเพลง>, /queue, /remove <ลำดับ>, /shuffle, /clear, /pause, /resume, /skip และ /stop (เปิดได้ที่แดชบอร์ด → Music)',
     pong: 'Pong! Prism ออนไลน์และพร้อมตอบสนอง',
   },
   en: {
@@ -24,7 +25,7 @@ const messages = {
     prompt: 'Type Prism to confirm', confirmed: 'Prism received your form.',
     invalid: 'Open the form again and type Prism.',
     unsupported: 'Prism does not support this command or action yet.',
-    help: 'Prism commands\n/help — Show the command list\n/ping — Check whether the bot is online and responding\n/prism-status — Check the Discord interactions connection\n\nMusic: /music play <song>, /music queue, /music remove <position>, /music shuffle, /music clear, /music pause, /music resume, /music skip and /music stop (turn on in Dashboard → Music)',
+    help: 'Prism commands\n/help — Show the command list\n/ping — Check whether the bot is online and responding\n/status — Check the Discord interactions connection\n\nMusic: /play <song>, /queue, /remove <position>, /shuffle, /clear, /pause, /resume, /skip and /stop (turn on in Dashboard → Music)',
     pong: 'Pong! Prism is online and responding.',
   },
 } as const
@@ -168,7 +169,7 @@ export async function handleInteraction(request: Request, options: Options): Pro
 
   let payload: unknown
   try {
-    payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body))
+    payload = expandShortCommand(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)))
   } catch {
     return json({ error: 'invalid_json' }, 400)
   }

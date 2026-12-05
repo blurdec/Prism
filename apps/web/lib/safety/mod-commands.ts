@@ -7,7 +7,7 @@ import { cleanReason } from './cases'
 // permission and must outrank the member; the owner, Prism, the moderator and protected roles are never targets).
 export const modCommandNames = ['timeout', 'kick', 'ban'] as const
 export type ModCommandName = typeof modCommandNames[number]
-// /warn and /warnings ride on the same switch; they record and read warning cases instead of changing the member.
+// /warn and /warns ride on the same switch; they record and read warning cases instead of changing the member.
 export const warnCommandNames = ['warn', 'warnings'] as const
 export const moderationCommandNames = [...modCommandNames, ...warnCommandNames] as const
 export const maxTimeoutMinutes = 40_320 // Discord's limit: 28 days
@@ -104,7 +104,7 @@ export function warnReplyText(userId: string, notified: boolean | null,
   return parts.join(' ')
 }
 
-/** Reply for /warnings. */
+/** Reply for /warns. */
 export function warningsText(userId: string, data: { warnings: { id: string; reason: string | null; createdAt: string }[]; total: number; recent: number },
   windowDays: number | null, thai: boolean) {
   if (!data.total) return thai ? `<@${userId}> ยังไม่มีคำเตือน` : `<@${userId}> has no warnings.`
