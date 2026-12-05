@@ -18,7 +18,7 @@ export function BackupPanel({ guildId }: { guildId: string }) {
     if (file.size > 256 * 1024) { setResult({ tone: 'error', text: 'The file is larger than 256 KB. Choose a Prism settings backup.' }); return }
     let backup: unknown
     try { backup = JSON.parse(await file.text()) } catch { setResult({ tone: 'error', text: 'This file is not valid JSON.' }); return }
-    if (!window.confirm('Replace the matching settings in this server with the ones in the backup? Modules not in the file stay as they are.')) return
+    if (!window.confirm('Replace the matching settings in this server with the ones in the backup? Modules not in the file stay as they are. Live alerts are only added, paused.')) return
     setBusy(true)
     setResult(null)
     try {
@@ -45,7 +45,7 @@ export function BackupPanel({ guildId }: { guildId: string }) {
   return <section className="grid max-w-2xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="backup-title">
     <h3 id="backup-title" className="text-base font-semibold">Backup & restore</h3>
     <p className="muted text-sm leading-relaxed">Download the settings Prism stores for this server as a JSON file: safety, cases, tickets, levels, commands and the other modules on this dashboard.
-      It holds no tokens or member data. Welcome, goodbye and welcome-DM messages are included. Live alerts and AutoMod rules are not: live alerts need their platform subscriptions set up again, and AutoMod rules live in Discord.
+      It holds no tokens or member data. Welcome, goodbye and welcome-DM messages and live alert accounts are included. Live alerts come back paused and never replace an account this server already has: turn each one on in Live alerts. AutoMod rules are not included because they live in Discord.
       Restoring checks every module again and skips any that use roles or channels this server does not have. Manage Server only.</p>
     <div className="flex flex-wrap gap-3">
       <a className="button min-h-11" href={`${endpoint}?guildId=${encodeURIComponent(guildId)}`} download>Download backup</a>

@@ -40,7 +40,7 @@
 | | Button roles / role menu | A | 1, 8 | |
 | | Reactions & roles | W | 6, 8 | ต้องมี Member Worker รับ reaction |
 | | Activity log | A | 1 | |
-| | Staff & managers + Backup & restore | A | 1, 8 | Backup ไม่รวม Live alerts (ต้องสมัคร subscription ใหม่) และ AutoMod (อยู่ใน Discord) |
+| | Staff & managers + Backup & restore | A | 1, 8 | Backup รวม Live alerts แล้ว (กู้คืนเป็นสถานะพัก ต้องเปิดเองทีละบัญชี) ยังไม่รวม AutoMod (อยู่ใน Discord) |
 | Moderation & Safety | Anti-spam (Discord AutoMod) | A | 1, 8 | ใช้ AutoMod ของ Discord ผ่าน API |
 | | Raid protection | W | 6, 8 | |
 | | Member actions / Moderation cases (/warn, ลงโทษอัตโนมัติ) | A | 1, 8 | |

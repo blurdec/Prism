@@ -9,6 +9,7 @@ import { cookieName, nowSeconds, seal } from '../lib/dashboard/session'
 import { defaultCommunity } from '../lib/community/settings'
 import { permissionBits as p } from '../lib/discord/permissions'
 import { defaultSafety } from '../lib/safety/settings'
+import { parseLiveAlertsBackup } from '../lib/dashboard/backup'
 
 const testDatabase = process.env.PRISM_TEST_DATABASE_URL
 const origin = 'https://prism-bot-community.vercel.app'
@@ -114,4 +115,79 @@ test('restore writes only the valid modules and keeps the others stored', { skip
   assert.equal(exported.status, 200)
   assert.match(exported.headers.get('Content-Disposition') ?? '', /attachment; filename="prism-settings-/)
   assert.deepEqual(Object.keys((await exported.json()).modules).sort(), ['greetings', 'modCommands', 'raidProtection', 'serverLogs'])
+})
+
+const template = { content: '{streamer} is live', title: '', description: '', color: '#9146ff' }
+const twitchAlert = { platform: 'twitch', source: 'Prism_Streams', channelId: logChannel, template, uploads: false, broadcasterId: '123456' }
+const youtubeAlert = { platform: 'youtube', source: 'UC' + 'a'.repeat(22), channelId: logChannel, template, uploads: true, broadcasterId: null }
+const tiktokAlert = { platform: 'tiktok', source: '1234567', channelId: logChannel, template, uploads: false, broadcasterId: null }
+
+test('live alert accounts are checked one by one, appear once and stay within each platform limit', () => {
+  const alerts = parseLiveAlertsBackup([twitchAlert, youtubeAlert, tiktokAlert])!
+  assert.equal(alerts[0]!.source, 'prism_streams', 'Twitch logins are stored lower case')
+  assert.equal(parseLiveAlertsBackup([twitchAlert, { ...twitchAlert, source: 'prism_streams' }]), null, 'an account appears once')
+  assert.equal(parseLiveAlertsBackup([twitchAlert, { ...twitchAlert, source: 'other' }]), null, 'a broadcaster appears once')
+  assert.equal(parseLiveAlertsBackup([{ ...twitchAlert, broadcasterId: null }]), null)
+  assert.equal(parseLiveAlertsBackup([{ ...tiktokAlert, uploads: true }]), null, 'only YouTube has upload alerts')
+  assert.equal(parseLiveAlertsBackup([{ ...youtubeAlert, source: 'not-a-channel' }]), null)
+  assert.equal(parseLiveAlertsBackup([{ ...youtubeAlert, enabled: true }]), null, 'no extra keys, and no on/off state travels')
+  assert.equal(parseLiveAlertsBackup([{ ...youtubeAlert, template: { ...template, content: '' } }]), null)
+  assert.equal(parseLiveAlertsBackup(Array.from({ length: 6 }, (_, index) => ({ ...tiktokAlert, source: 'user' + index }))), null, 'five accounts per platform')
+  assert.equal(parseLiveAlertsBackup([]), null)
+
+  const backup = buildBackup(guildId, {}, new Date(0), [], [twitchAlert, { ...youtubeAlert, source: 'broken' }])
+  assert.deepEqual(backup.modules, { liveAlerts: [{ ...twitchAlert, source: 'prism_streams' }] }, 'a broken account is left out of the file')
+  const file = (liveAlerts: unknown) => ({ format: 'prism-settings', version: 1, exportedAt: '', guildId: '1960000000000000099', modules: { liveAlerts } })
+  assert.deepEqual(Object.keys(planRestore(file([tiktokAlert]), guildId, new Set([logChannel]))!.apply), ['liveAlerts'],
+    'a TikTok name or Twitch ID made of digits is not mistaken for a missing Discord channel')
+  assert.deepEqual(planRestore(file([tiktokAlert]), guildId, new Set())!.skipped.map(item => item.module), ['liveAlerts'], 'a missing channel skips it')
+})
+
+test('restore adds live alert accounts paused, keeps existing accounts and is safe to repeat', { skip: !testDatabase && 'PRISM_TEST_DATABASE_URL is not set' }, async t => {
+  const sql = postgres(testDatabase!, { max: 1 })
+  t.after(() => sql.end())
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname.replace('/api/v10', '')
+    if (path === '/users/@me') return Response.json({ id: viewerId, username: 'fixture' })
+    if (path === '/users/@me/guilds') return Response.json([{ id: guildId, name: 'Test server', permissions: String(p.MANAGE_GUILD) }])
+    if (path === `/guilds/${guildId}/roles`) return Response.json([{ id: guildId, name: '@everyone' }])
+    if (path === `/guilds/${guildId}/channels`) return Response.json([{ id: logChannel, name: 'logs' }])
+    if (path.startsWith(`/applications/${botId}/guilds/${guildId}/commands`)) return init?.method ? Response.json({ id: '1960000000000000050' }) : Response.json([])
+    throw new Error('No Twitch, YouTube or other request is expected: ' + url)
+  })
+  await sql`delete from prism_notifications.twitch_rules where guild_id = ${guildId}`
+  await sql`delete from prism_notifications.external_rules where guild_id = ${guildId}`
+  // This server already follows the same YouTube channel, switched on and posting elsewhere: the restore must not touch it.
+  const otherChannel = '1960000000000000012'
+  await sql`insert into prism_notifications.external_rules (guild_id, platform, source, channel_id, enabled, template, uploads)
+    values (${guildId}, 'youtube', ${youtubeAlert.source}, ${otherChannel}, true, ${sql.json(template)}, false)`
+  // TikTok is already at its limit of five.
+  for (let index = 0; index < 5; index++) await sql`insert into prism_notifications.external_rules (guild_id, platform, source, channel_id, enabled, template)
+    values (${guildId}, 'tiktok', ${'full' + index}, ${logChannel}, false, ${sql.json(template)})`
+
+  const file = { format: 'prism-settings', version: 1, exportedAt: '', guildId: '1960000000000000099', modules: { liveAlerts: [twitchAlert, youtubeAlert, tiktokAlert] } }
+  const restore = (session: string) => restoreSettings(new NextRequest(origin + '/api/dashboard/backup', {
+    method: 'POST', body: JSON.stringify({ guildId, changes: file }), headers: { 'Content-Type': 'application/json', Origin: origin, Cookie: cookie(session) } }))
+  const first = await restore('l1')
+  assert.equal(first.status, 200)
+  const body = await first.json()
+  assert.deepEqual(body.restored, ['liveAlerts'])
+  assert.deepEqual(body.liveAlerts, { added: 1, notAdded: 2 })
+  assert.match(body.notice, /1 account added, paused/)
+  const [twitch] = await sql`select twitch_login, broadcaster_id, channel_id, enabled, subscription_id, template from prism_notifications.twitch_rules where guild_id = ${guildId}`
+  assert.deepEqual({ ...twitch }, { twitch_login: 'prism_streams', broadcaster_id: '123456', channel_id: logChannel, enabled: false, subscription_id: null, template })
+  const [youtube] = await sql`select channel_id, enabled, uploads from prism_notifications.external_rules where guild_id = ${guildId} and platform = 'youtube'`
+  assert.deepEqual({ ...youtube }, { channel_id: otherChannel, enabled: true, uploads: false }, 'the existing account is left as it was')
+  const [tiktok] = await sql<{ count: number }[]>`select count(*)::int as count from prism_notifications.external_rules where guild_id = ${guildId} and platform = 'tiktok'`
+  assert.equal(tiktok!.count, 5, 'the platform limit holds')
+
+  const again = await (await restore('l2')).json()
+  assert.deepEqual(again.liveAlerts, { added: 0, notAdded: 3 }, 'restoring the same file twice adds nothing')
+
+  const exported = await exportSettings(new NextRequest(origin + '/api/dashboard/backup?guildId=' + guildId, { headers: { Cookie: cookie('l3') } }))
+  const alerts = (await exported.json()).modules.liveAlerts as { platform: string; source: string }[]
+  assert.equal(alerts.length, 7, 'every account is exported, on or off')
+  assert.ok(alerts.every(alert => !('enabled' in alert) && !('subscriptionId' in alert)), 'no on/off state or subscription travels in the file')
+  await sql`delete from prism_notifications.twitch_rules where guild_id = ${guildId}`
+  await sql`delete from prism_notifications.external_rules where guild_id = ${guildId}`
 })

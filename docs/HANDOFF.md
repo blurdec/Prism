@@ -4,6 +4,15 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="backup-live-alerts-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Backup รวม Live alerts
+
+- `lib/dashboard/backup.ts`: `LiveAlertBackup` = `{ platform, source, channelId, template, uploads, broadcasterId }` (Twitch มี broadcasterId ตัวเลข, แพลตฟอร์มอื่นเป็น `null`) · `parseLiveAlertsBackup` ตรวจทีละบัญชี ไม่ซ้ำ ไม่เกิน 5 ต่อแพลตฟอร์ม · `buildBackup(..., liveAlerts[])` ตัดบัญชีที่เสียออก · `planRestore` ตรวจเฉพาะ `channelId` ของ live alerts (ชื่อ TikTok หรือ Twitch ID ที่เป็นตัวเลขจึงไม่ถูกนับเป็นห้องที่หายไป)
+- `app/api/dashboard/backup/route.ts`: export อ่าน `prism_notifications.twitch_rules` และ `external_rules` · restore ใส่ `enabled = false` ด้วย `insert ... where count < 5 on conflict do nothing` ใน transaction เดียวกัน ตอบ `liveAlerts: { added, notAdded }` และรวมไว้ใน `notice` · audit `settings.restore` มีจำนวนที่เพิ่ม/ไม่ได้เพิ่ม
+- เปิดใช้งาน: ผู้ใช้กดเปิดในหน้า Live alerts → `PUT /api/notifications` เดิมตรวจห้องและสมัคร Twitch EventSub / ตั้งรอบ YouTube
+- เทสต์: `tests/backup.integration.ts` 2 ข้อใหม่ (parser และ restore จริงบน Postgres: เพิ่มแบบพัก, ไม่แตะบัญชีเดิม, เพดาน 5, กู้ซ้ำไม่เพิ่ม, export ไม่มีสถานะเปิด/ปิด)
+
 <a id="rays-embed-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · Rays ตอบเป็น embed
