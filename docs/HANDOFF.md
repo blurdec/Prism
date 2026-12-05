@@ -9,7 +9,7 @@
 ## 5 ธันวาคม 2026 · Full audit, /warn, ลงโทษอัตโนมัติ, ทดสอบแจ้งเตือนไลฟ์
 
 - รายงาน audit พร้อมหลักฐานและรายการที่ตรวจไม่ได้อยู่ที่ [AUDIT-2026-12-05.md](AUDIT-2026-12-05.md)
-- **Region**: `apps/web/vercel.json` กำหนด `regions: ["icn1"]` (Root Directory ของ Vercel คือ `apps/web`) ก่อนแก้ Function อยู่ iad1 และ DB อยู่โซล `/api/status` วัด DB ได้ 1437ms ถ้าย้าย Supabase ต้องแก้ไฟล์นี้ด้วย
+- **Region**: `apps/web/vercel.json` กำหนด `regions: ["icn1"]` (Root Directory ของ Vercel คือ `apps/web`) ก่อนแก้ Function อยู่ iad1 และ DB อยู่โซล `/api/status` วัด DB ได้ 1437ms ถ้าย้าย Supabase ต้องแก้ไฟล์นี้ด้วย หลัง deploy `612d62f` วัด Prod `/api/status` ได้ supabase-db 71ms (เดิม 1437ms) และ x-vercel-id เป็น `iad1::icn1`
 - **Warn**: `lib/safety/warn-server.ts` → `issueWarning()` ใช้ทั้งใน `POST /api/dashboard/cases` และ `/warn`
   - ตรวจ Timeout Members, ลำดับยศ, Protected roles และเป้าหมายต้องห้าม (ตัวเอง, เจ้าของ, Prism)
   - DM ใช้ nonce
