@@ -8,7 +8,7 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
-**5 ธันวาคม 2026 · แดชบอร์ด: ทำตามการตัดสินใจหลังงาน C** (commit ตรงบน main) เอาช่อง DJ role ออกจากแดชบอร์ด, ตัวอย่างบนหน้าแรก, Feature library, หน้า features/FAQ และเงื่อนไขคำสั่งเพลง (ค่า `djRoleId` เดิมใน `settings_json` ไม่ถูกอ่านและ API ไม่รับค่านี้แล้ว) ซ่อนตัวเลข Cards collected ใน Overview จนกว่า card packs จะทำ เพิ่ม migration ใหม่ `20261205000100_prism_drop_neon_views.sql` ลบ view `neon.*` 9 ตัว, domain `neon.snowflake` และ schema `neon` (ไม่มีโค้ดหรือออบเจ็กต์ในฐานพึ่งพาแล้ว) **ยังไม่ได้รันบน Production**: การรันผ่าน Supabase MCP ถามยืนยันแล้วไม่มีคำตอบจนหมดเวลา ตรวจแล้วว่า schema `neon` ยังอยู่ เจ้าของต้องรันไฟล์นี้เองหรือสั่งให้รันใหม่ ไม่แตะสคีมา `yod_*` ของโปรเจกต์อื่น ผลตรวจ local: lint, typecheck, unit 168, integration 85 (+1 ข้าม), build ผ่าน
+**5 ธันวาคม 2026 · แดชบอร์ด: ทำตามการตัดสินใจหลังงาน C** (commit ตรงบน main) เอาช่อง DJ role ออกจากแดชบอร์ด, ตัวอย่างบนหน้าแรก, Feature library, หน้า features/FAQ และเงื่อนไขคำสั่งเพลง (ค่า `djRoleId` เดิมใน `settings_json` ไม่ถูกอ่านและ API ไม่รับค่านี้แล้ว) ซ่อนตัวเลข Cards collected ใน Overview จนกว่า card packs จะทำ เพิ่ม migration ใหม่ `20261205000100_prism_drop_neon_views.sql` ลบ view `neon.*` 9 ตัว, domain `neon.snowflake` และ schema `neon` (ไม่มีโค้ดหรือออบเจ็กต์ในฐานพึ่งพาแล้ว) รันบน Production แล้วตามที่เจ้าของสั่ง (ตรวจแบบ live: schema `neon` ไม่มีแล้ว, EXPLAIN คำสั่ง Overview ผ่าน) ไม่แตะสคีมา `yod_*` ของโปรเจกต์อื่น ผลตรวจ local: lint, typecheck, unit 168, integration 85 (+1 ข้าม), build ผ่าน
 
 **5 ธันวาคม 2026 · แดชบอร์ด งาน C: ตรวจแผงกับหลังบ้านจริง** (commit ตรงบน main) ทุกแผงมี API route และทุกตาราง `prism_*` ที่โค้ดใช้มี migration ในรีโป (ตรวจกับฐานข้อมูลจริงแบบอ่าน metadata เท่านั้น) `neon.*` ในฐานข้อมูลเป็น view ที่ดึงตรงจาก `prism.*` และไม่มี migration ในรีโป จึงเปลี่ยน Overview, overview-insights และ leaderboard ให้อ่าน `prism.*` ตรง (ผลลัพธ์เท่าเดิม ตรวจด้วย EXPLAIN บนฐานจริง) แก้: บันทึก Settings → Music ล้มเหลวด้วย "ยังไม่มีข้อมูลของเซิร์ฟเวอร์นี้" ถ้ายังไม่มีแถวใน `prism.guilds` (เปลี่ยนเป็น upsert), กราฟ Games นับ `game_start` ที่ไม่มีใครเขียน (เกมบันทึกเป็น `coinflip`/`dice`), Open tickets นับสถานะ `closing` ที่ไม่มีจริง (ใช้ `open`/`claimed`), ช่อง DJ role บอกว่าบังคับใช้ได้แต่ Music Worker ไม่อ่านค่านี้ (ปิดช่องในโหมด live พร้อมป้าย "ยังไม่พร้อมใช้งาน" และฟอร์ม live ไม่เขียนทับค่า) และคำอธิบาย Music ใน Feature library ป้าย Planned 7 รายการตรวจแล้วว่ายังไม่มีโค้ดจริง ผลตรวจ local: lint, typecheck, unit 168, integration 85 (+1 ข้าม), build ผ่าน ต้องให้เจ้าของตัดสินใจ: DJ role, view `neon.*`, ตัวเลข Owned cards และ RLS ของตารางโปรเจกต์อื่นในฐานเดียวกัน [รายละเอียด](docs/HANDOFF.md#5-ธันวาคม-2026--แดชบอร์ด-งาน-c-ตรวจแผงกับหลังบ้าน)
 
@@ -176,7 +176,7 @@ npm run dev
 - ตั้ง `DISCORD_APPLICATION_ID` และ `DISCORD_PUBLIC_KEY` สำหรับ Discord Interactions ที่ `/api/discord/interactions`
 - ลงทะเบียน Redirect URLs `/api/auth/callback` สำหรับล็อกอิน และ `/api/auth/callback/discord` สำหรับติดตั้งบอท โดยใช้โดเมนที่เปิดใช้งานจริง
 - ตั้ง `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI` และ `DASHBOARD_SESSION_SECRET` สำหรับ OAuth2 และ session ฝั่งเซิร์ฟเวอร์ ตัวแปรสุดท้ายต้องเป็นคีย์สุ่มรูปแบบ hex 64 อักขระ
-- ข้อมูลจริงใช้ Supabase ที่มี private schema `neon` ของ Prism อยู่แล้ว ระบุ `SUPABASE_DATABASE_URL` ของโครงการนั้น และอนุมัติกิลด์ที่จะเผยแพร่ใน `NEON_PUBLIC_LEADERBOARD_GUILDS`
+- ข้อมูลจริงใช้ตาราง `prism.*` ใน Supabase ของ Prism ระบุ `SUPABASE_DATABASE_URL` ของโครงการนั้น และอนุมัติกิลด์ที่จะเผยแพร่ใน `NEON_PUBLIC_LEADERBOARD_GUILDS`
 - ตั้ง `PRISM_SUPPORT_DISCORD_URL` (ยังรองรับ `NEON_SUPPORT_DISCORD_URL`) เป็นลิงก์เชิญ Discord ซัพพอร์ตจริงเพื่อแสดงในเมนู FAQ หน้าแพ็กเกจ และช่องทางติดต่อ จากนั้น deploy ใหม่
 - ตั้ง `PRISM_TOP_GG_URL` เป็น URL รายการจริงของ Prism บน Top.gg เช่นรูปแบบ `https://top.gg/bot/<application-id>/vote` โดย ID ต้องตรงกับ `DISCORD_APPLICATION_ID`
 
@@ -187,7 +187,7 @@ npm run dev
 เข้าสู่ระบบด้วยบัญชี Discord ของคุณ เลือกเซิร์ฟเวอร์ที่จัดการได้ แล้วเปิดเมนู **ตัวแก้ Embed** เพื่อเลือกห้อง เขียนประกาศ ดูพรีวิว บันทึกแบบร่าง และส่งเข้า Discord
 
 - ใช้ Discord OAuth2 ของ Prism โดยลงทะเบียน `https://prism-bot-community.vercel.app/api/auth/callback` เป็น Redirect URL สำหรับ Production
-- บน Supabase โครงการของ Prism ให้รัน [migration สำหรับ Embed](supabase/migrations/20261202000200_prism_embeds.sql) แล้วตั้ง `SUPABASE_DATABASE_URL` ฝั่งเซิร์ฟเวอร์ ตัวแก้ Embed ใช้ schema ส่วนตัวของตัวเองและเปิดได้โดยยังไม่มีข้อมูลใน schema `neon`
+- บน Supabase โครงการของ Prism ให้รัน [migration สำหรับ Embed](supabase/migrations/20261202000200_prism_embeds.sql) แล้วตั้ง `SUPABASE_DATABASE_URL` ฝั่งเซิร์ฟเวอร์ ตัวแก้ Embed ใช้ schema ส่วนตัวของตัวเองและเปิดได้โดยยังไม่มีข้อมูลใน `prism.*`
 - ตั้ง `DISCORD_BOT_TOKEN` ให้ตรงกับแอปที่เชิญเข้าเซิร์ฟเวอร์ Prism จะแสดงห้องที่ทั้งบัญชีของผู้ดูแลและบอทมีสิทธิ์ใช้งาน การส่งปิดการ ping และใช้รหัสคำขอเพื่อกันข้อความซ้ำเมื่อกดส่งซ้ำจากหน้าที่เปิดอยู่
 
 ## Button Roles
@@ -237,4 +237,4 @@ npm run test:integration
 npm run build
 ```
 
-ไฟล์ migration ของ Embed และการแจ้งเตือน Twitch อยู่ใน `supabase/migrations` ส่วน schema `neon` เดิมสำหรับสถิติและกระดานอันดับจัดการแยกจากรีโปนี้
+ไฟล์ migration ของ Embed และการแจ้งเตือน Twitch อยู่ใน `supabase/migrations` ส่วนตารางหลัก `prism.*` สำหรับสถิติและกระดานอันดับสร้างไว้นอกรีโปนี้ (view `neon.*` เดิมถูกลบแล้ว)

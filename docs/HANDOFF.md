@@ -13,11 +13,11 @@
 | ข้อ | ทำแล้ว | ตรวจแบบ | ผล |
 | --- | --- | --- | --- |
 | DJ role | ลบช่องจาก `guild-settings.tsx` (live และ preview), `djRoleId` ออกจาก `types/dashboard.ts`, `settings.ts` (API ไม่รับคีย์นี้แล้ว, `readSettings` ข้ามค่าเดิมที่ค้างใน `settings_json`), `preview.ts`; แก้ข้อความใน dashboard page, showcase, feature library, quick setup, navigation, features catalog, FAQ, หน้า features/music และ commands catalog | local | PASS |
-| `neon` | migration ใหม่ `supabase/migrations/20261205000100_prism_drop_neon_views.sql` ลบ view 9 ตัว, domain `neon.snowflake`, schema `neon` (restrict) · ก่อนหน้านี้ตรวจแล้วว่าไม่มี view/คอลัมน์/ฟังก์ชันอื่นพึ่งพา และไม่มีโค้ดในรีโปใช้ | live (อ่านอย่างเดียว) | NOT CONFIGURED: ยังไม่ได้รันบน Production เพราะ Supabase MCP ถามยืนยันแล้วไม่มีคำตอบจนหมดเวลา ตรวจหลังจากนั้นว่า schema `neon` ยังอยู่ |
+| `neon` | migration ใหม่ `supabase/migrations/20261205000100_prism_drop_neon_views.sql` ลบ view 9 ตัว, domain `neon.snowflake`, schema `neon` (restrict) · ก่อนหน้านี้ตรวจแล้วว่าไม่มี view/คอลัมน์/ฟังก์ชันอื่นพึ่งพา และไม่มีโค้ดในรีโปใช้ | live | PASS: ครั้งแรก Supabase MCP ถามยืนยันแล้วหมดเวลา เจ้าของสั่งรันใหม่ รันสำเร็จ ตรวจแล้วว่า schema `neon` ไม่มีแล้ว, ตาราง `prism.*` 9 ตารางอยู่ครบ, EXPLAIN คำสั่ง Overview ผ่าน |
 | Owned cards | เอาออกจากแถวตัวเลขใน `activity-chart.tsx` (เหลือ 3 ช่อง) ค่า `ownedCards` ยังคำนวณในข้อมูลเพื่อเปิดกลับเมื่อ card packs ทำเสร็จ | local | PASS |
 | `yod_*` | ไม่แตะ | live (นับ schema) | ยังอยู่ 3 schema |
 
-งานต่อ: รัน migration `20261205000100_prism_drop_neon_views.sql` บน Supabase project ของ Prism แล้วตรวจว่า `select exists(select 1 from pg_namespace where nspname='neon')` ได้ false
+งานต่อ: ไม่มีสำหรับรอบนี้ (ถ้ามีระบบนอกรีโปเคยอ่าน `neon.*` ต้องเปลี่ยนไปอ่าน `prism.*`)
 
 ผลตรวจ local: lint, typecheck, unit 168, integration 85 (+1 ข้าม), build ผ่าน
 
@@ -458,7 +458,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 | จัดห้อง ห้องเสียงส่วนตัว และงานม็อด | Wave 3: Chambers (ห้องเสียงส่วนตัว), Starboard, Scheduled messages, Auto delete/Slowmode, Staff managers และ Anti-nuke | เชื่อม Member Worker แล้วทดสอบ permissions, การรันซ้ำ และ cooldown การเปลี่ยนชื่อ [รายละเอียด](#wave-3-server-tools) |
 | Ticket และ Transcript | Wave 2: Panel แบบ Components V2 หนึ่งหมวด เปิด → รับเรื่อง → ปิด ผ่าน Discord Interactions และ Transcript v2 เก็บใน `prism_community.ticket_transcripts` เปิดผ่านลิงก์ 60 วินาทีหลังตรวจสิทธิ์ | ทดสอบวงจรในกิลด์ทดสอบ จากนั้นค่อยเพิ่มหลายหมวด รายการสำหรับทีม และรายงาน [รายละเอียด](#wave-2-community) |
 | Events, Polls, Giveaways และ Rays | Wave 2: สร้าง Scheduled Event, โพสต์ Poll แบบ native, Giveaway หนึ่งสิทธิ์ต่อคน สุ่มครั้งเดียว และ Custom commands / Autoresponders | ทดสอบในกิลด์ทดสอบ Autoresponders ต้องเปิด Message Content [รายละเอียด](#wave-2-community) |
-| กระดานอันดับ | หน้าเว็บเปิดได้ การเผยแพร่ข้อมูลจริงต้องกำหนดเซิร์ฟเวอร์ | ตรวจ schema `neon` และตั้ง `PRISM_PUBLIC_LEADERBOARD_GUILDS` เมื่อมีเซิร์ฟเวอร์ยินยอม จากนั้นตรวจว่าข้อมูลสาธารณะปกปิดตัวตน |
+| กระดานอันดับ | หน้าเว็บเปิดได้ การเผยแพร่ข้อมูลจริงต้องกำหนดเซิร์ฟเวอร์ | ตรวจตาราง `prism.*` และตั้ง `PRISM_PUBLIC_LEADERBOARD_GUILDS` เมื่อมีเซิร์ฟเวอร์ยินยอม จากนั้นตรวจว่าข้อมูลสาธารณะปกปิดตัวตน |
 | Support Server, Top.gg, Voter และ Pro | รองรับลิงก์ผ่านค่าตั้ง หน้า Plans มี Free และ Roadmap | รอลิงก์ที่ยืนยันแล้วสำหรับ `PRISM_SUPPORT_DISCORD_URL` และ `PRISM_TOP_GG_URL` งานสิทธิ์ Voter, SKUs และ Entitlements ยังอยู่ในแผน |
 | ภาษาและ Analytics | เว็บปัจจุบันใช้ภาษาอังกฤษ Web Analytics ส่ง pageview จากหน้าสาธารณะและตัด query/fragment | งานรองรับไทย/อังกฤษเต็มรูปแบบยังค้าง เริ่มที่ `apps/web/lib/i18n.ts` ตรวจ metadata และการเลือกภาษาก่อนเปลี่ยนเส้นทาง |
 | สถานะและ Uptime | หน้า Status มีการ์ดและค้นหา Discord Gateway Shard เพิ่มแล้ว ตาราง `prism_status.gateway_snapshot` พร้อมรับข้อมูล | ตั้ง `PRISM_SHARD_STATUS_TOKEN` ให้ตรงกันบน Vercel และ Voice Worker และตั้ง `PRISM_SHARD_STATUS_ORIGIN` บน Worker แล้วตรวจรายงานสดที่ `/api/status` งานประวัติ 30 วันยังค้าง |
