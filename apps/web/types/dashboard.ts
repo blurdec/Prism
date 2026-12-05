@@ -20,7 +20,6 @@ export interface DashboardSettings {
   levelNotifications: boolean
   ticketEnabled: boolean
   musicEnabled: boolean
-  djRoleId: string | null
   moderationLogChannelId: string | null
 }
 

@@ -57,11 +57,11 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'YouTube uploads', description: 'Opt into notifications for new uploads separately from LIVE streams.', state: 'planned' },
   ] },
   { title: 'Music & server tools', features: [
-    { title: 'Music & DJ role', description: 'Turn on the Music readiness checks. Playback needs the Lavalink Music Worker; the DJ role isn’t enforced yet.', state: 'setup', view: 'music' },
+    { title: 'Music', description: 'Turn on the Music readiness checks. Playback needs the Lavalink Music Worker.', state: 'setup', view: 'music' },
     { title: 'Discord FAQ', description: 'Publish and update a Components V2 panel with common questions and answers.', state: 'setup', view: 'discord-faq' },
     { title: 'Request composer', description: 'Prepare an order, support or payment request to paste into Discord.', state: 'available', view: 'request-composer' },
     { title: 'Command guide', description: 'Find commands, permissions, examples, and availability.', state: 'available', view: 'commands' },
-    { title: 'Live queue controls', description: 'Manage the Discord voice queue from the dashboard with DJ permissions.', state: 'planned' },
+    { title: 'Live queue controls', description: 'Manage the Discord voice queue from the dashboard.', state: 'planned' },
     { title: 'Saved playlists', description: 'Save and replay a collection of tracks in the server.', state: 'planned' },
     { title: 'Apply room templates', description: 'Server setup: pick a template and name style, preview and edit names, run a dry run, then create only what is missing. Needs a live test-server check before it is marked available.', state: 'setup', view: 'server-setup' },
     { title: 'Chambers', description: 'Joining a lobby voice channel creates a private voice room for that member, removed when empty. Requires the Member Worker.', state: 'setup', view: 'chambers' },

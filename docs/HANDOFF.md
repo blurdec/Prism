@@ -6,6 +6,21 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · แดชบอร์ด: ทำตามการตัดสินใจหลังงาน C
+
+เจ้าของตอบ 4 ข้อ: 1 เอา DJ role ออก, 2 เอา `neon` ออก, 3 ซ่อน Owned cards, 4 ห้ามแตะ `yod_*` (เป็นอีกโปรเจกต์)
+
+| ข้อ | ทำแล้ว | ตรวจแบบ | ผล |
+| --- | --- | --- | --- |
+| DJ role | ลบช่องจาก `guild-settings.tsx` (live และ preview), `djRoleId` ออกจาก `types/dashboard.ts`, `settings.ts` (API ไม่รับคีย์นี้แล้ว, `readSettings` ข้ามค่าเดิมที่ค้างใน `settings_json`), `preview.ts`; แก้ข้อความใน dashboard page, showcase, feature library, quick setup, navigation, features catalog, FAQ, หน้า features/music และ commands catalog | local | PASS |
+| `neon` | migration ใหม่ `supabase/migrations/20261205000100_prism_drop_neon_views.sql` ลบ view 9 ตัว, domain `neon.snowflake`, schema `neon` (restrict) · ก่อนหน้านี้ตรวจแล้วว่าไม่มี view/คอลัมน์/ฟังก์ชันอื่นพึ่งพา และไม่มีโค้ดในรีโปใช้ | live (อ่านอย่างเดียว) | NOT CONFIGURED: ยังไม่ได้รันบน Production เพราะ Supabase MCP ถามยืนยันแล้วไม่มีคำตอบจนหมดเวลา ตรวจหลังจากนั้นว่า schema `neon` ยังอยู่ |
+| Owned cards | เอาออกจากแถวตัวเลขใน `activity-chart.tsx` (เหลือ 3 ช่อง) ค่า `ownedCards` ยังคำนวณในข้อมูลเพื่อเปิดกลับเมื่อ card packs ทำเสร็จ | local | PASS |
+| `yod_*` | ไม่แตะ | live (นับ schema) | ยังอยู่ 3 schema |
+
+งานต่อ: รัน migration `20261205000100_prism_drop_neon_views.sql` บน Supabase project ของ Prism แล้วตรวจว่า `select exists(select 1 from pg_namespace where nspname='neon')` ได้ false
+
+ผลตรวจ local: lint, typecheck, unit 168, integration 85 (+1 ข้าม), build ผ่าน
+
 ## 5 ธันวาคม 2026 · แดชบอร์ด งาน C: ตรวจแผงกับหลังบ้าน
 
 วิธีตรวจ: จับคู่ทุกแผงใน `components/dashboard` กับ API ที่เรียก, อ่าน route และ lib ที่ใช้, เทียบตารางที่อ้างกับ `create table` ใน `supabase/migrations`, และอ่าน metadata ของ Supabase project จริง (`list_tables`, `information_schema.views`, `EXPLAIN` ไม่มี ANALYZE จึงไม่อ่านหรือเขียนข้อมูล)

@@ -24,14 +24,14 @@ export const features = {
   music: {
     label: { th: 'ระบบเพลง', en: 'Music' },
     title: { th: 'ฟังเพลงด้วยกันในห้องเสียง', en: 'Listen together in voice channels' },
-    description: { th: 'ให้สมาชิกเพิ่มเพลงลงคิวเดียวกัน แล้วจัดการการเล่นจาก Discord ด้วยบทบาท DJ', en: 'Let members add tracks to a shared queue and use a DJ role to manage playback in Discord.' },
+    description: { th: 'ให้สมาชิกเพิ่มเพลงลงคิวเดียวกัน แล้วจัดการการเล่นจาก Discord', en: 'Let members add tracks to a shared queue and manage playback in Discord.' },
     previewDescription: { th: 'เครื่องเล่นบนเว็บใช้เสียงสังเคราะห์และคิวตัวอย่าง การเล่นผ่านบอทในห้องเสียงจริงยังไม่เปิดใช้', en: 'Music features require a configured voice worker and the appropriate Discord permissions.' },
     icon: AudioLines,
     action: { label: { th: 'ลองเครื่องเล่นเพลง', en: 'View music commands' }, href: '/commands' },
     capabilities: [
       { label: { th: 'คิวเพลงร่วมกัน', en: 'Shared queue' }, explanation: { th: 'ดูเพลงที่กำลังเล่นและเพลงถัดไปจากคิวเดียวกัน', en: 'See what is playing and what is next in a single queue.' }, icon: ListMusic },
       { label: { th: 'ควบคุมการเล่น', en: 'Playback controls' }, explanation: { th: 'เล่น หยุด ข้าม ปรับเสียง หรือสลับเอฟเฟกต์เสียงในเครื่องเล่นตัวอย่าง', en: 'The Voice Worker supports playing, pausing, resuming, and skipping tracks. Server managers can shuffle or clear the pending queue.' }, icon: Headphones },
-      { label: { th: 'กำหนดบทบาท DJ', en: 'DJ role' }, explanation: { th: 'ตั้งบทบาทที่ใช้ควบคุมเพลง แล้วตรวจสิทธิ์เชื่อมต่อและพูดของบอทในห้องเสียง', en: 'Set a role for playback controls and check the bot’s Connect and Speak permissions in the voice channel.' }, icon: ShieldCheck },
+      { label: { th: 'ตรวจสิทธิ์ห้องเสียง', en: 'Voice permissions' }, explanation: { th: 'ตรวจสิทธิ์เชื่อมต่อและพูดของบอทในห้องเสียง', en: 'Check the bot’s Connect and Speak permissions in the voice channel.' }, icon: ShieldCheck },
     ],
   },
   rooms: {

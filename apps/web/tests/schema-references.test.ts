@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-// neon.* in the database are legacy pass-through views over prism.* with no migration in this repo.
+// The legacy neon.* views were dropped (migration 20261205000100); server code must read prism.* directly.
 // Query the prism.* tables directly so writes (upserts) work and the code doesn't depend on those views.
 test('server code queries prism.* tables, not the legacy neon.* views', () => {
   const root = fileURLToPath(new URL('..', import.meta.url))

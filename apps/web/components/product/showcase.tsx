@@ -67,7 +67,7 @@ export function ProductShowcase({ stats, settings, guildId, serverName }: {
     {panels.map(({ id }) => <div key={id} id={`showcase-panel-${id}`} role="tabpanel" aria-labelledby={`showcase-tab-${id}`} tabIndex={-1} hidden={id !== active} className="grid gap-4">
       {id === 'overview' && <Overview stats={stats} serverName={serverName} />}
       {id === 'music' && <>
-        <GuildSection id="demo-music" title={copy('ตั้งค่าเพลง', 'Music settings')[locale]} description={copy('ตั้งค่าเพลงและ DJ Role การเล่นในห้องเสียงต้องใช้ Voice Worker', 'Configure music settings and the DJ role. Voice playback requires the Voice Worker.')[locale]}>
+        <GuildSection id="demo-music" title={copy('ตั้งค่าเพลง', 'Music settings')[locale]} description={copy('เปิดหรือปิดเพลง การเล่นในห้องเสียงต้องใช้ Music Worker', 'Turn music on or off. Voice playback requires the Music Worker.')[locale]}>
           <GuildSettings guildId={guildId} settings={settings} feature="music" preview />
         </GuildSection>
         <MusicPlayer active={active === 'music'} />

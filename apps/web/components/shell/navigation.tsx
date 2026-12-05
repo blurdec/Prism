@@ -59,7 +59,7 @@ const guildSections = [
   { hash: 'commands', title: { th: 'คำสั่ง', en: 'Server command guide' }, keywords: 'slash prefix commands', icon: Terminal },
   { hash: 'setup', title: { th: 'ตั้งค่าและสิทธิ์', en: 'Setup & permissions' }, keywords: 'discord channel access embed บอท', icon: Shield },
   { hash: 'decorator', title: { th: 'จัดโครงสร้างห้อง', en: 'Room setup' }, keywords: 'decorator theme cooldown', icon: Boxes },
-  { hash: 'music', title: { th: 'เพลงและบทบาทดีเจ', en: 'Music & DJ roles' }, keywords: 'music dj player คิว', icon: Headphones },
+  { hash: 'music', title: { th: 'เพลง', en: 'Music' }, keywords: 'music player คิว', icon: Headphones },
   { hash: 'economy', title: { th: 'เครดิต การ์ด และเลเวล', en: 'Credits, cards & leveling' }, keywords: 'economy cards leveling xp', icon: Coins },
   { hash: 'tickets', title: { th: 'Ticket และบันทึกเหตุการณ์', en: 'Tickets & logs' }, keywords: 'transcript logs ซัพพอร์ต', icon: Ticket },
   { hash: 'embeds', title: { th: 'ตัวแก้ Embed', en: 'Embed editor' }, keywords: 'announcements discord ประกาศ ข้อความ embed', icon: MessageSquareText },

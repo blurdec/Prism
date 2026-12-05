@@ -7,7 +7,7 @@ export function generateMetadata() {
   return pageMetadata({
     locale,
     title: localize(locale, 'ระบบเพลง Discord', 'Discord music'),
-    description: localize(locale, 'ดูพรีวิวคิวเพลง Prism การควบคุมเครื่องเล่น และบทบาท DJ สำหรับห้องเสียง Discord', 'Learn about the Prism music queue, playback controls, and DJ role for Discord voice channels.'),
+    description: localize(locale, 'ดูพรีวิวคิวเพลง Prism และการควบคุมเครื่องเล่นสำหรับห้องเสียง Discord', 'Learn about the Prism music queue and playback controls for Discord voice channels.'),
     path: '/features/music',
   })
 }

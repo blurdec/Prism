@@ -32,9 +32,9 @@ const permissionGroups = [
     detail: { th: 'จัดการห้องและบทบาทเพื่อสร้างโครงสร้างเซิร์ฟเวอร์และกำหนดสิทธิ์ห้องทิกเก็ต ผู้ดูแลปรับสิทธิ์เหล่านี้ตามโมดูลที่เปิดใช้ได้ใน Discord', en: 'Manage channels and roles to set up the server structure and ticket channel permissions. Administrators can adjust these permissions in Discord based on the modules they enable.' },
   },
   {
-    title: { th: 'ยศดีเจและทีมดูแล', en: 'DJ and moderator roles' },
+    title: { th: 'ยศทีมดูแล', en: 'Moderator roles' },
     icon: Users,
-    detail: { th: 'ผู้ดูแลเลือกยศดีเจและทีมทิกเก็ตตามหน้าที่ หากจะใช้คำสั่งลบข้อความ จำกัดเวลาสมาชิก เตะ หรือแบน ต้องมอบสิทธิ์ของคำสั่งนั้นให้บอทเพิ่มเติม', en: 'Administrators assign roles for DJs and ticket staff. Deleting messages, timing out members, kicking, and banning require separate permissions for those commands.' },
+    detail: { th: 'ผู้ดูแลเลือกยศทีมทิกเก็ตตามหน้าที่ หากจะใช้คำสั่งลบข้อความ จำกัดเวลาสมาชิก เตะ หรือแบน ต้องมอบสิทธิ์ของคำสั่งนั้นให้บอทเพิ่มเติม', en: 'Administrators assign roles for ticket staff. Deleting messages, timing out members, kicking, and banning require separate permissions for those commands.' },
   },
 ]
 

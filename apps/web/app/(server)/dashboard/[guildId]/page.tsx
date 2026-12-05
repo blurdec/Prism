@@ -121,7 +121,7 @@ const groups = [
     { id: 'auto-delete', label: 'Auto delete & slowmode', icon: Timer },
   ] },
   { title: 'Community', items: [
-    { id: 'music', label: 'Music & DJ role', icon: Headphones },
+    { id: 'music', label: 'Music', icon: Headphones },
     { id: 'tickets', label: 'Tickets', icon: Ticket },
     { id: 'ticket-insights', label: 'Ticket analytics', icon: ChartColumnIncreasing },
     { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
@@ -476,7 +476,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </GuildSection>}
         {active.id === 'music' && (
           settings ? <GuildSection primary id={active.id} title={active.label}
-            description="Configure music settings and the DJ role. Voice playback requires the Voice Worker.">
+            description="Turn music on or off. Voice playback requires the Music Worker.">
             <GuildSettings key={selectedGuild.id + ':music'} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
             <Link className="button" href="/docs/music">Read the setup guide</Link>
           </GuildSection> : <DashboardNotice title={active.label}><p>Prism hasn’t loaded settings for this server yet.</p>

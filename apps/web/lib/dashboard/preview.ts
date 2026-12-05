@@ -52,7 +52,7 @@ export function previewDashboard(guildId: string | undefined, inviteUrl: string 
     viewer: { id: '1100000000000000101', name: localize(locale, 'ปริซึมเดโม', 'Prism Demo'), avatarUrl: null },
     guilds, selectedGuild, loginUrl: null, inviteUrl, error: null,
     settings: selectedGuild ? { locale: 'en', prefix: '!', xpEnabled: true, levelNotifications: true, ticketEnabled: true,
-      musicEnabled: true, djRoleId: null, moderationLogChannelId: null } : null,
+      musicEnabled: true, moderationLogChannelId: null } : null,
     stats: selectedGuild ? previewStats(selectedGuild, locale) : null,
   }
 }

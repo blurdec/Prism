@@ -11,7 +11,7 @@ export function QuickSetup({ serverPath }: { serverPath: string }) {
     { title: 'Bot and channel permissions', detail: 'Check which channels Prism can post announcements and embeds to.', state: 'Check access', Icon: ShieldCheck, view: 'setup' },
     { title: 'Welcome & Goodbye', detail: 'Choose a message and destination, then verify delivery from the Member Worker.', state: memberRelayConfigured() ? 'Relay configured' : 'Worker setup needed', Icon: UsersRound, view: 'welcome' },
     { title: 'Server setup', detail: 'Create categories, channels and roles from a template after a dry run. Beta: not yet verified in a live test server.', state: 'Open Server setup', Icon: Wand2, view: 'server-setup' },
-    { title: 'Discord voice', detail: 'Review DJ settings and verify Lavalink voice playback in a test channel.', state: 'Check playback', Icon: Headphones, view: 'music' },
+    { title: 'Discord voice', detail: 'Turn on music and verify Lavalink voice playback in a test channel.', state: 'Check playback', Icon: Headphones, view: 'music' },
   ]
 
   return (

@@ -94,9 +94,9 @@ export function ActivityChart({ stats }: { stats: Stats }) {
           </figure>
         )}
       </div>
-      <dl className="grid grid-cols-2 gap-4 border-t border-white/[.07] px-4 py-4 sm:grid-cols-4 sm:px-6">
+      <dl className="grid grid-cols-2 gap-4 border-t border-white/[.07] px-4 py-4 sm:grid-cols-3 sm:px-6">
         {[
-          [t('ยอดเครดิตคงเหลือ', 'Total credit balance'), stats.credits], [t('สมาชิกที่ได้รับ XP', 'Members with XP'), stats.membersWithXp], [t('การ์ดที่สะสม', 'Cards collected'), stats.ownedCards], [t('ทิกเก็ตที่เปิดอยู่', 'Open tickets'), stats.openTickets],
+          [t('ยอดเครดิตคงเหลือ', 'Total credit balance'), stats.credits], [t('สมาชิกที่ได้รับ XP', 'Members with XP'), stats.membersWithXp], [t('ทิกเก็ตที่เปิดอยู่', 'Open tickets'), stats.openTickets],
         ].map(([label, value]) => <div key={label} className="min-w-0"><dt className="muted text-xs">{label}</dt><dd className="mt-0.5 break-words text-base font-semibold tabular-nums">{value && /^\d+$/.test(value) ? number.format(BigInt(value)) : value}</dd></div>)}
       </dl>
     </section>

@@ -9,7 +9,6 @@ const defaultSettings: DashboardSettings = {
   levelNotifications: false,
   ticketEnabled: false,
   musicEnabled: false,
-  djRoleId: null,
   moderationLogChannelId: null,
 }
 
@@ -23,7 +22,6 @@ const validators = {
   levelNotifications: isBoolean,
   ticketEnabled: isBoolean,
   musicEnabled: isBoolean,
-  djRoleId: isOptionalId,
   moderationLogChannelId: isOptionalId,
 } satisfies { [K in keyof DashboardSettings]: (value: unknown) => value is DashboardSettings[K] }
 

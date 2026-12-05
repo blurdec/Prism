@@ -53,7 +53,6 @@ function planned(
 const copy = (th: string, en: string): Localized => ({ th, en })
 
 const sameVoice = copy('ผู้ใช้ต้องอยู่ในห้องเสียงเดียวกับบอท', 'You must be in the same voice channel as the bot.')
-const dj = copy(`${sameVoice.th} และมีบทบาท DJ หากเซิร์ฟเวอร์กำหนดไว้`, `${sameVoice.en} A DJ role is also required when configured.`)
 const credits = copy('ใช้เครดิตเสมือน Prism', 'This uses virtual Prism credits.')
 const ticketStaff = copy('ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้', 'You must be a member of the support team with access to this ticket.')
 const aboveTarget = copy('ลำดับบทบาทสูงสุดของผู้ใช้และบอทต้องสูงกว่าเป้าหมาย โดยเจ้าของเซิร์ฟเวอร์ได้รับข้อยกเว้นสำหรับลำดับบทบาทของผู้ใช้', 'Your highest role and the bot’s highest role must both outrank the target’s. The server owner is exempt from the user-side role check.')
@@ -104,13 +103,13 @@ export const commands: Command[] = [
 
   planned('music', '/join', copy('ให้ Prism เข้าห้องเสียงที่คุณอยู่', 'Have Prism join your voice channel.'), '/join', 'proposal', { bot: botAudio, condition: copy('ผู้ใช้ต้องเข้าห้องเสียงก่อน', 'You must join a voice channel first.') }),
   planned('music', '/play', copy('ค้นหาเพลงหรือเพิ่มเพลงจากแหล่งที่ได้รับอนุญาตลงในคิว', 'Search for music or add a track from an authorized source to the queue.'), '/play query:lofi study beats', 'proposal', { bot: botAudio, condition: copy('ผู้ใช้ต้องเข้าห้องเสียงก่อน และอยู่ห้องเดียวกับบอทเมื่อบอทเชื่อมต่ออยู่', 'Join a voice channel first. If the bot is connected, join its channel.') }),
-  planned('music', '/pause', copy('หยุดเพลงปัจจุบันชั่วคราวโดยเก็บตำแหน่งเดิมไว้', 'Pause the current track and keep its playback position.'), '/pause', 'proposal', { condition: dj }),
-  planned('music', '/resume', copy('เล่นเพลงต่อจากตำแหน่งที่หยุดไว้', 'Resume the current track from the last position.'), '/resume', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/skip', copy('ข้ามเพลงปัจจุบันแล้วเล่นเพลงถัดไปในคิว', 'Skip the current track and play the next one in the queue.'), '/skip', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/queue', copy('ดูเพลงที่กำลังเล่นและลำดับเพลงที่รออยู่', 'See what is playing and which tracks are next.'), '/queue', 'proposal', { condition: copy('ใช้ดูคิวได้โดยไม่ต้องมีบทบาท DJ', 'Viewing the queue does not require the DJ role.') }),
-  planned('music', '/clearqueue', copy('นำเพลงที่รอเล่นทั้งหมดออกจากคิว', 'Remove every pending track from the queue.'), '/clearqueue', 'proposal', { condition: dj }),
-  planned('music', '/volume', copy('ปรับระดับเสียงที่บอทส่งเข้าห้องเสียง', 'Adjust the bot’s volume in the voice channel.'), '/volume percent:65', 'proposal', { bot: botAudio, condition: dj }),
-  planned('music', '/leave', copy('ให้ Prism ออกจากห้องเสียง', 'Have Prism leave the voice channel.'), '/leave', 'proposal', { condition: dj }),
+  planned('music', '/pause', copy('หยุดเพลงปัจจุบันชั่วคราวโดยเก็บตำแหน่งเดิมไว้', 'Pause the current track and keep its playback position.'), '/pause', 'proposal', { condition: sameVoice }),
+  planned('music', '/resume', copy('เล่นเพลงต่อจากตำแหน่งที่หยุดไว้', 'Resume the current track from the last position.'), '/resume', 'proposal', { bot: botAudio, condition: sameVoice }),
+  planned('music', '/skip', copy('ข้ามเพลงปัจจุบันแล้วเล่นเพลงถัดไปในคิว', 'Skip the current track and play the next one in the queue.'), '/skip', 'proposal', { bot: botAudio, condition: sameVoice }),
+  planned('music', '/queue', copy('ดูเพลงที่กำลังเล่นและลำดับเพลงที่รออยู่', 'See what is playing and which tracks are next.'), '/queue', 'proposal'),
+  planned('music', '/clearqueue', copy('นำเพลงที่รอเล่นทั้งหมดออกจากคิว', 'Remove every pending track from the queue.'), '/clearqueue', 'proposal', { condition: sameVoice }),
+  planned('music', '/volume', copy('ปรับระดับเสียงที่บอทส่งเข้าห้องเสียง', 'Adjust the bot’s volume in the voice channel.'), '/volume percent:65', 'proposal', { bot: botAudio, condition: sameVoice }),
+  planned('music', '/leave', copy('ให้ Prism ออกจากห้องเสียง', 'Have Prism leave the voice channel.'), '/leave', 'proposal', { condition: sameVoice }),
 
   planned('economy', '/balance', copy('ดูยอดเครดิต Prism ของคุณ', 'Check your Prism credit balance.'), '/balance', 'spec'),
   planned('economy', '/daily', copy('รับเครดิต Prism รายวัน', 'Claim your daily Prism credits.'), '/daily', 'spec', { cooldown: copy('รับได้วันละครั้ง รอบรีเซ็ตอยู่ระหว่างกำหนด', 'Available once a day. The reset time is pending.') }),
