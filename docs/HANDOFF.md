@@ -15,6 +15,7 @@
 - **Automation builder**: `lib/community/automation-flow.ts` (`simulateAutoresponders`, `moveItem`) และ `components/dashboard/automation-panel.tsx` ไม่เปลี่ยนรูปแบบข้อมูลที่บันทึก
 - **Control center**: ใช้ Overview + Readiness report เดิม เพิ่มโมดูล Forms ใน `lib/dashboard/readiness.ts` (ลิงก์ไปหน้า Suggestions)
 - ตรวจ: lint, tsc, build · unit 198/198 · integration 126/126 กับ Postgres ในเครื่องหลัง apply migration ทั้งหมด · worker 44/44 · ยังไม่ได้ทดสอบกับ Discord/YouTube จริง
+- Backup: `lib/dashboard/backup.ts` เพิ่ม entry `greetings` (สูงสุด 3 ข้อความ ชนิดละ 1) และล้าง `panelChannelId/panelMessageId` ของ Forms เมื่อ restore ข้ามเซิร์ฟเวอร์ · route restore ใช้ transaction เดียว
 - งานถัดไป: apply migration, deploy worker, ทดสอบในกิลด์จริง, AI summary (รอเลือก provider)
 
 <a id="dashboard-language"></a>

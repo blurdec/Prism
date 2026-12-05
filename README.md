@@ -8,6 +8,8 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · Backup รวมข้อความต้อนรับ** Backup & restore เก็บ Welcome, Goodbye และ Welcome DM ด้วย (ตาราง `prism_greetings.rules` เดิม ไม่มี migration) restore ใน transaction เดียวกับการตั้งค่า ห้องที่ไม่มีในเซิร์ฟเวอร์ทำให้ข้ามทั้งชุด แผงฟอร์มจากเซิร์ฟเวอร์อื่นถูกล้าง ให้เผยแพร่ใหม่ (ก่อนหน้านี้ทำให้ทั้งโมดูล Forms ถูกข้าม) Live alerts และ AutoMod ยังไม่รวม เพราะต้องสมัคร subscription ของแต่ละแพลตฟอร์มใหม่ และ AutoMod อยู่ใน Discord · ตรวจ: lint, typecheck, build · unit 198/198 · integration 127/127 (Postgres ในเครื่อง) · ยังไม่ได้ทดสอบในกิลด์จริง
+
 **5 ธันวาคม 2026 · YouTube uploads, คุมเพลงจากแดชบอร์ด, Playlist, Automation builder, Control center**
 
 - **YouTube uploads**: กฎแจ้งเตือน YouTube มีช่อง "แจ้งคลิปใหม่ด้วย" ประกาศวิดีโอที่ไม่ใช่ไลฟ์ซึ่งเผยแพร่ภายใน 2 ชม. ใช้ quota เดิม (playlistItems + videos) ส่งครั้งเดียวต่อคลิป

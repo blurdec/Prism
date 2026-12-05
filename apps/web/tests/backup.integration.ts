@@ -45,6 +45,24 @@ test('a restore applies modules whose roles and channels exist and skips the res
   assert.equal(planRestore({ format: 'other' }, guildId, new Set()), null)
 })
 
+test('greeting messages travel as one entry and are checked like any module', () => {
+  const welcome = { kind: 'welcome', enabled: true, channelId: logChannel, format: 'embed', body: 'Hi {member}', title: 'Welcome', color: '#a5a1ff',
+    banner: '', avatar: true, card: false, footer: '', ping: false, includeBots: false }
+  const dm = { ...welcome, kind: 'welcome-dm', channelId: '' }
+  assert.equal((buildBackup(guildId, {}, new Date(0), [welcome, { broken: true }]).modules.greetings as unknown[]).length, 1, 'only the broken message is left out')
+  assert.deepEqual(buildBackup(guildId, {}, new Date(0), [{ broken: true }]).modules, {})
+  assert.equal((buildBackup(guildId, {}, new Date(0), [welcome, dm]).modules.greetings as unknown[]).length, 2)
+  const file = (greetings: unknown) => ({ format: 'prism-settings', version: 1, exportedAt: '', guildId: '1960000000000000099', modules: { greetings } })
+  assert.deepEqual(Object.keys(planRestore(file([welcome, dm]), guildId, new Set([logChannel]))!.apply), ['greetings'])
+  assert.deepEqual(planRestore(file([welcome]), guildId, new Set())!.skipped.map(item => item.module), ['greetings'], 'a missing channel skips it')
+  assert.deepEqual(planRestore(file([welcome, welcome]), guildId, new Set([logChannel]))!.skipped.map(item => item.module), ['greetings'], 'a kind appears once')
+  const form = { id: 'staffapp', enabled: true, title: 'Staff', description: '', buttonLabel: 'Apply',
+    questions: [{ label: 'Why?', style: 'short', required: true, placeholder: '' }],
+    reviewChannelId: logChannel, approveRoleId: null, panelChannelId: '1960000000000000088', panelMessageId: '1960000000000000077' }
+  const forms = planRestore({ ...file([welcome]), modules: { forms: { forms: [form] } } }, guildId, new Set([logChannel]))!
+  assert.deepEqual(forms.apply.forms, { forms: [{ ...form, panelChannelId: null, panelMessageId: null }] }, 'form panels are published again in a new server')
+})
+
 test('export and restore need a session and the same origin before any request', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected request') })
   assert.equal((await exportSettings(new NextRequest(origin + '/api/dashboard/backup?guildId=' + guildId))).status, 401)
@@ -74,12 +92,17 @@ test('restore writes only the valid modules and keeps the others stored', { skip
     }
     return new Response(null, { status: 404 })
   })
-  const file = { format: 'prism-settings', version: 1, exportedAt: '', guildId, modules: { serverLogs: logs, joinRoles, modCommands: { enabled: true } } }
+  await sql`delete from prism_greetings.rules where guild_id = ${guildId}`
+  const goodbye = { kind: 'goodbye', enabled: true, channelId: logChannel, format: 'text', body: 'Bye {username}', title: '', color: '#a5a1ff',
+    banner: '', avatar: false, card: false, footer: '', ping: false, includeBots: false }
+  const file = { format: 'prism-settings', version: 1, exportedAt: '', guildId, modules: { serverLogs: logs, joinRoles, modCommands: { enabled: true }, greetings: [goodbye] } }
   const response = await restoreSettings(new NextRequest(origin + '/api/dashboard/backup', {
     method: 'POST', body: JSON.stringify({ guildId, changes: file }), headers: { 'Content-Type': 'application/json', Origin: origin, Cookie: cookie('r1') } }))
   assert.equal(response.status, 200)
   const body = await response.json()
-  assert.deepEqual(body.restored.sort(), ['modCommands', 'serverLogs'])
+  assert.deepEqual(body.restored.sort(), ['greetings', 'modCommands', 'serverLogs'])
+  const [greeting] = await sql<{ settings: unknown }[]>`select settings from prism_greetings.rules where guild_id = ${guildId} and kind = 'goodbye'`
+  assert.deepEqual(greeting!.settings, goodbye)
   assert.deepEqual(body.skipped.map((item: { module: string }) => item.module), ['joinRoles'])
   const [row] = await sql<{ settings_json: Record<string, unknown> }[]>`select settings_json from prism.guilds where guild_id = ${guildId}`
   assert.deepEqual(row!.settings_json.serverLogs, logs)
@@ -90,5 +113,5 @@ test('restore writes only the valid modules and keeps the others stored', { skip
   const exported = await exportSettings(new NextRequest(origin + '/api/dashboard/backup?guildId=' + guildId, { headers: { Cookie: cookie('r2') } }))
   assert.equal(exported.status, 200)
   assert.match(exported.headers.get('Content-Disposition') ?? '', /attachment; filename="prism-settings-/)
-  assert.deepEqual(Object.keys((await exported.json()).modules).sort(), ['modCommands', 'raidProtection', 'serverLogs'])
+  assert.deepEqual(Object.keys((await exported.json()).modules).sort(), ['greetings', 'modCommands', 'raidProtection', 'serverLogs'])
 })
