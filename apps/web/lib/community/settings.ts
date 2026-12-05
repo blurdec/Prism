@@ -13,7 +13,7 @@ export const communityLimits = {
   ticketTitle: 100, ticketMessage: 1000, buttonLabel: 40, transcriptDays: [7, 365] as const,
   xp: [1, 200] as const, voiceXp: [1, 30] as const, cooldownSeconds: [30, 3600] as const, ignored: 25, rewards: 10, rewardLevel: [1, 200] as const,
   commands: 10, commandName: 32, commandDescription: 100, response: 1000,
-  autoresponders: 20, trigger: 100, triggerCooldown: [0, 3600] as const, triggerChannels: 25, triggerRoles: 10,
+  autoresponders: 20, trigger: 100, triggerCooldown: [0, 3600] as const, triggerChannels: 25, triggerRoles: 10, embedTitle: 256,
 } as const
 
 export const postLimits = {
@@ -53,6 +53,8 @@ export type Autoresponder = {
   id: string; trigger: string; match: TriggerMatch; response: string; roleId: string | null; cooldownSeconds: number; channelIds: string[]
   // Added later; rules saved before default to on, with no ignored channels and no role conditions.
   enabled: boolean; ignoredChannelIds: string[]; requiredRoleIds: string[]; ignoredRoleIds: string[]
+  // Reply style. Rules saved before default to a plain text reply.
+  replyStyle: 'text' | 'embed'; embedTitle: string; embedColor: string
 }
 
 /** Text match shared by the dashboard tester and the server-side check (the Member Worker keeps the same rule). */
@@ -214,13 +216,26 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
     if (!Array.isArray(value) || value.length > communityLimits.autoresponders) return null
     const rules: Autoresponder[] = []
     for (const item of value) {
+      // Fields were added in groups; each group is either all present or all absent (older saves).
       const base = ['id', 'trigger', 'match', 'response', 'roleId', 'cooldownSeconds', 'channelIds']
-      if (!isRecord(item) || !(exactKeys(item, base) || exactKeys(item, [...base, 'enabled', 'ignoredChannelIds', 'requiredRoleIds', 'ignoredRoleIds']))) return null
-      const legacy = !('enabled' in item)
+      const conditionKeys = ['enabled', 'ignoredChannelIds', 'requiredRoleIds', 'ignoredRoleIds']
+      const styleKeys = ['replyStyle', 'embedTitle', 'embedColor']
+      if (!isRecord(item)) return null
+      const keys = Object.keys(item)
+      const hasGroup = (group: string[]) => group.every(key => key in item) ? true : group.some(key => key in item) ? null : false
+      const conditions = hasGroup(conditionKeys)
+      const style = hasGroup(styleKeys)
+      if (conditions === null || style === null || !base.every(key => key in item)
+        || keys.length !== base.length + (conditions ? conditionKeys.length : 0) + (style ? styleKeys.length : 0)) return null
+      const legacy = !conditions
       const enabled = legacy ? true : item.enabled
       const ignoredChannelIds = legacy ? [] : idList(item.ignoredChannelIds, communityLimits.triggerChannels)
       const requiredRoleIds = legacy ? [] : idList(item.requiredRoleIds, communityLimits.triggerRoles)
       const ignoredRoleIds = legacy ? [] : idList(item.ignoredRoleIds, communityLimits.triggerRoles)
+      const replyStyle = style ? item.replyStyle : 'text'
+      const embedTitle = style ? (typeof item.embedTitle === 'string' && item.embedTitle.trim() === '' ? '' : text(item.embedTitle, communityLimits.embedTitle)) : ''
+      const embedColor = style ? item.embedColor : '#a78bfa'
+      if ((replyStyle !== 'text' && replyStyle !== 'embed') || embedTitle === null || typeof embedColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(embedColor)) return null
       if (typeof enabled !== 'boolean' || !ignoredChannelIds || !requiredRoleIds || !ignoredRoleIds) return null
       const trigger = text(item.trigger, communityLimits.trigger)
       const response = typeof item.response === 'string' && item.response.trim() === '' ? '' : text(item.response, communityLimits.response)
@@ -232,7 +247,7 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
       if (!response && !item.roleId) return null
       if (rules.some(rule => rule.trigger.toLowerCase() === trigger.toLowerCase() && rule.match === item.match)) return null
       rules.push({ id: item.id, trigger, match: item.match as TriggerMatch, response, roleId: item.roleId, cooldownSeconds: item.cooldownSeconds, channelIds,
-        enabled, ignoredChannelIds, requiredRoleIds, ignoredRoleIds })
+        enabled, ignoredChannelIds, requiredRoleIds, ignoredRoleIds, replyStyle, embedTitle, embedColor: embedColor.toLowerCase() })
     }
     return rules
   },

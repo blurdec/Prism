@@ -143,6 +143,19 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
       <li className="grid gap-3 rounded-lg border border-white/10 p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">Then</p>
       <TextField label="Reply (optional if a role is given)" example="Open #join-here and press the Join button." value={rule.response} max={communityLimits.response} multiline required={!rule.roleId} onChange={response => editRule(index, { response })} />
+      <label className="grid gap-1 text-sm font-medium">Reply style
+        <select className="field min-h-11 w-full sm:w-60" value={rule.replyStyle} onChange={change => editRule(index, { replyStyle: change.target.value as Autoresponder['replyStyle'] })}>
+          <option value="text">Plain message</option>
+          <option value="embed">Embed (card with title and color)</option>
+        </select>
+      </label>
+      {rule.replyStyle === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
+        <TextField label="Embed title (optional)" example="How to join" value={rule.embedTitle} max={communityLimits.embedTitle} required={false} onChange={embedTitle => editRule(index, { embedTitle })} />
+        <label className="flex min-h-11 items-center gap-3 text-sm">Accent color
+          <input type="color" value={rule.embedColor} onChange={event => editRule(index, { embedColor: event.target.value })} />
+        </label>
+        <p className="muted text-xs">The reply above becomes the embed text. With no reply, Prism only gives the role.</p>
+      </div>}
       <SelectField label="Give a role (optional)" value={rule.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editRule(index, { roleId })} />
       </li>
       </ol>
@@ -167,7 +180,7 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
       })()}
     </section>}
     {ruleList.length < communityLimits.autoresponders && <button type="button" className="button min-h-11 w-fit"
-      onClick={() => { setResult(null); setRules([...ruleList, { id: ruleId(), trigger: '', match: 'contains', response: '', roleId: null, cooldownSeconds: 30, channelIds: [], enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] }]) }}>Add automation</button>}
+      onClick={() => { setResult(null); setRules([...ruleList, { id: ruleId(), trigger: '', match: 'contains', response: '', roleId: null, cooldownSeconds: 30, channelIds: [], enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [], replyStyle: 'text', embedTitle: '', embedColor: '#a78bfa' }]) }}>Add automation</button>}
     <p className="muted text-xs">Up to {communityLimits.autoresponders} autoresponders, {communityLimits.response} characters per reply. Replies never ping anyone.</p>
     {footer}
   </form>

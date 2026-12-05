@@ -94,7 +94,7 @@ test('a deleted channel or a role above Prism is reported with a fix', () => {
 test('platform gaps: no Worker, no Interactions endpoint and Message Content off', () => {
   const settings = community(value => {
     value.shards = { ...value.shards, enabled: true }
-    value.autoresponders = [{ id: 'abcd1234', trigger: 'hi', match: 'exact', response: 'hello', roleId: null, cooldownSeconds: 0, channelIds: [], enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] }]
+    value.autoresponders = [{ id: 'abcd1234', trigger: 'hi', match: 'exact', response: 'hello', roleId: null, cooldownSeconds: 0, channelIds: [], enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [], replyStyle: 'text', embedTitle: '', embedColor: '#a78bfa' }]
   })
   const result = evaluateReadiness(input({ community: settings, platform: {
     ...platform, interactions: 'unset', memberWorker: 'unconfigured', intents: { members: true, messageContent: false } } }))

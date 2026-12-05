@@ -67,7 +67,7 @@
 | | Suggestions + Forms | A | 1, 8 | ตาราง form_submissions ลง Prod รอบนี้ |
 | | Giveaways | A, S | 2, 6, 8 | เข้าร่วมได้, การจับรางวัลตอนหมดเวลาต้องมี scheduler |
 | | Rays · Custom commands | A | 1, 8 | มีเงื่อนไขห้องและบทบาทอยู่แล้ว |
-| | Rays · Autoresponders | W | 2, 6, 8 | รอบนี้เพิ่ม Ends with, เปิด/ปิดรายกฎ, ห้องที่ยกเว้น, บทบาทที่ต้องมีและที่ยกเว้น ยังไม่มี regex, embed reply และ log ทุกครั้งที่ตอบ (ดูด้านล่าง) |
+| | Rays · Autoresponders | W | 2, 6, 8 | รอบนี้เพิ่ม Ends with, เปิด/ปิดรายกฎ, ห้องที่ยกเว้น, บทบาทที่ต้องมีและที่ยกเว้น และต่อมาเพิ่มการตอบเป็น embed ยังไม่มี regex และ log ทุกครั้งที่ตอบ (ดูด้านล่าง) |
 | | Shards + Cards + Card trading | A | 1, 8 | ตาราง card_trades ลง Prod รอบนี้ |
 | | Profiles & Facets | A | 1, 8 | |
 | | Chambers | W | 6, 8 | |
@@ -88,7 +88,7 @@
 | Cooldown, Trigger priority, Role action | มีอยู่แล้ว (เรียงลำดับได้, กฎแรกที่ตรงชนะ) |
 | กันตอบซ้ำ / infinite loop | มีอยู่แล้ว: ไม่สนข้อความจากบอท/webhook, nonce ต่อข้อความ, cooldown |
 | Regex | **ไม่ทำ** Node ไม่มี timeout สำหรับ regex จึงกัน ReDoS ไม่ได้ถ้าไม่เพิ่ม native dependency (RE2) |
-| Embed responses | ยังไม่ทำ |
+| Embed responses | **เพิ่มแล้ว** (รอบแยก) เลือกข้อความธรรมดาหรือ embed พร้อมหัวข้อและสี กฎเดิมยังเป็นข้อความธรรมดา |
 | Execution logs | บันทึกเฉพาะตอนให้บทบาทไม่สำเร็จ (`rays.role_failed`) ไม่ log ทุกการตอบ เพื่อไม่ให้ audit log โตตามจำนวนข้อความ |
 
 กฎที่บันทึกไว้ก่อนรอบนี้โหลดได้ตามเดิม (ถือว่าเปิดอยู่และไม่มีเงื่อนไขเพิ่ม) ไม่มี migration เพราะเก็บใน `settings_json`

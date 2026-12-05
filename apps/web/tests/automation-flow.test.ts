@@ -4,7 +4,7 @@ import { moveItem, simulateAutoresponders } from '../lib/community/automation-fl
 import { parseCommunityChange, ruleApplies, type Autoresponder } from '../lib/community/settings'
 
 const rule = (id: string, trigger: string, extra: Partial<Autoresponder> = {}): Autoresponder =>
-  ({ id, trigger, match: 'contains', response: 'Hi', roleId: null, cooldownSeconds: 0, channelIds: [], enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [], ...extra })
+  ({ id, trigger, match: 'contains', response: 'Hi', roleId: null, cooldownSeconds: 0, channelIds: [], enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [], replyStyle: 'text', embedTitle: '', embedColor: '#a78bfa', ...extra })
 
 test('the builder test box matches like the Member Worker: first match wins, case and spaces ignored', () => {
   const rules = [rule('aaaaaaaa', 'join', { channelIds: ['1100000000000000001'] }), rule('bbbbbbbb', 'how do i join'), rule('cccccccc', 'join')]
@@ -39,7 +39,29 @@ test('rules saved before the new fields still load, switched on with no conditio
   const old = { id: 'abcd1234', trigger: 'hi', match: 'exact', response: 'hello', roleId: null, cooldownSeconds: 0, channelIds: [] }
   const parsed = parseCommunityChange({ module: 'autoresponders', settings: [old] })
   assert.ok(parsed && parsed.module === 'autoresponders')
-  assert.deepEqual(parsed.settings[0], { ...old, enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] })
+  assert.deepEqual(parsed.settings[0], { ...old, enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [], replyStyle: 'text', embedTitle: '', embedColor: '#a78bfa' })
   assert.equal(parseCommunityChange({ module: 'autoresponders', settings: [{ ...old, enabled: 'yes', ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] }] }), null)
   assert.equal(parseCommunityChange({ module: 'autoresponders', settings: [{ ...old, match: 'regex' }] }), null)
+})
+
+test('embed reply style: rules saved with conditions but no style still load as plain text; the style fields go together', () => {
+  const conditions = { id: 'abcd1234', trigger: 'hi', match: 'ends', response: 'hello', roleId: null, cooldownSeconds: 0, channelIds: [],
+    enabled: false, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [] }
+  const parsed = parseCommunityChange({ module: 'autoresponders', settings: [conditions] })
+  assert.ok(parsed && parsed.module === 'autoresponders')
+  assert.deepEqual(parsed.settings[0], { ...conditions, replyStyle: 'text', embedTitle: '', embedColor: '#a78bfa' })
+  const embed = { ...conditions, replyStyle: 'embed', embedTitle: '  How to join ', embedColor: '#FF0080' }
+  const saved = parseCommunityChange({ module: 'autoresponders', settings: [embed] })
+  assert.ok(saved && saved.module === 'autoresponders')
+  assert.deepEqual(saved.settings[0], { ...embed, embedTitle: 'How to join', embedColor: '#ff0080' })
+  const bad = (extra: Record<string, unknown>) => parseCommunityChange({ module: 'autoresponders', settings: [{ ...embed, ...extra }] })
+  assert.equal(bad({ replyStyle: 'card' }), null)
+  assert.equal(bad({ embedColor: 'red' }), null)
+  assert.equal(bad({ embedColor: '#fff' }), null)
+  assert.equal(bad({ embedTitle: 'x'.repeat(257) }), null)
+  assert.equal(bad({ extra: 1 }), null)
+  const without = (key: keyof typeof embed) => Object.fromEntries(Object.entries(embed).filter(([name]) => name !== key))
+  assert.equal(parseCommunityChange({ module: 'autoresponders', settings: [without('embedColor')] }), null, 'half a group is rejected')
+  assert.equal(parseCommunityChange({ module: 'autoresponders', settings: [without('enabled')] }), null)
+  assert.ok(parseCommunityChange({ module: 'autoresponders', settings: [{ ...embed, embedTitle: '   ' }] }), 'a blank title is allowed')
 })

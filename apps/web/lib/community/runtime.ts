@@ -354,7 +354,10 @@ export async function handleMessageEvent(rt: Runtime, guildId: string, guildName
   if (rule && ruleApplies(rule, event.channelId, event.parentId, event.roles)) {
     if (rule.response) {
       result.replied = await done(await send(rt, `/channels/${event.channelId}/messages`, 'POST', {
-        content: rule.response, allowed_mentions: { parse: [], replied_user: false },
+        ...(rule.replyStyle === 'embed'
+          ? { embeds: [{ ...(rule.embedTitle ? { title: rule.embedTitle } : {}), description: rule.response, color: parseInt(rule.embedColor.slice(1), 16) }] }
+          : { content: rule.response }),
+        allowed_mentions: { parse: [], replied_user: false },
         message_reference: { message_id: event.id, fail_if_not_exists: false },
         nonce: nonceFor(guildId, 'rays', rule.id, event.id), enforce_nonce: true,
       }))

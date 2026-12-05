@@ -8,6 +8,13 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · Rays ตอบเป็น embed (ข้อ 2 จาก gap matrix)** ทำทีละข้อตาม [Feature matrix](docs/FEATURE-MATRIX-2026-12-05.md) แยก commit
+
+- ในขั้น "Then" ของแต่ละ autoresponder เพิ่มช่อง Reply style (ข้อความธรรมดา / Embed) และเมื่อเลือก Embed จะมีหัวข้อ (ไม่บังคับ) กับสี ไม่เปลี่ยน layout เดิม
+- ตอนตอบใน Discord ยังคงไม่ ping ใคร, reply ข้อความต้นทาง และใช้ nonce เดิมกันส่งซ้ำ
+- กฎที่บันทึกไว้ก่อนหน้าโหลดได้และตอบเป็นข้อความธรรมดาเหมือนเดิม ไม่มี migration ไม่ต้อง deploy worker ใหม่ (worker ไม่ได้รับฟิลด์เหล่านี้)
+- ผลตรวจ: lint, typecheck, build ผ่าน · unit 204/204 · integration 130/130 (Postgres ในเครื่อง, Discord API mock) · worker 45/45 · **ยังไม่ได้ทดสอบในกิลด์จริง** (ต้องมี Member Worker)
+
 **5 ธันวาคม 2026 · Complete feature gap audit (รอบ 1)** ตรวจ 51 เมนูตามโค้ดและ Production แล้วสรุปใน [Feature matrix](docs/FEATURE-MATRIX-2026-12-05.md)
 
 - **ข้อสรุปหลัก**: ระบบที่ใช้ Vercel + Interactions อย่างเดียวพร้อมทดสอบจริง ส่วนเมนูที่ต้องพึ่ง Member Worker, scheduler, Music Worker หรือ key ภายนอกยังใช้บน Production ไม่ได้ (ประมาณ 22 เมนู)
@@ -16,7 +23,7 @@
   - ตรวจทั้งใน worker (ก่อนเลือกกฎ) และฝั่ง server
   - กฎเก่าโหลดได้ตามเดิม ไม่มี migration
   - ต้อง deploy Member Worker รุ่นนี้ก่อนใช้ Ends with
-  - ยังไม่ทำ regex (กัน ReDoS ไม่ได้ใน Node) และ embed reply
+  - ยังไม่ทำ regex (กัน ReDoS ไม่ได้ใน Node) · embed reply ทำแล้วในรอบถัดมา (ด้านบน)
 - **Competitor research**: เซสชันนี้เข้าเอกสารของ Carl-bot/Dyno/MEE6/Xenon ไม่ได้ (network บล็อก) จึงยังไม่ได้เทียบจากเอกสารทางการ
 
 ผลตรวจ: lint, typecheck, build ผ่าน · unit 203/203 · integration 129/129 (Postgres ในเครื่อง) · worker 45/45 + build · ยังไม่ได้ทดสอบในกิลด์จริง

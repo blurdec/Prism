@@ -16,7 +16,9 @@ import { POST as tick } from '../app/api/webhooks/community-tick/route'
 import { discordOAuthConfig } from '../lib/dashboard/config'
 import { forgetDiscordIdentity } from '../lib/dashboard/discord'
 import { cookieName, nowSeconds, seal } from '../lib/dashboard/session'
-import { defaultCommunity } from '../lib/community/settings'
+import { defaultCommunity, type Autoresponder } from '../lib/community/settings'
+import { handleMessageEvent, type Runtime } from '../lib/community/runtime'
+import type { DashboardConfig } from '../lib/dashboard/config'
 import { signTranscriptLink } from '../lib/community/tickets'
 
 const origin = 'https://prism-bot-community.vercel.app'
@@ -251,4 +253,29 @@ test('Shop Status requires same-origin management and a manageable channel befor
   assert.equal((await writeShop(write(path, 'POST', rule, 'shop', 'https://example.test'))).status, 403)
   assert.equal((await writeShop(write(path, 'POST', { ...rule, days: [] }, 'shop'))).status, 400)
   assert.equal((await writeShop(write(path, 'POST', rule, 'shop'))).status, 403)
+})
+
+test('Rays replies as plain text or as an embed, never pinging anyone, with the per-message nonce', async () => {
+  const sent: { path: string; body: Record<string, unknown> }[] = []
+  const rt: Runtime = { config: {} as DashboardConfig, botId: '1400000000000000099', origin,
+    discord: async (path, init) => { sent.push({ path, body: JSON.parse(String(init?.body)) }); return Response.json({ id: '1' }) } }
+  const rule: Autoresponder = { id: 'abcd1234', trigger: 'join', match: 'contains', response: 'Open #join', roleId: null, cooldownSeconds: 0, channelIds: [],
+    enabled: true, ignoredChannelIds: [], requiredRoleIds: [], ignoredRoleIds: [], replyStyle: 'text', embedTitle: '', embedColor: '#a78bfa' }
+  const event = { kind: 'message' as const, id: '1400000000000000050', channelId: category, parentId: null, userId: viewerId, roles: [], xp: false, triggerId: rule.id }
+  const run = (value: Autoresponder) => handleMessageEvent(rt, guildId, 'Test', event, { ...defaultCommunity(), autoresponders: [value] })
+  assert.deepEqual(await run(rule), { replied: true })
+  assert.equal(sent[0]!.path, `/channels/${category}/messages`)
+  assert.equal(sent[0]!.body.content, 'Open #join')
+  assert.equal(sent[0]!.body.embeds, undefined)
+  assert.deepEqual(await run({ ...rule, replyStyle: 'embed', embedTitle: 'How to join', embedColor: '#ff0080' }), { replied: true })
+  assert.equal(sent[1]!.body.content, undefined)
+  assert.deepEqual(sent[1]!.body.embeds, [{ title: 'How to join', description: 'Open #join', color: 0xff0080 }])
+  assert.deepEqual(sent[1]!.body.allowed_mentions, { parse: [], replied_user: false })
+  assert.deepEqual(sent[1]!.body.message_reference, { message_id: event.id, fail_if_not_exists: false })
+  assert.equal(sent[1]!.body.nonce, sent[0]!.body.nonce)
+  assert.equal(sent[1]!.body.enforce_nonce, true)
+  await run({ ...rule, replyStyle: 'embed' })
+  assert.deepEqual(sent[2]!.body.embeds, [{ description: 'Open #join', color: 0xa78bfa }], 'no title key when the title is blank')
+  assert.deepEqual(await run({ ...rule, replyStyle: 'embed', enabled: true, ignoredChannelIds: [category] }), {}, 'conditions still apply to embeds')
+  assert.equal(sent.length, 3)
 })

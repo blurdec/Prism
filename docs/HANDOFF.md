@@ -4,6 +4,17 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="rays-embed-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Rays ตอบเป็น embed
+
+- `Autoresponder` มีฟิลด์ `replyStyle` (`text` | `embed`), `embedTitle` (≤256, ว่างได้), `embedColor` (`#rrggbb`)
+- parser รับเป็นกลุ่ม: 7 คีย์เดิม, +4 คีย์เงื่อนไข, +3 คีย์ style แต่ละกลุ่มต้องมีครบหรือไม่มีเลย ถ้าไม่มีกลุ่ม style จะได้ `text` / `''` / `#a78bfa`
+- `handleMessageEvent` ใน `lib/community/runtime.ts` ส่ง `embeds: [{ title?, description, color }]` แทน `content` เมื่อเป็น embed ส่วน `allowed_mentions`, `message_reference` และ nonce เหมือนเดิม
+- แดชบอร์ด: `components/dashboard/automation-panel.tsx` ขั้น "Then" (select + TextField + `<input type="color">` แบบเดียวกับ greeting-editor)
+- เทสต์: `tests/automation-flow.test.ts` (parser) และ `tests/community.integration.ts` (payload ที่ส่งไป Discord แบบ mock)
+- ยังไม่ได้ทดสอบในกิลด์จริง
+
 <a id="gap-audit-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · Complete feature gap audit (รอบ 1)
