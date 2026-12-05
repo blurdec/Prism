@@ -8,6 +8,13 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · Music Worker เปลี่ยน Lavalink client จาก Shoukaku เป็น Moodenglink** ตามที่เจ้าของสั่ง แยก commit
+
+- `apps/voice-worker` ใช้ [moodenglink](https://github.com/Moodeng-LAB/moodenglink) 1.11.1 (pin เวอร์ชัน, MIT) แทน `shoukaku` 4.3.0 ส่วนอื่นของ worker ไม่เปลี่ยน: คิวของ Prism, คำสั่ง `!prism`, `/music`, แผงควบคุม และการตรวจ Lavalink 4.2.2+ (DAVE)
+- ปิดคิว, autoplay, การย้าย node และ voice retry ของ client เพื่อให้ Prism เป็นคนตัดสินใจเหมือนเดิม
+- `npm audit` ของ worker: 0 ช่องโหว่ (`ws` 8.23.1 อยู่นอกช่วงที่มี advisory)
+- ผลตรวจ: worker build + test 47/47 · ทดสอบกับ **Lavalink 4.2.2 ตัวจริงในเครื่อง** ผ่าน 11/12: ตรวจเวอร์ชัน, เชื่อมต่อ, โหลดไฟล์ local, ปฏิเสธลิงก์, สร้าง player พร้อม user data, volume/pause, destroy, ต่อใหม่หลัง Lavalink restart, ปิดแล้วไม่ต่อซ้ำ · **ข้อที่ไม่ผ่าน: ค้น SoundCloud** เพราะ sandbox นี้ resolve `soundcloud.com` ไม่ได้ · **ยังไม่ได้ทดสอบเสียงจริงในห้อง Discord** (ต้องมี bot token และโฮสต์ worker)
+
 **5 ธันวาคม 2026 · Backup รวม Live alerts (ข้อ 4 จาก gap matrix)** แยก commit เหมือนข้อ 2
 
 - ไฟล์ backup มีรายการ `liveAlerts`: บัญชี Twitch / YouTube / TikTok พร้อมห้องที่ส่ง, ข้อความแจ้งเตือน และการแจ้งคลิปใหม่ของ YouTube ไม่มี token, subscription หรือสถานะเปิด/ปิด

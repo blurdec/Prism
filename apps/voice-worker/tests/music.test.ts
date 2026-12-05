@@ -3,11 +3,11 @@ import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { Player, type Connection, type Node } from 'shoukaku'
+import { Moodenglink, type Node } from 'moodenglink'
 import { readCatalog } from '../src/catalog.js'
 import { parseCommand, readWorkerConfig } from '../src/commands.js'
 import { MusicQueue } from '../src/queue.js'
-import { supportsDAVE, trackHasRequest } from '../src/lavalink.js'
+import { playerTrack, resolveTrack, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
 
 const guildId = '123456789012345678'
 
@@ -16,22 +16,65 @@ test('only stable Lavalink v4 releases with supported DAVE behavior pass version
   for (const incompatible of ['4.2.1', '4.1.2', '4.2.2-SNAPSHOT', '3.7.12', '5.0.0']) assert.equal(supportsDAVE(incompatible), false)
 })
 
-test('Shoukaku forwards Discord voice channel ID and session for Lavalink DAVE', async () => {
-  let update: unknown
-  const node = { rest: { async updatePlayer(value: unknown) { update = value } } } as unknown as Node
-  const player = new Player(guildId, node)
-  const connection = {
-    channelId: '123456789012345679', sessionId: 'fixture-session',
-    serverUpdate: { token: 'fixture-token', endpoint: 'fixture.discord.media' },
-  } as Connection
-  await player.sendServerUpdate(connection)
-  assert.deepEqual(update, {
-    guildId,
-    playerOptions: { voice: {
-      token: 'fixture-token', endpoint: 'fixture.discord.media',
-      sessionId: 'fixture-session', channelId: '123456789012345679',
-    } },
-  })
+// A manager whose only node is marked connected and whose REST calls are recorded instead of sent.
+function fixtureManager(rest: Partial<Node['rest']>) {
+  const sent: unknown[] = []
+  const manager = new Moodenglink({ nodes: [{ identifier: 'prism', host: 'lavalink.invalid', password: 'fixture' }], clientId: '123456789012345670',
+    send: (_guild, payload) => { sent.push(payload) }, autoPlay: false, autoMove: false, voiceReconnectTries: 0,
+    playerBehavior: { autoSkipOnError: false, destroyOnVoiceDisconnect: false, destroyOnQueueEnd: false } })
+  const node = manager.nodes.get('prism')!
+  node.connected = true
+  Object.assign(node.rest, rest)
+  return { manager, node, sent }
+}
+
+test('Moodenglink forwards the Discord voice channel ID and session for Lavalink DAVE', async () => {
+  const updates: unknown[] = []
+  const { manager, sent } = fixtureManager({ async updatePlayer(guild: string, body: unknown) { updates.push({ guild, body }); return {} as never } })
+  const player = manager.create({ guild: guildId, voiceChannel: '123456789012345679', selfDeafen: true })
+  player.connect()
+  assert.deepEqual(sent, [{ op: 4, d: { guild_id: guildId, channel_id: '123456789012345679', self_mute: false, self_deaf: true } }])
+  manager.updateVoiceState({ t: 'VOICE_SERVER_UPDATE', d: { guild_id: guildId, token: 'fixture-token', endpoint: 'fixture.discord.media' } } as never)
+  assert.equal(updates.length, 0, 'nothing is sent to Lavalink until both voice packets arrive')
+  manager.updateVoiceState({ t: 'VOICE_STATE_UPDATE', d: { guild_id: guildId, user_id: '123456789012345670', channel_id: '123456789012345679', session_id: 'fixture-session' } } as never)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(updates, [{ guild: guildId, body: { voice: {
+    token: 'fixture-token', endpoint: 'fixture.discord.media', sessionId: 'fixture-session', channelId: '123456789012345679',
+  } } }])
+})
+
+test('playback sends only the encoded track and Prism request ID, and a finished track does not start anything by itself', async () => {
+  const updates: { body: Record<string, unknown> }[] = []
+  const { manager, node } = fixtureManager({ async updatePlayer(_guild: string, body: unknown) { updates.push({ body: body as Record<string, unknown> }); return {} as never } })
+  const player = manager.create({ guild: guildId, voiceChannel: '123456789012345679' })
+  player.connected = true
+  await player.play({ track: playerTrack({ title: 'Song', encoded: 'QAAA', artist: 'Artist', durationMs: 1000 }, 'request-1') })
+  assert.deepEqual(updates[0]!.body.track, { encoded: 'QAAA', userData: { prismRequestId: 'request-1' } })
+  const ended: unknown[] = []
+  manager.on('trackEnd', (_player, _track, payload) => ended.push(payload.track.userData))
+  const raw = { op: 'event', type: 'TrackEndEvent', guildId, reason: 'finished',
+    track: { encoded: 'QAAA', info: { identifier: '', title: 'Song', author: 'Artist', length: 1000, sourceName: 'soundcloud', isSeekable: true, isStream: false, position: 0, uri: null, artworkUrl: null, isrc: null }, pluginInfo: {}, userData: { prismRequestId: 'request-1' } } }
+  ;(node as unknown as { handleEvent(payload: unknown): void }).handleEvent(raw)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(ended, [{ prismRequestId: 'request-1' }])
+  assert.equal(updates.length, 1, 'with its own queue empty and autoplay off, the client sends nothing after a finished track')
+})
+
+test('track lookups use only Prism’s own identifiers and keep the first SoundCloud non-stream result', async () => {
+  const asked: string[] = []
+  const result = { loadType: 'search', data: [
+    { encoded: 'stream', info: { title: 'Live', sourceName: 'soundcloud', isStream: true } },
+    { encoded: 'yt', info: { title: 'Other', sourceName: 'youtube', isStream: false } },
+    { encoded: 'good', info: { title: 'Good\u0007 song', author: 'Band', length: 2000, sourceName: 'soundcloud', isStream: false, artworkUrl: 'https://i1.sndcdn.com/a.jpg' } },
+  ] }
+  const node = { rest: { async loadTracks(identifier: string) { asked.push(identifier); return result } } } as unknown as Node
+  assert.deepEqual(await resolveTrack(node, 'good song', undefined), { title: 'Good song', encoded: 'good', artist: 'Band', durationMs: 2000, artworkUrl: 'https://i1.sndcdn.com/a.jpg' })
+  assert.equal(await resolveTrack(node, 'https://example.com/x.mp3', undefined), null, 'links are never sent to Lavalink')
+  assert.deepEqual(asked, ['scsearch:good song'])
+  const local = { rest: { async loadTracks() { return { loadType: 'track', data: { encoded: 'local', info: { sourceName: 'local', length: 5 } } } } } } as unknown as Node
+  assert.deepEqual(await resolveTrack(local, 'first-song', { title: 'First', path: '/music/first.mp3' } as never), { title: 'First', encoded: 'local', durationMs: 5 })
+  const wrong = { rest: { async loadTracks() { return { loadType: 'track', data: { encoded: 'x', info: { sourceName: 'http' } } } } } } as unknown as Node
+  assert.equal(await resolveTrack(wrong, 'first-song', { title: 'First', path: '/music/first.mp3' } as never), null, 'a catalog entry must load from local files')
 })
 
 test('terminal events only advance their exact queued request', () => {

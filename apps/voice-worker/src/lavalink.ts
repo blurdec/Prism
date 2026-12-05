@@ -1,4 +1,4 @@
-import { LoadType, type Node, type Shoukaku, type Track as LavalinkTrack } from 'shoukaku'
+import type { Moodenglink, Node, Track as PlayerTrack } from 'moodenglink'
 import type { Track as CatalogTrack } from './catalog.js'
 
 export const minimumLavalinkVersion = '4.2.2'
@@ -43,27 +43,45 @@ export function searchIdentifier(query: string) {
     && /[\p{L}\p{N}]/u.test(trimmed) ? `scsearch:${trimmed}` : null
 }
 
+// The raw Lavalink v4 track shape Prism reads. Checked at runtime because it comes from the node.
+type LavalinkTrack = {
+  encoded?: unknown
+  info?: { title?: unknown; author?: unknown; length?: unknown; sourceName?: unknown; isStream?: unknown; artworkUrl?: unknown }
+}
+const textOf = (value: unknown) => typeof value === 'string' ? value : undefined
+
 export async function resolveTrack(node: Node, query: string, catalogTrack: CatalogTrack | undefined): Promise<PlaybackTrack | null> {
   const identifier = catalogTrack?.path ?? searchIdentifier(query)
   if (!identifier) return null
 
-  const result = await node.rest.resolve(identifier)
+  // loadTracks takes the identifier as is: no search prefix or URL handling is added by the client.
+  const result = await node.rest.loadTracks(identifier)
   let track: LavalinkTrack | undefined
-  if (catalogTrack && result?.loadType === LoadType.TRACK && result.data.info.sourceName === 'local') {
-    track = result.data
-  } else if (!catalogTrack && result?.loadType === LoadType.SEARCH) {
-    track = result.data.find(item => item.info.sourceName === 'soundcloud' && !item.info.isStream)
+  if (catalogTrack && result?.loadType === 'track' && (result.data as LavalinkTrack)?.info?.sourceName === 'local') {
+    track = result.data as LavalinkTrack
+  } else if (!catalogTrack && result?.loadType === 'search' && Array.isArray(result.data)) {
+    track = (result.data as LavalinkTrack[]).find(item => item?.info?.sourceName === 'soundcloud' && item.info.isStream !== true)
   }
   if (typeof track?.encoded !== 'string' || !track.encoded) return null
-  const title = catalogTrack?.title ?? (track.info.title?.replace(/[\p{C}]/gu, '').trim().slice(0, 150) || 'SoundCloud track')
-  const artist = track.info.author?.replace(/[\p{C}]/gu, '').trim().slice(0, 100)
-  const durationMs = track.info.length
-  const artworkUrl = catalogTrack ? undefined : soundCloudArtwork(track.info.artworkUrl)
+  const info = track.info ?? {}
+  const title = catalogTrack?.title ?? (textOf(info.title)?.replace(/[\p{C}]/gu, '').trim().slice(0, 150) || 'SoundCloud track')
+  const artist = textOf(info.author)?.replace(/[\p{C}]/gu, '').trim().slice(0, 100)
+  const durationMs = info.length
+  const artworkUrl = catalogTrack ? undefined : soundCloudArtwork(textOf(info.artworkUrl))
   return {
     title, encoded: track.encoded,
     ...(artist && { artist }),
-    ...(Number.isSafeInteger(durationMs) && durationMs > 0 && { durationMs }),
+    ...(typeof durationMs === 'number' && Number.isSafeInteger(durationMs) && durationMs > 0 && { durationMs }),
     ...(artworkUrl && { artworkUrl }),
+  }
+}
+
+/** The track object the player sends to Lavalink: the encoded track plus Prism's request ID as user data. */
+export function playerTrack(track: PlaybackTrack, requestId: string): PlayerTrack {
+  return {
+    encoded: track.encoded, title: track.title, author: track.artist ?? '', duration: track.durationMs ?? 0, identifier: '',
+    uri: null, artworkUrl: track.artworkUrl ?? null, isrc: null, sourceName: '', isSeekable: true, isStream: false, position: 0,
+    pluginInfo: {}, userData: { prismRequestId: requestId },
   }
 }
 
@@ -73,11 +91,7 @@ export function trackHasRequest(track: object, id: string) {
   return typeof userData === 'object' && userData !== null && 'prismRequestId' in userData && userData.prismRequestId === id
 }
 
-export function closeLavalink(manager: Shoukaku) {
-  manager.options.reconnectTries = 0
-  for (const [name, node] of manager.nodes) {
-    // Shoukaku 4.3 treats an intentional socket close like a dropped connection.
-    node.ws?.removeAllListeners('close')
-    manager.removeNode(name)
-  }
+export function closeLavalink(manager: Moodenglink) {
+  // destroy() stops reconnecting and removes the node, so an intentional close is not treated as a drop.
+  for (const node of [...manager.nodes.values()]) node.destroy()
 }

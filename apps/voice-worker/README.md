@@ -1,6 +1,6 @@
 # Prism Music Worker
 
-The worker keeps a Discord Gateway connection on a persistent host and hands voice playback to **Lavalink 4.2.2**. Lavalink negotiates Discord voice encryption with DAVE. The worker relays the Discord voice session ID, endpoint, token, and channel ID through Shoukaku. Vercel continues to own slash interactions. This service uses prefix commands to avoid acknowledging the same command twice.
+The worker keeps a Discord Gateway connection on a persistent host and hands voice playback to **Lavalink 4.2.2**. Lavalink negotiates Discord voice encryption with DAVE. The worker relays the Discord voice session ID, endpoint, token, and channel ID through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) Lavalink client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Vercel continues to own slash interactions. This service uses prefix commands to avoid acknowledging the same command twice.
 
 ## Start with Docker Compose
 

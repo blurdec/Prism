@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "discord.js": "14.28.1",
-    "postgres": "4.2.0",
-    "shoukaku": "4.3.0"
+    "moodenglink": "1.11.1",
+    "postgres": "4.2.0"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

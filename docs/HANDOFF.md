@@ -4,6 +4,18 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="moodenglink-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Music Worker ใช้ Moodenglink แทน Shoukaku
+
+- `src/lavalink.ts`: `resolveTrack` ใช้ `node.rest.loadTracks` (ตรวจรูปข้อมูลจาก node เอง), `playerTrack()` สร้าง Track ที่มี `userData.prismRequestId`, `closeLavalink` เรียก `node.destroy()`
+- `src/index.ts`:
+  - `new Moodenglink({ send: guild.shard.send, autoPlay/autoMove/autoResume false, voiceReconnectTries 0, playerBehavior ปิดทั้งหมด })` และ `lavalink.init(clientId)` ตอน ClientReady
+  - voice packet ส่งผ่าน `client.on(Events.Raw)` → `updateVoiceState` · `connect()` รอ voice packet ครบภายใน 12 วินาทีแทน `joinVoiceChannel` ถ้าไม่ครบจะ destroy แล้วตอบ connectFailed เหมือนเดิม
+  - event: `trackEnd`/`trackStuck`/`socketClosed` (ระดับ manager จับคู่ session ด้วย `player`) · `nodeConnect` + ค่า `resumed` จาก READY ผ่าน `nodeRaw` · `nodeDisconnect` · `nodeDestroy` → addNode ใหม่หลัง 15 วินาที
+- จุดที่ต่างจากเดิม: ถ้า Lavalink session ไม่ resume, client จะพยายามคืนสถานะ player เองก่อนที่ Prism จะสั่งปิด session ตามเดิม (ผลสุดท้ายเหมือนเดิม: ปิด session)
+- ทดสอบกับ Lavalink 4.2.2 ในเครื่องแล้ว (ยกเว้น SoundCloud ที่ network บล็อก) ยังไม่ได้ทดสอบเสียงในห้อง Discord จริง ต้อง deploy worker รุ่นนี้ก่อนทดสอบ
+
 <a id="backup-live-alerts-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · Backup รวม Live alerts

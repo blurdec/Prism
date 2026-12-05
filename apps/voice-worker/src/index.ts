@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { log } from './log.js'
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, ComponentType, Events, GatewayIntentBits, MessageFlags, PermissionFlagsBits, ChannelType, type Guild, type GuildMember, type Message, type VoiceChannel } from 'discord.js'
 import postgres from 'postgres'
-import { Connectors, Shoukaku, type Player } from 'shoukaku'
+import { Moodenglink, type Player } from 'moodenglink'
 import { readCatalog, type Track as CatalogTrack } from './catalog.js'
 import { parseCommand, readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js'
 import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
 import { sqlMusicQueueStore, startMusicQueue, type QueuedRequest, type Reply } from './music-queue.js'
-import { assertLavalinkVersion, closeLavalink, resolveTrack, trackHasRequest } from './lavalink.js'
+import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, trackHasRequest } from './lavalink.js'
 import { MusicQueue, type Request as TrackRequest } from './queue.js'
 import { musicPanel, musicQueueEmbed, musicRequestEmbed, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
@@ -34,11 +34,21 @@ async function run() {
   const catalog = config.catalogPath ? await readCatalog(config.catalogPath) : new Map<string, CatalogTrack>()
   await assertLavalinkVersion(config.origin, config.password)
 
-  const nodeOption = { name: 'prism', url: config.origin.host, auth: config.password, secure: config.origin.protocol === 'https:' }
-  const lavalink = new Shoukaku(new Connectors.DiscordJS(client), [nodeOption], {
-    resume: true, resumeTimeout: 60, resumeByLibrary: false, reconnectTries: 10, reconnectInterval: 5,
-    restTimeout: 10, voiceConnectionTimeout: 12, moveOnDisconnect: false,
+  const secure = config.origin.protocol === 'https:'
+  const nodeOption = {
+    identifier: 'prism', host: config.origin.hostname, port: Number(config.origin.port || (secure ? 443 : 80)), password: config.password, secure,
+    retryAmount: 10, retryDelay: 5_000, requestTimeout: 10_000, resumeTimeout: 60,
+  }
+  // Prism keeps its own queue and decides every next track, so the client's own queue, autoplay, node moves,
+  // voice retries and clean-up policies stay off: a closed voice connection or a kick ends the session here.
+  const lavalink = new Moodenglink({
+    nodes: [nodeOption], clientName: 'PrismMusic',
+    send: (guildId, payload) => { client.guilds.cache.get(guildId)?.shard.send(payload) },
+    autoPlay: false, autoMove: false, autoResume: false, voiceReconnectTries: 0,
+    playerBehavior: { autoSkipOnError: false, destroyOnVoiceDisconnect: false, destroyOnQueueEnd: false },
   })
+  const voiceWaiters = new Map<string, () => void>()
+  let lastReadyResumed = false
   const sessions = new Map<string, Session>()
   const operations = new Map<string, Promise<void>>()
   const busyGuilds = new Set<string>()
@@ -133,7 +143,7 @@ async function run() {
     sessions.delete(guildId)
     if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
     try {
-      await lavalink.leaveVoiceChannel(guildId)
+      await session.player.destroy({ reason: 'manual' })
     } finally {
       refreshSetupPanel(guildId)
     }
@@ -148,7 +158,7 @@ async function run() {
     if (!request) {
       if (stopWhenEmpty) {
         try {
-          await session.player.stopTrack()
+          await session.player.stop(false)
         } catch (error) {
           await disconnect(guildId, session)
           throw error
@@ -169,10 +179,8 @@ async function run() {
 
   async function playTrack(guildId: string, session: Session, request: TrackRequest) {
     try {
-      await session.player.playTrack({
-        track: { encoded: request.track.encoded, userData: { prismRequestId: request.id } },
-        paused: false,
-      })
+      // If voice is still connecting, the client holds the track paused and starts it once Lavalink reports the connection.
+      await session.player.play({ track: playerTrack(request.track, request.id) })
       refreshSetupPanel(guildId)
     } catch (error) {
       // An uncertain REST result must not leave a phantom current track or start another one.
@@ -190,27 +198,58 @@ async function run() {
     }).catch(() => log.error('Prism could not advance a Lavalink queue.'))
   }
 
+  // Resolves true once Discord has sent both voice packets for this guild (they reach Lavalink with the channel ID for DAVE).
+  function voiceReady(player: Player) {
+    const ready = () => !!player.voiceState.sessionId && !!player.voiceState.event?.endpoint && !!player.voiceState.event.token
+    if (ready()) return Promise.resolve(true)
+    return new Promise<boolean>(resolve => {
+      const timer = setTimeout(() => { voiceWaiters.delete(player.guild); resolve(false) }, 12_000)
+      voiceWaiters.set(player.guild, () => {
+        if (!ready()) return
+        clearTimeout(timer)
+        voiceWaiters.delete(player.guild)
+        resolve(true)
+      })
+    })
+  }
+
   async function connect(channel: VoiceChannel) {
     const { guild } = channel
     let player: Player
     try {
-      player = await lavalink.joinVoiceChannel({ guildId: guild.id, channelId: channel.id, shardId: guild.shardId, deaf: true })
+      player = lavalink.create({ guild: guild.id, voiceChannel: channel.id, selfDeafen: true, selfMute: false })
+      player.connect()
     } catch {
+      return null
+    }
+    if (!await voiceReady(player)) {
+      await player.destroy({ reason: 'manual' }).catch(() => {})
       return null
     }
 
     const session: Session = { channelId: channel.id, player, queue: new MusicQueue(), disconnectTimer: null }
     sessions.set(guild.id, session)
-    player.on('end', ({ reason, track }) => {
-      if (reason === 'finished' || reason === 'loadFailed') onTrackFinished(guild.id, session, track)
-    })
-    player.on('stuck', ({ track }) => onTrackFinished(guild.id, session, track, true))
-    player.on('closed', ({ code }) => {
-      log.info('Prism Discord voice closed (code %s).', code)
-      void serialize(guild.id, () => disconnect(guild.id, session)).catch(() => {})
-    })
     return session
   }
+
+  const sessionFor = (player: Player) => {
+    const session = sessions.get(player.guild)
+    return session?.player === player ? session : null
+  }
+  lavalink.on('trackEnd', (player, _track, payload) => {
+    const session = sessionFor(player)
+    if (session && (payload.reason === 'finished' || payload.reason === 'loadFailed')) onTrackFinished(player.guild, session, payload.track)
+  })
+  lavalink.on('trackStuck', (player, _track, payload) => {
+    const session = sessionFor(player)
+    if (session) onTrackFinished(player.guild, session, payload.track, true)
+  })
+  lavalink.on('socketClosed', (player, { code }) => {
+    const session = sessionFor(player)
+    if (!session) return
+    log.info('Prism Discord voice closed (code %s).', code)
+    void serialize(player.guild, () => disconnect(player.guild, session)).catch(() => {})
+  })
 
   // Shared by !prism (English) and /music (the member's language). Returns the reply instead of sending it.
   // remote: a dashboard request. The member needs Manage Server instead of being in the voice channel, and controls
@@ -226,7 +265,7 @@ async function run() {
     let session = existing
     if (session && channel.id !== session.channelId) return say('otherChannel')
     if (command.type === 'play') {
-      const node = nodeVersionVerified ? lavalink.getIdealNode() : undefined
+      const node = nodeVersionVerified && lavalink.nodes.get(nodeOption.identifier)?.connected ? lavalink.nodes.get(nodeOption.identifier) : undefined
       if (!node) return say('reconnecting')
       const track = await resolveTrack(node, command.query, catalog.get(command.query))
       if (!track) return say('notFound')
@@ -291,14 +330,14 @@ async function run() {
     if (command.type === 'volume') {
       const { lower, higher } = volumeSteps(session.player.volume)
       if (command.value === session.player.volume || (command.value !== lower && command.value !== higher)) return say('stalePanel', {}, true)
-      await session.player.setGlobalVolume(command.value)
+      await session.player.setVolume(command.value)
       return say('volumeSet', { volume: command.value }, true)
     }
     if (command.type === 'skip') {
       await playNext(guildId, session, true)
       return session.queue.current ? say('skipped', { title: session.queue.current.track.title }, true) : say('skippedEmpty')
     }
-    await session.player.setPaused(command.type === 'pause')
+    await session.player.pause(command.type === 'pause')
     return say(command.type === 'pause' ? 'paused' : 'resumed', {}, true)
   }
 
@@ -393,11 +432,18 @@ async function run() {
     })
   }
 
-  lavalink.on('close', () => {
+  lavalink.on('nodeDisconnect', () => {
     nodeVersionVerified = false
     nodeConnection++
   })
-  lavalink.on('ready', (_, resumed) => {
+  // READY says whether Lavalink kept the previous session (and its players); it arrives just before nodeConnect.
+  lavalink.on('nodeRaw', payload => {
+    if (typeof payload === 'object' && payload !== null && (payload as { op?: unknown }).op === 'ready') {
+      lastReadyResumed = (payload as { resumed?: unknown }).resumed === true
+    }
+  })
+  lavalink.on('nodeConnect', () => {
+    const resumed = lastReadyResumed
     const connection = ++nodeConnection
     void (async () => {
       await assertLavalinkVersion(config.origin, config.password)
@@ -408,13 +454,20 @@ async function run() {
       if (connection === nodeConnection) nodeVersionVerified = true
     })().catch(() => log.error('The Lavalink node version could not be verified.'))
   })
-  lavalink.on('error', name => {
-    log.error('A Lavalink connection or request failed.')
-    if (shuttingDown || reconnectTimer || lavalink.nodes.has(name)) return
+  lavalink.on('nodeError', () => log.error('A Lavalink connection or request failed.'))
+  // After its reconnect attempts run out the client removes the node; add it back after a pause, as before.
+  lavalink.on('nodeDestroy', node => {
+    nodeVersionVerified = false
+    if (shuttingDown || reconnectTimer || lavalink.nodes.has(node.id)) return
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null
-      if (!shuttingDown && !lavalink.nodes.has(name)) lavalink.addNode(nodeOption)
+      if (!shuttingDown && !lavalink.nodes.has(nodeOption.identifier)) lavalink.addNode(nodeOption)
     }, 15_000)
+  })
+  client.on(Events.Raw, (packet: { t?: string; d?: { guild_id?: unknown } }) => {
+    if (packet.t !== 'VOICE_STATE_UPDATE' && packet.t !== 'VOICE_SERVER_UPDATE') return
+    lavalink.updateVoiceState(packet as Parameters<Moodenglink['updateVoiceState']>[0])
+    if (typeof packet.d?.guild_id === 'string') voiceWaiters.get(packet.d.guild_id)?.()
   })
 
   client.on(Events.MessageCreate, message => {
@@ -443,7 +496,8 @@ async function run() {
       void serialize(state.guild.id, () => disconnect(state.guild.id, session)).catch(() => {})
     }
   })
-  client.once(Events.ClientReady, () => {
+  client.once(Events.ClientReady, readyClient => {
+    lavalink.init(readyClient.user.id)
     log.info('Prism Music connected to the Discord Gateway.')
     for (const guildId of config.guildIds) refreshSetupPanel(guildId)
   })
