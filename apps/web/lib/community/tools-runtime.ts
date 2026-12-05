@@ -10,7 +10,10 @@ import type { InteractionContext, Runtime } from './runtime'
 import { isRecord, type CommunitySettings } from './settings'
 import * as tdb from './tools-db'
 import { drawCard } from '@/components/cards/catalog'
-import { cardPrices, cardsCopy, drawText, findCard, inventoryText, isPack, notEnoughText } from '@/lib/cards/discord'
+import {
+  cardPrices, cardsCopy, drawText, findCard, inventoryText, isPack, notEnoughText, parseTradeButton, tradeCopy, tradeInsufficientText,
+  tradeOfferMessage, tradeOutcomeText, tradeSentText,
+} from '@/lib/cards/discord'
 import {
   antiNukeAlert, auditActionTypes, bangkokDay, chamberBotPermissions, chamberName, chamberOverwrites, coinflip, commandInput, countStars,
   dangerousPermissions, dice, expiredMessages, heldFacets, plainText, profileText, shardText, starboardPayload, validBet, windowKey, workAmount,
@@ -50,7 +53,7 @@ export async function handleToolCommand(rt: Runtime, ctx: InteractionContext, na
   if (name === 'shards') return shardsCommand(rt, ctx, input, interactionId, settings)
   if (name === 'profile') return profileCommand(rt, ctx, input, settings)
   if (name === 'chamber') return chamberCommand(rt, ctx, input, settings)
-  if (name === 'cards') return cardsCommandReply(rt, ctx, input, interactionId, settings)
+  if (name === 'cards') return input.sub === 'trade' ? cardTradeOffer(rt, ctx, input, interactionId, payload) : cardsCommandReply(rt, ctx, input, interactionId, settings)
   return remindCommand(rt, ctx, input, interactionId, settings)
 }
 
@@ -129,6 +132,59 @@ async function cardsCommandReply(rt: Runtime, ctx: InteractionContext, input: In
   if (result.status === 'insufficient') return notEnoughText(locale, cardPrices[pack], result.balance)
   const drawn = findCard(result.cardId)
   return drawn ? drawText(locale, drawn, result.copies, result.balance) : cardsCopy.failed[locale]
+}
+
+// /cards trade: the offer is saved first, then posted in the channel with Accept and Decline buttons. If Discord
+// refuses the post, the offer is cancelled so nothing waits on a message nobody can see.
+async function cardTradeOffer(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, payload: Record<string, unknown>) {
+  const locale = ctx.locale ?? 'th'
+  const targetId = input.values.member
+  const data = isRecord(payload.data) ? payload.data : null
+  const users = data && isRecord(data.resolved) && isRecord(data.resolved.users) ? data.resolved.users : {}
+  const target = typeof targetId === 'string' && isRecord(users[targetId]) ? users[targetId] : null
+  if (!isSnowflake(targetId) || targetId === ctx.member.userId || !target || target.bot === true) return tradeCopy.member[locale]
+  const give = typeof input.values.give === 'string' ? findCard(input.values.give) : null
+  const want = typeof input.values.want === 'string' ? findCard(input.values.want) : null
+  if (!give || (input.values.want !== undefined && !want)) return tradeCopy.card[locale]
+  const shards = input.values.shards ?? 0
+  if (typeof shards !== 'number' || !Number.isInteger(shards) || shards < 0 || shards > 1_000_000) return tradeCopy.shards[locale]
+  const row = (card: typeof give) => ({ id: card.id, name: card.name, rarity: card.rarity })
+  const result = await tdb.createCardTrade(rt.config, ctx.guildId, ctx.guildName, {
+    proposerId: ctx.member.userId, targetId, give: row(give), want: want ? row(want) : null, shards, key: 'cmd:' + interactionId,
+  }).catch(() => null)
+  if (!result) return tradeCopy.failed[locale]
+  if (result.status === 'not_owned') return tradeCopy.notOwned[locale]
+  if (result.status === 'too_many') return tradeCopy.tooMany[locale]
+  const posted = await send(rt, `/channels/${ctx.channelId}/messages`, 'POST', {
+    ...tradeOfferMessage(locale, result.trade), nonce: nonceFor(ctx.guildId, 'trade', String(result.trade.id)), enforce_nonce: true,
+  })
+  if (!(await done(posted))) {
+    await tdb.decideCardTrade(rt.config, ctx.guildId, result.trade.id, ctx.member.userId, 'decline').catch(() => null)
+    return tradeCopy.post[locale]
+  }
+  return tradeSentText(locale, targetId)
+}
+
+// Accept or Decline on an offer. Only the two members in the trade can press; only the target can accept.
+// The decision is final, so the offer message loses its buttons and shows the outcome.
+export async function handleTradeButton(rt: Runtime, ctx: InteractionContext, customId: string, settings: CommunitySettings | null) {
+  const locale = ctx.locale ?? 'th'
+  const button = parseTradeButton(customId)
+  if (!button) return tradeCopy.missing[locale]
+  if (button.action === 'accept' && settings && !settings.shards.enabled) return tradeCopy.off[locale]
+  const result = await tdb.decideCardTrade(rt.config, ctx.guildId, button.tradeId, ctx.member.userId, button.action).catch(() => null)
+  if (!result) return tradeCopy.failed[locale]
+  if (result.status === 'missing' || result.status === 'forbidden' || result.status === 'closed') return tradeCopy[result.status][locale]
+  if (result.status === 'insufficient') return tradeInsufficientText(locale, result.trade.shards, result.balance)
+  if (result.status === 'unavailable' && result.side === 'want') return tradeCopy.wantGone[locale]
+  const outcome = result.status === 'unavailable' ? 'cancelled' : result.status
+  if (ctx.messageId) {
+    const offer = tradeOfferMessage(locale, result.trade)
+    await done(await send(rt, `/channels/${ctx.channelId}/messages/${ctx.messageId}`, 'PATCH', {
+      content: offer.content + '\n' + tradeOutcomeText(locale, outcome, ctx.member.userId), allowed_mentions: { parse: [] }, components: [],
+    }))
+  }
+  return result.status === 'unavailable' ? tradeCopy.giveGone[locale] : tradeOutcomeText(locale, outcome, ctx.member.userId)
 }
 
 async function profileCommand(rt: Runtime, ctx: InteractionContext, input: Input, settings: CommunitySettings) {

@@ -13,6 +13,26 @@
 - ตรวจ TypeScript, ESLint, Production Build, unit 194 รายการ และ Chromium ด้วยเซสชันทดสอบบนเครื่องที่ 320, 390 และ 1440 px ยืนยันการกดด้วยคีย์บอร์ด ตำแหน่งข้าง Sign out การอยู่หมวดเดิม และการจำภาษาหลังรีโหลดและข้ามหน้า
 - หลัง Vercel ปล่อยจาก `main` ให้ตรวจการสลับภาษาในเมนูมือถือด้วยบัญชี Discord จริงที่มีสิทธิ์จัดการเซิร์ฟเวอร์
 
+<a id="trades-forms-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Card trading และ Forms builder
+
+- **Migration** `20261205000600_prism_card_trades_and_forms.sql`: `prism.card_trades` และ `prism_community.form_submissions` เปิด RLS ไม่มี policy และ revoke จาก anon/authenticated ยังไม่ได้ apply บน Prod (`apply_migration` ถูกปฏิเสธในเซสชันนี้)
+- **Card trading** (ต่อจาก `/cards` เดิม):
+  - `lib/cards/discord.ts`: subcommand `trade` (member, give, want, shards), `tradeOfferMessage`, `parseTradeButton` custom_id `prism:trade:<accept|decline>:<id>` ไม่ต้องลงลายเซ็น เพราะสิทธิ์ตัดสินจากแถวในฐานข้อมูล
+  - `lib/community/tools-db.ts`: `createCardTrade` (idempotency key = interaction id) และ `decideCardTrade` (`for update` บนแถว trade, ล็อก wallet ตามลำดับ ID กัน deadlock, ย้าย `user_cards` 1 แถวต่อฝั่ง, ledger `card_trade` สองแถว)
+  - `lib/community/tools-runtime.ts`: `cardTradeOffer` โพสต์ข้อเสนอด้วย nonce ถ้าโพสต์ไม่ได้จะยกเลิก; `handleTradeButton` แก้ข้อความข้อเสนอให้ไม่มีปุ่มหลังตัดสิน
+  - route interactions เพิ่ม prefix `prism:trade:` เข้าเส้นทาง community component เดิม (defer แบบ ephemeral)
+- **Forms** (แยกจาก Suggestions เพราะคำถามกำหนดเองและตรวจใน Discord):
+  - นิยามฟอร์มเก็บใน `settings_json.forms` (โมดูล community ใหม่ `forms`, ผ่าน `parseForms`) Backup/restore รวมโมดูลนี้อัตโนมัติ
+  - `lib/community/forms.ts`: ตัวตรวจ, Modal (type 18 label + text input), ข้อความตรวจ
+  - `lib/community/forms-server.ts`: `openForm` (handler รอได้ 2.2 วินาทีเพราะ Modal ต้องเป็นคำตอบแรก), `finishForm` (ส่งคำตอบ, อนุมัติ/ปฏิเสธ), `publishFormPanel`, `saveFormPanel`
+  - `app/api/dashboard/forms/route.ts`: GET/PATCH/POST(publish) ใช้ `authorize(..., 'community')`; PATCH ไม่เชื่อ panel ID จากเบราว์เซอร์ ตรวจห้องตรวจและบทบาทที่ให้
+  - UI: `components/dashboard/forms-panel.tsx` แสดงใต้ Suggestions ไม่เพิ่มเมนูใหม่
+- **เทสต์ใหม่**: `card-trades.integration.ts`, `forms.integration.ts`, เทสต์ interaction ของปุ่มฟอร์ม
+  - Postgres ในเครื่องต้องมี `prism.cards`, `prism.user_cards`, `prism.wallets`, `prism.transactions` ตามคอลัมน์ Prod ก่อนรัน migration
+- **AI community summary** (ยังไม่ทำ): สรุปรายวัน/รายสัปดาห์ให้ทีมงาน เช่น หัวข้อที่คุยกันมาก คำถามที่ยังไม่มีคนตอบ แนวโน้มเคสและทิกเก็ต ต้องเลือก provider และตั้ง API key ผ่าน env ก่อน
+
 <a id="audit-followups-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · งานค้างจาก audit: Role menu, Backup, Ticket reopen/rating/SLA

@@ -10,6 +10,24 @@
 
 **5 ธันวาคม 2026 · ปุ่มภาษาใน Dashboard** เพิ่ม EN/TH แบบไม่มีกรอบข้าง Sign out ทั้งหน้าเลือกเซิร์ฟเวอร์ แถบด้านข้าง และเมนูมือถือ ใช้ค่าภาษาร่วมกับ Navbar ตรวจ TypeScript, Production Build, ESLint, unit 194 รายการ และ Chromium ที่ 320, 390 และ 1440 px ด้วยบัญชีทดสอบในเครื่อง งานถัดไปคือตรวจหน้าจริงหลัง Vercel ปล่อยจาก `main` ด้วยบัญชี Discord ที่จัดการเซิร์ฟเวอร์ได้ [บันทึกงาน](docs/HANDOFF.md#dashboard-language)
 
+**5 ธันวาคม 2026 · Card trading และ Forms builder** (ตารางใหม่ตามที่เจ้าของอนุมัติ)
+
+- **`/cards trade`**: เสนอการ์ด 1 ใบให้สมาชิก ขอการ์ดกลับ 1 ใบ และ/หรือขอ Shards ได้ (ไม่ขออะไรเลย = ให้ฟรี)
+  - ข้อเสนอโพสต์ในห้องพร้อมปุ่ม ยอมรับ / ปฏิเสธ ผู้รับเท่านั้นที่กดยอมรับได้ ผู้เสนอกดยกเลิกได้ หมดอายุใน 24 ชม. เปิดค้างได้คนละ 5 รายการ
+  - กดยอมรับแล้วย้ายการ์ดและ Shards ใน transaction เดียว ล็อกแถวก่อน กดซ้ำหรือกดพร้อมกันจะเกิดผลครั้งเดียว
+  - ถ้าโพสต์ข้อเสนอไม่ได้ (บอทไม่มีสิทธิ์ในห้อง) ข้อเสนอถูกยกเลิกทันทีและบอกเหตุผล
+- **Forms builder**: อยู่ในหน้า Suggestions → Forms ทำได้สูงสุด 10 ฟอร์ม ฟอร์มละ 1–5 คำถาม
+  - ปุ่มบนแผงเปิด Modal ของ Discord คำตอบเก็บในฐานข้อมูลและโพสต์ไปห้องตรวจพร้อมปุ่ม Approve / Deny
+  - ผู้ตรวจต้องมี Manage Messages ในห้องตรวจ ถ้าฟอร์มให้บทบาทตอนอนุมัติ ผู้ตรวจต้องมี Manage Roles และอยู่สูงกว่าบทบาทนั้น เช็กก่อนบันทึก ไม่ล้มเงียบ
+  - ให้บทบาทพร้อม `X-Audit-Log-Reason` และส่ง DM แจ้งผลถ้าสมาชิกเปิดรับ
+  - ส่งซ้ำจาก interaction เดิมเก็บครั้งเดียว และรอตรวจได้ครั้งละ 1 คำตอบต่อฟอร์ม
+- Migration ใหม่ `20261205000600_prism_card_trades_and_forms.sql` (เปิด RLS และ revoke จาก anon/authenticated) **owner ต้อง apply ก่อน** จนกว่าจะ apply ทั้งสองฟีเจอร์ตอบว่าบันทึกไม่สำเร็จ และแผง Forms แสดงคำเตือน
+- ต้องเปิด/บันทึกโมดูล Shards ใหม่หนึ่งครั้งเพื่อให้ `/cards trade` ลงทะเบียนในเซิร์ฟเวอร์
+
+ผลตรวจในเครื่อง: lint, typecheck, build ผ่าน · unit 195/195 · integration 121/121 (กับ Postgres 16 ในเครื่อง) · worker 43/43 · ยังไม่ได้ทดสอบในกิลด์จริง
+
+ยังไม่ทำ: Visual automation builder, Control center, YouTube uploads, คุมคิวเพลงจากแดชบอร์ด, playlist และ AI summary (ต้องเลือก provider และ key) [รายละเอียด](docs/HANDOFF.md#trades-forms-2026-12-05)
+
 **5 ธันวาคม 2026 · งานค้างจาก audit รอบ 2: Role menu, Backup & restore, Ticket reopen/rating/SLA**
 
 - **Role menu แบบ dropdown**: แผง Button roles มีตัวเลือก "Panel style" แบบ Dropdown menu ใส่ได้สูงสุด 25 บทบาท และเลือกได้ว่าให้เลือกหลายบทบาทหรือบทบาทเดียว
@@ -47,7 +65,7 @@
 ผลตรวจในเครื่อง: lint, typecheck, build, unit 193/193, integration 103/103 (กับ Postgres 16 ในเครื่อง), worker 43/43
 
 **งานค้างที่ owner ต้องทำ:**
-- apply migration `20261205000200_prism_greetings_last_delivery.sql` และ `20261205000500_prism_foreign_key_indexes.sql`
+- apply migration `20261205000200_prism_greetings_last_delivery.sql`, `20261205000500_prism_foreign_key_indexes.sql` และ `20261205000600_prism_card_trades_and_forms.sql`
 - ตั้ง `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN`, `CRON_SECRET` และคีย์ Twitch/YouTube/TikTok
 - ตั้งค่า Lavalink
 - เปิด Moderation slash commands ใหม่อีกครั้ง เพื่อให้ `/warn` และ `/warnings` ลงทะเบียนในเซิร์ฟเวอร์

@@ -59,6 +59,11 @@ type Options = {
     // Wave 3: commands that use the database for longer (Shards, profiles, Chambers, reminders) reply privately after a deferral.
     deferred?: readonly string[]
   }
+  // Forms builder: the panel button reads the form from the database before answering with its modal.
+  forms?: {
+    open: (customId: string, payload: Record<string, unknown>) => Promise<string | Record<string, unknown>>
+    finish: (customId: string, payload: Record<string, unknown>) => Promise<string>
+  }
   suggestions?: {
     open: (customId: string, payload: Record<string, unknown>) => ReturnType<typeof suggestionModal> | null
     finish: (customId: string, payload: Record<string, unknown>) => Promise<string>
@@ -229,8 +234,28 @@ export async function handleInteraction(request: Request, options: Options): Pro
     return json({ type: 5, data: { flags: 64 } })
   }
 
+  if (((interaction.type === 3 && interaction.componentType === 2) || interaction.type === 5) && interaction.customId.startsWith('prism:form:')) {
+    const forms = options.forms
+    if (!forms || !recordPayload) return privateReply(copy.unsupported)
+    if (interaction.type === 3 && interaction.customId.startsWith('prism:form:open:')) {
+      // The modal must be the first response, so it cannot be deferred: answer within Discord's three seconds.
+      const modal = await Promise.race([
+        forms.open(interaction.customId, recordPayload).catch(() => null),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), 2_200).unref?.()),
+      ])
+      if (modal && typeof modal === 'object') return json({ type: 9, data: modal })
+      return privateReply(typeof modal === 'string' ? modal
+        : locale === 'th' ? 'Prism โหลดฟอร์มไม่ทัน ลองกดอีกครั้ง' : 'Prism could not load the form in time. Press the button again.')
+    }
+    options.schedule(async () => {
+      const content = await forms.finish(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] } }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
+  }
+
   if (interaction.type === 3 && interaction.componentType === 2
-    && ['prism:ticket:', 'prism:giveaway:', 'prism:music:'].some(prefix => interaction.customId.startsWith(prefix))) {
+    && ['prism:ticket:', 'prism:giveaway:', 'prism:music:', 'prism:trade:'].some(prefix => interaction.customId.startsWith(prefix))) {
     const component = options.community?.component
     if (!component || !recordPayload) return privateReply(copy.unsupported)
     options.schedule(async () => {

@@ -138,6 +138,7 @@ export const commands: Command[] = [
   ...([
     ['draw', 'เปิดซองการ์ด 1 ใบด้วย Shards (Holo 100, Prism 300) การ์ดเก็บในคอลเลกชันของคุณ', 'Open one card with Shards (Holo 100, Prism 300) and keep it in your collection.', '/cards draw pack:holo'],
     ['inventory', 'ดูการ์ดที่คุณมีในเซิร์ฟเวอร์นี้', 'See the cards you own in this server.', '/cards inventory'],
+    ['trade', 'เสนอแลกการ์ดกับสมาชิก ขอการ์ดหรือ Shards กลับได้ หรือให้ฟรี ผู้รับกดยอมรับ/ปฏิเสธ หมดอายุใน 24 ชม.', 'Offer a card to a member for a card, Shards or as a gift. They accept or decline; offers expire in 24 hours.', '/cards trade member:@Ari give:N-001 want:N-003'],
   ] as const).map(([sub, th, en, example]): Command => ({
     category: 'cards', name: `/cards ${sub}`, description: copy(th, en), example, status: 'beta', bot: [],
     condition: copy('ใช้ได้เมื่อเปิด Shards ในแดชบอร์ด อัตราออกเหมือนหน้า Cards', 'Available while Shards is on. Odds match the Cards page.'),

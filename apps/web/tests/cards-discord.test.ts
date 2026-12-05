@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { cardPool } from '../components/cards/catalog'
 import { cardPrices, cardsCommand, drawText, inventoryText, isPack, notEnoughText } from '../lib/cards/discord'
 
-test('/cards offers draw with the two catalog packs and inventory', () => {
-  assert.deepEqual(cardsCommand.options?.map(option => option.name), ['draw', 'inventory'])
+test('/cards offers draw with the two catalog packs, inventory and trade', () => {
+  assert.deepEqual(cardsCommand.options?.map(option => option.name), ['draw', 'inventory', 'trade'])
   assert.deepEqual(cardPrices, { holo: 100, prism: 300 })
   assert.ok(isPack('prism'))
   assert.equal(isPack('gold'), false)

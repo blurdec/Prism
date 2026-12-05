@@ -124,6 +124,109 @@ export async function readCardInventory(config: DashboardConfig, guildId: string
   return rows.map(row => ({ cardId: row.cardId, copies: row.copies }))
 }
 
+// ---------- Card trades ----------
+
+type CatalogRow = { id: string; name: string; rarity: string }
+export type CardTrade = {
+  id: number; proposerId: string; targetId: string; giveCardId: string; wantCardId: string | null; shards: number
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired'; expiresAt: string
+}
+export type TradeOffer = { proposerId: string; targetId: string; give: CatalogRow; want: CatalogRow | null; shards: number; key: string }
+export type TradeOfferResult = { status: 'ok' | 'duplicate'; trade: CardTrade } | { status: 'not_owned' } | { status: 'too_many' }
+export type TradeDecision =
+  | { status: 'accepted' | 'declined' | 'cancelled'; trade: CardTrade }
+  | { status: 'closed' | 'expired' | 'forbidden'; trade: CardTrade }
+  | { status: 'missing' }
+  | { status: 'unavailable'; trade: CardTrade; side: 'give' | 'want' }
+  | { status: 'insufficient'; trade: CardTrade; balance: number }
+
+export const maxOpenTrades = 5
+const tradeColumnList = `id::int, proposer_id as "proposerId", target_id as "targetId", give_card_id as "giveCardId",
+  want_card_id as "wantCardId", shards::int, status, expires_at::text as "expiresAt"`
+
+// An offer only checks that the proposer owns the card today; nothing is held. Accepting checks both sides again.
+export async function createCardTrade(config: DashboardConfig, guildId: string, name: string, offer: TradeOffer): Promise<TradeOfferResult> {
+  const sql = database(config)
+  return sql.begin(async tx => {
+    await tx`insert into prism.guilds (guild_id, name) values (${guildId}, ${guildName(name, guildId)}) on conflict (guild_id) do nothing`
+    const [prior] = await tx<CardTrade[]>`select ${tx.unsafe(tradeColumnList)} from prism.card_trades where guild_id = ${guildId} and idempotency_key = ${offer.key}`
+    if (prior) return { status: 'duplicate', trade: prior }
+    const [owned] = await tx<{ count: number }[]>`
+      select count(*)::int from prism.user_cards where guild_id = ${guildId} and user_id = ${offer.proposerId} and card_id = ${offer.give.id}`
+    if (!owned?.count) return { status: 'not_owned' }
+    const [open] = await tx<{ count: number }[]>`
+      select count(*)::int from prism.card_trades where guild_id = ${guildId} and proposer_id = ${offer.proposerId} and status = 'pending' and expires_at > now()`
+    if ((open?.count ?? 0) >= maxOpenTrades) return { status: 'too_many' }
+    for (const card of [offer.give, offer.want]) if (card) await tx`
+      insert into prism.cards (card_id, guild_id, name, rarity) values (${card.id}, null, ${card.name}, ${card.rarity}) on conflict (card_id) do nothing`
+    const [trade] = await tx<CardTrade[]>`
+      insert into prism.card_trades (guild_id, proposer_id, target_id, give_card_id, want_card_id, shards, idempotency_key)
+      values (${guildId}, ${offer.proposerId}, ${offer.targetId}, ${offer.give.id}, ${offer.want?.id ?? null}, ${offer.shards}, ${offer.key})
+      returning ${tx.unsafe(tradeColumnList)}`
+    return { status: 'ok', trade: trade! }
+  })
+}
+
+// Accept or decline once. The trade row is locked first, so two clicks run one after another and only the first
+// changes anything. Accepting moves one copy of each card and the Shards in the same transaction, or nothing.
+export async function decideCardTrade(config: DashboardConfig, guildId: string, tradeId: number, userId: string, decision: 'accept' | 'decline'): Promise<TradeDecision> {
+  const sql = database(config)
+  return sql.begin(async tx => {
+    const [trade] = await tx<(CardTrade & { expired: boolean })[]>`
+      select ${tx.unsafe(tradeColumnList)}, expires_at <= now() as expired from prism.card_trades where guild_id = ${guildId} and id = ${tradeId} for update`
+    if (!trade) return { status: 'missing' }
+    const { expired, ...plain } = trade
+    if (userId !== trade.proposerId && userId !== trade.targetId) return { status: 'forbidden', trade: plain }
+    if (trade.status !== 'pending') return { status: 'closed', trade: plain }
+    const close = async (status: CardTrade['status']) => {
+      await tx`update prism.card_trades set status = ${status}, decided_at = now(), decided_by = ${userId} where id = ${tradeId}`
+      return { ...plain, status }
+    }
+    if (expired) return { status: 'expired', trade: await close('expired') }
+    if (decision === 'decline') {
+      const status = userId === trade.proposerId ? 'cancelled' : 'declined'
+      return { status, trade: await close(status) }
+    }
+    if (userId !== trade.targetId) return { status: 'forbidden', trade: plain }
+
+    const copyOf = async (owner: string, cardId: string) => {
+      const [row] = await tx<{ id: string }[]>`
+        select id::text from prism.user_cards where guild_id = ${guildId} and user_id = ${owner} and card_id = ${cardId} order by id limit 1 for update`
+      return row?.id ?? null
+    }
+    const give = await copyOf(trade.proposerId, trade.giveCardId)
+    if (!give) return { status: 'unavailable', side: 'give', trade: await close('cancelled') }
+    const want = trade.wantCardId ? await copyOf(trade.targetId, trade.wantCardId) : null
+    if (trade.wantCardId && !want) return { status: 'unavailable', side: 'want', trade: plain }
+
+    if (trade.shards > 0) {
+      // Lock both wallets in a fixed order so two crossing trades cannot deadlock.
+      for (const member of [trade.proposerId, trade.targetId].sort()) {
+        await tx`insert into prism.wallets (guild_id, user_id) values (${guildId}, ${member}) on conflict (guild_id, user_id) do nothing`
+        await tx`select 1 from prism.wallets where guild_id = ${guildId} and user_id = ${member} for update`
+      }
+      const [paid] = await tx<{ balance: string }[]>`
+        update prism.wallets set balance = balance - ${trade.shards}, updated_at = now()
+        where guild_id = ${guildId} and user_id = ${trade.targetId} and balance >= ${trade.shards} returning balance::text`
+      if (!paid) {
+        const [wallet] = await tx<{ balance: string }[]>`select balance::text from prism.wallets where guild_id = ${guildId} and user_id = ${trade.targetId}`
+        return { status: 'insufficient', trade: plain, balance: Number(wallet?.balance ?? 0) }
+      }
+      const [got] = await tx<{ balance: string }[]>`
+        update prism.wallets set balance = balance + ${trade.shards}, updated_at = now()
+        where guild_id = ${guildId} and user_id = ${trade.proposerId} returning balance::text`
+      const details = tx.json({ tradeId, giveCardId: trade.giveCardId, wantCardId: trade.wantCardId })
+      await tx`
+        insert into prism.transactions (guild_id, user_id, type, amount, idempotency_key, balance_after, actor_id, details) values
+          (${guildId}, ${trade.targetId}, 'card_trade', ${-trade.shards}, ${'trade:' + tradeId + ':pay'}, ${paid.balance}::bigint, ${userId}, ${details}::jsonb),
+          (${guildId}, ${trade.proposerId}, 'card_trade', ${trade.shards}, ${'trade:' + tradeId + ':get'}, ${got!.balance}::bigint, ${userId}, ${details}::jsonb)`
+    }
+    await tx`update prism.user_cards set user_id = ${trade.targetId} where id = ${give}`
+    if (want) await tx`update prism.user_cards set user_id = ${trade.proposerId} where id = ${want}`
+    return { status: 'accepted', trade: await close('accepted') }
+  })
+}
+
 export async function readWallet(config: DashboardConfig, guildId: string, userId: string) {
   const sql = database(config)
   const [row] = await sql<{ balance: string; rank: number | null }[]>`

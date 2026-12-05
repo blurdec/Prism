@@ -225,3 +225,19 @@ test('role menu choices are deferred privately and the reply mentions roles with
   const refused = await handleInteraction(makeRequest(JSON.stringify(bot)), { ...options, changeMenu })
   assert.equal((await refused.json()).type, 4, 'bots get a private refusal without any role change')
 })
+
+test('a form button answers with its modal in time, and the submit and review buttons are deferred privately', async () => {
+  const { options, scheduled, edits } = context()
+  const modal = { custom_id: 'prism:form:submit:staffapp', title: 'Apply', components: [] }
+  const forms = { open: async () => modal, finish: async (customId: string) => `finished ${customId}` }
+  const press = { ...command, type: 3, data: { component_type: 2, custom_id: 'prism:form:open:staffapp' } }
+  assert.deepEqual(await (await handleInteraction(makeRequest(JSON.stringify(press)), { ...options, forms })).json(), { type: 9, data: modal })
+
+  const closed = { open: async () => 'This form is closed.', finish: forms.finish }
+  assert.deepEqual((await (await handleInteraction(makeRequest(JSON.stringify(press)), { ...options, forms: closed })).json()).data.content, 'This form is closed.')
+
+  const submit = { ...command, type: 5, data: { custom_id: 'prism:form:submit:staffapp', components: [] } }
+  assert.deepEqual(await (await handleInteraction(makeRequest(JSON.stringify(submit)), { ...options, forms })).json(), { type: 5, data: { flags: 64 } })
+  await scheduled[0]!()
+  assert.deepEqual((edits[0] as [unknown, unknown])[1], { content: 'finished prism:form:submit:staffapp', allowed_mentions: { parse: [] } })
+})

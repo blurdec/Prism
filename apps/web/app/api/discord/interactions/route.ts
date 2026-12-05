@@ -5,8 +5,10 @@ import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
 import { handleCommand, handleGiveawayButton, handleTicketButton, handleTicketRating, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { isTicketRating } from '@/lib/community/tickets'
-import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-runtime'
+import { deferredToolCommands, handleToolCommand, handleTradeButton } from '@/lib/community/tools-runtime'
 import { readCommunitySettings } from '@/lib/community/database'
+import { tradePrefix } from '@/lib/cards/discord'
+import { finishForm, openForm } from '@/lib/community/forms-server'
 import { isModerationCommand, moderationCommandNames } from '@/lib/safety/mod-commands'
 import { handleModCommand } from '@/lib/safety/mod-commands-server'
 import { musicButtonPrefix, parseMusicButton, parseMusicCommand, parseMusicPanelButton } from '@/lib/music/commands'
@@ -38,6 +40,10 @@ export async function POST(request: Request) {
     edit: editOriginal,
     changeRole: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeButtonRole(config, secret, input) : undefined,
     changeMenu: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeMenuRoles(config, secret, input) : undefined,
+    forms: community ? {
+      open: (customId, payload) => openForm(community, customId, payload),
+      finish: (customId, payload) => finishForm(community, customId, payload),
+    } : undefined,
     suggestions: dashboard ? {
       open: (customId, payload) => openSuggestion(dashboard, customId, payload),
       finish: (customId, payload) => finishSuggestion(dashboard, customId, payload),
@@ -58,6 +64,11 @@ export async function POST(request: Request) {
             ? parseMusicPanelButton(customId, context.channelId, context.messageId) : null
           return handleMusic(community.config, payload, context.guildId, context.member.userId,
             context.member.bot ? null : scoped ?? parseMusicButton(customId))
+        }
+        if (customId.startsWith(tradePrefix)) {
+          if (context.member.bot) return 'Bots cannot trade cards.'
+          const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
+          return handleTradeButton(community, context, customId, settings)
         }
         return customId.startsWith('prism:ticket:') ? ticketReply(context.locale ?? 'th', await handleTicketButton(community, context, customId)) : handleGiveawayButton(community, context, customId)
       },

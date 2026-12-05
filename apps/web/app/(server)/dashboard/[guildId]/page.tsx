@@ -46,6 +46,7 @@ import { ReactionsPanel } from '@/components/dashboard/reactions-panel'
 import { DiscordCountersPanel } from '@/components/dashboard/discord-counters-panel'
 import { HoneypotPanel } from '@/components/dashboard/honeypot-panel'
 import { SuggestionsPanel } from '@/components/dashboard/suggestions-panel'
+import { FormsPanel } from '@/components/dashboard/forms-panel'
 import { FaqPanel } from '@/components/dashboard/faq-panel'
 import { ShopStatusPanel } from '@/components/dashboard/shop-status-panel'
 import { InviteInsightsPanel, TicketInsightsPanel } from '@/components/dashboard/insight-panels'
@@ -410,8 +411,13 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <HoneypotPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'suggestions' && <GuildSection primary id={active.id} title={active.label}
-          description="Collect member suggestions in Discord and review submissions here.">
+          description="Collect member suggestions and custom forms in Discord and review submissions here.">
           {!preview && <SuggestionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+          {!preview && <section className="grid min-w-0 gap-4 border-t border-white/10 pt-6" aria-labelledby="forms-heading">
+            <div><h3 id="forms-heading" className="text-lg font-semibold">Forms</h3>
+              <p className="muted text-sm">Applications, reports or requests with up to five questions. Staff approve or deny in Discord.</p></div>
+            <FormsPanel key={selectedGuild.id} guildId={selectedGuild.id} />
+          </section>}
         </GuildSection>}
         {active.id === 'ticket-insights' && <GuildSection primary id={active.id} title={active.label}
           description="Review ticket volume, the current queue and how long tickets take to close.">

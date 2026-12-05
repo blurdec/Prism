@@ -1,11 +1,12 @@
 import { isSnowflake } from '../../types/discord'
+import { defaultForms, parseForms, type FormSettings } from './forms'
 
 // Wave 2 settings live in prism.guilds.settings_json next to the Wave 1 modules, one key per module.
 // Tickets and Light (levels) also mirror their on/off switch into the existing ticketEnabled and
 // xpEnabled / levelNotifications keys, so older dashboard views read the same state.
 
 export const communityModules = ['tickets', 'levels', 'customCommands', 'autoresponders',
-  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke', 'modCommands'] as const
+  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke', 'modCommands', 'forms'] as const
 export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
@@ -238,6 +239,7 @@ export function readCommunity(value: unknown): CommunitySettings {
     staff: parsers.staff(value.staff) ?? defaults.staff,
     antiNuke: parsers.antiNuke(value.antiNuke) ?? defaults.antiNuke,
     modCommands: parsers.modCommands(value.modCommands) ?? defaults.modCommands,
+    forms: parsers.forms(value.forms) ?? defaults.forms,
     musicEnabled: value.musicEnabled === true,
   }
 }
@@ -294,6 +296,7 @@ export type ServerToolSettings = {
   shards: ShardSettings; profiles: ProfileSettings; chambers: ChamberSettings; starboard: StarboardSettings
   reminders: ReminderSettings; autoDelete: AutoDeleteSettings; staff: StaffSettings; antiNuke: AntiNukeSettings
   modCommands: ModCommandSettings
+  forms: FormSettings
 }
 
 export function defaultServerTools(): ServerToolSettings {
@@ -304,6 +307,7 @@ export function defaultServerTools(): ServerToolSettings {
     starboard: { enabled: false, channelId: null, emoji: '⭐', threshold: 3, ignoredChannelIds: [] },
     reminders: { enabled: false, maxPerMember: 3 },
     modCommands: { enabled: false },
+    forms: defaultForms(),
     autoDelete: { rules: [] },
     staff: { managers: [] },
     antiNuke: { enabled: false, mode: 'alert', logChannelId: null, threshold: 3, windowSeconds: 60, actions: [...antiNukeActions], trustedUserIds: [], trustedRoleIds: [] },
@@ -364,6 +368,7 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
       if (v.channelId && ignoredChannelIds.includes(v.channelId)) return null
       return { enabled: v.enabled, channelId: v.channelId, emoji: v.emoji, threshold: v.threshold, ignoredChannelIds }
     },
+    forms: parseForms,
     modCommands(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled']) || typeof value.enabled !== 'boolean') return null
       return { enabled: value.enabled }
