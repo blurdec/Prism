@@ -6,6 +6,43 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · บอท Discord ส่วน B: Welcome / Goodbye / DM
+
+ผลตรวจก่อนเริ่ม (ฟีเจอร์ตาม brief ส่วน B):
+
+| ข้อ | สถานะก่อนรอบนี้ | ที่อยู่ |
+| --- | --- | --- |
+| รับ GuildMemberAdd/Remove | มีแล้ว | `apps/voice-worker/src/member-events.ts` (`memberEvent`) → `apps/web/app/api/webhooks/member-events/route.ts` |
+| ส่ง welcome / goodbye / DM ตาม config | มีแล้ว | route เดียวกัน อ่าน `prism_greetings.rules` (`lib/greetings/database.ts`) |
+| ตัวแปรข้อความ | มีแล้ว | `lib/greetings/template.ts` (`render`) escape markdown, mention เฉพาะเมื่อเปิด ping |
+| embed | มีแบบในตัว (หัวข้อ ข้อความ สี แบนเนอร์ footer การ์ด) | **ไม่มี**: ใช้ embed ที่บันทึกจาก Embed editor |
+| กันส่งซ้ำ | มีแล้ว | `nonce` จาก hash(guild, kind, event id) + `enforce_nonce`, worker retry 1 ครั้งเมื่อได้ 502 |
+| DM ปิดให้ข้าม | มีแล้ว | 403 ไม่ถูกนับเป็น retryable |
+| member_activity | มีแล้ว | `lib/dashboard/member-activity.ts` เก็บ kind, member_count, hash ของ event · ลบหลัง 45 วัน |
+| ล้มแล้วบอกเหตุผล | **ไม่มี**: ส่งไม่ผ่านแล้วเงียบ แอดมินไม่รู้สาเหตุ | — |
+
+ทำในรอบนี้:
+
+- `lib/greetings/template.ts`: `deliveryOutcome(status, code)` แปลงผลจาก Discord เป็น `sent` / `dm-closed` (50007) / `missing-access` (403, 50001, 50013) / `channel-missing` (404, 10003) / `rate-limited` / `failed`; `parseDelivery`; `greetingFromEmbed` คัดลอก embed ที่บันทึกไว้ (ตัดให้อยู่ในขีดจำกัด title 120, ข้อความ 1,000)
+- `lib/greetings/database.ts`: `recordGreetingDelivery` เขียน `{ at, outcome }` ลง `prism_greetings.rules.last_delivery`, `readGreetingDeliveries`
+- `app/api/webhooks/member-events/route.ts`: บันทึกผลทุกครั้งที่ส่ง (รวมตอนเปิด DM ไม่ได้) ถ้าบันทึกไม่ได้แค่ log ไม่ทำให้การส่งล้ม
+- `app/api/dashboard/greetings/route.ts`: GET ส่ง `deliveries` และ `presets` เพิ่ม ถ้าอ่านไม่ได้จะได้ค่าว่าง editor ยังเปิดได้
+- `components/dashboard/greeting-editor.tsx`: แสดง "Last delivery: ..." พร้อมเวลา และ select "Copy from a saved embed"
+- migration ใหม่ `supabase/migrations/20261205000200_prism_greetings_last_delivery.sql` (เพิ่มคอลัมน์ nullable ไม่สร้างสคีมาใหม่ ไม่เปลี่ยนสิทธิ์)
+- เทสต์ใน `tests/greetings.test.ts` 3 ข้อ (แยกผลส่ง, ตรวจค่าที่เก็บ, คัดลอก embed และตัดความยาว)
+
+ไม่ได้ทำ (ตั้งใจ): ไม่ผูก greeting กับ embed preset แบบอ้างอิง เพราะลบ preset แล้วข้อความต้อนรับจะพัง ไม่เพิ่มตารางกันส่งซ้ำแบบถาวร เพราะ worker retry ทันทีครั้งเดียวและ `enforce_nonce` ครอบคลุมช่วงนั้นแล้ว
+
+| รายการ | ตรวจแบบ | ผล |
+| --- | --- | --- |
+| web lint, typecheck, unit 171, integration 85 (+1 ข้าม), build | local | PASS |
+| voice-worker typecheck, test 31, build | local | PASS |
+| migration `last_delivery` บน Production | — | NOT CONFIGURED: ระบบสิทธิ์ของ session บล็อกการรัน เจ้าของต้องรันเองหรืออนุญาต |
+| ส่งข้อความจริงใน Discord | — | NOT CONFIGURED: ยังไม่ได้ทดสอบ live |
+| หน้า Greeting editor ในเบราว์เซอร์ | — | ยังไม่ได้เปิดดูจริง |
+
+งานต่อ: รัน migration `20261205000200_prism_greetings_last_delivery.sql` (ก่อนรัน webhook จะ log "could not record a greeting delivery result" ทุกครั้งที่ส่ง) แล้วทดสอบด้วยการเข้าออกเซิร์ฟเวอร์ทดสอบ: ปิด DM, เอาสิทธิ์ Send Messages ออกจากห้อง และดูว่า editor แสดงเหตุผลถูก
+
 ## 5 ธันวาคม 2026 · แดชบอร์ด: ทำตามการตัดสินใจหลังงาน C
 
 เจ้าของตอบ 4 ข้อ: 1 เอา DJ role ออก, 2 เอา `neon` ออก, 3 ซ่อน Owned cards, 4 ห้ามแตะ `yod_*` (เป็นอีกโปรเจกต์)

@@ -3,8 +3,8 @@ import { recordMemberActivity } from '@/lib/dashboard/member-activity'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { readSettingsRequest } from '@/lib/dashboard/settings-request'
-import { readGreetings } from '@/lib/greetings/database'
-import { greetingPayload } from '@/lib/greetings/template'
+import { readGreetings, recordGreetingDelivery } from '@/lib/greetings/database'
+import { deliveryOutcome, greetingPayload } from '@/lib/greetings/template'
 import { cardUrl } from '@/lib/greetings/card'
 import { discordFetch } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
@@ -126,12 +126,18 @@ export async function POST(request: Request) {
     const active = rules.filter(rule => rule.enabled && (!event.bot || rule.includeBots)
       && (event.kind === 'leave' || rule.kind !== 'goodbye'))
     const results = await Promise.allSettled(active.map(async rule => {
+      const finish = async (response: Response) => {
+        const code = response.ok ? undefined : await readCode(response)
+        await recordGreetingDelivery(config, guildId, rule.kind, deliveryOutcome(response.status, code))
+          .catch(() => console.error('Prism could not record a greeting delivery result.'))
+        return response.status
+      }
       let channelId = rule.channelId
       if (rule.kind === 'welcome-dm') {
         const dm = await discordFetch(bot, '/users/@me/channels', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient_id: member.userId }),
         })
-        if (!dm.ok) return dm.status
+        if (!dm.ok) return finish(dm)
         const channel: unknown = await dm.json()
         if (!isRecord(channel) || !isSnowflake(channel.id)) return 502
         channelId = channel.id
@@ -142,7 +148,7 @@ export async function POST(request: Request) {
           ? cardUrl(config.origin, config.sessionSecret, { kind: rule.kind, username: member.username, server: member.server, count: member.count, avatar: member.avatar, color: rule.color })
           : null)),
       })
-      return sent.status
+      return finish(sent)
     }))
     // Closed DMs and removed channel permissions are terminal for the individual delivery.
     const retryable = results.some(item => item.status === 'rejected' || item.value >= 500 || item.value === 429)
@@ -152,6 +158,12 @@ export async function POST(request: Request) {
   } finally {
     await inviteTracking
   }
+}
+
+// Discord's JSON error code tells a closed DM (50007) apart from missing permissions (50001/50013).
+async function readCode(response: Response): Promise<unknown> {
+  const body: unknown = await response.json().catch(() => null)
+  return isRecord(body) ? body.code : undefined
 }
 
 function safetyDeps(config: DashboardConfig, bot: { discordBotId: string; discordBotToken: string }, guildId: string, server: string): SafetyDeps {

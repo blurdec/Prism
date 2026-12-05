@@ -4,7 +4,8 @@ import { dashboardConfig } from '@/lib/dashboard/config'
 import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
-import { readGreetings, saveGreeting } from '@/lib/greetings/database'
+import { readGreetingDeliveries, readGreetings, saveGreeting } from '@/lib/greetings/database'
+import { listEmbedPresets } from '@/lib/embeds/presets-server'
 import { cardUrl } from '@/lib/greetings/card'
 import { defaultGreeting, parseGreeting, type Greeting } from '@/lib/greetings/template'
 import { canUseNotificationChannel, discordFetch, listMessageChannels } from '@/lib/notifications/discord'
@@ -54,12 +55,17 @@ async function handle(request: NextRequest, write: boolean) {
     if (!guild) return json({ error: 'Manage Server is required.' }, 403)
     const bot = { discordBotId: config.clientId, discordBotToken }
     if (!setting) {
-      const [rules, channels] = await Promise.all([readGreetings(config, guildId), listMessageChannels(bot, guildId, viewer.id)])
+      // Delivery results and saved embeds are extras: the editor still loads if either query fails.
+      const [rules, channels, deliveries, presets] = await Promise.all([
+        readGreetings(config, guildId), listMessageChannels(bot, guildId, viewer.id),
+        readGreetingDeliveries(config, guildId).catch(() => ({})),
+        listEmbedPresets(config, guildId).catch(() => []),
+      ])
       const cards = Object.fromEntries((['welcome', 'goodbye'] as const).map(kind => {
         const rule = rules.find(item => item.kind === kind)
         return [kind, previewCard(config, rule ?? defaultGreeting(kind), viewer, guild.name)]
       }))
-      return json({ rules, channels, cards, relayConfigured: (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32 })
+      return json({ rules, channels, cards, deliveries, presets: presets.map(({ id, name, template }) => ({ id, name, template })), relayConfigured: (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32 })
     }
     if (setting.enabled && setting.kind !== 'welcome-dm'
       && !await canUseNotificationChannel(bot, guildId, setting.channelId, viewer.id, setting.format === 'embed', true))

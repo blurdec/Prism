@@ -121,3 +121,36 @@ export function greetingPayload(rule: Greeting, member: GreetingMember, nonce: s
     }],
   }
 }
+
+// Last delivery result per greeting, kept so admins can see why a message did not arrive. No member data is stored.
+export const deliveryOutcomes = ['sent', 'dm-closed', 'missing-access', 'channel-missing', 'rate-limited', 'failed'] as const
+export type DeliveryOutcome = typeof deliveryOutcomes[number]
+export type GreetingDelivery = { at: string; outcome: DeliveryOutcome }
+
+/** Maps a Discord response (HTTP status and JSON error code) to a delivery outcome. */
+export function deliveryOutcome(status: number, code?: unknown): DeliveryOutcome {
+  if (status >= 200 && status < 300) return 'sent'
+  if (code === 50007) return 'dm-closed'
+  if (status === 404 || code === 10003) return 'channel-missing'
+  if (status === 403 || code === 50001 || code === 50013) return 'missing-access'
+  if (status === 429) return 'rate-limited'
+  return 'failed'
+}
+
+export function parseDelivery(value: unknown): GreetingDelivery | null {
+  if (!isRecord(value) || typeof value.at !== 'string' || Number.isNaN(Date.parse(value.at))
+    || !deliveryOutcomes.some(outcome => outcome === value.outcome)) return null
+  return { at: value.at, outcome: value.outcome as DeliveryOutcome }
+}
+
+/** Copies a saved Embed editor preset into a greeting. Text longer than the greeting limits is cut. */
+export function greetingFromEmbed(rule: Greeting, embed: { content: string; title: string; description: string; color: string }) {
+  const body = (embed.description.trim() || embed.content.trim())
+  const title = embed.title.trim()
+  const clipped = body.length > 1000 || title.length > 120
+  const next: Greeting = {
+    ...rule, format: 'embed', title: clip(title, 120), body: clip(body, 1000) || rule.body,
+    color: /^#[0-9a-f]{6}$/i.test(embed.color) ? embed.color : rule.color,
+  }
+  return { rule: next, clipped }
+}

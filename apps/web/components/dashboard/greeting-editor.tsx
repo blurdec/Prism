@@ -3,10 +3,20 @@
 import { SampleBadge } from './form-kit'
 import Image from 'next/image'
 import { useEffect, useState, type FormEvent } from 'react'
-import { defaultGreeting, greetingPayload, templateOptions, type Greeting, type GreetingKind } from '@/lib/greetings/template'
+import { defaultGreeting, greetingFromEmbed, greetingPayload, templateOptions, type DeliveryOutcome, type Greeting, type GreetingDelivery, type GreetingKind } from '@/lib/greetings/template'
+import type { EmbedPreset } from '@/lib/embeds/presets'
 
 type Channel = { id: string; name: string; canEmbed: boolean }
 type State = 'loading' | 'ready' | 'saving' | 'error'
+
+const outcomeText: Record<DeliveryOutcome, string> = {
+  sent: 'Sent',
+  'dm-closed': 'Skipped: the member doesn’t accept DMs from this server',
+  'missing-access': 'Not sent: Prism can’t view or post in the channel. Check its channel permissions',
+  'channel-missing': 'Not sent: the channel no longer exists. Choose another channel',
+  'rate-limited': 'Not sent: Discord rate limit. Prism retries once',
+  failed: 'Not sent: Discord returned an error',
+}
 
 async function responseJson(response: Response) {
   const body = await response.json()
@@ -24,13 +34,16 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
   const [relayConfigured, setRelayConfigured] = useState(false)
   const [card, setCard] = useState<string | null>(null)
   const [cardColor, setCardColor] = useState('')
+  const [delivery, setDelivery] = useState<GreetingDelivery | null>(null)
+  const [presets, setPresets] = useState<EmbedPreset[]>([])
+  const [imported, setImported] = useState('')
   const dm = kind === 'welcome-dm'
 
   useEffect(() => {
     const controller = new AbortController()
     void fetch('/api/dashboard/greetings?guildId=' + encodeURIComponent(guildId), { cache: 'no-store', signal: controller.signal })
       .then(responseJson)
-      .then((data: { rules: Greeting[]; channels: Channel[]; cards?: Partial<Record<GreetingKind, string | null>>; relayConfigured: boolean }) => {
+      .then((data: { rules: Greeting[]; channels: Channel[]; cards?: Partial<Record<GreetingKind, string | null>>; deliveries?: Partial<Record<GreetingKind, GreetingDelivery>>; presets?: EmbedPreset[]; relayConfigured: boolean }) => {
         if (controller.signal.aborted) return
         const loaded = data.rules.find(item => item.kind === kind) ?? defaultGreeting(kind)
         setRule(loaded)
@@ -38,6 +51,8 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
         setCardColor(loaded.color)
         setChannels(data.channels)
         setRelayConfigured(data.relayConfigured)
+        setDelivery(data.deliveries?.[kind] ?? null)
+        setPresets(data.presets ?? [])
         setState('ready')
       })
       .catch((failure: unknown) => {
@@ -52,6 +67,17 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
     setRule(current => ({ ...current, ...changes }))
     setSaved(false)
     setError('')
+    setImported('')
+  }
+
+  function importPreset(id: string) {
+    const preset = presets.find(item => item.id === id)
+    if (!preset) return
+    const result = greetingFromEmbed(rule, preset.template)
+    update(result.rule)
+    setImported(result.clipped
+      ? `Copied “${preset.name}”. Text over the greeting limits (title 120, message 1,000 characters) was cut.`
+      : `Copied “${preset.name}”. Edit it here; changes don’t affect the saved embed.`)
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -93,6 +119,9 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
 
   return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
     <form onSubmit={save} className="panel min-w-0 space-y-4">
+      {delivery && <p role="status" className={'text-sm ' + (delivery.outcome === 'sent' ? 'text-emerald-200' : 'text-amber-100')}>
+        Last delivery: {outcomeText[delivery.outcome]} · <time dateTime={delivery.at}>{new Date(delivery.at).toLocaleString()}</time>
+      </p>}
       {!relayConfigured && <p className="rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-sm text-amber-100">Settings can be saved. Automatic delivery starts when the member worker is connected.</p>}
       <fieldset disabled={state === 'saving'} className="min-w-0 space-y-4 disabled:opacity-60">
         <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -112,6 +141,14 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
             {templateOptions(kind).map(({ label, title, body }) => <button type="button" key={label} className="button" onClick={() => update({ title, body })}>{label}</button>)}
           </div>
         </div>
+        {presets.length > 0 && <label className="grid gap-1 text-sm">Copy from a saved embed
+          <select className="field w-full" value="" onChange={event => importPreset(event.target.value)}>
+            <option value="">Choose a saved embed</option>
+            {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+          </select>
+          <span className="muted text-xs">Saved embeds come from the Embed editor. The title, text and color are copied into this message.</span>
+        </label>}
+        {imported && <p role="status" className="text-xs text-indigo-100">{imported}</p>}
         <label className="grid gap-1 text-sm">Message format
           <select className="field w-full" value={rule.format} onChange={event => update({ format: event.target.value === 'text' ? 'text' : 'embed' })}>
             <option value="text">Plain text</option><option value="embed">Embed</option>

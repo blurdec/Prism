@@ -41,3 +41,41 @@ test('renders embed details and pings only on opt-in welcome messages', () => {
   assert.equal(goodbye.content, undefined)
   assert.deepEqual(goodbye.allowed_mentions.users, [])
 })
+
+test('delivery outcomes tell closed DMs, missing permissions and deleted channels apart', async () => {
+  const { deliveryOutcome } = await import('../lib/greetings/template')
+  assert.equal(deliveryOutcome(200), 'sent')
+  assert.equal(deliveryOutcome(403, 50007), 'dm-closed')
+  assert.equal(deliveryOutcome(403, 50013), 'missing-access')
+  assert.equal(deliveryOutcome(403, 50001), 'missing-access')
+  assert.equal(deliveryOutcome(404, 10003), 'channel-missing')
+  assert.equal(deliveryOutcome(429), 'rate-limited')
+  assert.equal(deliveryOutcome(500), 'failed')
+})
+
+test('stored delivery results are validated before the dashboard shows them', async () => {
+  const { parseDelivery } = await import('../lib/greetings/template')
+  assert.deepEqual(parseDelivery({ at: '2026-12-05T10:00:00.000Z', outcome: 'sent' }), { at: '2026-12-05T10:00:00.000Z', outcome: 'sent' })
+  assert.equal(parseDelivery({ at: 'yesterday', outcome: 'sent' }), null)
+  assert.equal(parseDelivery({ at: '2026-12-05T10:00:00.000Z', outcome: 'exploded' }), null)
+  assert.equal(parseDelivery(null), null)
+})
+
+test('copying a saved embed fills the greeting and cuts text to the greeting limits', async () => {
+  const { defaultGreeting, greetingFromEmbed, parseGreeting } = await import('../lib/greetings/template')
+  const base = { ...defaultGreeting('welcome'), format: 'text' as const }
+  const short = greetingFromEmbed(base, { content: '', title: 'Hi {member}', description: 'Read the rules', color: '#38bdf8' })
+  assert.equal(short.clipped, false)
+  assert.equal(short.rule.format, 'embed')
+  assert.equal(short.rule.title, 'Hi {member}')
+  assert.equal(short.rule.body, 'Read the rules')
+  assert.equal(short.rule.color, '#38bdf8')
+  const long = greetingFromEmbed(base, { content: '', title: 't'.repeat(200), description: 'd'.repeat(3000), color: 'nope' })
+  assert.equal(long.clipped, true)
+  assert.equal(long.rule.title.length, 120)
+  assert.equal(long.rule.body.length, 1000)
+  assert.equal(long.rule.color, base.color)
+  assert.ok(parseGreeting(long.rule), 'the copied greeting still passes validation')
+  const contentOnly = greetingFromEmbed(base, { content: 'Plain text', title: '', description: '', color: '#ffffff' })
+  assert.equal(contentOnly.rule.body, 'Plain text')
+})
