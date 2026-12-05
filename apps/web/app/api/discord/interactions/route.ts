@@ -6,6 +6,8 @@ import { discordFetch } from '@/lib/notifications/discord'
 import { handleCommand, handleGiveawayButton, handleTicketButton, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-runtime'
 import { readCommunitySettings } from '@/lib/community/database'
+import { isModCommand, modCommandNames } from '@/lib/safety/mod-commands'
+import { handleModCommand } from '@/lib/safety/mod-commands-server'
 import { finishSuggestion, openSuggestion } from '@/lib/community/suggestions-discord'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
@@ -41,6 +43,7 @@ export async function POST(request: Request) {
       async command(name, payload) {
         const context = readInteractionContext(payload)
         if (!context) return null
+        if (isModCommand(name)) return { content: await handleModCommand(community.config, config!, context, name, payload), private: true }
         if (deferredToolCommands.includes(name)) {
           const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
           if (!settings) return { content: 'Prism could not load this server’s settings. Try again shortly.', private: true }
@@ -49,7 +52,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: deferredToolCommands,
+      deferred: [...deferredToolCommands, ...modCommandNames],
     } : undefined,
   })
 }

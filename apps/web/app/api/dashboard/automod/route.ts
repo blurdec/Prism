@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dashboardConfig, discordOAuthConfig } from '@/lib/dashboard/config'
-import { readSafetySettings } from '@/lib/safety/database'
+import { readSafetySettings, recordAudit } from '@/lib/safety/database'
 import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
@@ -51,13 +51,18 @@ async function handle(request: NextRequest, write: boolean) {
 
   try {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
-    if (!guilds.some(guild => guild.id === guildId)) return fail(403, 'You need Manage Server in this Discord server.')
+    const guild = guilds.find(item => item.id === guildId)
+    if (!guild) return fail(403, 'You need Manage Server in this Discord server.')
     const config = { discordBotId: auth.clientId, discordBotToken }
     if (change) {
       // New Prism rules start with the protected roles from the dashboard, when the database is reachable.
       const database = dashboardConfig(auth)
       const safety = database ? await readSafetySettings(database, guildId).catch(() => null) : null
-      return json({ rule: await saveAutoMod(config, guildId, viewer.id, change, safety?.immunityRoles.roleIds ?? []) })
+      const rule = await saveAutoMod(config, guildId, viewer.id, change, safety?.immunityRoles.roleIds ?? [])
+      if (database) await recordAudit(database, guildId, guild.name, { actorId: viewer.id, eventType: 'automod.updated',
+        details: { filter: change.kind, enabled: change.enabled, ...(change.kind === 'mentions' && { mentionLimit: change.mentionLimit, detectRaids: change.detectRaids }) } })
+        .catch(() => console.error('Prism could not record an AutoMod change.'))
+      return json({ rule })
     }
     return json({ rules: await readAutoMod(config, guildId) })
   } catch (error) {

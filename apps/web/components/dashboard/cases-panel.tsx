@@ -11,7 +11,9 @@ const idPattern = /^[1-9][0-9]{16,19}$/
 
 export function CasesPanel({ guildId }: { guildId: string }) {
   const [filters, setFilters] = useState<Filters>({ member: '', moderator: '', type: '', page: 1 })
-  const [data, setData] = useState<{ cases: CaseRow[]; total: number; pageSize: number } | null>(null)
+  const [data, setData] = useState<{ cases: CaseRow[]; total: number; pageSize: number; commands: boolean | null; canChangeCommands: boolean } | null>(null)
+  const [commandBusy, setCommandBusy] = useState(false)
+  const [commandResult, setCommandResult] = useState<{ ok: boolean; text: string } | null>(null)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [warnBusy, setWarnBusy] = useState(false)
@@ -74,8 +76,38 @@ export function CasesPanel({ guildId }: { guildId: string }) {
     }
   }
 
+  async function toggleCommands(enabled: boolean) {
+    setCommandBusy(true)
+    setCommandResult(null)
+    try {
+      const response = await fetch('/api/dashboard/cases', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify({ guildId, changes: { module: 'modCommands', settings: { enabled } } }),
+      })
+      const body = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(body?.error ?? 'The setting was not saved.')
+      setData(current => current && { ...current, commands: enabled })
+      setCommandResult(body.notice ? { ok: false, text: body.notice }
+        : { ok: true, text: enabled ? 'Saved. /timeout, /kick and /ban are registered in this server.' : 'Saved. The moderation commands were removed from this server.' })
+    } catch (cause) {
+      setCommandResult({ ok: false, text: cause instanceof Error && cause.name !== 'TimeoutError' ? cause.message : 'Could not confirm the change. Refresh before retrying.' })
+    } finally {
+      setCommandBusy(false)
+    }
+  }
+
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
   return <div className="min-w-0 space-y-6">
+    {data && data.commands !== null && <section className="grid max-w-xl gap-2 rounded-xl border border-white/10 p-4" aria-labelledby="mod-commands-title">
+      <h3 id="mod-commands-title" className="text-base font-semibold">Moderation slash commands</h3>
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" className="size-4" checked={data.commands} disabled={commandBusy || !data.canChangeCommands}
+          onChange={event => void toggleCommands(event.target.checked)} />
+        Use /timeout, /kick and /ban in Discord
+      </label>
+      <p className="muted text-xs leading-relaxed">Discord shows each command only to members with Timeout, Kick or Ban Members. Prism runs the same checks as this page: the moderator and Prism must both outrank the member, protected roles are skipped, and every action is recorded below with its reason.{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
+      {commandResult && <p role={commandResult.ok ? 'status' : 'alert'} className={'text-sm ' + (commandResult.ok ? 'text-emerald-200' : 'text-amber-100')}>{commandResult.text}</p>}
+    </section>}
     <form onSubmit={warn} className="grid max-w-xl gap-3 rounded-xl border border-white/10 p-4">
       <h3 className="text-base font-semibold">Warn a member</h3>
       <fieldset className="grid gap-3" disabled={warnBusy}>

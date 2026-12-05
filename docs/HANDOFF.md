@@ -6,6 +6,40 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · บอท Discord ส่วน C: Moderation
+
+ผลตรวจก่อนเริ่ม:
+
+| ข้อในส่วน C | สถานะก่อนรอบนี้ | ที่อยู่ |
+| --- | --- | --- |
+| Anti-spam ซิงก์ Discord AutoMod | มีแล้ว (สร้าง/แก้กฎใน Discord ไม่กรองเองซ้ำ) | `lib/discord/automod.ts`, `app/api/dashboard/automod/route.ts` |
+| Kick/Ban/Timeout จากแดชบอร์ด | มีแล้ว พร้อม X-Audit-Log-Reason, ลำดับยศ, Protected roles, บันทึกเคส | `lib/dashboard/discord-resources.ts`, `app/api/dashboard/resources/route.ts` |
+| Kick/Ban/Timeout ผ่านบอทใน Discord | **ไม่มี** (`/timeout` `/kick` `/ban` เป็น Planned) | — |
+| Activity log การกระทำของแอดมิน | มีบางส่วน: settings, moderation, server setup, lockdown, slowmode · **ไม่มี**: แก้ยศ ห้อง AutoMod | `lib/safety/database.ts` (`recordAudit`) |
+
+ทำในรอบนี้:
+
+- โมดูลใหม่ `modCommands: { enabled }` ใน `prism.guilds.settings_json` (`lib/community/settings.ts`) ค่าเริ่มต้นปิด
+- `lib/safety/mod-commands.ts`: นิยามคำสั่ง (`default_member_permissions` = Moderate/Kick/Ban Members), ตรวจ option (สมาชิก, เหตุผล 1–300 ตัว, นาที 0–40320), ข้อความตอบไทย/อังกฤษ
+- `lib/safety/mod-commands-server.ts`: อ่านสวิตช์และ Protected roles (อ่านไม่ได้ = ไม่ทำ), เรียก `changeDiscordResource` ตัวเดียวกับแดชบอร์ด, บันทึกเคส dedupe 120 วินาที
+- `lib/dashboard/discord-resources.ts`: รับ `via` เพื่อให้ Audit Log บอกว่าทำผ่าน `/kick` หรือแดชบอร์ด
+- `lib/community/commands.ts`, `tools.ts`: ลงทะเบียน/ลบคำสั่งตามสวิตช์ และเทียบ `default_member_permissions` ตอนซิงก์ (คำสั่งเดิมที่ไม่มีค่านี้ไม่ถูกแก้ซ้ำ)
+- `app/api/discord/interactions/route.ts`: คำสั่งทั้ง 3 ตอบแบบ defer + ephemeral
+- `app/api/dashboard/cases/route.ts` + `components/dashboard/cases-panel.tsx`: สวิตช์ Moderation slash commands (PUT เฉพาะ Manage Server, Prism Manager ดูได้แต่เปลี่ยนไม่ได้)
+- Activity log: `lib/dashboard/resource-audit.ts` แปลงการแก้ยศ/ห้องเป็น `role.*` / `channel.*`, AutoMod เป็น `automod.updated` (เพิ่มในกลุ่ม Moderation & safety) และป้ายภาษาใน `guild-details.tsx` ถ้าบันทึกไม่ได้ การเปลี่ยนใน Discord ยังสำเร็จตามเดิม
+- `components/commands/catalog.ts`: 3 คำสั่งเป็น Beta พร้อมบอกให้เปิดที่ Cases · `/warn` ยัง Planned
+- ชื่อ timeout/kick/ban เป็นชื่อสงวน: ตัวอ่าน custom commands ปฏิเสธทั้งรายการถ้ามีชื่อสงวน จึงตรวจฐานจริงก่อน (อ่านอย่างเดียว) ว่าไม่มีเซิร์ฟเวอร์ใดใช้ชื่อเหล่านี้ (0)
+- เทสต์: `tests/mod-commands.test.ts` 6 ข้อ, `tests/mod-commands.integration.ts` 1 ข้อ
+
+| รายการ | ตรวจแบบ | ผล |
+| --- | --- | --- |
+| lint, typecheck, unit 177, integration 86 (+1 ข้าม), build | local | PASS |
+| ไม่มีเซิร์ฟเวอร์ใช้ชื่อ custom command ชนกัน | live (อ่านอย่างเดียว) | PASS |
+| ลงทะเบียนและใช้คำสั่งใน Discord จริง | — | NOT CONFIGURED: ยังไม่ได้ทดสอบ live |
+| หน้า Cases ในเบราว์เซอร์ | — | ยังไม่ได้เปิดดูจริง |
+
+งานต่อ: ในเซิร์ฟเวอร์ทดสอบ เปิดสวิตช์ใน Cases แล้วลอง `/timeout` กับสมาชิกยศต่ำกว่า, ยศสูงกว่า, เจ้าของ และสมาชิกที่มี Protected role ตรวจว่าเคสขึ้นในหน้า Cases และ Audit Log ของ Discord มีเหตุผล ทำ `/warn` และ `/warnings` ในรอบถัดไปถ้าต้องการ
+
 ## 5 ธันวาคม 2026 · บอท Discord ส่วน B: Welcome / Goodbye / DM
 
 ผลตรวจก่อนเริ่ม (ฟีเจอร์ตาม brief ส่วน B):

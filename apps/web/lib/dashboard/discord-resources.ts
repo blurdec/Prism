@@ -22,10 +22,10 @@ function requireBits(value: bigint, required: bigint, message: string) {
   if ((value & required) !== required) throw new ResourceError(403, message)
 }
 
-async function write(config: DiscordBotConfig, path: string, actorId: string, method: string, data?: unknown, reason = '') {
+async function write(config: DiscordBotConfig, path: string, actorId: string, method: string, data?: unknown, reason = '', via = 'Prism Dashboard') {
   const response = await discordFetch(config, path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': encodeURIComponent(`Prism Dashboard by Discord user ${actorId}${reason ? ': ' + reason : ''}`) },
+    headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': encodeURIComponent(`${via} by Discord user ${actorId}${reason ? ': ' + reason : ''}`) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   })
   await response.body?.cancel().catch(() => {})
@@ -37,7 +37,7 @@ async function write(config: DiscordBotConfig, path: string, actorId: string, me
 }
 
 export async function changeDiscordResource(config: DiscordBotConfig, guildId: string, actorId: string, change: ResourceChange,
-  options: { immunityRoleIds?: string[] } = {}) {
+  options: { immunityRoleIds?: string[]; via?: string } = {}) {
   const context = await readChannelPermissionContext(config, guildId, actorId)
   if (!context) throw new ResourceError(403, 'Prism or your account cannot access this server.')
   const roles = roleList(context.roles)
@@ -61,14 +61,14 @@ export async function changeDiscordResource(config: DiscordBotConfig, guildId: s
     if (member.roles.some(role => typeof role === 'string' && options.immunityRoleIds?.includes(role))) {
       throw new ResourceError(403, 'This member has a protected role. Remove it from Protected roles first if the action is intended.')
     }
-    if (change.action === 'kick') return write(config, memberPath, actorId, 'DELETE', undefined, change.reason)
-    if (change.action === 'ban') return write(config, guild + '/bans/' + change.userId, actorId, 'PUT', { delete_message_seconds: 0 }, change.reason)
+    if (change.action === 'kick') return write(config, memberPath, actorId, 'DELETE', undefined, change.reason, options.via)
+    if (change.action === 'ban') return write(config, guild + '/bans/' + change.userId, actorId, 'PUT', { delete_message_seconds: 0 }, change.reason, options.via)
     if (guildPermissions(roles, change.userId, context.ownerId, guildId, member.roles) === all) {
       throw new ResourceError(403, 'Discord does not allow timeouts for administrators.')
     }
     return write(config, memberPath, actorId, 'PATCH', {
       communication_disabled_until: change.minutes === 0 ? null : new Date(Date.now() + change.minutes * 60_000).toISOString(),
-    }, change.reason)
+    }, change.reason, options.via)
   }
 
   if (change.kind.startsWith('role-')) {

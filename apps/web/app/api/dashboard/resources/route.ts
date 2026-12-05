@@ -6,6 +6,7 @@ import { readSafetySettings, recordAudit } from '@/lib/safety/database'
 import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { changeDiscordResource, ResourceError } from '@/lib/dashboard/discord-resources'
 import { parseResourceChange } from '@/lib/dashboard/resource-changes'
+import { resourceAuditEntry } from '@/lib/dashboard/resource-audit'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
 
@@ -39,9 +40,9 @@ export async function POST(request: NextRequest) {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
     const guild = guilds.find(item => item.id === parsed.body.guildId)
     if (!guild) return fail(403, 'You need Manage Server in the selected server.')
-    const database = change.kind === 'moderation' ? dashboardConfig(auth) : null
+    const database = dashboardConfig(auth)
     let immunityRoleIds: string[] = []
-    if (database) {
+    if (database && change.kind === 'moderation') {
       // Fail closed: a moderation action never runs when protected roles cannot be read.
       const safety = await readSafetySettings(database, guild.id).catch(() => undefined)
       if (safety === undefined) return fail(503, 'Could not check protected roles. Try again.')
@@ -54,6 +55,10 @@ export async function POST(request: NextRequest) {
         details: { targetId: change.userId, reason: change.reason, source: 'dashboard', ...(type === 'timeout' && { minutes: change.minutes }) } }, undefined, 120)
         .then(() => true, () => false)
       if (!recorded) return Response.json({ warning: 'Discord applied the action, but the case could not be recorded.' }, { status: 200, headers: { 'Cache-Control': 'no-store' } })
+    } else if (database && change.kind !== 'moderation') {
+      // The change already happened in Discord; a missing Activity log row must not turn it into an error.
+      await recordAudit(database, guild.id, guild.name, { actorId: viewer.id, ...resourceAuditEntry(change) })
+        .catch(() => console.error('Prism could not record a role or channel change.'))
     }
     return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {

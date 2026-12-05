@@ -5,7 +5,7 @@ import { isSnowflake } from '../../types/discord'
 // xpEnabled / levelNotifications keys, so older dashboard views read the same state.
 
 export const communityModules = ['tickets', 'levels', 'customCommands', 'autoresponders',
-  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke'] as const
+  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke', 'modCommands'] as const
 export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
@@ -108,7 +108,7 @@ const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as 
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank', 'shards', 'profile', 'chamber', 'remind']
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank', 'shards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban']
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),
@@ -234,6 +234,7 @@ export function readCommunity(value: unknown): CommunitySettings {
     autoDelete: parsers.autoDelete(value.autoDelete) ?? defaults.autoDelete,
     staff: parsers.staff(value.staff) ?? defaults.staff,
     antiNuke: parsers.antiNuke(value.antiNuke) ?? defaults.antiNuke,
+    modCommands: parsers.modCommands(value.modCommands) ?? defaults.modCommands,
   }
 }
 
@@ -274,6 +275,8 @@ export type ProfileSettings = { enabled: boolean; facets: Facet[] }
 export type ChamberSettings = { enabled: boolean; lobbyChannelId: string | null; categoryId: string | null; nameTemplate: string; userLimit: number }
 export type StarboardSettings = { enabled: boolean; channelId: string | null; emoji: string; threshold: number; ignoredChannelIds: string[] }
 export type ReminderSettings = { enabled: boolean; maxPerMember: number }
+// Registers /timeout, /kick and /ban in the server. Discord shows them only to members with the matching permission.
+export type ModCommandSettings = { enabled: boolean }
 export type AutoDeleteRule = { id: string; channelId: string; afterMinutes: number; keepPinned: boolean }
 export type AutoDeleteSettings = { rules: AutoDeleteRule[] }
 export type StaffManager = { roleId: string; modules: StaffModule[] }
@@ -286,6 +289,7 @@ export type AntiNukeSettings = {
 export type ServerToolSettings = {
   shards: ShardSettings; profiles: ProfileSettings; chambers: ChamberSettings; starboard: StarboardSettings
   reminders: ReminderSettings; autoDelete: AutoDeleteSettings; staff: StaffSettings; antiNuke: AntiNukeSettings
+  modCommands: ModCommandSettings
 }
 
 export function defaultServerTools(): ServerToolSettings {
@@ -295,6 +299,7 @@ export function defaultServerTools(): ServerToolSettings {
     chambers: { enabled: false, lobbyChannelId: null, categoryId: null, nameTemplate: '{name}’s Chamber', userLimit: 0 },
     starboard: { enabled: false, channelId: null, emoji: '⭐', threshold: 3, ignoredChannelIds: [] },
     reminders: { enabled: false, maxPerMember: 3 },
+    modCommands: { enabled: false },
     autoDelete: { rules: [] },
     staff: { managers: [] },
     antiNuke: { enabled: false, mode: 'alert', logChannelId: null, threshold: 3, windowSeconds: 60, actions: [...antiNukeActions], trustedUserIds: [], trustedRoleIds: [] },
@@ -354,6 +359,10 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
       if (v.enabled && !v.channelId) return null
       if (v.channelId && ignoredChannelIds.includes(v.channelId)) return null
       return { enabled: v.enabled, channelId: v.channelId, emoji: v.emoji, threshold: v.threshold, ignoredChannelIds }
+    },
+    modCommands(value) {
+      if (!isRecord(value) || !exactKeys(value, ['enabled']) || typeof value.enabled !== 'boolean') return null
+      return { enabled: value.enabled }
     },
     reminders(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled', 'maxPerMember']) || typeof value.enabled !== 'boolean'

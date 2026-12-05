@@ -3,9 +3,10 @@ import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord
 import { isSnowflake } from '@/types/discord'
 import { isRecord, type CommunitySettings } from './settings'
 import { commandShape, toolCommands, type GuildCommand } from './tools'
+import { moderationCommands } from '@/lib/safety/mod-commands'
 
 export type { GuildCommand } from './tools'
-export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders'>
+export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands'>
 
 // Prism's guild-scoped commands: /rank when Light is on, each Rays custom command, and the Wave 3
 // /shards, /profile, /chamber and /remind commands for the modules that are turned on.
@@ -14,6 +15,7 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     ...(settings.levels.enabled || settings.levels.voiceEnabled ? [{ name: 'rank', description: 'Show your Light level and rank in this server' }] : []),
     ...settings.customCommands.map(({ name, description }) => ({ name, description })),
     ...toolCommands(settings),
+    ...(settings.modCommands.enabled ? moderationCommands : []),
   ]
 }
 
@@ -36,7 +38,8 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
   })
   for (const command of desired) {
     const current = existing.find(item => item.name === command.name)
-    const definition = { description: command.description, options: command.options ?? [] }
+    const definition = { description: command.description, options: command.options ?? [],
+      ...(command.default_member_permissions ? { default_member_permissions: command.default_member_permissions } : {}) }
     if (!current) calls.push(write(base, 'POST', { type: 1, name: command.name, ...definition, contexts: [0] }))
     else if (current.shape !== commandShape(definition)) calls.push(write(`${base}/${current.id}`, 'PATCH', definition))
   }

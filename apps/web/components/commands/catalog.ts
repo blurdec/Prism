@@ -52,6 +52,13 @@ function planned(
 
 const copy = (th: string, en: string): Localized => ({ th, en })
 
+// Moderation commands that exist: registered per server when Cases → Moderation slash commands is on.
+function moderation(name: string, description: Localized, example: Localized, rules: Rules): Command {
+  const setup = copy('เปิดได้ที่แดชบอร์ด → Cases → Moderation slash commands', 'Turn on in Dashboard → Cases → Moderation slash commands.')
+  const condition = rules.condition ? copy(`${rules.condition.th} · ${setup.th}`, `${rules.condition.en} ${setup.en}`) : setup
+  return { category: 'admin', name, description, example, status: 'beta', ...rules, condition }
+}
+
 const sameVoice = copy('ผู้ใช้ต้องอยู่ในห้องเสียงเดียวกับบอท', 'You must be in the same voice channel as the bot.')
 const credits = copy('ใช้เครดิตเสมือน Prism', 'This uses virtual Prism credits.')
 const ticketStaff = copy('ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้', 'You must be a member of the support team with access to this ticket.')
@@ -160,13 +167,13 @@ export const commands: Command[] = [
   planned('admin', '/warnings', copy('เปิดดูประวัติคำเตือนของสมาชิก', 'View a member’s warning history.'), '/warnings member:@Ari', 'spec', {
     actor: ['MODERATE_MEMBERS'], condition: copy('เสนอให้ใช้สิทธิ์ Moderate Members สำหรับการอ่านประวัติคำเตือน', 'Prism proposes using Moderate Members to view warning history.'),
   }),
-  planned('admin', '/timeout', copy('จำกัดการส่งข้อความและการเข้าร่วมห้องเสียงของสมาชิกชั่วคราว', 'Temporarily restrict a member from sending messages or joining voice channels.'), copy('/timeout member:@Ari duration:10m reason:ส่งข้อความซ้ำ', '/timeout member:@Ari duration:10m reason:Repeated messages'), 'spec', {
+  moderation('/timeout', copy('จำกัดการส่งข้อความและการเข้าร่วมห้องเสียงของสมาชิกชั่วคราว', 'Temporarily restrict a member from sending messages or joining voice channels.'), copy('/timeout member:@Ari minutes:10 reason:ส่งข้อความซ้ำ', '/timeout member:@Ari minutes:10 reason:Repeated messages'), {
     actor: ['MODERATE_MEMBERS'], bot: ['MODERATE_MEMBERS'], condition: copy(`${aboveTarget.th} และยกเว้นเจ้าของเซิร์ฟเวอร์หรือสมาชิกที่มี Administrator จากการถูก timeout`, `${aboveTarget.en} Discord prevents timeouts on the server owner and members with Administrator.`),
   }),
-  planned('admin', '/kick', copy('นำสมาชิกออกจากเซิร์ฟเวอร์ สมาชิกกลับมาได้ด้วยคำเชิญ', 'Remove a member from the server. They can return with an invitation.'), copy('/kick member:@Ari reason:ละเมิดกฎเซิร์ฟเวอร์', '/kick member:@Ari reason:Broke server rules'), 'spec', {
+  moderation('/kick', copy('นำสมาชิกออกจากเซิร์ฟเวอร์ สมาชิกกลับมาได้ด้วยคำเชิญ', 'Remove a member from the server. They can return with an invitation.'), copy('/kick member:@Ari reason:ละเมิดกฎเซิร์ฟเวอร์', '/kick member:@Ari reason:Broke server rules'), {
     actor: ['KICK_MEMBERS'], bot: ['KICK_MEMBERS'], condition: aboveTarget,
   }),
-  planned('admin', '/ban', copy('แบนสมาชิกเพื่อป้องกันการกลับเข้าเซิร์ฟเวอร์', 'Ban a member to prevent them from rejoining the server.'), copy('/ban member:@Ari reason:ละเมิดกฎซ้ำ', '/ban member:@Ari reason:Repeated rule violations'), 'spec', {
+  moderation('/ban', copy('แบนสมาชิกเพื่อป้องกันการกลับเข้าเซิร์ฟเวอร์', 'Ban a member to prevent them from rejoining the server.'), copy('/ban member:@Ari reason:ละเมิดกฎซ้ำ', '/ban member:@Ari reason:Repeated rule violations'), {
     actor: ['BAN_MEMBERS'], bot: ['BAN_MEMBERS'], condition: aboveTarget,
   }),
   planned('admin', '/rank', copy('ดูเลเวลและแถบความคืบหน้า XP ของสมาชิก', 'View a member’s level and XP progress.'), '/rank member:@Ari', 'spec', {

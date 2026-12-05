@@ -12,7 +12,8 @@ export type CommandOption = {
   min_value?: number; max_value?: number; min_length?: number; max_length?: number
   choices?: { name: string; value: string }[]; options?: CommandOption[]
 }
-export type GuildCommand = { name: string; description: string; options?: CommandOption[] }
+// default_member_permissions: decimal permission bits; Discord hides the command from members without them.
+export type GuildCommand = { name: string; description: string; options?: CommandOption[]; default_member_permissions?: string }
 
 const sub = (name: string, description: string, options: CommandOption[] = []): CommandOption => ({ type: 1, name, description, options })
 
@@ -60,7 +61,7 @@ export function toolCommands(settings: Pick<CommunitySettings, 'shards' | 'profi
 }
 
 // Comparable form of a command, so saving twice makes no further changes in Discord.
-export function commandShape(command: { description?: unknown; options?: unknown }): string {
+export function commandShape(command: { description?: unknown; options?: unknown; default_member_permissions?: unknown }): string {
   const option = (value: unknown): unknown => {
     if (!isRecord(value)) return null
     const keys = ['type', 'name', 'description', 'required', 'min_value', 'max_value', 'min_length', 'max_length'] as const
@@ -70,7 +71,8 @@ export function commandShape(command: { description?: unknown; options?: unknown
     if (Array.isArray(value.options) && value.options.length) shaped.options = value.options.map(option)
     return shaped
   }
-  return JSON.stringify({ description: command.description ?? '', options: Array.isArray(command.options) ? command.options.map(option) : [] })
+  const permissions = typeof command.default_member_permissions === 'string' ? { default_member_permissions: command.default_member_permissions } : {}
+  return JSON.stringify({ description: command.description ?? '', options: Array.isArray(command.options) ? command.options.map(option) : [], ...permissions })
 }
 
 export type CommandInput = { sub: string | null; values: Record<string, string | number | boolean> }

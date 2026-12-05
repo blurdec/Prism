@@ -9,6 +9,9 @@ import { listCases, readSafetySettings, recordAudit } from '@/lib/safety/databas
 import { nonceFor } from '@/lib/safety/engine'
 import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/request'
 import { isImmune } from '@/lib/safety/roles'
+import { readCommunitySettings } from '@/lib/community/database'
+import { parseCommunityChange } from '@/lib/community/settings'
+import { saveToolModule } from '@/lib/community/tool-routes'
 
 export const runtime = 'nodejs'
 const reads = createSettingsRateLimiter(40, 60_000, 1024)
@@ -20,8 +23,13 @@ export async function GET(request: NextRequest) {
   const auth = await authorize(request, false, reads, 4096, undefined, 'cases')
   if (auth instanceof Response) return auth
   try {
-    const { cases, total } = await listCases(auth.config, auth.guildId, filters)
-    return json({ cases, total, page: filters.page, pageSize: filters.pageSize })
+    const [{ cases, total }, community] = await Promise.all([
+      listCases(auth.config, auth.guildId, filters),
+      readCommunitySettings(auth.config, auth.guildId).catch(() => undefined),
+    ])
+    // commands: null when the setting could not be read, so the switch is not shown with a guessed state.
+    const commands = community === undefined ? null : community?.modCommands.enabled ?? false
+    return json({ cases, total, page: filters.page, pageSize: filters.pageSize, commands, canChangeCommands: auth.access === 'admin' })
   } catch {
     return fail(503, 'Could not read moderation cases. Try again.')
   }
@@ -70,5 +78,21 @@ export async function POST(request: NextRequest) {
     return json({ ok: true, notified }, 201)
   } catch {
     return fail(502, 'Could not reach Discord or the case database. Check the case list before retrying.')
+  }
+}
+
+// Turns /timeout, /kick and /ban on or off and registers or removes them in the server. Manage Server only.
+export async function PUT(request: NextRequest) {
+  const message = 'Choose whether moderation commands are on.'
+  const auth = await authorize(request, true, writes, 1024, changes => parseCommunityChange(changes, 'modCommands') ? null : message, 'cases')
+  if (auth instanceof Response) return auth
+  if (auth.access !== 'admin') return fail(403, 'You need Manage Server to change slash commands.')
+  const change = parseCommunityChange(auth.changes, 'modCommands')
+  if (!change || change.module !== 'modCommands') return fail(400, message)
+  try {
+    const notice = await saveToolModule(auth, change, true)
+    return json({ enabled: change.settings.enabled, notice })
+  } catch {
+    return fail(502, 'Could not save the setting. Try again.')
   }
 }

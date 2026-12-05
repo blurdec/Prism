@@ -3,7 +3,7 @@ import { isSnowflake } from '@/types/discord'
 export const activityGroups = {
   all: { label: 'All activity', prefixes: [] },
   settings: { label: 'Settings & server changes', prefixes: ['dashboard', 'channel', 'role', 'decorator', 'server_setup', 'staff'] },
-  safety: { label: 'Moderation & safety', prefixes: ['moderation', 'raid', 'antinuke', 'honeypot', 'serverlog'] },
+  safety: { label: 'Moderation & safety', prefixes: ['moderation', 'raid', 'antinuke', 'honeypot', 'serverlog', 'automod'] },
   tickets: { label: 'Tickets', prefixes: ['ticket'] },
   community: { label: 'Community & automation', prefixes: ['community', 'giveaway', 'scheduled', 'levels', 'shards', 'rays', 'suggestion', 'profile', 'facet'] },
 } as const
