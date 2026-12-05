@@ -213,12 +213,17 @@ async function run() {
   }
 
   // Shared by !prism (English) and /music (the member's language). Returns the reply instead of sending it.
-  async function handle(guild: Guild, member: GuildMember | null, command: PlaybackCommand, locale: Locale): Promise<Reply> {
+  // remote: a dashboard request. The member needs Manage Server instead of being in the voice channel, and controls
+  // the session where Prism already plays; starting playback still joins the member's own voice channel.
+  async function handle(guild: Guild, member: GuildMember | null, command: PlaybackCommand, locale: Locale, remote = false): Promise<Reply> {
     const say = (key: CopyKey, values?: Record<string, string | number>, playing = false): Reply => ({ text: text(locale, key, values), playing })
-    const channel = member?.voice.channel
-    if (!member || channel?.type !== ChannelType.GuildVoice) return say('joinVoice')
     const guildId = guild.id
-    let session = sessions.get(guildId)
+    const existing = sessions.get(guildId)
+    if (remote && !member?.permissions.has(PermissionFlagsBits.ManageGuild)) return say('dashboardManager', {}, !!existing?.queue.current)
+    const channel = remote && existing ? guild.channels.cache.get(existing.channelId) : member?.voice.channel
+    if (!member || channel?.type !== ChannelType.GuildVoice) return say(remote && command.type !== 'play' ? 'nothingPlaying' : 'joinVoice')
+    const mustStay = !remote || !existing
+    let session = existing
     if (session && channel.id !== session.channelId) return say('otherChannel')
     if (command.type === 'play') {
       const node = nodeVersionVerified ? lavalink.getIdealNode() : undefined
@@ -230,11 +235,11 @@ async function run() {
         if (!channel.permissionsFor(botMember)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) {
           return say('needPermissions')
         }
-        if (member.voice.channelId !== channel.id) return say('moved')
+        if (mustStay && member.voice.channelId !== channel.id) return say('moved')
         session = await connect(channel) ?? undefined
         if (!session) return say('connectFailed')
       }
-      if (member.voice.channelId !== channel.id) {
+      if (mustStay && member.voice.channelId !== channel.id) {
         if (!session.queue.current) await disconnect(guildId, session)
         return say('moved')
       }
@@ -327,6 +332,18 @@ async function run() {
     else await send(reply.text)
   }
 
+  // What the dashboard shows: titles only, no requester IDs. Kept short so the JSON fits the 2,000-character reply.
+  function snapshot(guildId: string) {
+    const session = sessions.get(guildId)
+    const current = session?.queue.current
+    return {
+      current: current ? { title: current.track.title.slice(0, 100) } : null,
+      paused: !!session?.player.paused, volume: session?.player.volume ?? null,
+      waiting: session ? session.queue.waiting.slice(0, 10).map(item => item.track.title.slice(0, 80)) : [],
+      waitingCount: session?.queue.waiting.length ?? 0,
+    }
+  }
+
   async function handleQueued(request: QueuedRequest): Promise<Reply> {
     const guild = client.guilds.cache.get(request.guildId)
     const member = guild ? await guild.members.fetch({ user: request.userId, force: !!request.panel }).catch(() => null) : null
@@ -335,6 +352,29 @@ async function run() {
     if (command.type === 'help' || command.type === 'ping' || command.type === 'list' || command.type === 'invalid') {
       return { text: text(request.locale, 'failed'), playing: false }
     }
+    if (request.remote) {
+      // Dashboard requests get the reply plus a queue snapshot as JSON, which the Music page reads.
+      const reply = await serialize(request.guildId, async () => {
+        try {
+          if (command.type !== 'playlist') return await handle(guild, member, command, request.locale, true)
+          const tracks = await queueStore?.playlist(guild.id, command.playlistId).catch(() => null)
+          if (!tracks?.length) return { text: text(request.locale, 'playlistMissing'), playing: !!sessions.get(guild.id)?.queue.current }
+          let added = 0
+          let last: Reply | null = null
+          for (const query of tracks) {
+            last = await handle(guild, member, { type: 'play', query }, request.locale, true)
+            if (last.notice) added++
+            else if (!last.playing && added === 0) return last
+            if (sessions.get(guild.id)?.queue.waiting.length === 20) break
+          }
+          return { text: text(request.locale, 'playlistQueued', { added, total: tracks.length }), playing: !!last?.playing }
+        } finally {
+          refreshSetupPanel(guild.id)
+        }
+      })
+      return { ...reply, text: JSON.stringify({ message: reply.text, ...snapshot(guild.id) }) }
+    }
+    if (command.type === 'playlist') return { text: text(request.locale, 'failed'), playing: false }
     return serialize(request.guildId, async () => {
       try {
         if (request.panel) {
@@ -415,8 +455,9 @@ async function run() {
   const queueSql = queueUrl ? postgres(queueUrl, {
     prepare: false, fetch_types: false, max: 2, idle_timeout: 30, connect_timeout: 5, ssl: databaseTls(new URL(queueUrl).hostname),
   }) : null
-  const musicQueue = queueSql ? startMusicQueue({
-    store: sqlMusicQueueStore(queueSql),
+  const queueStore = queueSql ? sqlMusicQueueStore(queueSql) : null
+  const musicQueue = queueStore ? startMusicQueue({
+    store: queueStore,
     guildIds: [...config.guildIds],
     run: request => shuttingDown || !client.isReady() ? Promise.resolve({ text: text(request.locale, 'reconnecting'), playing: false }) : handleQueued(request),
     failed: locale => text(locale, 'failed'),

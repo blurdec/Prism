@@ -23,6 +23,7 @@ const errors = {
   twitch_user_not_found: { th: 'ไม่พบช่อง Twitch นี้', en: 'This Twitch channel was not found.' },
   rate_limited: { th: 'รอสักครู่แล้วลองบันทึกอีกครั้ง', en: 'Wait a moment before saving again.' },
   account_exists: { th: 'ติดตามบัญชีนี้อยู่แล้ว เลือกบัญชีจากรายการเพื่อแก้ไข', en: 'This account is already tracked. Select it from the list to edit it.' },
+  uploads_unavailable: { th: 'แจ้งเตือนคลิปใหม่ยังใช้ไม่ได้ เจ้าของเซิร์ฟเวอร์ต้อง apply migration 20261205000700 ก่อน ปิดตัวเลือกนี้แล้วบันทึกส่วนอื่นได้', en: 'Upload alerts are not available yet: migration 20261205000700 must be applied first. Turn the option off to save the rest.' },
   account_limit: { th: 'ถึงจำนวนบัญชีสูงสุดของแพลตฟอร์มแล้ว', en: 'This platform has reached its account limit.' },
   upstream_failed: { th: 'บันทึกไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not save the alert. Try again.' },
   not_found: { th: 'บันทึกบัญชีนี้ก่อนส่งข้อความทดสอบ', en: 'Save this account before sending a test.' },
@@ -40,19 +41,19 @@ const deliveryLabels = { pending: 'Queued', sending: 'Sending', sent: 'Sent', fa
 
 type SavedRule = NotificationRuleInput | ExternalRule
 type Account = Draft & { subscriptionStatus?: string | null }
-type Draft = Omit<NotificationRuleInput, 'twitchLogin'> & { source: string }
+type Draft = Omit<NotificationRuleInput, 'twitchLogin'> & { source: string; uploads: boolean }
 
 function accountFromRule(rule: SavedRule): Account {
   return {
     guildId: rule.guildId, channelId: rule.channelId, enabled: rule.enabled, template: rule.template,
-    source: 'source' in rule ? rule.source : rule.twitchLogin,
+    source: 'source' in rule ? rule.source : rule.twitchLogin, uploads: 'uploads' in rule ? rule.uploads : false,
     subscriptionStatus: 'subscriptionStatus' in rule && typeof rule.subscriptionStatus === 'string' ? rule.subscriptionStatus : null,
   }
 }
 
 function defaultRule(guildId: string, locale: Locale, platform: NotificationPlatform): Draft {
   return {
-    guildId, source: '', channelId: '', enabled: false,
+    guildId, source: '', channelId: '', enabled: false, uploads: false,
     template: {
       content: localize(locale, '{streamer} เริ่มไลฟ์แล้ว', '{streamer} just went live'),
       title: '{title}',
@@ -251,10 +252,10 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (state === 'saving' || state === 'loading' || state === 'load-error') return
-    const { source, guildId, channelId, enabled, template } = draft
+    const { source, guildId, channelId, enabled, template, uploads } = draft
     const settings = { guildId, channelId, enabled, template }
     const input = platform === 'twitch' ? parseNotificationRuleInput({ ...settings, twitchLogin: source.trim() })
-      : parseExternalRule({ ...settings, platform, source })
+      : parseExternalRule({ ...settings, platform, source, ...(platform === 'youtube' ? { uploads } : {}) })
     if (!input) {
       setProblem('invalid_request')
       return
@@ -424,6 +425,12 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
                 onChange={event => { setDraft({ ...draft, enabled: event.target.checked }); setState('ready') }} />
               {t('เปิดแจ้งเตือนเมื่อเริ่มไลฟ์', 'Enable live alerts')}
             </label>
+            {platform === 'youtube' && <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+              <input type="checkbox" className="size-4 accent-indigo-400" checked={draft.uploads}
+                onChange={event => { setDraft({ ...draft, uploads: event.target.checked }); setState('ready') }} />
+              <span>{t('แจ้งคลิปใหม่ด้วย', 'Also announce new uploads')}
+                <span className="muted block text-xs font-normal">{t('โพสต์ข้อความ “อัปโหลดวิดีโอใหม่” ในห้องเดียวกัน ตรวจทุก 30 นาที ไม่รวมไลฟ์และพรีเมียร์', 'Posts a “New video” message in the same channel. Checked every 30 minutes; streams and premieres are excluded.')}</span></span>
+            </label>}
           </div>
           <button className="button button-primary" type="submit"><Save size={16} aria-hidden="true" />
             {state === 'saving' ? t('กำลังบันทึก', 'Saving') : preview ? t('บันทึกแบบร่าง', 'Save draft') : t('บันทึกการแจ้งเตือน', 'Save alert')}

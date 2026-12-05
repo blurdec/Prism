@@ -273,6 +273,15 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     ...(antiNuke?.mode === 'strip' ? [guildPermission('MANAGE_ROLES', 'to remove dangerous roles')] : []),
     ...channel(antiNuke?.logChannelId, 'Alert', [0, 5], text),
   ])
+  // ---- Forms ----
+  const openForms = community?.forms.forms.filter(form => form.enabled) ?? []
+  add('forms', 'Forms', 'suggestions', openForms.length > 0, [
+    interactions(), database(),
+    ...openForms.flatMap(form => channel(form.reviewChannelId, `“${form.title}” review`, [0, 5], text)),
+    ...(openForms.some(form => form.approveRoleId) ? [guildPermission('MANAGE_ROLES', 'to give approval roles')] : []),
+    ...assignable(openForms.map(form => form.approveRoleId), 'Approval roles below Prism'),
+    ...openForms.filter(form => !form.panelMessageId).map(form => ({ label: `“${form.title}” panel published`, state: 'warn' as const, fix: 'Publish the form panel from the Forms section.' })),
+  ])
   // ---- Music (Lavalink Worker) ----
   const musicWorker = (): ReadinessCheck => {
     const state = platform.musicWorker

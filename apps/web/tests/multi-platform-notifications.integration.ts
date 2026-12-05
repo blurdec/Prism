@@ -18,7 +18,10 @@ const rule = {
 }
 
 test('accepts distinct notification sources and generates canonical live URLs', () => {
-  assert.deepEqual(parseExternalRule({ ...rule, platform: 'youtube', source }), { ...rule, platform: 'youtube', source })
+  assert.deepEqual(parseExternalRule({ ...rule, platform: 'youtube', source }), { ...rule, platform: 'youtube', source, uploads: false })
+  assert.equal(parseExternalRule({ ...rule, platform: 'youtube', source, uploads: true })?.uploads, true)
+  assert.equal(parseExternalRule({ ...rule, platform: 'tiktok', source: 'prism.live', uploads: true }), null, 'upload alerts are YouTube only')
+  assert.equal(liveUrl({ platform: 'youtube', source, streamId: 'up-12345678901' }), 'https://www.youtube.com/watch?v=12345678901')
   assert.equal(parseExternalRule({ ...rule, platform: 'tiktok', source: '@Prism.Live' })?.source, 'prism.live')
   for (const invalid of ['https://sample.com', 'user.', '../creator', 'foo/bar']) assert.equal(sourceId('tiktok', invalid), null)
   assert.equal(sourceId('youtube', '@name'), null)

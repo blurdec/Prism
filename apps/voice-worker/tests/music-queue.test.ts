@@ -18,6 +18,17 @@ test('queued rows become the same commands as !prism, and unknown rows are refus
   assert.equal(readQueuedRow(row({ command: 'ping' })), null)
 })
 
+test('dashboard rows are remote, may carry a playlist, and never a panel reference', () => {
+  const dashboard = (extra: Partial<QueuedRow>) => readQueuedRow(row({ origin: 'dashboard', ...extra }))
+  assert.equal(dashboard({ command: 'skip' })?.remote, true)
+  assert.equal(readQueuedRow(row({ command: 'skip' }))?.remote, undefined, 'Discord rows keep the voice-channel rule')
+  assert.deepEqual(dashboard({ command: 'playlist', query: '42' })?.command, { type: 'playlist', playlistId: '42' })
+  assert.equal(dashboard({ command: 'playlist', query: 'x' }), null)
+  assert.equal(dashboard({ command: 'pause', query: '00000000-0000-0000-0000-000000000000:123456789012345678:123456789012345678' }), null)
+  assert.equal(dashboard({ command: 'volume', position: 50 }), null, 'volume stays on the Discord panel')
+  assert.equal(readQueuedRow(row({ command: 'playlist', query: '42' })), null, 'playlists come only from the dashboard')
+})
+
 test('music replies are Thai by default with English for en, and fill values', () => {
   assert.equal(text('th', 'nowPlaying', { title: 'Song' }), 'กำลังเล่น: Song')
   assert.equal(text('en', 'nowPlaying', { title: 'Song' }), 'Now playing: Song')
@@ -40,6 +51,7 @@ function fakeStore(rows: QueuedRow[]) {
     async claim(guildIds) { claims.push(guildIds); return rows.splice(0) },
     async finish(id, reply) { finished.push([id, reply]) },
     async prune() { prunes++ },
+    async playlist() { return null },
   }
   return { store, finished, claims, prunes: () => prunes }
 }

@@ -4,6 +4,19 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="round4-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · YouTube uploads, Music dashboard, Playlists, Automation builder, Control center
+
+- **Owner action**: apply `20261205000600`, `20261205000700`, `20261205000800` ใน Supabase ตามลำดับ (`apply_migration` ถูกปฏิเสธในเซสชันนี้) แล้ว deploy `apps/voice-worker` ใหม่
+- **YouTube uploads**: `external_rules.uploads` (เฉพาะ YouTube) · `lib/notifications/youtube.ts` `pollUploads` อ่าน uploads playlist (`UU…`) เลือกคลิปที่ไม่ใช่ไลฟ์ อายุไม่เกิน 2 ชม. · event id ขึ้นต้น `up-` ใช้ template "อัปโหลดวิดีโอใหม่" · ถ้าคอลัมน์ยังไม่มี โค้ดอ่าน/บันทึกแบบเดิม (error 42703) และตอบ 503 `uploads_unavailable` เมื่อเปิด uploads
+- **Music dashboard**: `app/api/dashboard/music` (Manage Server เท่านั้น) insert ลง `prism.music_commands` origin `dashboard` แล้วรอผลจาก Worker ไม่เกิน 15 วิ ถ้าไม่มี Worker รับ คำสั่งหมดอายุ · Worker `handle(..., remote)` เช็ก ManageGuild และใช้ห้องเสียงของ session เดิมเท่านั้น ตอบ snapshot คิวเป็น JSON
+- **Playlists**: `prism.music_playlists` (RLS เปิด, revoke) · audit `music.playlist_saved/deleted`
+- **Automation builder**: `lib/community/automation-flow.ts` (`simulateAutoresponders`, `moveItem`) และ `components/dashboard/automation-panel.tsx` ไม่เปลี่ยนรูปแบบข้อมูลที่บันทึก
+- **Control center**: ใช้ Overview + Readiness report เดิม เพิ่มโมดูล Forms ใน `lib/dashboard/readiness.ts` (ลิงก์ไปหน้า Suggestions)
+- ตรวจ: lint, tsc, build · unit 198/198 · integration 126/126 กับ Postgres ในเครื่องหลัง apply migration ทั้งหมด · worker 44/44 · ยังไม่ได้ทดสอบกับ Discord/YouTube จริง
+- งานถัดไป: apply migration, deploy worker, ทดสอบในกิลด์จริง, AI summary (รอเลือก provider)
+
 <a id="dashboard-language"></a>
 
 ## 5 ธันวาคม 2026 · ปุ่มภาษาใน Dashboard

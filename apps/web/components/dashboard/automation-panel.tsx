@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { commandAccessLimit, communityLimits, commandNamePattern, reservedCommandNames, triggerMatches, type Autoresponder, type CustomCommand } from '@/lib/community/settings'
+import { moveItem, simulateAutoresponders } from '@/lib/community/automation-flow'
 import { Checklist, LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData, type PickerChannel, type PickerRole, type Result, EmptyState } from './form-kit'
 
 export type AutomationView = 'custom-commands' | 'autoresponders'
@@ -22,6 +23,8 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
   const [rules, setRules] = useState<Autoresponder[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result>(null)
+  const [testText, setTestText] = useState('')
+  const [testChannel, setTestChannel] = useState<string | null>(null)
 
   if (!data) return <LoadState error={error} retry={() => setReload(value => value + 1)} />
   const commandList = commands ?? data.customCommands
@@ -103,8 +106,12 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
   return <form onSubmit={save} className="grid min-w-0 max-w-2xl gap-4">
     {notes.map(note => <Notice key={note} tone="warn">{note}</Notice>)}
     {ruleList.length === 0 && <EmptyState title="No autoresponders yet" reason="Prism isn’t watching for any phrases in this server." action="Add one below with a trigger phrase and a reply, then save." />}
+    <p className="text-sm">Each automation runs top to bottom: <strong>When</strong> a message matches, <strong>Only if</strong> it is in the chosen channels and the cooldown has passed, <strong>Then</strong> Prism replies and/or gives a role. The first matching automation wins, so order matters.</p>
     {ruleList.map((rule, index) => <fieldset key={rule.id} className="grid gap-3 rounded-xl border border-white/10 p-4">
-      <legend className="px-1 text-sm font-medium">{rule.trigger || 'New autoresponder'}</legend>
+      <legend className="px-1 text-sm font-medium">{index + 1}. {rule.trigger || 'New automation'}</legend>
+      <ol className="grid gap-3" aria-label="Automation steps">
+      <li className="grid gap-3 rounded-lg border border-white/10 p-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">When</p>
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <label className="grid gap-1 text-sm font-medium">When a message
           <select className="field min-h-11 w-full" value={rule.match} onChange={change => editRule(index, { match: change.target.value as Autoresponder['match'] })}>
@@ -113,15 +120,41 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
         </label>
         <TextField label="Trigger" example="how do i join" value={rule.trigger} max={communityLimits.trigger} onChange={trigger => editRule(index, { trigger })} hint="Prism replies when a message contains this text. Not case-sensitive." />
       </div>
-      <TextField label="Reply (optional if a role is given)" example="Open #join-here and press the Join button." value={rule.response} max={communityLimits.response} multiline required={!rule.roleId} onChange={response => editRule(index, { response })} />
-      <SelectField label="Give a role (optional)" value={rule.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editRule(index, { roleId })} />
-      <NumberField label="Cooldown per channel" value={rule.cooldownSeconds} range={communityLimits.triggerCooldown} suffix="seconds" hint="Wait this long before replying again in the same channel. 0 replies every time." onChange={cooldownSeconds => editRule(index, { cooldownSeconds })} />
+      </li>
+      <li className="grid gap-3 rounded-lg border border-white/10 p-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">Only if</p>
       <Checklist legend="Only in these channels (none selected means every channel)" items={data.channels.filter(channel => channel.type !== 2 && channel.type !== 13).map(channel => ({ id: channel.id, label: channelLabel(channel) }))}
         selected={rule.channelIds} limit={communityLimits.triggerChannels} onChange={channelIds => editRule(index, { channelIds })} />
-      <button type="button" className="button min-h-11 w-fit" onClick={() => { setResult(null); setRules(ruleList.filter((_, position) => position !== index)) }}>Remove autoresponder</button>
+      <NumberField label="Cooldown per channel" value={rule.cooldownSeconds} range={communityLimits.triggerCooldown} suffix="seconds" hint="Wait this long before replying again in the same channel. 0 replies every time." onChange={cooldownSeconds => editRule(index, { cooldownSeconds })} />
+      </li>
+      <li className="grid gap-3 rounded-lg border border-white/10 p-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">Then</p>
+      <TextField label="Reply (optional if a role is given)" example="Open #join-here and press the Join button." value={rule.response} max={communityLimits.response} multiline required={!rule.roleId} onChange={response => editRule(index, { response })} />
+      <SelectField label="Give a role (optional)" value={rule.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editRule(index, { roleId })} />
+      </li>
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="button min-h-11" disabled={index === 0} onClick={() => { setResult(null); setRules(moveItem(ruleList, index, index - 1)) }}>Move up</button>
+        <button type="button" className="button min-h-11" disabled={index === ruleList.length - 1} onClick={() => { setResult(null); setRules(moveItem(ruleList, index, index + 1)) }}>Move down</button>
+        <button type="button" className="button min-h-11" onClick={() => { setResult(null); setRules(ruleList.filter((_, position) => position !== index)) }}>Remove automation</button>
+      </div>
     </fieldset>)}
+    {ruleList.length > 0 && <section className="grid gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="automation-test">
+      <h3 id="automation-test" className="text-sm font-semibold">Test a message</h3>
+      <p className="muted text-xs">Checks the automations above, including unsaved changes, the same way the Member Worker does. Nothing is sent to Discord. Cooldowns are not simulated.</p>
+      <TextField label="Message" example="how do I join?" value={testText} max={2000} required={false} onChange={setTestText} />
+      <SelectField label="Channel" value={testChannel} empty="Any channel (ignores channel limits)" onChange={setTestChannel}
+        options={data.channels.filter(channel => channel.type !== 2 && channel.type !== 13 && channel.type !== 4).map(channel => ({ id: channel.id, label: channelLabel(channel) }))} />
+      {testText.trim() && (() => {
+        const hit = simulateAutoresponders(testChannel ? ruleList : ruleList.map(rule => ({ ...rule, channelIds: [] })), testText, testChannel)
+        if (!hit) return <Notice>No automation runs for this message.</Notice>
+        const role = hit.rule.roleId ? data.roles.find(item => item.id === hit.rule.roleId)?.name ?? hit.rule.roleId : null
+        return <Notice tone="ok">Automation {hit.index + 1} (“{hit.rule.trigger}”) runs{hit.rule.response ? ' and replies' : ''}{role ? `, giving the role ${role}` : ''}.
+          {hit.shadowed.length ? ` Automation ${hit.shadowed.map(index => index + 1).join(', ')} also match${hit.shadowed.length === 1 ? 'es' : ''} but will not run.` : ''}</Notice>
+      })()}
+    </section>}
     {ruleList.length < communityLimits.autoresponders && <button type="button" className="button min-h-11 w-fit"
-      onClick={() => { setResult(null); setRules([...ruleList, { id: ruleId(), trigger: '', match: 'contains', response: '', roleId: null, cooldownSeconds: 30, channelIds: [] }]) }}>Add autoresponder</button>}
+      onClick={() => { setResult(null); setRules([...ruleList, { id: ruleId(), trigger: '', match: 'contains', response: '', roleId: null, cooldownSeconds: 30, channelIds: [] }]) }}>Add automation</button>}
     <p className="muted text-xs">Up to {communityLimits.autoresponders} autoresponders, {communityLimits.response} characters per reply. Replies never ping anyone.</p>
     {footer}
   </form>

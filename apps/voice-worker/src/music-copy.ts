@@ -36,6 +36,9 @@ const copy = {
   resumed: ['เล่นต่อแล้ว', 'Resumed playback.'],
   notInServer: ['ไม่พบคุณในเซิร์ฟเวอร์นี้ ลองใหม่อีกครั้ง', 'Prism could not find you in this server. Try again.'],
   failed: ['ทำคำสั่งเพลงไม่สำเร็จ', 'Could not complete the music command.'],
+  dashboardManager: ['ต้องมีสิทธิ์ Manage Server จึงจะคุมเพลงจากแดชบอร์ดได้', 'You need Manage Server to control music from the dashboard.'],
+  playlistMissing: ['ไม่พบ playlist นี้แล้ว', 'That playlist no longer exists.'],
+  playlistQueued: ['เพิ่ม {added} จาก {total} เพลงใน playlist เข้าคิวแล้ว', 'Queued {added} of {total} playlist tracks.'],
 } as const satisfies Record<string, readonly [string, string]>
 
 export type CopyKey = keyof typeof copy

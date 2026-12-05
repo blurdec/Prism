@@ -4,21 +4,47 @@ import { notificationDatabase, type TwitchDeliveryResult } from './database'
 import type { ExternalLiveEvent, ExternalPlatform, ExternalRule } from './platforms'
 import type { NotificationTemplate } from './template'
 
-const returningRule = (sql: ReturnType<typeof notificationDatabase>) => sql`
-  guild_id as "guildId", platform, source, channel_id as "channelId", enabled, template
-`
+const ruleColumns = `guild_id as "guildId", platform, source, channel_id as "channelId", enabled, template`
+
+// Until migration 20261205000700 adds the uploads column, rules read and save as before with uploads off.
+const missingColumn = (error: unknown) => typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '42703'
+
+export class UploadsUnavailableError extends Error {}
 
 export async function readExternalRules(config: NotificationBaseConfig, guildId: string, platform: ExternalPlatform) {
   const sql = notificationDatabase(config)
   return sql<ExternalRule[]>`
-    select ${returningRule(sql)} from prism_notifications.external_rules
+    select ${sql.unsafe(ruleColumns)}, uploads from prism_notifications.external_rules
     where guild_id = ${guildId} and platform = ${platform} order by source
-  `
+  `.catch(async error => {
+    if (!missingColumn(error)) throw error
+    const rows = await sql<Omit<ExternalRule, 'uploads'>[]>`
+      select ${sql.unsafe(ruleColumns)} from prism_notifications.external_rules
+      where guild_id = ${guildId} and platform = ${platform} order by source`
+    return rows.map(row => ({ ...row, uploads: false }))
+  })
 }
 
 export async function saveExternalRule(config: NotificationBaseConfig, rule: ExternalRule, createOnly: boolean) {
   const sql = notificationDatabase(config)
-  const [saved] = await sql<ExternalRule[]>`
+  const withUploads = () => sql<ExternalRule[]>`
+    with saved as (
+      insert into prism_notifications.external_rules (guild_id, platform, source, channel_id, enabled, template, uploads)
+      values (${rule.guildId}, ${rule.platform}, ${rule.source}, ${rule.channelId},
+        ${rule.enabled}, ${sql.json(rule.template)}::jsonb, ${rule.uploads})
+      on conflict (guild_id, platform, source) do update
+        set channel_id = excluded.channel_id, enabled = excluded.enabled,
+          template = excluded.template, uploads = excluded.uploads, updated_at = now()
+      where not ${createOnly}
+      returning *
+    ), schedule as (
+      insert into prism_notifications.youtube_sources (source)
+      select source from saved where platform = 'youtube' and enabled
+      on conflict (source) do nothing
+    )
+    select ${sql.unsafe(ruleColumns)}, uploads from saved
+  `
+  const withoutUploads = () => sql<ExternalRule[]>`
     with saved as (
       insert into prism_notifications.external_rules (guild_id, platform, source, channel_id, enabled, template)
       values (${rule.guildId}, ${rule.platform}, ${rule.source}, ${rule.channelId},
@@ -33,9 +59,24 @@ export async function saveExternalRule(config: NotificationBaseConfig, rule: Ext
       select source from saved where platform = 'youtube' and enabled
       on conflict (source) do nothing
     )
-    select ${returningRule(sql)} from saved
+    select ${sql.unsafe(ruleColumns)}, false as uploads from saved
   `
+  const [saved] = await withUploads().catch(error => {
+    if (!missingColumn(error)) throw error
+    // Turning uploads on needs the migration; saving everything else still works.
+    if (rule.uploads) throw new UploadsUnavailableError()
+    return withoutUploads()
+  })
   return saved ?? null
+}
+
+// Sources whose upload alerts are on, so the poller only spends quota on them.
+export async function hasUploadRules(config: NotificationBaseConfig, source: string) {
+  const sql = notificationDatabase(config)
+  const [row] = await sql<{ on: boolean }[]>`
+    select exists (select 1 from prism_notifications.external_rules where platform = 'youtube' and source = ${source} and enabled and uploads) as on
+  `.catch(error => { if (missingColumn(error)) return [{ on: false }]; throw error })
+  return row?.on ?? false
 }
 
 export async function deleteExternalRule(config: NotificationBaseConfig, guildId: string, platform: ExternalPlatform, source: string) {
@@ -57,7 +98,7 @@ export async function enqueueExternalEvent(config: NotificationBaseConfig, event
       (guild_id, platform, stream_id, source, channel_id, streamer, title)
     select guild_id, platform, ${event.streamId}, source, channel_id, ${event.streamer}, ${event.title}
     from prism_notifications.external_rules
-    where platform = ${event.platform} and source = ${event.source} and enabled
+    where platform = ${event.platform} and source = ${event.source} and enabled ${event.kind === 'upload' ? sql`and uploads` : sql``}
     on conflict do nothing
   `
 }

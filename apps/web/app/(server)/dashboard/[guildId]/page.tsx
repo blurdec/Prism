@@ -47,6 +47,7 @@ import { DiscordCountersPanel } from '@/components/dashboard/discord-counters-pa
 import { HoneypotPanel } from '@/components/dashboard/honeypot-panel'
 import { SuggestionsPanel } from '@/components/dashboard/suggestions-panel'
 import { FormsPanel } from '@/components/dashboard/forms-panel'
+import { MusicControlsPanel } from '@/components/dashboard/music-controls-panel'
 import { FaqPanel } from '@/components/dashboard/faq-panel'
 import { ShopStatusPanel } from '@/components/dashboard/shop-status-panel'
 import { InviteInsightsPanel, TicketInsightsPanel } from '@/components/dashboard/insight-panels'
@@ -485,8 +486,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </GuildSection>}
         {active.id === 'music' && (
           settings ? <GuildSection primary id={active.id} title={active.label}
-            description="Turn music on or off. Voice playback requires the Music Worker.">
+            description="Turn music on or off, control the live queue and keep saved playlists. Voice playback requires the Music Worker.">
             <GuildSettings key={selectedGuild.id + ':music'} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
+            {!preview && <MusicControlsPanel key={selectedGuild.id + ':music-controls'} guildId={selectedGuild.id} />}
             <Link className="button" href="/docs/music">Read the setup guide</Link>
           </GuildSection> : <DashboardNotice title={active.label}><p>Prism hasn’t loaded settings for this server yet.</p>
             <Link href="/docs/music" className="mt-3 inline-block text-indigo-200 underline">Check setup and availability</Link>

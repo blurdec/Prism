@@ -48,7 +48,7 @@ const find = (result: ReturnType<typeof evaluateReadiness>, moduleId: string) =>
 
 test('empty settings report every module as off, never as ready', () => {
   const result = evaluateReadiness(input({ safety: null, community: null }))
-  assert.equal(result.length, 20)
+  assert.equal(result.length, 21)
   assert.ok(result.every(module => module.status === 'off' && !module.enabled))
   assert.deepEqual(readinessSummary(result), { ready: 0, needsSetup: 0, cantCheck: 0, off: result.length })
 })
@@ -173,4 +173,15 @@ test('maps the gateway report to the Music Worker state', () => {
   assert.equal(musicWorkerState({ ...live, music: { lavalink: 'ready' } }), 'online')
   assert.equal(musicWorkerState({ ...live, mode: 'stale' }), 'stale')
   assert.equal(musicWorkerState({ mode: 'waiting' }), 'waiting')
+})
+
+test('an open form needs a usable review channel, an approval role below Prism and a published panel', () => {
+  const form = { id: 'staffapp', enabled: true, title: 'Staff', description: '', buttonLabel: 'Apply',
+    questions: [{ label: 'Why?', style: 'short' as const, required: true, placeholder: '' }],
+    reviewChannelId: textChannel, approveRoleId: lowRole, panelChannelId: textChannel, panelMessageId: id(50) }
+  assert.equal(find(evaluateReadiness(input({ community: community(value => { value.forms = { forms: [form] } }) })), 'forms').status, 'ready')
+  const high = find(evaluateReadiness(input({ community: community(value => { value.forms = { forms: [{ ...form, approveRoleId: highRole, panelMessageId: null }] } }) })), 'forms')
+  assert.equal(high.status, 'needs-setup')
+  assert.match(high.checks.find(check => check.state === 'fail')!.fix!, /@Moderator/)
+  assert.ok(high.checks.some(check => check.state === 'warn' && /panel published/.test(check.label)))
 })

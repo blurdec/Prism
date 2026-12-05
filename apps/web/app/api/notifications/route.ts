@@ -6,7 +6,7 @@ import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { notificationBaseConfig, notificationConfig } from '@/lib/notifications/config'
 import { deleteNotificationRule, readNotificationRules, saveNotificationRule } from '@/lib/notifications/database'
-import { deleteExternalRule, readExternalRules, saveExternalRule } from '@/lib/notifications/external-database'
+import { deleteExternalRule, readExternalRules, saveExternalRule, UploadsUnavailableError } from '@/lib/notifications/external-database'
 import { notificationAccountLimit, notificationPlatforms, parseExternalRule, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { readLatestDeliveries } from '@/lib/notifications/delivery-history'
 import { canUseNotificationChannel, discordFetch, discordNotificationPayload, listMessageChannels } from '@/lib/notifications/discord'
@@ -35,6 +35,7 @@ const failures = {
   invalid_channel: { status: 400, th: 'เลือกห้องข้อความที่คุณและ Prism มีสิทธิ์ใช้งาน', en: 'Choose a text channel that you and Prism can use.' },
   twitch_user_not_found: { status: 404, th: 'ไม่พบช่อง Twitch นี้', en: 'That Twitch channel was not found.' },
   account_exists: { status: 409, th: 'มีบัญชีนี้อยู่แล้ว', en: 'This account is already configured.' },
+  uploads_unavailable: { status: 503, th: 'แจ้งเตือนคลิปใหม่ต้องรอเจ้าของ apply migration 20261205000700 ก่อน', en: 'Upload alerts need migration 20261205000700 applied first.' },
   account_limit: { status: 409, th: 'ถึงจำนวนบัญชีสูงสุดของแพลตฟอร์มแล้ว', en: 'This platform has reached its account limit.' },
   not_found: { status: 404, th: 'ยังไม่ได้บันทึกบัญชีนี้', en: 'Save this account before sending a test.' },
   test_failed: { status: 502, th: 'Discord ไม่รับข้อความทดสอบ ตรวจสิทธิ์ของ Prism ในห้องนั้น', en: 'Discord did not accept the test message. Check Prism’s permissions in that channel.' },
@@ -159,7 +160,11 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
         base, guildId, rule.channelId, viewer.id, !!(rule.template.title.trim() || rule.template.description.trim()),
       )) return fail('invalid_channel')
 
-      const saved = await saveExternalRule(base, rule, createOnly)
+      const saved = await saveExternalRule(base, rule, createOnly).catch(error => {
+        if (error instanceof UploadsUnavailableError) return 'uploads' as const
+        throw error
+      })
+      if (saved === 'uploads') return fail('uploads_unavailable')
       if (!saved) return fail('account_exists')
       return NextResponse.json({ rule: saved, providerReady }, { headers: responseHeaders })
     }

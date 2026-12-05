@@ -1,0 +1,110 @@
+'use client'
+
+import { useState } from 'react'
+import { playlistLimits, type MusicSnapshot, type Playlist } from '@/lib/music/dashboard'
+import { EmptyState, LoadState, Notice, TextField, errorText, send, useDashboardData, type Result } from './form-kit'
+
+type Loaded = { enabled: boolean; playlists: Playlist[]; databaseAvailable: boolean }
+const endpoint = '/api/dashboard/music'
+type Control = 'queue' | 'skip' | 'pause' | 'resume' | 'stop' | 'shuffle' | 'clear'
+const controls: [Control, string][] = [['pause', 'Pause'], ['resume', 'Resume'], ['skip', 'Skip'], ['shuffle', 'Shuffle'], ['clear', 'Clear queue'], ['stop', 'Stop']]
+
+export function MusicControlsPanel({ guildId }: { guildId: string }) {
+  const [reload, setReload] = useState(0)
+  const { data, setData, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, reload)
+  const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [result, setResult] = useState<Result>(null)
+  const [query, setQuery] = useState('')
+  const [draft, setDraft] = useState<{ id: string | null; name: string; tracks: string } | null>(null)
+
+  if (!data) return <LoadState error={error} retry={() => setReload(value => value + 1)} />
+
+  async function run(label: string, changes: Record<string, unknown>) {
+    if (busy) return
+    setBusy(label)
+    setResult(null)
+    try {
+      const body = await send<{ snapshot: MusicSnapshot }>(endpoint, 'POST', guildId, { kind: 'control', ...changes })
+      setSnapshot(body.snapshot)
+      setResult({ tone: 'ok', text: body.snapshot.message })
+    } catch (cause) {
+      setResult({ tone: 'error', text: errorText(cause, 'The music request did not finish.') })
+    } finally { setBusy(null) }
+  }
+
+  async function savePlaylists(changes: Record<string, unknown>, done: string) {
+    if (busy || !data) return
+    setBusy('playlist')
+    setResult(null)
+    try {
+      const body = await send<{ playlists: Playlist[] }>(endpoint, 'POST', guildId, changes)
+      setData({ ...data, playlists: body.playlists })
+      setDraft(null)
+      setResult({ tone: 'ok', text: done })
+    } catch (cause) {
+      setResult({ tone: 'error', text: errorText(cause, 'Could not save the playlist.') })
+    } finally { setBusy(null) }
+  }
+
+  const tracks = draft ? draft.tracks.split('\n').map(line => line.trim()).filter(Boolean) : []
+  const off = !data.enabled
+  return <div className="grid min-w-0 gap-6">
+    {off && <Notice tone="warn">Music is off. Turn it on above to use the queue controls.</Notice>}
+    {!data.databaseAvailable && <Notice tone="warn">Queue controls and playlists need migration 20261205000800 applied in Supabase.</Notice>}
+    <section className="grid min-w-0 max-w-3xl gap-3" aria-labelledby="music-queue">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="music-queue" className="text-base font-semibold">Live queue</h3>
+        <button type="button" className="button min-h-11" disabled={off || !!busy} onClick={() => void run('queue', { action: 'queue' })}>
+          {busy === 'queue' ? 'Checking…' : 'Refresh queue'}</button>
+      </div>
+      <p className="muted text-sm">Controls go to the Music Worker, which plays in Discord. You need Manage Server. Starting playback joins the voice channel you are in.</p>
+      {snapshot ? <div className="grid gap-2 rounded-lg border border-white/10 p-3 text-sm" role="status">
+        <p><span className="muted">Now playing:</span> {snapshot.current ? <strong className="break-words">{snapshot.current.title}</strong> : 'Nothing'}
+          {snapshot.paused && <span className="muted"> (paused)</span>}{snapshot.volume !== null && <span className="muted"> · volume {snapshot.volume}%</span>}</p>
+        {snapshot.waiting.length > 0 ? <ol className="grid gap-1">{snapshot.waiting.map((title, index) => <li key={index} className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <span className="break-words">{index + 1}. {title}</span>
+          <button type="button" className="button min-h-11" disabled={!!busy} onClick={() => void run('remove', { action: 'remove', position: index + 1 })}>Remove</button>
+        </li>)}</ol> : <p className="muted">No songs waiting.</p>}
+        {snapshot.waitingCount > snapshot.waiting.length && <p className="muted text-xs">And {snapshot.waitingCount - snapshot.waiting.length} more.</p>}
+      </div> : <EmptyState title="Queue not loaded" reason="Prism asks the Music Worker for the queue when you press Refresh queue." />}
+      <div className="flex flex-wrap gap-2">
+        {controls.map(([action, label]) => <button key={action} type="button" className="button min-h-11" disabled={off || !!busy}
+          onClick={() => void run(action, { action })}>{busy === action ? 'Working…' : label}</button>)}
+      </div>
+      <form className="grid gap-2" onSubmit={event => { event.preventDefault(); if (query.trim()) void run('play', { action: 'play', query }) }}>
+        <TextField label="Add a song" example="lofi beats or a catalog ID" value={query} max={playlistLimits.track} onChange={setQuery} />
+        <button type="submit" className="button button-primary min-h-11 w-fit" disabled={off || !!busy || !query.trim()}>{busy === 'play' ? 'Adding…' : 'Add to queue'}</button>
+      </form>
+    </section>
+
+    <section className="grid min-w-0 max-w-3xl gap-3" aria-labelledby="music-playlists">
+      <h3 id="music-playlists" className="text-base font-semibold">Saved playlists <span className="muted text-sm font-normal">({data.playlists.length}/{playlistLimits.playlists})</span></h3>
+      {data.playlists.length === 0 && !draft && <EmptyState title="No playlists yet" reason="Save up to 25 songs and queue them together."
+        action="Create a playlist, then press Play while you are in a voice channel." />}
+      {data.playlists.map(playlist => <div key={playlist.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-3">
+        <div className="min-w-0"><p className="break-words font-medium">{playlist.name}</p><p className="muted text-xs">{playlist.tracks.length} songs</p></div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="button min-h-11" disabled={off || !!busy} onClick={() => void run('playlist', { action: 'playlist', playlistId: playlist.id })}>
+            {busy === 'playlist' ? 'Queuing…' : 'Play'}</button>
+          <button type="button" className="button min-h-11" disabled={!!busy} onClick={() => setDraft({ id: playlist.id, name: playlist.name, tracks: playlist.tracks.join('\n') })}>Edit</button>
+          <button type="button" className="button min-h-11" disabled={!!busy} onClick={() => void savePlaylists({ kind: 'delete', id: playlist.id }, 'Playlist deleted.')}>Delete</button>
+        </div>
+      </div>)}
+      {draft ? <form className="grid gap-3 rounded-lg border border-white/10 p-3" onSubmit={event => {
+        event.preventDefault(); void savePlaylists({ kind: 'save', id: draft.id, name: draft.name, tracks }, 'Playlist saved.')
+      }}>
+        <TextField label="Playlist name" example="Friday night" value={draft.name} max={playlistLimits.name} onChange={name => setDraft({ ...draft, name })} />
+        <TextField label="Songs, one per line" example="lofi beats" value={draft.tracks} max={playlistLimits.tracks * (playlistLimits.track + 1)} multiline rows={6}
+          hint={`Song titles or catalog IDs, up to ${playlistLimits.tracks}. ${tracks.length} entered.`} onChange={value => setDraft({ ...draft, tracks: value })} />
+        {tracks.length > playlistLimits.tracks && <Notice tone="warn">Keep the playlist to {playlistLimits.tracks} songs.</Notice>}
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="button button-primary min-h-11" disabled={!!busy || !tracks.length || tracks.length > playlistLimits.tracks}>Save playlist</button>
+          <button type="button" className="button min-h-11" onClick={() => setDraft(null)}>Cancel</button>
+        </div>
+      </form> : data.playlists.length < playlistLimits.playlists && <button type="button" className="button min-h-11 w-fit" disabled={!data.databaseAvailable}
+        onClick={() => setDraft({ id: null, name: '', tracks: '' })}>New playlist</button>}
+    </section>
+    {result && <Notice tone={result.tone}>{result.text}</Notice>}
+  </div>
+}

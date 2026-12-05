@@ -8,6 +8,24 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · YouTube uploads, คุมเพลงจากแดชบอร์ด, Playlist, Automation builder, Control center**
+
+- **YouTube uploads**: กฎแจ้งเตือน YouTube มีช่อง "แจ้งคลิปใหม่ด้วย" ประกาศวิดีโอที่ไม่ใช่ไลฟ์ซึ่งเผยแพร่ภายใน 2 ชม. ใช้ quota เดิม (playlistItems + videos) ส่งครั้งเดียวต่อคลิป
+- **คุมคิวเพลงจากแดชบอร์ด** (หน้า Music): ดูเพลงที่เล่นและคิว 10 เพลงแรก กด Pause/Resume/Skip/Stop/Shuffle/Loop เพิ่มเพลง และลบเพลงในคิว
+  - คำสั่งผ่านตาราง `prism.music_commands` เดิม (origin = dashboard) ให้ Music Worker ทำ ต้องมี Manage Server และบอทต้องอยู่ในห้องเสียงอยู่แล้ว (แดชบอร์ดไม่สั่งบอทเข้าห้อง)
+- **Saved playlists**: เก็บได้ 20 รายการต่อเซิร์ฟเวอร์ รายการละ 25 เพลง กด Play เพื่อใส่ทั้งชุดลงคิว
+- **Visual automation builder**: Autoresponders แสดงเป็นขั้น When / Only if / Then เลื่อนลำดับขึ้นลงได้ และมี "Test a message" จำลองว่ากฎข้อไหนจะตอบ (กฎแรกที่ตรงชนะ เหมือน Worker)
+- **Control center**: ไม่สร้างหน้าใหม่ซ้ำกับ Overview ที่มีอยู่ เพิ่ม Forms เข้า Readiness report (ห้องตรวจ บทบาทอนุมัติต่ำกว่า Prism และแผงที่เผยแพร่แล้ว)
+- Migration ใหม่ **owner ต้อง apply บน Supabase** (ตรวจ Prod วันนี้: ยังไม่มีทั้ง 3 ไฟล์ รวม 0600 จากรอบก่อน):
+  - `20261205000600_prism_card_trades_and_forms.sql`
+  - `20261205000700_prism_youtube_uploads.sql` ก่อน apply กฎ YouTube เดิมทำงานต่อ แต่เปิด uploads แล้วบันทึกไม่ได้ (แจ้งเหตุผล)
+  - `20261205000800_prism_music_dashboard.sql` ก่อน apply แผงคุมเพลงและ playlist แจ้งว่าต้อง apply migration
+  - ต้อง deploy Music Worker ใหม่ด้วย จึงจะรับคำสั่งจากแดชบอร์ด
+
+ผลตรวจในเครื่อง: lint, typecheck, build ผ่าน · unit 198/198 · integration 126/126 (Postgres 16 ในเครื่อง) · worker tsc/build ผ่าน, test 44/44 · Discord API ถูก mock ในเทสต์ ยังไม่ได้ทดสอบในกิลด์จริง
+
+ยังไม่ทำ: AI summary (ต้องเลือก provider และ key) [รายละเอียด](docs/HANDOFF.md#round4-2026-12-05)
+
 **5 ธันวาคม 2026 · ปุ่มภาษาใน Dashboard** เพิ่ม EN/TH แบบไม่มีกรอบข้าง Sign out ทั้งหน้าเลือกเซิร์ฟเวอร์ แถบด้านข้าง และเมนูมือถือ ใช้ค่าภาษาร่วมกับ Navbar ตรวจ TypeScript, Production Build, ESLint, unit 194 รายการ และ Chromium ที่ 320, 390 และ 1440 px ด้วยบัญชีทดสอบในเครื่อง งานถัดไปคือตรวจหน้าจริงหลัง Vercel ปล่อยจาก `main` ด้วยบัญชี Discord ที่จัดการเซิร์ฟเวอร์ได้ [บันทึกงาน](docs/HANDOFF.md#dashboard-language)
 
 **5 ธันวาคม 2026 · Card trading และ Forms builder** (ตารางใหม่ตามที่เจ้าของอนุมัติ)

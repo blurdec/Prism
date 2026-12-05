@@ -14,6 +14,8 @@ export type ExternalRule = {
   channelId: string
   enabled: boolean
   template: NotificationTemplate
+  // YouTube only: also announce new uploads (not streams or premieres).
+  uploads: boolean
 }
 
 export type ExternalLiveEvent = {
@@ -22,7 +24,11 @@ export type ExternalLiveEvent = {
   streamId: string
   streamer: string
   title: string
+  // Upload alerts go only to accounts with uploads turned on; streamId is "up-<videoId>".
+  kind?: 'upload'
 }
+
+export const uploadPrefix = 'up-'
 
 export function sourceId(platform: ExternalPlatform, value: unknown) {
   if (typeof value !== 'string') return null
@@ -33,17 +39,20 @@ export function sourceId(platform: ExternalPlatform, value: unknown) {
 }
 
 export function parseExternalRule(value: unknown): ExternalRule | null {
-  if (!isRecord(value) || Object.keys(value).length !== 6) return null
+  const keys = Object.keys(value ?? {}).length
+  if (!isRecord(value) || (keys !== 6 && !(keys === 7 && 'uploads' in value))) return null
   const { platform, guildId, channelId, enabled } = value
+  const uploads = value.uploads ?? false
+  if (typeof uploads !== 'boolean' || (uploads && platform !== 'youtube')) return null
   if ((platform !== 'youtube' && platform !== 'tiktok') || !isSnowflake(guildId)
     || !isSnowflake(channelId) || typeof enabled !== 'boolean') return null
   const source = sourceId(platform, value.source)
   const template = parseDiscordMessageTemplate(value.template)
-  return source && template ? { platform, guildId, source, channelId, enabled, template } : null
+  return source && template ? { platform, guildId, source, channelId, enabled, template, uploads } : null
 }
 
 export function liveUrl(event: Pick<ExternalLiveEvent, 'platform' | 'source' | 'streamId'>) {
   return event.platform === 'youtube'
-    ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(event.streamId)
+    ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(event.streamId.startsWith(uploadPrefix) ? event.streamId.slice(uploadPrefix.length) : event.streamId)
     : 'https://www.tiktok.com/@' + encodeURIComponent(event.source) + '/live'
 }
