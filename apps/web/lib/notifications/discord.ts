@@ -156,6 +156,16 @@ export function discordNotificationPayload(template: NotificationTemplate, varia
   }
 }
 
+/**
+ * After a Discord 5xx or a network failure the message may or may not exist. Retrying is safe because every send
+ * uses the same nonce with enforce_nonce, so Discord returns the existing message instead of posting a second one.
+ * Retries come quickly (about 20 s, then 40 s) to stay inside Discord's nonce window, then the delivery is marked
+ * uncertain.
+ */
+export function unconfirmedRetry(attempts: number): TwitchDeliveryResult {
+  return attempts < 3 ? { state: 'pending', retryAfter: 20 * 2 ** (Math.max(1, attempts) - 1) } : { state: 'uncertain' }
+}
+
 export async function sendDiscordNotification(
   config: DiscordBotConfig, delivery: Pick<TwitchDelivery, 'guildId' | 'streamId' | 'channelId' | 'attempts'>,
   template: NotificationTemplate, variables: NotificationVariables, nonceScope?: string,
@@ -175,11 +185,11 @@ export async function sendDiscordNotification(
     }
     if (!response.ok) {
       await response.body?.cancel().catch(() => {})
-      return { state: response.status >= 500 ? 'uncertain' : 'failed' }
+      return response.status >= 500 ? unconfirmedRetry(delivery.attempts) : { state: 'failed' }
     }
     const sent: unknown = await response.json()
     return isRecord(sent) && isSnowflake(sent.id) ? { state: 'sent', discordMessageId: sent.id } : { state: 'uncertain' }
   } catch {
-    return { state: 'uncertain' }
+    return unconfirmedRetry(delivery.attempts)
   }
 }

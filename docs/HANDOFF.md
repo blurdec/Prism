@@ -6,6 +6,33 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · บอท Discord ส่วน E: Live alerts
+
+ผลตรวจก่อนเริ่ม:
+
+| ข้อในส่วน E | สถานะก่อนรอบนี้ | ที่อยู่ |
+| --- | --- | --- |
+| ดึงคิวแล้วโพสต์ หลายบัญชีต่อเซิร์ฟเวอร์ | มีแล้ว | `lib/notifications/delivery.ts`, `external-delivery.ts` |
+| กันส่งซ้ำ | มีแล้ว: PK ของ stream ใน `*_deliveries`, nonce + `enforce_nonce` | `lib/notifications/discord.ts` |
+| retry แบบ backoff | มีแค่ 429 (Retry-After, สูงสุด 5 ครั้ง) · **5xx และเน็ตหลุดไม่ลองใหม่** (`uncertain` ทันที) | `discord.ts` |
+| สิ่งที่เรียกงาน retry และ YouTube | **ไม่มี**: ต้องมี scheduler เรียก `/api/notifications/drain` แต่ไม่มี cron ในรีโปและ Production ไม่มี `CRON_SECRET` | — |
+| ผลส่งล่าสุดต่อบัญชี | มีแล้ว | `lib/notifications/delivery-history.ts` |
+| Needs setup ถ้ายังไม่ตั้ง credential | มีแล้ว (Needs attention: Live alert providers not configured) | `lib/dashboard/needs-attention.ts` |
+| `neon.social_alerts` กับ `prism_notifications` | `neon` ถูกลบแล้ว · `prism.social_alerts` เป็นตารางเก่าที่ตัวส่งไม่อ่าน ตัวนับ Active alerts อ่าน `prism_notifications` | — |
+
+ทำในรอบนี้:
+
+- `lib/notifications/drain.ts` `drainNotifications()` รวมงาน: ส่ง Twitch ที่ถึงเวลา, เช็ก YouTube 1 ช่องตาม quota, ส่ง YouTube/TikTok, ลบแถวหมดอายุ
+- `app/api/webhooks/community-tick/route.ts` เรียก `drainNotifications` ทุก tick (Member Worker ประมาณนาทีละครั้ง) งานอื่นใน tick ไม่กระทบถ้างานนี้ล้ม · `app/api/notifications/drain/route.ts` ใช้ฟังก์ชันเดียวกัน
+- `unconfirmedRetry` ใน `discord.ts`: 5xx หรือเน็ตหลุด ลองใหม่เมื่อ attempt 1 และ 2 (รอ 20 และ 40 วินาที) แล้วเป็น `uncertain` ใช้ nonce เดิมทุกครั้ง
+- เทสต์ `tests/live-alert-retry.integration.ts` 2 ข้อ (ลำดับ backoff, nonce เดิมทุกครั้ง, 4xx จบทันที)
+- README ขั้นที่ 5 ของ Live alerts: ใช้ Member Worker แทน scheduler ได้
+
+| รายการ | ตรวจแบบ | ผล |
+| --- | --- | --- |
+| lint, typecheck, unit 177, integration 89 (+1 ข้าม), build | local | PASS |
+| แจ้งเตือนจริงจาก Twitch/YouTube/TikTok | — | NOT CONFIGURED: ยังไม่ได้ทดสอบ live ต้องมี Member Worker ที่รันอยู่, `PRISM_MEMBER_EVENTS_TOKEN` และ credential ของแต่ละแพลตฟอร์ม |
+
 ## 5 ธันวาคม 2026 · บอท Discord ส่วน D: Roles & Channels
 
 ผลตรวจก่อนเริ่ม:
