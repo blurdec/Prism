@@ -6,6 +6,13 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · ลบ Rust worker
+
+- เจ้าของสั่งเลิกใช้ Rust: ลบ `apps/discord-bot` (Serenity) ทั้งหมด ส่วน "Discord Gateway ด้วย Rust" ด้านล่างเป็นประวัติ ใช้ไม่ได้แล้ว
+- Member Worker ไม่อ่าน `PRISM_RUST_MEMBER_GUILD_IDS` อีก จึงส่งเหตุการณ์เข้า–ออกของทุกกิลด์ ลบตัวแปรนี้ออกจาก compose, `.env.example` และคู่มือ Worker
+- ผลตรวจ local: voice-worker typecheck, build, test 31 ผ่าน ยังไม่ได้ทดสอบ live
+- เจ้าของต้องหยุดโปรเซส Rust บนโฮสต์ ลบตัวแปรออกจาก env ของ Member Worker และ deploy Worker รุ่นนี้
+
 ## 5 ธันวาคม 2026 · บอท Discord ส่วน A: ฐานรากของ Worker
 
 ผลตรวจก่อนเริ่ม (อ่านจากโค้ดบน main `a0f4e12`):

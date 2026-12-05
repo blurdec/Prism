@@ -12,7 +12,7 @@ import {
   FeatureGate, FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readOutcome, roleChanges, voiceForward, watchedAuditActions,
 } from './member-relay.js'
 
-const { token, relaySecret, origin, rustMemberGuilds, messageContent } = readMemberConfig(process.env)
+const { token, relaySecret, origin, messageContent } = readMemberConfig(process.env)
 // Message text in server logs needs Discord's privileged Message Content intent. Leave it off to log
 // edits and deletions without their text.
 const endpoint = new URL('/api/webhooks/member-events', origin)
@@ -75,7 +75,6 @@ async function send(guildId: string, server: string, changes: Record<string, unk
 
 function memberEvent(member: GuildMember | PartialGuildMember, kind: 'join' | 'leave') {
   const { user, guild } = member
-  if (rustMemberGuilds.has(guild.id)) return
   const id = kind === 'join' && member.joinedTimestamp ? user.id + ':' + member.joinedTimestamp : randomUUID()
   void send(guild.id, guild.name, {
     kind, id, userId: user.id, username: user.globalName ?? user.username,

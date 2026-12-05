@@ -10,9 +10,8 @@ const valid = {
 }
 
 test('reads a valid Member Worker environment', () => {
-  const config = readMemberConfig({ ...valid, PRISM_RUST_MEMBER_GUILD_IDS: ' 123456789012345678 ,', PRISM_MEMBER_MESSAGE_CONTENT: 'true' })
+  const config = readMemberConfig({ ...valid, PRISM_MEMBER_MESSAGE_CONTENT: 'true' })
   assert.equal(config.origin, 'https://prism.example')
-  assert.deepEqual([...config.rustMemberGuilds], ['123456789012345678'])
   assert.equal(config.messageContent, true)
   assert.equal(readMemberConfig(valid).messageContent, false)
 })
@@ -24,7 +23,6 @@ test('rejects a Member Worker environment that would fail later or leak credenti
     { PRISM_MEMBER_EVENTS_ORIGIN: 'http://prism.example' },
     { PRISM_MEMBER_EVENTS_ORIGIN: 'https://user:pass@prism.example' },
     { PRISM_MEMBER_EVENTS_ORIGIN: 'not a url' },
-    { PRISM_RUST_MEMBER_GUILD_IDS: '123,abc' },
     { PRISM_MEMBER_MESSAGE_CONTENT: 'yes' },
   ]
   for (const change of bad) assert.throws(() => readMemberConfig({ ...valid, ...change }), Error, JSON.stringify(Object.keys(change)))
