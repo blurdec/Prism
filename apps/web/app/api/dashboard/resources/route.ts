@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
       if (safety === undefined) return fail(503, 'Could not check protected roles. Try again.')
       immunityRoleIds = safety?.immunityRoles.roleIds ?? []
     }
-    await changeDiscordResource({ discordBotId: auth.clientId, discordBotToken }, guild.id, viewer.id, change, { immunityRoleIds })
+    const saved = await changeDiscordResource({ discordBotId: auth.clientId, discordBotToken }, guild.id, viewer.id, change, { immunityRoleIds })
     if (database && change.kind === 'moderation') {
       const type = caseTypeFor(change.action, change.minutes)
       const recorded = await recordAudit(database, guild.id, guild.name, { actorId: viewer.id, eventType: 'moderation.' + type,
@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
       await recordAudit(database, guild.id, guild.name, { actorId: viewer.id, ...resourceAuditEntry(change) })
         .catch(() => console.error('Prism could not record a role or channel change.'))
     }
+    if (saved.name !== undefined) return Response.json({ name: saved.name }, { status: 200, headers: { 'Cache-Control': 'no-store' } })
     return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     if (error instanceof ResourceError) return fail(error.status, error.message)

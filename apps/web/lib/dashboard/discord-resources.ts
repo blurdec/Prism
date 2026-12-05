@@ -28,16 +28,27 @@ async function write(config: DiscordBotConfig, path: string, actorId: string, me
     headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': encodeURIComponent(`${via} by Discord user ${actorId}${reason ? ': ' + reason : ''}`) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   })
+  // Keep Discord's reply on success: for creates and renames it holds the name Discord actually saved.
+  if (response.ok) return response.status === 204 ? null : await response.json().catch(() => null) as unknown
   await response.body?.cancel().catch(() => {})
-  if (response.ok) return
   if (response.status === 429) throw new ResourceError(429, 'Discord is limiting requests. Refresh before retrying.')
   if (response.status === 403 || response.status === 404) throw new ResourceError(response.status, 'Discord denied the operation or the resource was removed.')
   if (response.status === 400) throw new ResourceError(409, 'Discord rejected the change. Check the resource and try again.')
   throw new ResourceError(502, 'Discord could not confirm the change. Refresh before retrying.')
 }
 
+/**
+ * Applies a dashboard or slash-command change in Discord. Returns the name Discord saved for creates, renames and
+ * edits (Discord may lowercase or replace characters), so the caller can confirm what was stored.
+ */
 export async function changeDiscordResource(config: DiscordBotConfig, guildId: string, actorId: string, change: ResourceChange,
-  options: { immunityRoleIds?: string[]; via?: string } = {}) {
+  options: { immunityRoleIds?: string[]; via?: string } = {}): Promise<{ name?: string }> {
+  const saved = await applyResourceChange(config, guildId, actorId, change, options)
+  return isRecord(saved) && typeof saved.name === 'string' && 'name' in change ? { name: saved.name } : {}
+}
+
+async function applyResourceChange(config: DiscordBotConfig, guildId: string, actorId: string, change: ResourceChange,
+  options: { immunityRoleIds?: string[]; via?: string }): Promise<unknown> {
   const context = await readChannelPermissionContext(config, guildId, actorId)
   if (!context) throw new ResourceError(403, 'Prism or your account cannot access this server.')
   const roles = roleList(context.roles)

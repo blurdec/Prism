@@ -6,6 +6,30 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · บอท Discord ส่วน D: Roles & Channels
+
+ผลตรวจก่อนเริ่ม:
+
+| ข้อในส่วน D | สถานะก่อนรอบนี้ | ที่อยู่ |
+| --- | --- | --- |
+| Button roles: ปุ่ม, เพิ่ม/ถอนยศ, กันยศที่ให้ไม่ได้, ตอบ ephemeral | มีแล้ว (ปุ่มเซ็น HMAC, ยศต้องไม่มีสิทธิ์พิเศษ ไม่ใช่ยศที่ใช้ใน channel overwrite และต่ำกว่ายศบอท) · **ไม่มี** X-Audit-Log-Reason | `lib/discord/button-roles.ts`, `lib/discord/handler.ts` |
+| ยศ/ห้อง: อ่านจริงและแก้ไข, rename cooldown | มีแล้ว | `lib/dashboard/discord-resources.ts`, `channel-cooldown.ts` |
+| อ่านชื่อที่ Discord ตอบกลับหลังแก้ | **ไม่มี** (ทิ้ง response body) | — |
+| Embed: ส่งลงห้องที่เลือก เช็กสิทธิ์ก่อน | มีแล้ว พร้อมกันส่งซ้ำ | `lib/embeds/http.ts` |
+
+ทำในรอบนี้:
+
+- `changeDiscordResource` คืน `{ name }` ที่ Discord บันทึกสำหรับการสร้าง เปลี่ยนชื่อ และแก้ไข · route `/api/dashboard/resources` ตอบ 200 `{ name }` แทน 204 เมื่อมีชื่อ · `resource-editor.tsx` แจ้งชื่อจริงเมื่อไม่ตรงกับที่พิมพ์
+- `button-roles.ts` ใส่ X-Audit-Log-Reason ตอนให้/ถอนยศจากปุ่ม
+- เทสต์ใหม่ใน `tests/discord-resources.integration.ts` (Discord คืนชื่อ `team-chat` จากที่ขอ `Team Chat`)
+
+ไม่ได้ทำ: แก้ข้อความ embed ที่โพสต์ไปแล้ว (ต้องมีรายการข้อความที่ส่งและ UI ใหม่ ถ้าต้องการให้สั่งเป็นงานแยก)
+
+| รายการ | ตรวจแบบ | ผล |
+| --- | --- | --- |
+| lint, typecheck, unit 177, integration 87 (+1 ข้าม), build | local | PASS |
+| ทดสอบกับ Discord จริง | — | NOT CONFIGURED: ยังไม่ได้ทดสอบ live |
+
 ## 5 ธันวาคม 2026 · บอท Discord ส่วน C: Moderation
 
 ผลตรวจก่อนเริ่ม:

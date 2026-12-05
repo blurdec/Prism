@@ -110,6 +110,7 @@ export async function changeButtonRole(config: DiscordBotConfig, secret: string,
   if (!eligible?.some(role => role.id === button.roleId)) return 'unavailable'
   const response = await discordFetch(config, `/guilds/${guildId}/members/${userId}/roles/${button.roleId}`, {
     method: button.action === 'add' ? 'PUT' : 'DELETE',
+    headers: { 'X-Audit-Log-Reason': encodeURIComponent('Prism button role: member ' + (button.action === 'add' ? 'took' : 'removed') + ' the role') },
   })
   await response.body?.cancel().catch(() => {})
   return response.ok ? button.action === 'add' ? 'added' : 'removed' : 'unavailable'

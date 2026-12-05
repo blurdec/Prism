@@ -68,7 +68,11 @@ export function ResourceEditor(props: Props) {
         setResult({ ok: false, message: data?.error ?? 'Unable to change this Discord resource.' })
         return
       }
-      setResult({ ok: true, message: 'Discord confirmed the change.' })
+      // Discord may store a different name (text channels are lowercased and spaces become dashes).
+      const saved = response.status === 200 ? await response.json().catch(() => null) as { name?: unknown } | null : null
+      const requested = 'name' in change ? change.name : null
+      setResult({ ok: true, message: typeof saved?.name === 'string' && requested !== null && saved.name !== requested
+        ? `Discord confirmed the change and saved the name as “${saved.name}”.` : 'Discord confirmed the change.' })
       if (remove) setTarget('')
       router.refresh()
     } catch {

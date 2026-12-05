@@ -91,3 +91,21 @@ test('checks hierarchy, permissions, destination guild and name before modifying
   assert.equal(writes.length, 3)
 
 })
+
+test('returns the name Discord saved, which can differ from the requested one', async t => {
+  t.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
+    const { pathname } = new URL(input)
+    if (init?.method === 'POST' && pathname === root + '/channels') return Response.json({ id: ids.channel, name: 'team-chat', type: 0 })
+    if (pathname === root) return Response.json({ owner_id: ids.owner })
+    if (pathname === root + '/roles') return Response.json([
+      { id: ids.guild, name: '@everyone', position: 0, managed: false, permissions: '0' },
+      { id: ids.actorRole, name: 'Admin assistant', position: 9, managed: false, permissions: allow.toString() },
+      { id: ids.botRole, name: 'Prism', position: 8, managed: true, permissions: allow.toString() },
+    ])
+    if (pathname === root + '/members/' + ids.viewer) return Response.json({ roles: [ids.actorRole] })
+    if (pathname === root + '/members/' + ids.bot) return Response.json({ roles: [ids.botRole] })
+    return new Response(null, { status: 404 })
+  })
+  const saved = await changeDiscordResource(config, ids.guild, ids.viewer, { kind: 'channel-create', name: 'Team Chat', type: 0, parentId: null })
+  assert.deepEqual(saved, { name: 'team-chat' })
+})
