@@ -4,6 +4,22 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="gap-audit-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Complete feature gap audit (รอบ 1)
+
+- Matrix รายเมนูและรายการ env: [FEATURE-MATRIX-2026-12-05.md](FEATURE-MATRIX-2026-12-05.md)
+- **Rays**:
+  - `Autoresponder` มีฟิลด์ `enabled`, `ignoredChannelIds`, `requiredRoleIds`, `ignoredRoleIds` และ match `ends`
+  - parser รับทั้งรูปแบบเดิม 7 คีย์และรูปแบบใหม่ 11 คีย์
+  - ฟังก์ชัน `triggerHits` / `ruleApplies` ใช้ร่วมกันระหว่างตัวทดสอบในแดชบอร์ดกับ runtime
+  - worker `matchTrigger` รับบทบาทของผู้ส่ง และ `readMessageRules` รับรายการเงื่อนไขที่ไม่มี (จาก dashboard รุ่นเก่า)
+- ถัดไป:
+  - deploy worker
+  - ตั้ง env ตาม matrix
+  - ทดสอบในกิลด์จริงตามลำดับ: A → W → S → M → K
+  - ทำ competitor research จากเซสชันที่เข้าถึงเว็บของคู่แข่งได้
+
 <a id="reconcile-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · Reconcile migration, AI community summary

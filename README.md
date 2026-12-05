@@ -8,6 +8,19 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · Complete feature gap audit (รอบ 1)** ตรวจ 51 เมนูตามโค้ดและ Production แล้วสรุปใน [Feature matrix](docs/FEATURE-MATRIX-2026-12-05.md)
+
+- **ข้อสรุปหลัก**: ระบบที่ใช้ Vercel + Interactions อย่างเดียวพร้อมทดสอบจริง ส่วนเมนูที่ต้องพึ่ง Member Worker, scheduler, Music Worker หรือ key ภายนอกยังใช้บน Production ไม่ได้ (ประมาณ 22 เมนู)
+- **Rays · Autoresponders** (ไม่เปลี่ยน layout ใช้ Toggle/Checklist เดิม):
+  - เพิ่ม Ends with, เปิด/ปิดรายกฎ, ห้องที่ยกเว้น, บทบาทที่ต้องมี และบทบาทที่ยกเว้น
+  - ตรวจทั้งใน worker (ก่อนเลือกกฎ) และฝั่ง server
+  - กฎเก่าโหลดได้ตามเดิม ไม่มี migration
+  - ต้อง deploy Member Worker รุ่นนี้ก่อนใช้ Ends with
+  - ยังไม่ทำ regex (กัน ReDoS ไม่ได้ใน Node) และ embed reply
+- **Competitor research**: เซสชันนี้เข้าเอกสารของ Carl-bot/Dyno/MEE6/Xenon ไม่ได้ (network บล็อก) จึงยังไม่ได้เทียบจากเอกสารทางการ
+
+ผลตรวจ: lint, typecheck, build ผ่าน · unit 203/203 · integration 129/129 (Postgres ในเครื่อง) · worker 45/45 + build · ยังไม่ได้ทดสอบในกิลด์จริง
+
 **5 ธันวาคม 2026 · Reconcile migration, Production DB และ AI community summary** (ตาม Updated Audit Findings)
 
 - **Migration history**: เทียบ `supabase/migrations` กับประวัติบน Production (ชื่อเวอร์ชันบน Prod เป็นเวลาที่ apply จริง ไม่ตรงชื่อไฟล์) พบ 5 ไฟล์ที่ไม่เคย apply: `20261205000200` (greetings `last_delivery` ซึ่งโค้ดใช้อยู่แล้ว), `0500` (index FK), `0600`, `0700`, `0800`
