@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defaultCommunity, type CommunitySettings } from '../lib/community/settings'
 import { permissionBits as p } from '../lib/discord/permissions'
-import { evaluateReadiness, readinessSummary, readInteractions, readIntents, type Platform, type ReadinessInput } from '../lib/dashboard/readiness'
+import { evaluateReadiness, musicWorkerState, readinessSummary, readInteractions, readIntents, type Platform, type ReadinessInput } from '../lib/dashboard/readiness'
 import { defaultSafety } from '../lib/safety/settings'
 
 const id = (n: number) => String(1600000000000000000n + BigInt(n))
@@ -28,7 +28,7 @@ const channels = [
   { id: lobby, name: 'Join to create', type: 2, permission_overwrites: [] },
   { id: category, name: 'Chambers', type: 4, permission_overwrites: [] },
 ]
-const platform: Platform = { interactions: 'ok', intents: { members: true, messageContent: true }, memberWorker: 'online', database: true }
+const platform: Platform = { interactions: 'ok', intents: { members: true, messageContent: true }, memberWorker: 'online', musicWorker: 'online', database: true }
 
 function community(change: (settings: CommunitySettings) => void) {
   const settings = defaultCommunity()
@@ -40,7 +40,7 @@ function input(overrides: Partial<ReadinessInput> = {}, botPermissions = mask('M
   return {
     platform,
     guild: { guildId, botId, ownerId: id(99), roles: roles(botPermissions), botRoles: [botRole], channels },
-    safety: defaultSafety(), community: defaultCommunity(), greetings: [],
+    safety: defaultSafety(), community: defaultCommunity(), greetings: [], musicEnabled: false,
     ...overrides,
   }
 }
@@ -48,7 +48,7 @@ const find = (result: ReturnType<typeof evaluateReadiness>, moduleId: string) =>
 
 test('empty settings report every module as off, never as ready', () => {
   const result = evaluateReadiness(input({ safety: null, community: null }))
-  assert.equal(result.length, 19)
+  assert.equal(result.length, 20)
   assert.ok(result.every(module => module.status === 'off' && !module.enabled))
   assert.deepEqual(readinessSummary(result), { ready: 0, needsSetup: 0, cantCheck: 0, off: result.length })
 })
@@ -151,4 +151,26 @@ test('reads the Interactions endpoint and privileged intents from the Discord ap
   assert.deepEqual(readIntents({ flags: (1 << 15) | (1 << 18) }), { members: true, messageContent: true })
   assert.deepEqual(readIntents({ flags: 0 }), { members: false, messageContent: false })
   assert.deepEqual(readIntents(undefined), { members: null, messageContent: null })
+})
+
+test('Music is ready only when the Music Worker reports a verified Lavalink node and Prism can connect and speak', () => {
+  const voice = mask('CONNECT', 'SPEAK')
+  assert.equal(find(evaluateReadiness(input()), 'music').status, 'off')
+  assert.equal(find(evaluateReadiness(input({ musicEnabled: true }, voice)), 'music').status, 'ready')
+  for (const musicWorker of ['connecting', 'not-reported', 'stale', 'waiting', 'unconfigured'] as const) {
+    const result = find(evaluateReadiness({ ...input({ musicEnabled: true }, voice), platform: { ...platform, musicWorker } }), 'music')
+    assert.equal(result.status, 'needs-setup', musicWorker)
+  }
+  const silent = find(evaluateReadiness(input({ musicEnabled: true }, mask('CONNECT'))), 'music')
+  assert.equal(silent.status, 'needs-setup')
+  assert.equal(silent.checks.find(check => check.label === 'Prism: Speak')?.state, 'fail')
+})
+
+test('maps the gateway report to the Music Worker state', () => {
+  const live = { mode: 'live' as const, checkedAt: '2026-12-05T00:00:00.000Z', shardCount: 1, shards: [] }
+  assert.equal(musicWorkerState(live), 'not-reported')
+  assert.equal(musicWorkerState({ ...live, music: { lavalink: 'connecting' } }), 'connecting')
+  assert.equal(musicWorkerState({ ...live, music: { lavalink: 'ready' } }), 'online')
+  assert.equal(musicWorkerState({ ...live, mode: 'stale' }), 'stale')
+  assert.equal(musicWorkerState({ mode: 'waiting' }), 'waiting')
 })

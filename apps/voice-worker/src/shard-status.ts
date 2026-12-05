@@ -1,6 +1,10 @@
 import { Events, Status, type Client } from 'discord.js'
+import { log } from './log.js'
 
-export function startShardReporter(client: Client) {
+export type MusicState = 'ready' | 'connecting'
+
+/** `music` reports whether this worker's Lavalink node is verified, so the dashboard can show Music readiness. */
+export function startShardReporter(client: Client, music?: () => MusicState) {
   const origin = process.env.PRISM_SHARD_STATUS_ORIGIN
   const token = process.env.PRISM_SHARD_STATUS_TOKEN
   if (!origin && !token) return () => {}
@@ -12,7 +16,7 @@ export function startShardReporter(client: Client) {
       || !token || !/^[a-f0-9]{64}$/i.test(token)) throw new Error('Invalid shard reporter configuration')
     endpoint = new URL('/api/status/shards', base)
   } catch {
-    console.warn('Prism shard reporting is disabled. Check the status origin and token.')
+    log.warn('Prism shard reporting is disabled. Check the status origin and token.')
     return () => {}
   }
 
@@ -41,13 +45,13 @@ export function startShardReporter(client: Client) {
       const response = await fetch(endpoint, {
         method: 'POST', redirect: 'error',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shardCount, shards }),
+        body: JSON.stringify(music ? { shardCount, shards, music: { lavalink: music() } } : { shardCount, shards }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]),
       })
       if (!response.ok) throw new Error('Shard snapshot rejected')
       failed = false
     } catch {
-      if (!failed && !controller.signal.aborted) console.warn('Prism could not publish its Gateway shard health.')
+      if (!failed && !controller.signal.aborted) log.warn('Prism could not publish its Gateway shard health.')
       failed = true
     } finally {
       pending = false

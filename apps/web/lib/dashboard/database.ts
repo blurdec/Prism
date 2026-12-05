@@ -87,6 +87,14 @@ export async function readGuildDashboard(config: DashboardConfig, guildId: strin
   }
 }
 
+/** Dashboard Settings → Music, without the stats query. A server Prism has never seen is off. */
+export async function readMusicEnabled(config: DashboardConfig, guildId: string) {
+  const [row] = await database(config)<{ enabled: boolean | null }[]>`
+    select (settings_json->>'musicEnabled')::boolean as enabled from neon.guilds where guild_id = ${guildId}::neon.snowflake
+  `.signal(AbortSignal.timeout(2500))
+  return row?.enabled === true
+}
+
 export async function updateGuildDashboardSettings(config: DashboardConfig, guildId: string, userId: string, changes: Partial<DashboardSettings>) {
   const sql = database(config)
   const [row] = await sql<{ settings_json: unknown }[]>`

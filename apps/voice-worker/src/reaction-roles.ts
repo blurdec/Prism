@@ -1,4 +1,5 @@
 import { Events, type Client } from 'discord.js'
+import { log } from './log.js'
 import { RateWindows } from './member-relay.js'
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -42,7 +43,7 @@ export function registerReactionRoles(client: Client, origin: string, token: str
       }).catch(() => null)
       let result = await relay()
       if (!result || result.status === 502) result = await relay()
-      if (!result || !result.ok) console.warn('Prism reaction role event could not be processed.')
+      if (!result || !result.ok) log.warn('Prism reaction role event could not be processed.')
     }).finally(() => {
       queued--
       if (pending.get(key) === work) pending.delete(key)

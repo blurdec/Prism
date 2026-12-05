@@ -1,4 +1,6 @@
 import { registerReactionRoles } from './reaction-roles.js'
+import { readMemberConfig } from './config.js'
+import { log } from './log.js'
 import { randomUUID } from 'node:crypto'
 import { startVoiceXp } from './voice-xp.js'
 import {
@@ -10,17 +12,10 @@ import {
   FeatureGate, FollowUps, LogGate, MessageGate, RateWindows, clipText, eventKey, matchTrigger, readOutcome, roleChanges, voiceForward, watchedAuditActions,
 } from './member-relay.js'
 
-const token = process.env.DISCORD_BOT_TOKEN?.trim()
-const relaySecret = process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim()
-const origin = process.env.PRISM_MEMBER_EVENTS_ORIGIN?.trim()
-// Match the Rust allowlist so only one worker handles joins and departures per guild.
-const rustMemberGuilds = new Set(process.env.PRISM_RUST_MEMBER_GUILD_IDS?.split(',').map(id => id.trim()))
+const { token, relaySecret, origin, rustMemberGuilds, messageContent } = readMemberConfig(process.env)
 // Message text in server logs needs Discord's privileged Message Content intent. Leave it off to log
 // edits and deletions without their text.
-const messageContent = process.env.PRISM_MEMBER_MESSAGE_CONTENT?.trim() === 'true'
-if (!token || !relaySecret || relaySecret.length < 32 || !origin) throw new Error('Configure the Discord bot and member events relay.')
 const endpoint = new URL('/api/webhooks/member-events', origin)
-if (endpoint.protocol !== 'https:') throw new Error('Member events relay requires HTTPS.')
 
 // Voice states (Chambers), reactions (Starboard) and moderation (audit log entries for Anti-nuke) are not privileged.
 const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages,
@@ -57,10 +52,10 @@ async function send(guildId: string, server: string, changes: Record<string, unk
     })
     let response = await post().catch(() => null)
     if (!response || response.status === 502) response = await post().catch(() => null)
-    if (!response) return console.warn('Prism could not connect to the member relay.')
-    if ([401, 503].includes(response.status)) return console.warn('Prism member relay is unavailable or misconfigured.')
+    if (!response) return log.warn('Prism could not connect to the member relay.')
+    if ([401, 503].includes(response.status)) return log.warn('Prism member relay is unavailable or misconfigured.')
     const outcome = readOutcome(await response.json().catch(() => null))
-    if (!response.ok) console.warn('Prism could not confirm a member message delivery.')
+    if (!response.ok) log.warn('Prism could not confirm a member message delivery.')
     if (!outcome) return
     gate.remember(guildId, outcome.logEvents)
     if (outcome.messages) messageGate.remember(guildId, outcome.messages)
@@ -72,7 +67,7 @@ async function send(guildId: string, server: string, changes: Record<string, unk
       })
     }
   } catch {
-    console.warn('Prism could not connect to the member relay.')
+    log.warn('Prism could not connect to the member relay.')
   } finally {
     inFlight--
   }
@@ -223,12 +218,12 @@ client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => {
 const tickEndpoint = new URL('/api/webhooks/community-tick', origin)
 const tick = setInterval(() => {
   void fetch(tickEndpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { Authorization: 'Bearer ' + relaySecret, 'X-Prism-Member-Gateway': client.isReady() ? 'connected' : 'disconnected' } })
-    .then(response => { if (!response.ok && response.status !== 503) console.warn('Prism giveaway check failed.') })
-    .catch(() => console.warn('Prism could not reach the giveaway check.'))
+    .then(response => { if (!response.ok && response.status !== 503) log.warn('Prism giveaway check failed.') })
+    .catch(() => log.warn('Prism could not reach the giveaway check.'))
 }, 60_000)
 tick.unref()
 
-client.once(Events.ClientReady, () => console.info('Prism member worker connected.'))
-client.on(Events.Error, () => console.warn('Prism member gateway reported an error.'))
+client.once(Events.ClientReady, () => log.info('Prism member worker connected.'))
+client.on(Events.Error, () => log.warn('Prism member gateway reported an error.'))
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { followUps.clear(); starDebounce.clear(); stopVoiceXp(); clearInterval(tick); void client.destroy() })
-await client.login(token).catch(() => { console.error('Prism could not sign in to the member gateway.'); process.exitCode = 1 })
+await client.login(token).catch(() => { log.error('Prism could not sign in to the member gateway.'); process.exitCode = 1 })

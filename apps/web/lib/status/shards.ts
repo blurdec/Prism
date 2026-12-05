@@ -5,9 +5,12 @@ export type Shard = {
   servers: number
 }
 
+/** Reported only by the Music Worker: whether its Lavalink node is connected and verified. */
+export type MusicReport = { lavalink: 'ready' | 'connecting' }
+
 export type ShardReport =
   | { mode: 'unconfigured' | 'waiting' | 'unavailable' }
-  | { mode: 'live' | 'stale'; checkedAt: string; shardCount: number; shards: Shard[] }
+  | { mode: 'live' | 'stale'; checkedAt: string; shardCount: number; shards: Shard[]; music?: MusicReport }
 
 const maxShards = 1024
 
@@ -30,7 +33,11 @@ export function parseShardSnapshot(value: unknown) {
     ids.add(id)
     rows.push({ id, connected, latencyMs, servers })
   }
-  return { shardCount, shards: rows.sort((a, b) => a.id - b.id) }
+  const result = { shardCount, shards: rows.sort((a, b) => a.id - b.id) }
+  if (!('music' in value) || value.music === undefined) return result
+  const music = value.music
+  if (!music || typeof music !== 'object' || !('lavalink' in music) || (music.lavalink !== 'ready' && music.lavalink !== 'connecting')) return null
+  return { ...result, music: { lavalink: music.lavalink } satisfies MusicReport }
 }
 
 export function shardForServer(value: string, shardCount: number) {

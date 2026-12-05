@@ -19,3 +19,11 @@ test('validates shard reports and strips fields outside the public status schema
   assert.equal(parseShardSnapshot({ shardCount: 1, shards: [second] }), null)
   assert.equal(parseShardSnapshot({ shardCount: 1, shards: [{ ...first, latencyMs: 50 }] }), null)
 })
+
+test('accepts the Music Worker Lavalink state and rejects anything else', () => {
+  const shard = { id: 0, connected: true, latencyMs: 40, servers: 1 }
+  assert.deepEqual(parseShardSnapshot({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', host: 'private' } }),
+    { shardCount: 1, shards: [shard], music: { lavalink: 'ready' } })
+  assert.equal(parseShardSnapshot({ shardCount: 1, shards: [shard], music: { lavalink: 'up' } }), null)
+  assert.equal(parseShardSnapshot({ shardCount: 1, shards: [shard], music: null }), null)
+})

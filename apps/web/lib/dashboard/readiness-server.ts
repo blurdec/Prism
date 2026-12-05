@@ -9,7 +9,9 @@ import { isSnowflake } from '@/types/discord'
 import { dashboardConfig, discordOAuthConfig } from './config'
 import { getMemberWorkerState } from './member-worker-health'
 import type { CheckResult } from './needs-attention'
-import { evaluateReadiness, readInteractions, readIntents, type ModuleReadiness } from './readiness'
+import { evaluateReadiness, musicWorkerState, readInteractions, readIntents, type ModuleReadiness } from './readiness'
+import { readShardReport } from '@/lib/status/shard-database'
+import { readMusicEnabled } from './database'
 
 function botConfig(): DiscordBotConfig | null {
   const discordBotId = process.env.DISCORD_APPLICATION_ID?.trim()
@@ -19,13 +21,13 @@ function botConfig(): DiscordBotConfig | null {
 
 const quiet = <T,>(promise: Promise<T>) => promise.catch(() => undefined)
 
-/** Read-only go-live check for one server. Five Discord reads and three settings reads per request. */
+/** Read-only go-live check for one server. Five Discord reads, four settings reads and the gateway report per request. */
 export const getReadiness = cache(async (guildId: string): Promise<CheckResult<ModuleReadiness[]>> => {
   const bot = botConfig()
   if (!bot) return { state: 'unconfigured' }
   const config = dashboardConfig()
   try {
-    const [application, guild, roles, member, channels, memberWorker, safety, community, greetings] = await Promise.all([
+    const [application, guild, roles, member, channels, memberWorker, safety, community, greetings, shardReport, musicEnabled] = await Promise.all([
       quiet(discordRead(bot, '/applications/@me')),
       discordRead(bot, `/guilds/${guildId}`),
       discordRead(bot, `/guilds/${guildId}/roles`),
@@ -35,6 +37,8 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
       config ? quiet(readSafetySettings(config, guildId)) : undefined,
       config ? quiet(readCommunitySettings(config, guildId)) : undefined,
       config ? quiet(readGreetings(config, guildId)) : undefined,
+      readShardReport(),
+      config ? quiet(readMusicEnabled(config, guildId)) : undefined,
     ])
     if (!isRecord(guild) || !Array.isArray(roles) || !isRecord(member) || !Array.isArray(member.roles) || !Array.isArray(channels))
       return { state: 'unavailable' }
@@ -45,10 +49,11 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
           interactions: readInteractions(application, discordOAuthConfig()?.origin ?? null),
           intents: readIntents(application),
           memberWorker,
-          database: !!config && safety !== undefined && community !== undefined && greetings !== undefined,
+          musicWorker: musicWorkerState(shardReport),
+          database: !!config && safety !== undefined && community !== undefined && greetings !== undefined && musicEnabled !== undefined,
         },
         guild: { guildId, botId: bot.discordBotId, ownerId: guild.owner_id, roles, botRoles: member.roles, channels },
-        safety: safety ?? null, community: community ?? null, greetings: greetings ?? [],
+        safety: safety ?? null, community: community ?? null, greetings: greetings ?? [], musicEnabled: musicEnabled ?? false,
       }),
     }
   } catch {

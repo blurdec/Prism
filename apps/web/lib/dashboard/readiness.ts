@@ -6,6 +6,7 @@ import type { Greeting } from '../greetings/template'
 import type { SafetySettings } from '../safety/settings'
 import { highestRole, memberGuildPermissions, roleAbove, roleList, type HierarchyRole } from './role-hierarchy'
 import type { MemberWorkerState } from './member-worker-health'
+import type { ShardReport } from '../status/shards'
 
 // Wave 4: go-live readiness. One pure evaluation of every Wave 0–3 module against the server's real
 // Discord state (Prism's permissions, role order, channels) and the platform (Interactions endpoint,
@@ -20,10 +21,20 @@ export type InteractionsState = 'ok' | 'unset' | 'mismatch' | 'unknown'
 /** null means the application could not be read, so the intent is unknown. */
 export type IntentState = { members: boolean | null; messageContent: boolean | null }
 
+/** From the Music Worker's gateway report. `not-reported` means a gateway report without Lavalink state (an older worker). */
+export type MusicWorkerState = 'unconfigured' | 'waiting' | 'unavailable' | 'stale' | 'not-reported' | 'connecting' | 'online'
+
+export function musicWorkerState(report: ShardReport): MusicWorkerState {
+  if (report.mode !== 'live') return report.mode
+  if (!report.music) return 'not-reported'
+  return report.music.lavalink === 'ready' ? 'online' : 'connecting'
+}
+
 export type Platform = {
   interactions: InteractionsState
   intents: IntentState
   memberWorker: MemberWorkerState
+  musicWorker: MusicWorkerState
   database: boolean
 }
 
@@ -42,6 +53,8 @@ export type ReadinessInput = {
   safety: SafetySettings | null
   community: CommunitySettings | null
   greetings: Greeting[]
+  /** Dashboard Settings → Music. */
+  musicEnabled: boolean
 }
 
 // Discord application flags for privileged gateway intents (full or limited approval both count).
@@ -81,7 +94,7 @@ const labels: Partial<Record<Permission, string>> = {
   VIEW_CHANNEL: 'View Channel', SEND_MESSAGES: 'Send Messages', EMBED_LINKS: 'Embed Links', READ_MESSAGE_HISTORY: 'Read Message History',
   MANAGE_MESSAGES: 'Manage Messages', MANAGE_CHANNELS: 'Manage Channels', MANAGE_ROLES: 'Manage Roles', MOVE_MEMBERS: 'Move Members',
   VIEW_AUDIT_LOG: 'View Audit Log', MODERATE_MEMBERS: 'Timeout Members', KICK_MEMBERS: 'Kick Members', BAN_MEMBERS: 'Ban Members',
-  MANAGE_GUILD: 'Manage Server', CONNECT: 'Connect',
+  MANAGE_GUILD: 'Manage Server', CONNECT: 'Connect', SPEAK: 'Speak',
 }
 const label = (permission: Permission) => labels[permission] ?? permission
 
@@ -259,6 +272,22 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     worker('audit log entries are watched'), guildPermission('VIEW_AUDIT_LOG', 'to read the audit log'),
     ...(antiNuke?.mode === 'strip' ? [guildPermission('MANAGE_ROLES', 'to remove dangerous roles')] : []),
     ...channel(antiNuke?.logChannelId, 'Alert', [0, 5], text),
+  ])
+  // ---- Music (Lavalink Worker) ----
+  const musicWorker = (): ReadinessCheck => {
+    const state = platform.musicWorker
+    if (state === 'online') return { label: 'Music Worker and Lavalink online', state: 'pass' }
+    if (state === 'unavailable') return { label: 'Music Worker status', state: 'unknown', fix: 'The dashboard could not read the Music Worker status. Reload to try again.' }
+    const reason = state === 'unconfigured' ? 'Gateway status reporting is not set up (PRISM_SHARD_STATUS_TOKEN).'
+      : state === 'waiting' ? 'No report from the Music Worker yet.'
+      : state === 'stale' ? 'The last Music Worker report is older than 90 seconds.'
+      : state === 'not-reported' ? 'The running worker does not report Lavalink. Deploy the current Music Worker.'
+      : 'The Music Worker is connected to Discord but its Lavalink node is not ready.'
+    return { label: 'Music Worker and Lavalink online', state: 'fail', fix: `${reason} Start the Music Worker with a Lavalink v4 host.` }
+  }
+  add('music', 'Music', 'music', input.musicEnabled, [
+    musicWorker(), intent('messageContent', 'Message Content Intent', true),
+    guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to play audio'),
   ])
   return modules
 }

@@ -42,7 +42,7 @@ For development with Node.js 24.17 or newer, run `npm ci && npm test`, then `nod
 
 ## Gateway shard status
 
-Apply `supabase/migrations/20261202000300_prism_gateway_status.sql` to the same database used by the website. Set `PRISM_SHARD_STATUS_TOKEN` to the same random 64-character hexadecimal value on the worker and website. Set `PRISM_SHARD_STATUS_ORIGIN` on the worker to the website’s HTTPS origin.
+Apply `supabase/migrations/20261202000300_prism_gateway_status.sql` to the same database used by the website. Set `PRISM_SHARD_STATUS_TOKEN` to the same random 64-character hexadecimal value on the worker and website. The Music Worker also reports whether its Lavalink node is connected and verified; the dashboard's go-live check (Setup & permissions) shows **Music** as ready only when that report is fresh, Music is turned on in Settings, and Prism has Connect and Speak. Set `PRISM_SHARD_STATUS_ORIGIN` on the worker to the website’s HTTPS origin.
 
 The single Gateway worker reports its shard IDs, connection state, heartbeat latency, and available server counts every 30 seconds. The status page marks a snapshot stale after 90 seconds. Server ID lookup runs in the browser. No guild IDs, names or member records are published.
 
@@ -84,7 +84,7 @@ The member worker needs a host that stays online and keeps an outbound WebSocket
   docker compose -p prism-members --env-file /etc/prism/member-worker.env -f compose.members.yaml logs --tail=50 members
   ```
 
-  The service uses no public ports. Enable `PRISM_MEMBER_MESSAGE_CONTENT=true` and the corresponding Discord intent only for features that read chat text.
+  The service uses no public ports. The Member Worker checks its environment at startup and exits with a message naming the variable to fix; `PRISM_MEMBER_MESSAGE_CONTENT` accepts only `true` or `false`. Enable `PRISM_MEMBER_MESSAGE_CONTENT=true` and the corresponding Discord intent only for features that read chat text.
 
 - **Node directly:** `npm ci && npm run build`, then run `npm run start:members` under systemd, pm2 or the host's process manager.
 

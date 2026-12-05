@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { log } from './log.js'
 import { Client, Events, GatewayIntentBits, PermissionFlagsBits, ChannelType, type Message, type VoiceChannel } from 'discord.js'
 import { Connectors, Shoukaku, type Player } from 'shoukaku'
 import { readCatalog, type Track as CatalogTrack } from './catalog.js'
@@ -74,7 +75,7 @@ async function run() {
       session.disconnectTimer = setTimeout(() => {
         void serialize(guildId, async () => {
           if (!session.queue.current) await disconnect(guildId, session)
-        }).catch(() => console.error('Prism could not close an idle Lavalink player.'))
+        }).catch(() => log.error('Prism could not close an idle Lavalink player.'))
       }, 30_000)
       session.disconnectTimer.unref()
       return
@@ -98,7 +99,7 @@ async function run() {
       if (sessions.get(guildId) === session && current && trackHasRequest(track, current.id)) {
         await playNext(guildId, session, stopWhenEmpty)
       }
-    }).catch(() => console.error('Prism could not advance a Lavalink queue.'))
+    }).catch(() => log.error('Prism could not advance a Lavalink queue.'))
   }
 
   async function connect(channel: VoiceChannel) {
@@ -117,7 +118,7 @@ async function run() {
     })
     player.on('stuck', ({ track }) => onTrackFinished(guild.id, session, track, true))
     player.on('closed', ({ code }) => {
-      console.info('Prism Discord voice closed (code %s).', code)
+      log.info('Prism Discord voice closed (code %s).', code)
       void serialize(guild.id, () => disconnect(guild.id, session)).catch(() => {})
     })
     return session
@@ -269,10 +270,10 @@ async function run() {
         await Promise.allSettled([...sessions.keys()].map(guildId => serialize(guildId, () => disconnect(guildId))))
       }
       if (connection === nodeConnection) nodeVersionVerified = true
-    })().catch(() => console.error('The Lavalink node version could not be verified.'))
+    })().catch(() => log.error('The Lavalink node version could not be verified.'))
   })
   lavalink.on('error', name => {
-    console.error('A Lavalink connection or request failed.')
+    log.error('A Lavalink connection or request failed.')
     if (shuttingDown || reconnectTimer || lavalink.nodes.has(name)) return
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null
@@ -291,7 +292,7 @@ async function run() {
     busyGuilds.add(key)
     lastCommand.set(key, now)
     void serialize(key, () => handle(message, command)).catch(() => {
-      console.error('A Prism music command failed.')
+      log.error('A Prism music command failed.')
       void message.reply({ content: 'Could not complete the music command.', allowedMentions: { parse: [], repliedUser: false } }).catch(() => {})
     }).finally(() => busyGuilds.delete(key))
   })
@@ -303,10 +304,10 @@ async function run() {
       void serialize(state.guild.id, () => disconnect(state.guild.id, session)).catch(() => {})
     }
   })
-  client.once(Events.ClientReady, () => console.info('Prism Music connected to the Discord Gateway.'))
-  client.on(Events.Error, () => console.error('Discord Gateway connection error.'))
+  client.once(Events.ClientReady, () => log.info('Prism Music connected to the Discord Gateway.'))
+  client.on(Events.Error, () => log.error('Discord Gateway connection error.'))
 
-  const stopShardReporter = startShardReporter(client)
+  const stopShardReporter = startShardReporter(client, () => nodeVersionVerified ? 'ready' : 'connecting')
 
   function stop() {
     if (shuttingDown) return
@@ -330,7 +331,7 @@ async function run() {
 }
 
 await run().catch(error => {
-  console.error(error instanceof Error ? error.message : 'Prism Music startup failed.')
+  log.error(error instanceof Error ? error.message : 'Prism Music startup failed.')
   client.destroy()
   process.exitCode = 1
 })

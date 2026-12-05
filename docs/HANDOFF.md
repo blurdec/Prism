@@ -6,6 +6,28 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · บอท Discord ส่วน A: ฐานรากของ Worker
+
+ผลตรวจก่อนเริ่ม (อ่านจากโค้ดบน main `a0f4e12`):
+
+- รีโปมี Rust อยู่แล้วที่ `apps/discord-bot` (ตอบ `@Prism ping` และส่งเหตุการณ์เข้า–ออกของกิลด์ใน `PRISM_RUST_MEMBER_GUILD_IDS`) Node ข้ามกิลด์เหล่านั้นเพื่อกันส่งซ้ำ รอบนี้ไม่แตะ Rust ต้องให้เจ้าของตัดสินใจว่าจะเลิกใช้หรือไม่
+- สถาปัตยกรรมจริง: Member Worker (`apps/voice-worker/src/member-events.ts`) ส่งเหตุการณ์ Gateway ไปที่ `/api/webhooks/member-events` เว็บเป็นคนเรียก Discord REST พร้อม `X-Audit-Log-Reason` คำสั่ง slash และปุ่มเข้า `/api/discord/interactions` (ตรวจ Ed25519 ที่ `lib/discord/handler.ts`) ลงทะเบียนคำสั่งต่อกิลด์ด้วย `syncGuildCommands` (`lib/community/commands.ts`) ตรวจความพร้อมด้วย `lib/dashboard/readiness.ts`
+- ส่วน B–E และงานในส่วน G ส่วนใหญ่ (Levels, Tickets, Chambers, Shards, Giveaways ฯลฯ) มีโค้ดทั้งสองฝั่งแล้ว ป้ายในแดชบอร์ดเป็น Requires setup ไม่ใช่ Planned ยังไม่ได้ทดสอบกับกิลด์จริง
+- Music มีเฉพาะคำสั่ง prefix (`!prism`) ไม่มี slash และก่อนรอบนี้ไม่มีการรายงานสถานะให้แดชบอร์ด
+
+ทำในรอบนี้:
+
+- `src/config.ts` `readMemberConfig` ตรวจ env ของ Member Worker ตอนเริ่ม (token, relay token ≥ 32 ตัว, origin HTTPS ไม่มี credential, รายชื่อกิลด์ Rust เป็น snowflake, `PRISM_MEMBER_MESSAGE_CONTENT` รับแค่ true/false) ข้อความ error ไม่พิมพ์ค่าลับ
+- `src/log.ts` logger กลางที่ลบ Discord token, `Bearer ...`, hex ยาว และ `password=/secret=/token=` ก่อนพิมพ์ ทุกไฟล์ใน worker ใช้ตัวนี้แทน `console`
+- Music Worker ส่ง `music.lavalink` (`ready` เมื่อ Lavalink ต่อและตรวจเวอร์ชันผ่านแล้ว ไม่งั้น `connecting`) ไปกับรายงาน shard เดิม เว็บรับค่าใน `parseShardSnapshot` (ค่าอื่นถูกปฏิเสธ) และหน้า Setup & permissions มีโมดูล **Music** เป็นโมดูลที่ 20: เปิดเมื่อ Settings → Music เปิด, ready เมื่อรายงานสดไม่เกิน 90 วินาทีและ Lavalink ready, Message Content Intent เปิด, Prism มี Connect และ Speak
+- ไม่มี migration ใหม่ (ใช้ `prism_status.gateway_snapshot` เดิม เก็บ JSON) ไม่เปลี่ยนป้ายในแดชบอร์ด Music ยังเป็น Requires setup
+
+ไม่ได้ทำ (ตั้งใจ): ไม่แยก `member-events.ts` เป็น handlers/ เพราะไม่มีพฤติกรรมใหม่ให้ย้าย และไม่มีเทสต์ live ป้องกันการแตก จะแยกเมื่อส่วนถัดไปเพิ่ม handler จริง ไม่สร้างตัวลงทะเบียน slash หรือตัวช่วยสิทธิ์ซ้ำใน worker เพราะมีบนเว็บแล้ว
+
+ผลตรวจ (local): voice-worker typecheck, build, test 31 ผ่าน · web lint, typecheck, unit 160, integration 82 (+1 ข้าม), build ผ่าน · Docker daemon ไม่มีใน session จึงจำลองขั้นตอน Dockerfile (npm ci, build, prune) ในโฟลเดอร์แยก ผ่าน และเรียก Member Worker ด้วย env ผิดได้ข้อความ error ที่ถูกต้อง · ยังไม่ได้ทดสอบกับ Discord หรือ Lavalink จริง
+
+ต้องให้เจ้าของทำ: ตั้ง `PRISM_SHARD_STATUS_ORIGIN` และ `PRISM_SHARD_STATUS_TOKEN` บน Music Worker (ค่าเดียวกับเว็บ) แล้ว deploy Worker รุ่นนี้ ถ้าตั้ง `PRISM_MEMBER_MESSAGE_CONTENT` เป็นค่าอื่นที่ไม่ใช่ true/false ตอนนี้ Worker จะไม่ยอมเริ่ม ตัดสินใจเรื่อง Rust worker
+
 ## 4 ธันวาคม 2026 · แค็ตตาล็อกแดชบอร์ดในหน้า Features
 
 - หน้า `/features` ใช้ข้อมูลจาก Dashboard Feature Library แสดงครบ 51 เมนูและรายการเสริมเดิม รวม 59 รายการใน 6 หมวด มีลิงก์ข้ามหมวดและป้ายสถานะ Available, Requires setup, Planned ลบปุ่ม Explore the dashboard preview
