@@ -10,6 +10,8 @@ import { isModCommand, modCommandNames } from '@/lib/safety/mod-commands'
 import { handleModCommand } from '@/lib/safety/mod-commands-server'
 import { musicButtonPrefix, parseMusicButton, parseMusicCommand } from '@/lib/music/commands'
 import { handleMusic } from '@/lib/music/queue-server'
+import { ticketReply } from '@/lib/community/tickets'
+import { toolReply } from '@/lib/community/tool-replies'
 import { finishSuggestion, openSuggestion } from '@/lib/community/suggestions-discord'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
@@ -43,7 +45,7 @@ export async function POST(request: Request) {
         if (customId.startsWith(musicButtonPrefix)) {
           return handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicButton(customId))
         }
-        return customId.startsWith('prism:ticket:') ? handleTicketButton(community, context, customId) : handleGiveawayButton(community, context, customId)
+        return customId.startsWith('prism:ticket:') ? ticketReply(context.locale ?? 'th', await handleTicketButton(community, context, customId)) : handleGiveawayButton(community, context, customId)
       },
       async command(name, payload) {
         const context = readInteractionContext(payload)
@@ -57,7 +59,7 @@ export async function POST(request: Request) {
           const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
           if (!settings) return { content: 'Prism could not load this server’s settings. Try again shortly.', private: true }
           const content = await handleToolCommand(community, context, name, payload, settings)
-          return content ? { content, private: true } : null
+          return content ? { content: toolReply(context.locale ?? 'th', content), private: true } : null
         }
         return handleCommand(community, context, name)
       },

@@ -6,6 +6,23 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · บอท Discord ส่วน G: ฟีเจอร์ที่เคยเป็น Planned
+
+เจ้าของสั่งให้ทำครบในรอบเดียว จึงตรวจและทดสอบทีละระบบตามลำดับในโจทย์ ก่อนไประบบถัดไป
+
+| ระบบ | ก่อนรอบนี้ | ทำในรอบนี้ | ไฟล์ |
+| --- | --- | --- | --- |
+| Auto role (Refract) | มีครบ: Manage Roles, ลำดับยศ, ยศอันตราย, reason, ข้ามยศที่มีอยู่, หน่วงเวลา | **แก้ช่องโหว่**: สมาชิกที่ `pending` (ยังไม่ยอมรับ Membership Screening) ไม่ได้ยศจนกว่าจะผ่าน Worker ส่ง `autorole` เมื่อ pending → ผ่าน และ autorole ที่มาทีหลังเช็ก `raid.flagged` 1 วันถ้าเปิด Hold flagged | `lib/safety/engine.ts`, `lib/safety/database.ts` (`flaggedRecently`), `apps/voice-worker/src/member-events.ts` |
+| Levels + Leaderboard | `/rank` มีแล้ว (อังกฤษ) หน้า Commands บอก Planned | `/levels` ใหม่ (top 10 เป็น mention ไม่ ping, อันดับของคุณ) ลงทะเบียนคู่ `/rank` ตอบไทย/อังกฤษ หน้า Commands เป็น Beta | `lib/community/levels.ts`, `runtime.ts`, `database.ts` (`readLevelTop`), `commands.ts` |
+| Tickets + Transcript | ปุ่ม open/claim/close, transcript, log มีแล้ว (อังกฤษ) | ข้อความตอบปุ่มเป็นไทยตามภาษา Discord (`ticketReply`) ไม่สร้าง `/ticket` ซ้ำกับปุ่ม จึงยัง Planned | `lib/community/tickets.ts`, route interactions |
+| Private voice (Chambers) | สร้างเมื่อเข้า lobby, ลบเมื่อว่าง, reserve กันซ้ำ, เช็กสิทธิ์ | ข้อความ `/chamber` และ `/shards` เป็นไทย (`toolReply`, ข้อความที่ไม่รู้จักคงอังกฤษ) | `lib/community/tool-replies.ts` |
+| Economy / Cards | Shards ครบ การ์ดมีแค่หน้าเว็บ (เก็บใน localStorage) `prism.cards`/`user_cards` ว่าง | `/cards draw` และ `/cards inventory` จ่าย Shards + เก็บการ์ดใน transaction เดียว, idempotency key = interaction id, upsert catalog ลง `prism.cards` ครั้งแรก, ประวัติ Shards แสดง Card draw ไม่มี migration (ตรวจ SQL ด้วย EXPLAIN บน Production) | `lib/cards/discord.ts`, `lib/community/tools-db.ts`, `tools-runtime.ts` |
+| Server template apply | dry-run, ยืนยันด้วย fingerprint, resume, adopt ของเดิม, กฎชื่อ, อ่าน `actualName`, fallback ชื่อธรรมดา, audit reason มีครบ | ไม่แก้ | `lib/server-setup/*` |
+
+ชื่อคำสั่งใหม่ `levels`, `cards` เพิ่มใน `reservedCommandNames` (เช็ก custom command ในฐานข้อมูลจริงแบบอ่านอย่างเดียว: 0 ชื่อชน) ผลตรวจ local: เว็บ lint, typecheck, unit 188, integration 95 (+1 ข้าม), build ผ่าน · voice-worker typecheck, test 36, build ผ่าน · ทดสอบด้วย Discord จำลองเท่านั้น
+
+ต้องทดสอบ live: (1) เซิร์ฟเวอร์ที่เปิด Membership Screening + Auto role: เข้าด้วยบัญชีทดสอบ ยังไม่ยอมรับกติกาต้องไม่ได้ยศ ยอมรับแล้วได้ยศ (2) `/levels` `/rank` ด้วย Discord ภาษาไทยและอังกฤษ (3) เปิด/ปิดทิกเก็ตดูข้อความไทย (4) `/cards draw` ตอน Shards ไม่พอและพอ ส่งซ้ำแล้วไม่หักซ้ำ
+
 ## 5 ธันวาคม 2026 · บอท Discord ส่วน F: Music
 
 ปัญหาหลัก: Discord ส่ง slash command และปุ่มทั้งหมดไปที่เว็บ (`/api/discord/interactions`) แต่ห้องเสียงกับ Lavalink อยู่ใน Music Worker เจ้าของเลือกแบบ "เว็บบันทึกคำขอลงตาราง, Worker ดึงทุก 1–2 วินาที" (Worker ไม่ต้องเปิดพอร์ตสาธารณะ)

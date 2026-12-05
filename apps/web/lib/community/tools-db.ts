@@ -68,6 +68,62 @@ export async function applyShards(config: DashboardConfig, guildId: string, name
   })
 }
 
+// ---------- Cards ----------
+
+export type CardDraw = { userId: string; key: string; pack: string; price: number; card: { id: string; name: string; rarity: string } }
+export type CardDrawResult =
+  | { status: 'ok' | 'duplicate'; cardId: string; copies: number; balance: number }
+  | { status: 'insufficient'; balance: number }
+
+// Pays for one card and stores it in a single transaction. The interaction id is the idempotency key, so a retried
+// command returns the first card instead of charging twice. prism.cards gets the catalog row on first use.
+export async function drawCardForShards(config: DashboardConfig, guildId: string, name: string, draw: CardDraw): Promise<CardDrawResult> {
+  const sql = database(config)
+  return sql.begin(async tx => {
+    await tx`insert into prism.guilds (guild_id, name) values (${guildId}, ${guildName(name, guildId)}) on conflict (guild_id) do nothing`
+    await tx`insert into prism.wallets (guild_id, user_id) values (${guildId}, ${draw.userId}) on conflict (guild_id, user_id) do nothing`
+    const [wallet] = await tx<{ balance: string }[]>`
+      select balance::text from prism.wallets where guild_id = ${guildId} and user_id = ${draw.userId} for update
+    `
+    const copies = async (cardId: string) => {
+      const [row] = await tx<{ copies: number }[]>`
+        select count(*)::int as copies from prism.user_cards where guild_id = ${guildId} and user_id = ${draw.userId} and card_id = ${cardId}
+      `
+      return row?.copies ?? 0
+    }
+    const [prior] = await tx<{ balance_after: string | null; card_id: string | null }[]>`
+      select balance_after::text, details->>'cardId' as card_id from prism.transactions where guild_id = ${guildId} and idempotency_key = ${draw.key}
+    `
+    if (prior?.card_id) return { status: 'duplicate', cardId: prior.card_id, copies: await copies(prior.card_id), balance: Number(prior.balance_after ?? wallet!.balance) }
+    const [updated] = await tx<{ balance: string }[]>`
+      update prism.wallets set balance = balance - ${draw.price}, updated_at = now()
+      where guild_id = ${guildId} and user_id = ${draw.userId} and balance >= ${draw.price}
+      returning balance::text
+    `
+    if (!updated) return { status: 'insufficient', balance: Number(wallet!.balance) }
+    await tx`
+      insert into prism.transactions (guild_id, user_id, type, amount, idempotency_key, balance_after, actor_id, details)
+      values (${guildId}, ${draw.userId}, 'card_draw', ${-draw.price}, ${draw.key}, ${updated.balance}::bigint, ${draw.userId},
+        ${tx.json({ cardId: draw.card.id, pack: draw.pack })}::jsonb)
+    `
+    await tx`
+      insert into prism.cards (card_id, guild_id, name, rarity) values (${draw.card.id}, null, ${draw.card.name}, ${draw.card.rarity})
+      on conflict (card_id) do nothing
+    `
+    await tx`insert into prism.user_cards (guild_id, user_id, card_id) values (${guildId}, ${draw.userId}, ${draw.card.id})`
+    return { status: 'ok', cardId: draw.card.id, copies: await copies(draw.card.id), balance: Number(updated.balance) }
+  })
+}
+
+export async function readCardInventory(config: DashboardConfig, guildId: string, userId: string) {
+  const sql = database(config)
+  const rows = await sql<{ cardId: string; copies: number }[]>`
+    select card_id as "cardId", count(*)::int as copies from prism.user_cards
+    where guild_id = ${guildId} and user_id = ${userId} group by card_id
+  `.signal(timeout())
+  return rows.map(row => ({ cardId: row.cardId, copies: row.copies }))
+}
+
 export async function readWallet(config: DashboardConfig, guildId: string, userId: string) {
   const sql = database(config)
   const [row] = await sql<{ balance: string; rank: number | null }[]>`

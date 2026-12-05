@@ -129,7 +129,7 @@ test('case filters and warnings reject malformed input', () => {
 
 type Call = { path: string; method: string; body?: unknown }
 
-function fakeDiscord(options: { botPermissions?: bigint; memberRoles?: string[]; failRoleAssign?: boolean; incidents?: Record<string, unknown> } = {}) {
+function fakeDiscord(options: { botPermissions?: bigint; memberRoles?: string[]; failRoleAssign?: boolean; incidents?: Record<string, unknown>; pending?: boolean } = {}) {
   const calls: Call[] = []
   const seenNonces = new Set<string>()
   const discord = async (path: string, init?: RequestInit) => {
@@ -145,7 +145,7 @@ function fakeDiscord(options: { botPermissions?: bigint; memberRoles?: string[];
       { id: highRole, name: 'Staff', position: 4, managed: false, permissions: '0' },
     ])
     if (method === 'GET' && path.endsWith('/members/' + botId)) return ok({ roles: [botRole] })
-    if (method === 'GET' && path.includes('/members/')) return ok({ roles: options.memberRoles ?? [] })
+    if (method === 'GET' && path.includes('/members/')) return ok({ roles: options.memberRoles ?? [], ...(options.pending ? { pending: true } : {}) })
     if (method === 'POST' && path.endsWith('/messages')) {
       // Mirrors Discord's enforce_nonce: a repeated nonce returns the original message instead of a new one.
       const duplicate = seenNonces.has(body.nonce)
@@ -158,10 +158,10 @@ function fakeDiscord(options: { botPermissions?: bigint; memberRoles?: string[];
   return { calls, discord }
 }
 
-function deps(settings: SafetySettings | null, discord: SafetyDeps['discord'], recentJoins = 1) {
+function deps(settings: SafetySettings | null, discord: SafetyDeps['discord'], recentJoins = 1, flagged = false) {
   const records: { entry: AuditEntry; retentionDays?: number }[] = []
   const value: SafetyDeps = {
-    botId, discord, settings: async () => settings, recentJoins: async () => recentJoins,
+    botId, discord, settings: async () => settings, recentJoins: async () => recentJoins, flaggedRecently: async () => flagged,
     record: async (_guild, entry, retentionDays) => { records.push({ entry, retentionDays }) }, now: () => Date.UTC(2026, 11, 3),
   }
   return { value, records }
@@ -293,4 +293,17 @@ test('server log events post once per event id and store metadata only, with ret
   assert.equal(JSON.stringify(records).includes('private text'), false, 'message text is never recorded')
   await handleSafetyEvent(value, guildId, { ...event, id: 'delete:2', authorId: botId })
   assert.equal(calls.filter(call => call.method === 'POST').length, 2, 'Prism’s own messages are ignored')
+})
+
+test('auto roles wait for Membership Screening and keep a held high-risk join held when roles arrive later', async () => {
+  const settings = withSettings({ joinRoles: { enabled: true, roleIds: [memberRole], delayMinutes: 0, holdFlagged: true } })
+  const pending = fakeDiscord({ pending: true })
+  await handleSafetyEvent(deps(settings, pending.discord).value, guildId, { kind: 'autorole', id: 'p1', userId: oldUser })
+  assert.equal(pending.calls.filter(call => call.method === 'PUT').length, 0, 'no role before the rules are accepted')
+  const passed = fakeDiscord()
+  await handleSafetyEvent(deps(settings, passed.discord).value, guildId, { kind: 'autorole', id: 'p2', userId: oldUser })
+  assert.equal(passed.calls.filter(call => call.method === 'PUT').length, 1)
+  const held = fakeDiscord()
+  await handleSafetyEvent(deps(settings, held.discord, 1, true).value, guildId, { kind: 'autorole', id: 'p3', userId: oldUser })
+  assert.equal(held.calls.length, 0)
 })

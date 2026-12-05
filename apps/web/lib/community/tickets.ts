@@ -159,3 +159,38 @@ export function verifyTranscriptLink(secret: string, ticketId: string, params: U
   const expected = linkSignature(secret, guildId, ticketId, expires)
   return timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? { guildId, ticketId } : null
 }
+
+// Ticket button replies in Thai (the default) or English. The runtime writes English; this maps each reply.
+const ticketThai: Record<string, string> = {
+  'Bots cannot use tickets.': 'บอทใช้ทิกเก็ตไม่ได้',
+  'Discord did not let Prism create the ticket channel. Check Prism’s permissions in the ticket category.': 'Discord ไม่ให้ Prism สร้างห้องทิกเก็ต ตรวจสิทธิ์ของ Prism ในหมวดหมู่ทิกเก็ต',
+  'Only the member who opened this ticket or the staff team can close it.': 'ปิดได้เฉพาะคนที่เปิดทิกเก็ตนี้หรือทีมดูแล',
+  'Only the staff team can claim tickets.': 'รับเรื่องได้เฉพาะทีมดูแล',
+  'Prism could not load the ticket settings. Try again shortly.': 'Prism โหลดการตั้งค่าทิกเก็ตไม่สำเร็จ ลองใหม่อีกครั้ง',
+  'Prism could not open a ticket right now. Try again shortly.': 'Prism เปิดทิกเก็ตไม่สำเร็จตอนนี้ ลองใหม่อีกครั้ง',
+  'Prism could not read this server. Try again shortly.': 'Prism อ่านข้อมูลเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่อีกครั้ง',
+  'Prism needs View Channels, Send Messages, Read Message History, Manage Channels and Manage Roles to open tickets.':
+    'Prism ต้องมีสิทธิ์ View Channels, Send Messages, Read Message History, Manage Channels และ Manage Roles เพื่อเปิดทิกเก็ต',
+  'The staff role for tickets no longer exists. Ask a server manager to update the ticket settings.': 'ยศทีมดูแลของทิกเก็ตถูกลบไปแล้ว ให้ผู้จัดการเซิร์ฟเวอร์แก้การตั้งค่าทิกเก็ต',
+  'The ticket category no longer exists. Ask a server manager to update the ticket settings.': 'หมวดหมู่ทิกเก็ตถูกลบไปแล้ว ให้ผู้จัดการเซิร์ฟเวอร์แก้การตั้งค่าทิกเก็ต',
+  'This button is no longer available.': 'ปุ่มนี้ใช้ไม่ได้แล้ว',
+  'This ticket could not be found.': 'ไม่พบทิกเก็ตนี้',
+  'This ticket is already closed.': 'ทิกเก็ตนี้ปิดไปแล้ว',
+  'Ticket closed, but Prism could not save the transcript. The channel was kept for the staff team.': 'ปิดทิกเก็ตแล้ว แต่ Prism บันทึกประวัติไม่สำเร็จ จึงเก็บห้องไว้ให้ทีมดูแล',
+  'Tickets are not set up in this server yet.': 'เซิร์ฟเวอร์นี้ยังไม่ได้ตั้งค่าทิกเก็ต',
+  'You claimed this ticket.': 'คุณรับเรื่องทิกเก็ตนี้แล้ว',
+  'Your ticket is being opened. Try again in a moment.': 'กำลังเปิดทิกเก็ตของคุณ ลองอีกครั้งในอีกสักครู่',
+  'Someone already claimed this ticket.': 'มีคนรับเรื่องทิกเก็ตนี้ไปแล้ว',
+  'Ticket closed and the transcript was saved.': 'ปิดทิกเก็ตและบันทึกประวัติแล้ว',
+  'Ticket closed. The channel is now visible only to the staff team.': 'ปิดทิกเก็ตแล้ว ตอนนี้ห้องนี้เห็นได้เฉพาะทีมดูแล',
+  'Prism could not finish that action. Try again shortly.': 'Prism ทำรายการนี้ไม่สำเร็จ ลองใหม่อีกครั้ง',
+}
+
+export function ticketReply(locale: 'th' | 'en', english: string) {
+  if (locale === 'en') return english
+  const open = /^Your ticket is open: (<#\d{17,20}>)$/.exec(english)
+  if (open) return `เปิดทิกเก็ตแล้ว: ${open[1]}`
+  const existing = /^You already have an open ticket: (<#\d{17,20}>)$/.exec(english)
+  if (existing) return `คุณมีทิกเก็ตที่เปิดอยู่แล้ว: ${existing[1]}`
+  return ticketThai[english] ?? english
+}

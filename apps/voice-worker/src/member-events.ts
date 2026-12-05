@@ -95,6 +95,10 @@ client.on(Events.GuildMemberRemove, member => memberEvent(member, 'leave'))
 
 client.on(Events.GuildMemberUpdate, (before, after) => {
   if (before.partial) return
+  // Membership Screening passed: the website gives auto roles now (it skips members who are still pending).
+  if (before.pending && !after.pending && !after.user.bot) {
+    void send(after.guild.id, after.guild.name, { kind: 'autorole', id: eventKey('screening', after.id, Date.now()), userId: after.id }, memberWindows)
+  }
   const change = roleChanges([...before.roles.cache.keys()], [...after.roles.cache.keys()], after.guild.id)
   if (!change.added.length && !change.removed.length) return
   logEvent(after.guild.id, after.guild.name, {

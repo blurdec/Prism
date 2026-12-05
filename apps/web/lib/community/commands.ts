@@ -5,6 +5,7 @@ import { isRecord, type CommunitySettings } from './settings'
 import { commandShape, toolCommands, type GuildCommand } from './tools'
 import { moderationCommands } from '@/lib/safety/mod-commands'
 import { musicCommand } from '@/lib/music/commands'
+import { cardsCommand } from '@/lib/cards/discord'
 
 export type { GuildCommand } from './tools'
 export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled'>
@@ -13,9 +14,13 @@ export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands
 // /shards, /profile, /chamber and /remind commands for the modules that are turned on.
 export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] {
   return [
-    ...(settings.levels.enabled || settings.levels.voiceEnabled ? [{ name: 'rank', description: 'Show your Light level and rank in this server' }] : []),
+    ...(settings.levels.enabled || settings.levels.voiceEnabled ? [
+      { name: 'rank', description: 'Show your Light level and rank in this server' },
+      { name: 'levels', description: 'Show the top 10 Light levels in this server' },
+    ] : []),
     ...settings.customCommands.map(({ name, description }) => ({ name, description })),
     ...toolCommands(settings),
+    ...(settings.shards.enabled ? [cardsCommand] : []),
     ...(settings.modCommands.enabled ? moderationCommands : []),
     ...(settings.musicEnabled ? [musicCommand] : []),
   ]

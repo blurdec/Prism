@@ -123,18 +123,32 @@ export const commands: Command[] = [
   planned('music', '/volume', copy('ปรับระดับเสียงที่บอทส่งเข้าห้องเสียง', 'Adjust the bot’s volume in the voice channel.'), '/volume percent:65', 'proposal', { bot: botAudio, condition: sameVoice }),
   planned('music', '/leave', copy('ให้ Prism ออกจากห้องเสียง', 'Have Prism leave the voice channel.'), '/leave', 'proposal', { condition: sameVoice }),
 
-  planned('economy', '/balance', copy('ดูยอดเครดิต Prism ของคุณ', 'Check your Prism credit balance.'), '/balance', 'spec'),
-  planned('economy', '/daily', copy('รับเครดิต Prism รายวัน', 'Claim your daily Prism credits.'), '/daily', 'spec', { cooldown: copy('รับได้วันละครั้ง รอบรีเซ็ตอยู่ระหว่างกำหนด', 'Available once a day. The reset time is pending.') }),
-  planned('economy', '/work', copy('ทำกิจกรรมเพื่อรับเครดิต Prism', 'Complete an activity to earn Prism credits.'), '/work', 'spec', { cooldown: copy('ระยะเวลารอก่อนทำงานซ้ำอยู่ระหว่างกำหนด', 'The interval between work activities is pending.') }),
+  // Shards and cards that exist: registered per server when Dashboard → Shards is on.
+  ...([
+    ['balance', 'ดูยอด Shards และอันดับของคุณ', 'Check your Shards and rank.', '/shards balance'],
+    ['daily', 'รับ Shards รายวัน (รีเซ็ตเที่ยงคืนเวลาไทย)', 'Collect daily Shards (resets at midnight Bangkok time).', '/shards daily'],
+    ['work', 'ทำงานรับ Shards ตามช่วงรอที่ตั้งไว้', 'Work for Shards after the configured cooldown.', '/shards work'],
+    ['coinflip', 'วางเดิมพัน Shards ทายหัวหรือก้อย', 'Bet Shards on heads or tails.', '/shards coinflip bet:50 side:heads'],
+    ['dice', 'วางเดิมพัน Shards ทายเลขลูกเต๋า ถูกได้ 5 เท่า', 'Bet Shards on a die roll; a correct guess pays five times.', '/shards dice bet:50 number:4'],
+  ] as const).map(([sub, th, en, example]): Command => ({
+    category: 'economy', name: `/shards ${sub}`, description: copy(th, en), example, status: 'beta', bot: [],
+    condition: copy('เปิดได้ที่แดชบอร์ด → Shards (เกมเปิดแยกได้)', 'Turn on in Dashboard → Shards. Games can be turned on separately.'),
+    cooldown: copy('daily วันละครั้ง, work ตามคูลดาวน์ที่ตั้งไว้ คำสั่งที่ส่งซ้ำไม่จ่ายซ้ำ', 'Daily once a day, work after its cooldown. A retried command never pays twice.'),
+  })),
+  ...([
+    ['draw', 'เปิดซองการ์ด 1 ใบด้วย Shards (Holo 100, Prism 300) การ์ดเก็บในคอลเลกชันของคุณ', 'Open one card with Shards (Holo 100, Prism 300) and keep it in your collection.', '/cards draw pack:holo'],
+    ['inventory', 'ดูการ์ดที่คุณมีในเซิร์ฟเวอร์นี้', 'See the cards you own in this server.', '/cards inventory'],
+  ] as const).map(([sub, th, en, example]): Command => ({
+    category: 'cards', name: `/cards ${sub}`, description: copy(th, en), example, status: 'beta', bot: [],
+    condition: copy('ใช้ได้เมื่อเปิด Shards ในแดชบอร์ด อัตราออกเหมือนหน้า Cards', 'Available while Shards is on. Odds match the Cards page.'),
+    cooldown: copy('ไม่มีคูลดาวน์ คำสั่งที่ส่งซ้ำไม่หัก Shards ซ้ำ', 'No cooldown. A retried command never charges twice.'),
+  })),
   planned('economy', '/pay', copy('โอนเครดิต Prism ให้สมาชิกคนอื่นในเซิร์ฟเวอร์', 'Send Prism credits to another server member.'), '/pay member:@Ari amount:100', 'spec', { condition: copy('ต้องมียอดเครดิตเพียงพอ', 'You need enough credits to complete this action.') }),
   planned('economy', '/leaderboard', copy('ดูอันดับยอดเครดิต Prism ของสมาชิก', 'See how members rank by Prism credit balance.'), '/leaderboard', 'spec', { bot: botEmbed }),
   planned('economy', '/history', copy('ดูรายการรับ จ่าย และโอนเครดิตของคุณ', 'View credits earned, spent, and transferred.'), '/history', 'spec'),
   planned('economy', '/slots', copy('หมุนสล็อตและดูผลของรอบ', 'Spin the slots and see the result.'), '/slots amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
-  planned('economy', '/coinflip', copy('เลือกด้านของเหรียญแล้วดูผลการทาย', 'Pick heads or tails and see the result.'), '/coinflip side:heads amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
   planned('economy', '/blackjack', copy('เริ่มรอบแบล็กแจ็กเพื่อเลือกจั่วหรืออยู่', 'Start a hand of blackjack and choose whether to hit or stand.'), '/blackjack amount:25', 'proposal', { condition: credits, cooldown: copy('คูลดาวน์ต่อรอบอยู่ระหว่างกำหนด', 'The cooldown between rounds is pending.') }),
 
-  planned('cards', '/gacha', copy('ใช้เครดิต Prism เพื่อสุ่มการ์ดสะสม ดูอัตราออกได้ในคลังการ์ด', 'Spend Prism credits to draw a collectible card. See drop rates in the Card Codex.'), '/gacha', 'spec', { condition: copy('ต้องมียอดเครดิตเพียงพอ', 'You need enough credits to complete this action.') }),
-  planned('cards', '/inventory', copy('ดูคลังการ์ดของคุณ รวมทั้งการ์ดที่มีซ้ำ', 'View your collection, including duplicate cards.'), '/inventory rarity:epic', 'spec'),
 
   planned('decorator', '/decorator preview', copy('เทียบธีมกับโครงสร้างปัจจุบันเพื่อดูห้องที่ใช้ต่อ ห้องที่จะสร้าง และสิทธิ์ที่ขาด', 'Compare a theme with your server to see which channels will be reused or created and which permissions are missing.'), copy('/decorator preview theme:study-and-chill locale:th', '/decorator preview theme:study-and-chill locale:en'), 'proposal', {
     actor: ['MANAGE_GUILD'], bot: ['VIEW_CHANNEL'], condition: copy('เป็นทางลัดที่เสนอสำหรับพรีวิวในแดชบอร์ด', 'Proposed shortcut for the dashboard preview.'),
@@ -181,8 +195,11 @@ export const commands: Command[] = [
   moderation('/ban', copy('แบนสมาชิกเพื่อป้องกันการกลับเข้าเซิร์ฟเวอร์', 'Ban a member to prevent them from rejoining the server.'), copy('/ban member:@Ari reason:ละเมิดกฎซ้ำ', '/ban member:@Ari reason:Repeated rule violations'), {
     actor: ['BAN_MEMBERS'], bot: ['BAN_MEMBERS'], condition: aboveTarget,
   }),
-  planned('admin', '/rank', copy('ดูเลเวลและแถบความคืบหน้า XP ของสมาชิก', 'View a member’s level and XP progress.'), '/rank member:@Ari', 'spec', {
-    cooldown: copy('Chat XP มีช่วงรอสะสมตามการตั้งค่า เช่น 1 นาทีต่อครั้ง ส่วนคูลดาวน์ของคำสั่งอยู่ระหว่างกำหนด', 'Chat XP follows the configured interval, such as once per minute. The command cooldown is pending.'),
-  }),
-  planned('admin', '/levels', copy('ดูอันดับเลเวลประจำเซิร์ฟเวอร์', 'View the server level leaderboard.'), '/levels', 'spec', { bot: botEmbed }),
+  ...(['rank', 'levels'] as const).map((name): Command => ({
+    category: 'admin', name: `/${name}`, example: `/${name}`, status: 'beta', bot: [],
+    description: name === 'rank' ? copy('ดูเลเวล Light อันดับ และความคืบหน้าของคุณ', 'View your Light level, rank and progress.')
+      : copy('ดู 10 อันดับ Light สูงสุดของเซิร์ฟเวอร์และอันดับของคุณ', 'View the server’s top 10 Light levels and your own rank.'),
+    condition: copy('เปิด Light ได้ที่แดชบอร์ด → Light · Levels (XP จากแชตหรือเสียงต้องใช้ Member Worker)', 'Turn on Light in Dashboard → Light · Levels. Chat or voice XP needs the Member Worker.'),
+    cooldown: copy('Chat XP ได้ตามช่วงรอที่ตั้งไว้ คำสั่งไม่มีคูลดาวน์เฉพาะ', 'Chat XP follows the configured interval. No command-specific cooldown.'),
+  })),
 ]

@@ -15,6 +15,7 @@ export type SafetyDeps = {
   discord(path: string, init?: RequestInit): Promise<Response>
   settings(guildId: string): Promise<SafetySettings | null>
   recentJoins(guildId: string, seconds: number): Promise<number>
+  flaggedRecently(guildId: string, userId: string): Promise<boolean>
   record(guildId: string, entry: AuditEntry, retentionDays?: number): Promise<void>
   now(): number
 }
@@ -81,6 +82,9 @@ export async function assignJoinRoles(deps: SafetyDeps, guildId: string, userId:
   const issues = assignableRoleIssues({ roles: context.roles, roleIds: joinRoles.roleIds, guildId, botRoles: context.botRoles })
   const member = await deps.discord('/guilds/' + guildId + '/members/' + userId).then(json).catch(() => null)
   if (!isRecord(member) || !Array.isArray(member.roles)) return { ok: true as const, skipped: 'member-left' }
+  // Adding a role to a member who has not accepted Membership Screening lets them skip the rules, so wait.
+  // The Member Worker sends another autorole event once Discord reports the screening as passed.
+  if (member.pending === true) return { ok: true as const, skipped: 'pending' }
   const roles: unknown[] = member.roles
   const pending = joinRoles.roleIds.filter(id => !roles.includes(id) && !issues.some(issue => issue.id === id))
   let failed = 0
@@ -176,7 +180,10 @@ export async function handleSafetyEvent(deps: SafetyDeps, guildId: string, event
   const settings = await deps.settings(guildId)
   if (!settings) return { logEvents: false }
   if (event.kind === 'autorole') {
-    if (settings.joinRoles.enabled) await assignJoinRoles(deps, guildId, event.userId, settings.joinRoles)
+    const roles = settings.joinRoles
+    // A held high-risk join stays held when the roles would arrive later (delay or Membership Screening).
+    const held = roles.holdFlagged && await deps.flaggedRecently(guildId, event.userId).catch(() => true)
+    if (roles.enabled && !held) await assignJoinRoles(deps, guildId, event.userId, roles)
   } else {
     // Prism's own messages and edits never enter the log.
     if ((event.kind === 'message-delete' || event.kind === 'message-edit') && event.authorId === deps.botId) return { logEvents: forwardsLogEvents(settings) }

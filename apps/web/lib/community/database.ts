@@ -352,6 +352,16 @@ export async function readRank(config: DashboardConfig, guildId: string, userId:
   return row ? { xp: Number(row.xp), level: row.level, rank: row.rank, members: row.members } : null
 }
 
+// /levels in Discord: the top 10 members of this server, shown only inside the server as mentions that do not ping.
+export async function readLevelTop(config: DashboardConfig, guildId: string) {
+  const sql = database(config)
+  const rows = await sql<{ userId: string; level: number; xp: string }[]>`
+    select user_id as "userId", level, xp::text from prism.member_levels
+    where guild_id = ${guildId} and xp > 0 order by xp desc, user_id limit 10
+  `.signal(timeout())
+  return rows.map(row => ({ userId: row.userId, level: row.level, xp: Number(row.xp) }))
+}
+
 // Leaderboard without identities: rank, level and XP only, matching the public leaderboard's rules.
 export async function readLevelBoard(config: DashboardConfig, guildId: string) {
   const sql = database(config)

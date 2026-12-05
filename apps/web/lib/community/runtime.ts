@@ -5,7 +5,7 @@ import { readBotContext, nonceFor } from '@/lib/safety/engine'
 import { assignableRoleIssues, describeRoleIssues } from '@/lib/safety/roles'
 import { isSnowflake } from '@/types/discord'
 import * as db from './database'
-import { earnsXp, levelFromXp, progress, rewardChanges, rollXp } from './levels'
+import { earnsXp, levelCopy, levelFromXp, levelsText, rankText, rewardChanges, rollXp } from './levels'
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
 import { canRunCustomCommand, isRecord, type CommunitySettings, type LevelSettings } from './settings'
 import {
@@ -24,7 +24,7 @@ export type Runtime = {
 }
 
 type Member = { userId: string; name: string; roles: string[]; permissions: bigint; bot: boolean }
-export type InteractionContext = { guildId: string; channelId: string; messageId: string | null; member: Member; guildName: string }
+export type InteractionContext = { guildId: string; channelId: string; messageId: string | null; member: Member; guildName: string; locale?: 'th' | 'en' }
 
 async function body(response: Response | null): Promise<unknown> {
   if (!response?.ok) { await response?.body?.cancel().catch(() => {}); return null }
@@ -50,7 +50,7 @@ export function readInteractionContext(payload: Record<string, unknown>): Intera
     || !Array.isArray(member.roles) || typeof member.permissions !== 'string' || !/^\d{1,30}$/.test(member.permissions)) return null
   return {
     guildId: payload.guild_id, channelId: payload.channel_id, messageId: message && isSnowflake(message.id) ? message.id : null,
-    guildName: '',
+    guildName: '', locale: typeof payload.locale === 'string' && /^en(?:-[a-z]{2})?$/i.test(payload.locale) ? 'en' : 'th',
     member: {
       userId: user.id, name: typeof user.global_name === 'string' ? user.global_name : typeof user.username === 'string' ? user.username : 'member',
       roles: member.roles.filter(isSnowflake), permissions: BigInt(member.permissions), bot: user.bot === true,
@@ -241,13 +241,15 @@ export type CommandReply = { content: string; private: boolean; after?: () => Pr
 export async function handleCommand(rt: Runtime, ctx: InteractionContext, name: string): Promise<CommandReply | null> {
   const settings = await settingsFor(rt, ctx.guildId)
   if (!settings) return null
-  if (name === 'rank') {
-    if (!settings.levels.enabled && !settings.levels.voiceEnabled) return { content: 'Light levels are turned off in this server.', private: true }
-    const rank = await db.readRank(rt.config, ctx.guildId, ctx.member.userId).catch(() => undefined)
-    if (rank === undefined) return { content: 'Prism could not load your level right now.', private: true }
-    if (!rank) return { content: 'You haven’t earned any Light yet. Participate where Light is enabled to start.', private: true }
-    const next = progress(rank.xp)
-    return { content: `**Level ${rank.level}** · ${rank.xp.toLocaleString('en')} Light · rank #${rank.rank} of ${rank.members}\n${next.current.toLocaleString('en')} / ${next.needed.toLocaleString('en')} Light to level ${next.level + 1}`, private: true }
+  if (name === 'rank' || name === 'levels') {
+    const locale = ctx.locale ?? 'th'
+    if (!settings.levels.enabled && !settings.levels.voiceEnabled) return { content: levelCopy(locale, 'off'), private: true }
+    const [rank, top] = await Promise.all([
+      db.readRank(rt.config, ctx.guildId, ctx.member.userId),
+      name === 'levels' ? db.readLevelTop(rt.config, ctx.guildId) : Promise.resolve([]),
+    ]).catch(() => [undefined, undefined] as const)
+    if (rank === undefined || top === undefined) return { content: levelCopy(locale, 'failed'), private: true }
+    return { content: name === 'rank' ? rankText(locale, rank) : levelsText(locale, top, rank), private: true }
   }
   const command = settings.customCommands.find(item => item.name === name)
   if (!command) return null

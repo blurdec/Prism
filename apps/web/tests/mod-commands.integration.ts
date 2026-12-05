@@ -8,3 +8,15 @@ test('moderation commands are registered only while the module is on', () => {
   assert.deepEqual(names(false), [])
   assert.deepEqual(names(true), ['timeout', 'kick', 'ban'])
 })
+
+test('/rank and /levels are registered together while Light is on', () => {
+  const names = desiredGuildCommands({ ...defaultCommunity(), levels: { ...defaultCommunity().levels, enabled: true } }).map(command => command.name)
+  assert.deepEqual(names, ['rank', 'levels'])
+})
+
+test('/cards is registered next to /shards while Shards is on', () => {
+  const names = desiredGuildCommands({ ...defaultCommunity(), shards: { ...defaultCommunity().shards, enabled: true } }).map(command => command.name)
+  assert.ok(names.includes('shards'))
+  assert.ok(names.includes('cards'))
+  assert.equal(desiredGuildCommands(defaultCommunity()).some(command => command.name === 'cards'), false)
+})

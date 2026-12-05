@@ -9,6 +9,8 @@ import * as db from './database'
 import type { InteractionContext, Runtime } from './runtime'
 import { isRecord, type CommunitySettings } from './settings'
 import * as tdb from './tools-db'
+import { drawCard } from '@/components/cards/catalog'
+import { cardPrices, cardsCopy, drawText, findCard, inventoryText, isPack, notEnoughText } from '@/lib/cards/discord'
 import {
   antiNukeAlert, auditActionTypes, bangkokDay, chamberBotPermissions, chamberName, chamberOverwrites, coinflip, commandInput, countStars,
   dangerousPermissions, dice, expiredMessages, heldFacets, plainText, profileText, shardText, starboardPayload, validBet, windowKey, workAmount,
@@ -35,7 +37,7 @@ async function done(response: Response | null) {
   return response?.ok ?? false
 }
 
-export const deferredToolCommands = ['shards', 'profile', 'chamber', 'remind']
+export const deferredToolCommands = ['shards', 'profile', 'chamber', 'remind', 'cards']
 
 // ---------- Commands ----------
 
@@ -48,6 +50,7 @@ export async function handleToolCommand(rt: Runtime, ctx: InteractionContext, na
   if (name === 'shards') return shardsCommand(rt, ctx, input, interactionId, settings)
   if (name === 'profile') return profileCommand(rt, ctx, input, settings)
   if (name === 'chamber') return chamberCommand(rt, ctx, input, settings)
+  if (name === 'cards') return cardsCommandReply(rt, ctx, input, interactionId, settings)
   return remindCommand(rt, ctx, input, interactionId, settings)
 }
 
@@ -106,6 +109,26 @@ async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input,
     }
   }
   return 'Choose a /shards subcommand.'
+}
+
+async function cardsCommandReply(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {
+  const locale = ctx.locale ?? 'th'
+  if (!settings.shards.enabled) return cardsCopy.off[locale]
+  if (input.sub === 'inventory') {
+    const owned = await tdb.readCardInventory(rt.config, ctx.guildId, ctx.member.userId).catch(() => null)
+    return owned ? inventoryText(locale, owned) : cardsCopy.load[locale]
+  }
+  if (input.sub !== 'draw') return cardsCopy.sub[locale]
+  const pack = input.values.pack
+  if (!isPack(pack)) return cardsCopy.pack[locale]
+  const card = drawCard(pack, randomInt(0, 1_000_000) / 1_000_000)
+  const result = await tdb.drawCardForShards(rt.config, ctx.guildId, ctx.guildName, {
+    userId: ctx.member.userId, key: 'cmd:' + interactionId, pack, price: cardPrices[pack], card: { id: card.id, name: card.name, rarity: card.rarity },
+  }).catch(() => null)
+  if (!result) return cardsCopy.failed[locale]
+  if (result.status === 'insufficient') return notEnoughText(locale, cardPrices[pack], result.balance)
+  const drawn = findCard(result.cardId)
+  return drawn ? drawText(locale, drawn, result.copies, result.balance) : cardsCopy.failed[locale]
 }
 
 async function profileCommand(rt: Runtime, ctx: InteractionContext, input: Input, settings: CommunitySettings) {

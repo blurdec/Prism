@@ -9,7 +9,7 @@ import { cardUrl } from '@/lib/greetings/card'
 import { discordFetch } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 import { isSnowflake } from '@/types/discord'
-import { countRecentJoins, readSafetySettings, recordAudit } from '@/lib/safety/database'
+import { countRecentJoins, flaggedRecently, readSafetySettings, recordAudit } from '@/lib/safety/database'
 import { handleJoin, handleSafetyEvent, type SafetyDeps, type SafetyOutcome } from '@/lib/safety/engine'
 import { parseSafetyEvent } from '@/lib/safety/events'
 import { forwardsLogEvents } from '@/lib/safety/engine'
@@ -172,6 +172,7 @@ function safetyDeps(config: DashboardConfig, bot: { discordBotId: string; discor
     discord: (path, init) => discordFetch(bot, path, init),
     settings: id => readSafetySettings(config, id),
     recentJoins: (id, seconds) => countRecentJoins(config, id, seconds),
+    flaggedRecently: (id, userId) => flaggedRecently(config, id, userId),
     record: (id, entry, retentionDays) => recordAudit(config, id, server.slice(0, 100) || guildId, entry, retentionDays),
     now: Date.now,
   }

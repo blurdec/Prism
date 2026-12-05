@@ -65,6 +65,18 @@ export async function countRecentJoins(config: DashboardConfig, guildId: string,
   return row?.joins ?? 0
 }
 
+// Raid protection marked this member as high risk recently (used to keep "hold flagged joins" when roles arrive later).
+export async function flaggedRecently(config: DashboardConfig, guildId: string, userId: string) {
+  const sql = database(config)
+  const [row] = await sql<{ flagged: boolean }[]>`
+    select exists(
+      select 1 from prism.audit_logs where guild_id = ${guildId} and event_type = 'raid.flagged'
+        and details->>'targetId' = ${userId} and created_at > now() - interval '1 day'
+    ) as flagged
+  `.signal(AbortSignal.timeout(2_000))
+  return row?.flagged === true
+}
+
 export type AuditRow = { id: string; actorId: string | null; eventType: string; details: Record<string, unknown>; createdAt: string }
 
 export async function readRecentAudit(config: DashboardConfig, guildId: string, prefixes: string[], limit: number) {

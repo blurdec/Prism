@@ -12,7 +12,7 @@ type Loaded = {
 }
 
 const endpoint = '/api/dashboard/shards'
-const typeLabels: Record<string, string> = { daily: 'Daily', work: 'Work', coinflip: 'Coin flip', dice: 'Dice', adjust: 'Adjusted by staff' }
+const typeLabels: Record<string, string> = { daily: 'Daily', work: 'Work', coinflip: 'Coin flip', dice: 'Dice', adjust: 'Adjusted by staff', card_draw: 'Card draw' }
 
 export function ShardsPanel({ guildId }: { guildId: string }) {
   const [reload, setReload] = useState(0)
