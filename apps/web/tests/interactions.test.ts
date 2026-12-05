@@ -192,3 +192,17 @@ test('Wave 3 database commands are deferred privately, then the reply is edited 
   await scheduled[1]!()
   assert.match(((edits[1] as [unknown, { content: string }])[1]).content, /could not finish/)
 })
+
+test('music buttons are deferred privately, and the edit carries the queue buttons the reply returns', async () => {
+  const { options, scheduled, edits } = context()
+  const buttons = [{ type: 1 as const, components: [{ type: 2 as const, style: 2 as const, label: 'Skip', custom_id: 'prism:music:skip' }] }] as [{ type: 1; components: { type: 2; style: 2; label: string; custom_id: string }[] }]
+  const community = {
+    component: async (customId: string) => ({ content: `ran ${customId}`, components: buttons }),
+    command: async () => null,
+  }
+  const press = { ...command, type: 3, data: { component_type: 2, custom_id: 'prism:music:skip' } }
+  const response = await handleInteraction(makeRequest(JSON.stringify(press)), { ...options, community })
+  assert.deepEqual(await response.json(), { type: 5, data: { flags: 64 } })
+  await scheduled[0]!()
+  assert.deepEqual((edits[0] as [unknown, unknown])[1], { content: 'ran prism:music:skip', allowed_mentions: { parse: [] }, components: buttons })
+})

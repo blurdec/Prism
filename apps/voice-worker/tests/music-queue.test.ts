@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readMusicQueueUrl } from '../src/commands.js'
+import { text } from '../src/music-copy.js'
+import { readQueuedRow, startMusicQueue, type MusicQueueStore, type QueuedRow, type Reply } from '../src/music-queue.js'
+
+const row = (extra: Partial<QueuedRow>): QueuedRow => ({
+  id: '223456789012345678', guild_id: '123456789012345678', user_id: '323456789012345678', command: 'queue', query: null, position: null, locale: 'th', ...extra,
+})
+
+test('queued rows become the same commands as !prism, and unknown rows are refused', () => {
+  assert.deepEqual(readQueuedRow(row({ command: 'play', query: ' lofi ' }))?.command, { type: 'play', query: 'lofi' })
+  assert.deepEqual(readQueuedRow(row({ command: 'remove', position: 3 }))?.command, { type: 'remove', position: 3 })
+  assert.equal(readQueuedRow(row({ command: 'skip', locale: 'en' }))?.locale, 'en')
+  assert.equal(readQueuedRow(row({ command: 'skip', locale: 'xx' }))?.locale, 'th')
+  assert.equal(readQueuedRow(row({ command: 'play', query: null })), null)
+  assert.equal(readQueuedRow(row({ command: 'remove', position: 21 })), null)
+  assert.equal(readQueuedRow(row({ command: 'ping' })), null)
+})
+
+test('music replies are Thai by default with English for en, and fill values', () => {
+  assert.equal(text('th', 'nowPlaying', { title: 'Song' }), 'กำลังเล่น: Song')
+  assert.equal(text('en', 'nowPlaying', { title: 'Song' }), 'Now playing: Song')
+  assert.equal(text('en', 'nowPlaying', { title: '{count}' }), 'Now playing: {count}')
+})
+
+test('PRISM_MUSIC_DATABASE_URL is optional but must be a postgres URL with a password', () => {
+  assert.equal(readMusicQueueUrl({}), null)
+  assert.match(readMusicQueueUrl({ PRISM_MUSIC_DATABASE_URL: 'postgresql://user:secret@db.example.com:6543/postgres' })!, /^postgresql:/)
+  for (const bad of ['https://db.example.com', 'postgres://user@db.example.com/postgres', 'not a url']) {
+    assert.throws(() => readMusicQueueUrl({ PRISM_MUSIC_DATABASE_URL: bad }), (error: Error) => !error.message.includes(bad))
+  }
+})
+
+function fakeStore(rows: QueuedRow[]) {
+  const finished: [string, Reply][] = []
+  const claims: string[][] = []
+  let prunes = 0
+  const store: MusicQueueStore = {
+    async claim(guildIds) { claims.push(guildIds); return rows.splice(0) },
+    async finish(id, reply) { finished.push([id, reply]) },
+    async prune() { prunes++ },
+  }
+  return { store, finished, claims, prunes: () => prunes }
+}
+
+test('the poller runs claimed requests for its servers and writes each reply back', async () => {
+  const fake = fakeStore([row({ command: 'skip' }), row({ id: '423456789012345678', command: 'ping' })])
+  const ran: string[] = []
+  const queue = startMusicQueue({
+    store: fake.store, guildIds: ['123456789012345678'], intervalMs: 60_000,
+    run: async request => { ran.push(request.command.type); return { text: 'ok', playing: true } },
+    failed: locale => text(locale, 'failed'), onError: () => assert.fail('no errors expected'),
+  })
+  await queue.tick()
+  queue.stop()
+  assert.deepEqual(fake.claims, [['123456789012345678']])
+  assert.deepEqual(ran, ['skip'])
+  assert.deepEqual(fake.finished.sort(([a], [b]) => a.localeCompare(b)), [
+    ['223456789012345678', { text: 'ok', playing: true }],
+    ['423456789012345678', { text: 'ทำคำสั่งเพลงไม่สำเร็จ', playing: false }],
+  ])
+  assert.equal(fake.prunes(), 1)
+})
+
+test('a failing command still gets a reply, and a failing claim is logged without stopping the poller', async () => {
+  const fake = fakeStore([row({ command: 'pause', locale: 'en' })])
+  const errors: string[] = []
+  const queue = startMusicQueue({
+    store: fake.store, guildIds: ['123456789012345678'], intervalMs: 60_000,
+    run: async () => { throw new Error('voice failed') }, failed: locale => text(locale, 'failed'), onError: stage => errors.push(stage),
+  })
+  await queue.tick()
+  assert.deepEqual(fake.finished, [['223456789012345678', { text: 'Could not complete the music command.', playing: false }]])
+  fake.store.claim = async () => { throw new Error('database down') }
+  await queue.tick()
+  queue.stop()
+  assert.deepEqual(errors, ['claim'])
+})

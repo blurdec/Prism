@@ -6,6 +6,27 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · บอท Discord ส่วน F: Music
+
+ปัญหาหลัก: Discord ส่ง slash command และปุ่มทั้งหมดไปที่เว็บ (`/api/discord/interactions`) แต่ห้องเสียงกับ Lavalink อยู่ใน Music Worker เจ้าของเลือกแบบ "เว็บบันทึกคำขอลงตาราง, Worker ดึงทุก 1–2 วินาที" (Worker ไม่ต้องเปิดพอร์ตสาธารณะ)
+
+ทำในรอบนี้:
+
+- Migration ใหม่ `supabase/migrations/20261205000300_prism_music_commands.sql`: ตาราง `prism.music_commands` (id = interaction id กันคำขอซ้ำ, guild/user, command, query, position, locale, state pending/running/done/expired, result, playing) เปิด RLS, revoke จาก public/anon/authenticated/service_role ไม่เก็บ interaction token **ยังไม่ได้ apply** (`apply_migration` ถูก classifier ปฏิเสธในรอบก่อน)
+- เว็บ: `lib/music/commands.ts` (นิยาม `/music` + subcommand, parse, ปุ่ม `prism:music:*`, ข้อความไทย/อังกฤษ), `lib/music/queue-server.ts` (`handleMusic`: เช็ก Settings → Music, insert แล้วรอผลทุก 0.5 วินาที สูงสุด 15 วินาที ถ้าไม่มีใครรับจะ mark expired)
+- `lib/discord/handler.ts`: คำตอบแบบ deferred ส่ง `components` ได้ และปุ่ม `prism:music:` ใช้ทาง defer + edit เดียวกับปุ่ม ticket/giveaway
+- `CommunitySettings.musicEnabled` อ่านจาก key `musicEnabled` เดิม ทำให้ทุกจุดที่ sync คำสั่ง (levels, automation, tools) ไม่ลบ `/music` · `app/api/dashboard/settings/route.ts` sync คำสั่งเมื่อเปลี่ยน `musicEnabled` และส่ง `notice` ถ้า Discord ปฏิเสธ · เพิ่ม `music` ใน `reservedCommandNames` (เช็กฐานข้อมูลจริงแบบอ่านอย่างเดียว: custom command ชื่อ `music` = 0)
+- Worker: `handle()` เดิมแยกเป็นฟังก์ชันที่คืนข้อความ (ใช้ทั้ง `!prism` ภาษาอังกฤษแบบเดิม และ `/music` ตามภาษา) · `src/music-copy.ts` ข้อความไทย/อังกฤษ · `src/music-queue.ts` poller (claim ด้วย `for update skip locked`, รับเฉพาะแถวอายุไม่เกิน 20 วินาที, ลบแถวเก่ากว่า 1 วันทุก 10 นาที) · `PRISM_MUSIC_DATABASE_URL` ไม่ตั้ง = `/music` ปิดและ log หนึ่งบรรทัด · `src/database-tls.ts` คัดลอกจากเว็บ (ต้องเหมือนกัน) · เพิ่ม dependency `postgres` 4.2.0 (เวอร์ชันเดียวกับเว็บ) · intent ไม่เพิ่ม
+- หน้า Commands: `/music *` เป็น Beta เท่ากับ `!prism` เอา `/play` `/pause` `/resume` `/skip` `/queue` `/clearqueue` ที่เป็น Planned ออก (`/join` `/volume` `/leave` ยัง Planned) ป้าย Music ในแดชบอร์ด/readiness ไม่ได้แตะ
+
+ผลตรวจ local: เว็บ lint, typecheck, unit 181, integration 93 (+1 ข้าม), build ผ่าน · voice-worker typecheck, test 36, build ผ่าน · ทดสอบด้วย Discord/DB จำลองเท่านั้น
+
+ยังไม่ได้ทำ/ต้องทำต่อ:
+
+1. เจ้าของรัน `20261205000300_prism_music_commands.sql` (และ `20261205000200_prism_greetings_last_delivery.sql` ที่ค้าง)
+2. ตั้ง `PRISM_MUSIC_DATABASE_URL` ที่ Music Worker แล้ว restart
+3. เปิดแดชบอร์ด → Music ในเซิร์ฟเวอร์ทดสอบ ตรวจว่า `/music` โผล่ แล้วลอง `/music play` ในห้องเสียงจริงกับ Lavalink จริง ก่อนจะเปลี่ยนป้ายสถานะใด ๆ
+
 ## 5 ธันวาคม 2026 · บอท Discord ส่วน E: Live alerts
 
 ผลตรวจก่อนเริ่ม:

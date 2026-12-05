@@ -54,6 +54,8 @@ export type Autoresponder = {
 
 export type CommunitySettings = {
   tickets: TicketSettings; levels: LevelSettings; customCommands: CustomCommand[]; autoresponders: Autoresponder[]
+  // Dashboard Settings → Music (the top-level musicEnabled key), read here so every command sync keeps /music.
+  musicEnabled: boolean
 } & ServerToolSettings
 
 export function defaultCommunity(): CommunitySettings {
@@ -69,6 +71,7 @@ export function defaultCommunity(): CommunitySettings {
     },
     customCommands: [],
     autoresponders: [],
+    musicEnabled: false,
     ...defaultServerTools(),
   }
 }
@@ -108,7 +111,7 @@ const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as 
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank', 'shards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban']
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'neon-status', 'rank', 'shards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban', 'music']
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),
@@ -235,6 +238,7 @@ export function readCommunity(value: unknown): CommunitySettings {
     staff: parsers.staff(value.staff) ?? defaults.staff,
     antiNuke: parsers.antiNuke(value.antiNuke) ?? defaults.antiNuke,
     modCommands: parsers.modCommands(value.modCommands) ?? defaults.modCommands,
+    musicEnabled: value.musicEnabled === true,
   }
 }
 

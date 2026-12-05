@@ -51,8 +51,9 @@ type Options = {
   changeRole?: (input: { customId: string; guildId: string; userId: string }) => Promise<'added' | 'removed' | 'unavailable'>
   // Wave 2: ticket and giveaway buttons, /rank and server custom commands. Payload is the verified interaction.
   community?: {
-    component: (customId: string, payload: Record<string, unknown>) => Promise<string>
-    command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; after?: () => Promise<void> } | null>
+    // Music buttons may answer with queue buttons of their own.
+    component: (customId: string, payload: Record<string, unknown>) => Promise<string | { content: string; components?: MessageBody['components'] }>
+    command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; components?: MessageBody['components']; after?: () => Promise<void> } | null>
     // Wave 3: commands that use the database for longer (Shards, profiles, Chambers, reminders) reply privately after a deferral.
     deferred?: readonly string[]
   }
@@ -192,7 +193,10 @@ export async function handleInteraction(request: Request, options: Options): Pro
     if (options.community?.deferred?.includes(interaction.command)) {
       options.schedule(async () => {
         const reply = await command(interaction.command, recordPayload).catch(() => null)
-        await options.edit(interaction, { content: reply?.content ?? 'Prism could not finish that command. Try again shortly.', allowed_mentions: { parse: [] } }).catch(() => {})
+        await options.edit(interaction, {
+          content: reply?.content ?? 'Prism could not finish that command. Try again shortly.', allowed_mentions: { parse: [] },
+          ...(reply?.components ? { components: reply.components } : {}),
+        }).catch(() => {})
         if (reply?.after) await reply.after().catch(() => {})
       })
       return json({ type: 5, data: { flags: 64 } })
@@ -224,12 +228,13 @@ export async function handleInteraction(request: Request, options: Options): Pro
   }
 
   if (interaction.type === 3 && interaction.componentType === 2
-    && (interaction.customId.startsWith('prism:ticket:') || interaction.customId.startsWith('prism:giveaway:'))) {
+    && ['prism:ticket:', 'prism:giveaway:', 'prism:music:'].some(prefix => interaction.customId.startsWith(prefix))) {
     const component = options.community?.component
     if (!component || !recordPayload) return privateReply(copy.unsupported)
     options.schedule(async () => {
-      const content = await component(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
-      await options.edit(interaction, { content, allowed_mentions: { parse: [] } }).catch(() => {})
+      const reply = await component(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
+      const { content, components } = typeof reply === 'string' ? { content: reply, components: undefined } : reply
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] }, ...(components ? { components } : {}) }).catch(() => {})
     })
     return json({ type: 5, data: { flags: 64 } })
   }

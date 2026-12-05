@@ -67,3 +67,16 @@ export function readWorkerConfig(env: NodeJS.ProcessEnv) {
   if (!password || !/^[!-~]{16,128}$/.test(password)) throw new Error('Set LAVALINK_PASSWORD to a private password of at least 16 characters.')
   return { token, guildIds, prefix, catalogPath, origin, password }
 }
+
+/** /music needs the worker to read the website's request table. Unset means /music stays off; !prism still works. */
+export function readMusicQueueUrl(env: NodeJS.ProcessEnv) {
+  const value = env.PRISM_MUSIC_DATABASE_URL?.trim()
+  if (!value) return null
+  try {
+    const url = new URL(value)
+    if (['postgres:', 'postgresql:'].includes(url.protocol) && url.hostname && url.password) return url.toString()
+  } catch {
+    // Same error for malformed and unsupported values, without echoing the secret.
+  }
+  throw new Error('Set PRISM_MUSIC_DATABASE_URL to a postgres:// connection string with a password, or leave it unset.')
+}

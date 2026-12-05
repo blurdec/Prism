@@ -40,6 +40,16 @@ Playback controls apply in the bot's voice channel. The track requester or a mem
 
 For development with Node.js 24.17 or newer, run `npm ci && npm test`, then `node --env-file=.env dist/src/index.js` against a configured node. Use the same absolute catalog path in the worker and Lavalink when running separately. See the [Lavalink 4.2.2 release](https://github.com/lavalink-devs/Lavalink/releases/tag/4.2.2) and [Discord privileged intent documentation](https://docs.discord.com/developers/events/gateway#privileged-intents).
 
+## /music slash command
+
+Discord sends slash commands and button presses to the website, not to this worker. To use `/music` (play, queue, skip, pause, resume, stop, shuffle, clear, remove) and the queue buttons:
+
+1. Apply `supabase/migrations/20261205000300_prism_music_commands.sql` to the website's database.
+2. Set `PRISM_MUSIC_DATABASE_URL` on the worker to the same Postgres connection string the website uses (`DATABASE_URL`). Keep it in `.env` only.
+3. Turn on **Dashboard → Music** for the server. Saving adds `/music` to that server; turning it off removes it.
+
+The website stores each request in `prism.music_commands` (the interaction ID, server, member, command and search text; no interaction token). The worker checks for new requests every 1.5 seconds, only for servers in `PRISM_MUSIC_GUILD_IDS`, runs them with the same rules as `!prism`, and writes the reply back; the website then edits the member's private reply. Replies follow the member's Discord language (Thai by default, English for `en`). If no worker takes a request within 15 seconds, the member is told the Music Worker is offline or not set up for the server. Rows are deleted after one day.
+
 ## Gateway shard status
 
 Apply `supabase/migrations/20261202000300_prism_gateway_status.sql` to the same database used by the website. Set `PRISM_SHARD_STATUS_TOKEN` to the same random 64-character hexadecimal value on the worker and website. The Music Worker also reports whether its Lavalink node is connected and verified; the dashboard's go-live check (Setup & permissions) shows **Music** as ready only when that report is fresh, Music is turned on in Settings, and Prism has Connect and Speak. Set `PRISM_SHARD_STATUS_ORIGIN` on the worker to the website’s HTTPS origin.

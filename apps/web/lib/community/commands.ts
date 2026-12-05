@@ -4,9 +4,10 @@ import { isSnowflake } from '@/types/discord'
 import { isRecord, type CommunitySettings } from './settings'
 import { commandShape, toolCommands, type GuildCommand } from './tools'
 import { moderationCommands } from '@/lib/safety/mod-commands'
+import { musicCommand } from '@/lib/music/commands'
 
 export type { GuildCommand } from './tools'
-export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands'>
+export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled'>
 
 // Prism's guild-scoped commands: /rank when Light is on, each Rays custom command, and the Wave 3
 // /shards, /profile, /chamber and /remind commands for the modules that are turned on.
@@ -16,6 +17,7 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     ...settings.customCommands.map(({ name, description }) => ({ name, description })),
     ...toolCommands(settings),
     ...(settings.modCommands.enabled ? moderationCommands : []),
+    ...(settings.musicEnabled ? [musicCommand] : []),
   ]
 }
 

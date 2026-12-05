@@ -8,6 +8,8 @@ import { deferredToolCommands, handleToolCommand } from '@/lib/community/tools-r
 import { readCommunitySettings } from '@/lib/community/database'
 import { isModCommand, modCommandNames } from '@/lib/safety/mod-commands'
 import { handleModCommand } from '@/lib/safety/mod-commands-server'
+import { musicButtonPrefix, parseMusicButton, parseMusicCommand } from '@/lib/music/commands'
+import { handleMusic } from '@/lib/music/queue-server'
 import { finishSuggestion, openSuggestion } from '@/lib/community/suggestions-discord'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
@@ -38,11 +40,18 @@ export async function POST(request: Request) {
       async component(customId, payload) {
         const context = readInteractionContext(payload)
         if (!context) return 'This button works only inside a server.'
+        if (customId.startsWith(musicButtonPrefix)) {
+          return handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicButton(customId))
+        }
         return customId.startsWith('prism:ticket:') ? handleTicketButton(community, context, customId) : handleGiveawayButton(community, context, customId)
       },
       async command(name, payload) {
         const context = readInteractionContext(payload)
         if (!context) return null
+        if (name === 'music') {
+          const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicCommand(payload.data))
+          return { ...reply, private: true }
+        }
         if (isModCommand(name)) return { content: await handleModCommand(community.config, config!, context, name, payload), private: true }
         if (deferredToolCommands.includes(name)) {
           const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
@@ -52,7 +61,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...modCommandNames],
+      deferred: [...deferredToolCommands, ...modCommandNames, 'music'],
     } : undefined,
   })
 }

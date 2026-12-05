@@ -5,6 +5,8 @@ import { updateGuildDashboardSettings } from '@/lib/dashboard/database'
 import { DiscordRequestError, discordFailure, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { parseSettingsPatch } from '@/lib/dashboard/settings'
+import { readCommunitySettings } from '@/lib/community/database'
+import { desiredGuildCommands, syncGuildCommands } from '@/lib/community/commands'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
 
 export const runtime = 'nodejs'
@@ -77,8 +79,24 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const settings = await updateGuildDashboardSettings(config, guildId, guildName, userId, changes)
-    return settings ? NextResponse.json({ settings }, { headers: responseHeaders }) : failure('guild_not_found')
+    if (!settings) return failure('guild_not_found')
+    // Turning Music on or off adds or removes /music in the server. Settings are saved either way.
+    let notice: string | null = null
+    if ('musicEnabled' in changes) notice = await syncMusicCommand(config, guildId)
+    return NextResponse.json({ settings, ...(notice ? { notice } : {}) }, { headers: responseHeaders })
   } catch {
     return failure('save_failed')
+  }
+}
+
+async function syncMusicCommand(config: NonNullable<ReturnType<typeof dashboardConfig>>, guildId: string) {
+  const discordBotToken = process.env.DISCORD_BOT_TOKEN?.trim()
+  if (!discordBotToken) return 'Saved, but Prism could not update /music because the bot token is not configured.'
+  try {
+    const stored = await readCommunitySettings(config, guildId)
+    if (!stored) return 'Saved, but Prism could not read this server’s settings to update /music. Save again to retry.'
+    return await syncGuildCommands({ discordBotId: config.clientId, discordBotToken }, guildId, desiredGuildCommands(stored))
+  } catch {
+    return 'Saved, but Prism could not update /music in Discord. Save again to retry.'
   }
 }

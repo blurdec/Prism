@@ -81,13 +81,13 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
           headers: { 'Content-Type': 'application/json', 'Accept-Language': locale },
           body: JSON.stringify({ guildId, changes }),
         })
-        const result: { settings?: Settings; error?: string } = await response.json()
+        const result: { settings?: Settings; error?: string; notice?: string } = await response.json()
         if (!response.ok || !result.settings) {
           setMessage(result.error || t('บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง', 'Couldn’t save settings. Try again.'))
           return
         }
         setSavedSettings(result.settings)
-        setMessage(t('บันทึกการตั้งค่าเซิร์ฟเวอร์แล้ว', 'Server settings saved.'))
+        setMessage(result.notice ?? t('บันทึกการตั้งค่าเซิร์ฟเวอร์แล้ว', 'Server settings saved.'))
         router.refresh()
       } catch {
         setMessage(t('บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง', 'Couldn’t save settings. Try again.'))
@@ -122,7 +122,7 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
         {feature === 'music' && (
           <>
             <Toggle label={t('เปิดใช้งานเพลง', 'Enable music')} name="enabled" checked={values.enabled === 'on'} />
-            {!preview && <p className="muted text-xs leading-relaxed">{t('สวิตช์นี้เปิดการตรวจความพร้อมของ Music ในหน้า Setup & permissions ส่วน Music Worker จะเล่นเพลงในเซิร์ฟเวอร์ที่เจ้าของบอทใส่ไว้ใน PRISM_MUSIC_GUILD_IDS และใช้คำสั่งขึ้นต้นด้วย !prism (ตั้งที่ Worker)', 'This switch turns on the Music checks in Setup & permissions. The Music Worker plays in servers the bot owner lists in PRISM_MUSIC_GUILD_IDS, with commands that start with !prism (set on the worker).')}</p>}
+            {!preview && <p className="muted text-xs leading-relaxed">{t('สวิตช์นี้เพิ่มคำสั่ง /music ในเซิร์ฟเวอร์ และเปิดการตรวจความพร้อมของ Music ในหน้า Setup & permissions ส่วน Music Worker จะเล่นเพลงเฉพาะเซิร์ฟเวอร์ที่เจ้าของบอทใส่ไว้ใน PRISM_MUSIC_GUILD_IDS (ใช้คำสั่ง !prism ได้เหมือนเดิม) และต้องตั้ง PRISM_MUSIC_DATABASE_URL ที่ Worker เพื่อให้ /music ทำงาน', 'This switch adds /music to the server and turns on the Music checks in Setup & permissions. The Music Worker plays only in servers the bot owner lists in PRISM_MUSIC_GUILD_IDS (!prism commands still work), and /music needs PRISM_MUSIC_DATABASE_URL set on the worker.')}</p>}
           </>
         )}
         {feature === 'economy' && (
