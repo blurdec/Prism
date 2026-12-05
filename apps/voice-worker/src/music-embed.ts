@@ -16,10 +16,10 @@ function progress(position: number, duration: number) {
   return `\`${'━'.repeat(units)}${'─'.repeat(12 - units)}\`  ${timestamp(elapsed)} / ${timestamp(duration)}`
 }
 
-export function musicQueueEmbed(current: PlaybackTrack | null, waiting: readonly PlaybackTrack[], playback: { paused: boolean; position: number }, prefix: string) {
+export function musicQueueEmbed(current: PlaybackTrack | null, waiting: readonly PlaybackTrack[], playback: { paused: boolean; position: number }) {
   const embed = new EmbedBuilder().setColor(0xa68af0).setAuthor({ name: 'Prism Music' })
   if (!current) {
-    return embed.setTitle('Queue is empty').setDescription(`Request a track with \`${prefix} play <song title>\`.`)
+    return embed.setTitle('Queue is empty').setDescription(`Request a track with \`/music play\`.`)
   }
 
   const lines = [current.artist ? escapeMarkdown(current.artist) : 'Unknown artist']
@@ -33,7 +33,7 @@ export function musicQueueEmbed(current: PlaybackTrack | null, waiting: readonly
     if (waiting.length > entries.length) entries.push(`And ${waiting.length - entries.length} more`)
     embed.addFields({ name: `Next up · ${waiting.length} queued`, value: entries.join('\n') })
   } else {
-    embed.addFields({ name: 'Queue is empty', value: `Request the next song with \`${prefix} play <song title>\`.` })
+    embed.addFields({ name: 'Queue is empty', value: `Request the next song with \`/music play\`.` })
   }
   return embed
 }
@@ -61,18 +61,6 @@ export function musicPanel(embed: EmbedBuilder, state: 'Ready to play' | 'Paused
   panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(banner).setDescription('Prism Music banner')))
   if (rows.length) panel.addSeparatorComponents(new SeparatorBuilder()).addActionRowComponents(...rows)
   return panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(setupPanelCaption))
-}
-
-export function musicRequestEmbed(track: PlaybackTrack, queuePosition: number) {
-  const queued = queuePosition > 0
-  const metadata = [track.artist && escapeMarkdown(track.artist), track.durationMs && timestamp(track.durationMs)].filter(Boolean)
-  const embed = new EmbedBuilder().setColor(musicAccent)
-    .setAuthor({ name: queued ? 'Prism Music · Added to queue' : 'Prism Music · Now playing', iconURL: avatar })
-    .setTitle(escapeMarkdown(track.title).slice(0, 256))
-  if (metadata.length) embed.setDescription(metadata.join(' · '))
-  if (track.artworkUrl) embed.setThumbnail(track.artworkUrl)
-  if (queued) embed.setFooter({ text: `Queue position ${queuePosition}` })
-  return embed
 }
 
 export function setupPanelMessageId(topic: string | null) {

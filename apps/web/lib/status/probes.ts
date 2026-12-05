@@ -118,7 +118,7 @@ function lavalinkCheck() {
 async function measure(): Promise<StatusSample> {
   const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL
   const localOrigin = process.env.NODE_ENV === 'development' ? `http://127.0.0.1:${process.env.PORT ?? 3000}` : undefined
-  const siteOrigin = process.env.PRISM_PUBLIC_SITE_URL?.trim() || process.env.NEON_PUBLIC_SITE_URL
+  const siteOrigin = process.env.PRISM_PUBLIC_SITE_URL?.trim()
   const origin = trustedUrl(process.env.STATUS_WEB_ORIGIN ?? siteOrigin ?? (vercelHost ? `https://${vercelHost}` : localOrigin), true)
   const [web, interactions, db, auth, lavalink] = await Promise.all([...webChecks(origin), supabaseDatabase(), supabaseAuth(), lavalinkCheck()])
   return { checkedAt: new Date().toISOString(), services: { web, interactions, 'supabase-db': db, 'supabase-auth': auth, lavalink } }

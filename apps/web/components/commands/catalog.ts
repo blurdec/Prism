@@ -36,7 +36,6 @@ export type Command = {
   example: string | Localized
   status: Availability
   syntax?: string
-  transport?: 'prefix'
 } & Rules
 
 function planned(
@@ -64,15 +63,10 @@ const credits = copy('ใช้เครดิตเสมือน Prism', 'Thi
 const ticketStaff = copy('ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้', 'You must be a member of the support team with access to this ticket.')
 const aboveTarget = copy('ลำดับบทบาทสูงสุดของผู้ใช้และบอทต้องสูงกว่าเป้าหมาย โดยเจ้าของเซิร์ฟเวอร์ได้รับข้อยกเว้นสำหรับลำดับบทบาทของผู้ใช้', 'Your highest role and the bot’s highest role must both outrank the target’s. The server owner is exempt from the user-side role check.')
 
-const prefixBot = ['VIEW_CHANNEL', 'SEND_MESSAGES', 'READ_MESSAGE_HISTORY'] as const
-const workerRequired = 'Requires a configured Voice Worker. Use the prefix configured by your server.'
 const connectedVoice = 'Join a voice channel. If Prism is connected, use that same channel.'
 const playbackControl = 'You must be the current requester or have Manage Server.'
 const queueManagement = 'Requires Manage Server.'
-const prefixCommands = [
-  ['help', 'ดูรายการคำสั่งบอท', 'Show the worker command list.'],
-  ['ping', 'ตรวจการตอบสนอง', 'Check whether the worker is responding.'],
-  ['list', 'ดูรายการเพลง', 'List configured catalog tracks.'],
+const musicVerbs = [
   ['play', 'เปิดเพลงหรือเพิ่มเข้าคิว', 'Find a track by title or catalog ID, then play or queue it.', connectedVoice, '<song or catalog ID>', 'lofi study'],
   ['queue', 'ดูเพลงและคิวปัจจุบัน', 'View the current track and pending queue.', connectedVoice],
   ['remove', 'นำเพลงออกจากคิว', 'Remove a pending track by its queue position.', 'You can remove your own requests. A server manager can remove any request.', '<position>', '2'],
@@ -85,18 +79,8 @@ const prefixCommands = [
 ] as const
 
 export const commands: Command[] = [
-  ...prefixCommands.map(([verb, th, en, requirement, usage, example]): Command => ({
-    category: ['help', 'ping'].includes(verb) ? 'admin' : 'music',
-    status: 'beta', transport: 'prefix', name: `!prism ${verb}`,
-    description: copy(th, en), syntax: usage ? `!prism ${verb} ${usage}` : `!prism ${verb}`,
-    example: example ? `!prism ${verb} ${example}` : `!prism ${verb}`,
-    bot: verb === 'play' ? [...prefixBot, 'CONNECT', 'SPEAK'] : prefixBot,
-    actor: requirement === queueManagement ? ['MANAGE_GUILD'] : undefined,
-    condition: copy('ต้องตั้งค่า Voice Worker', [workerRequired, requirement !== undefined && connectedVoice, requirement !== connectedVoice && requirement].filter(Boolean).join(' ')),
-    cooldown: copy('ไม่มีคูลดาวน์เฉพาะคำสั่งใน Voice Worker', 'No command-specific cooldown in the Voice Worker.'),
-  })),
-  // /music runs the same commands through the website and the Music Worker (Dashboard → Music adds it to the server).
-  ...prefixCommands.filter(([verb]) => !['help', 'ping', 'list'].includes(verb)).map(([verb, th, en, requirement, usage, example]): Command => ({
+  // /music runs through the website and the Music Worker (Dashboard → Music adds it to the server).
+  ...musicVerbs.map(([verb, th, en, requirement, usage, example]): Command => ({
     category: 'music', status: 'beta', name: `/music ${verb}`,
     description: copy(th, en), syntax: usage ? `/music ${verb} ${verb === 'play' ? 'query' : 'position'}:${usage}` : `/music ${verb}`,
     example: example ? `/music ${verb} ${verb === 'play' ? 'query' : 'position'}:${example}` : `/music ${verb}`,

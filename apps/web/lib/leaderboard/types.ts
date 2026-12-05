@@ -3,7 +3,7 @@ import type { PublicServer } from "./selection";
 export type CreditStanding = { name?: string; credits: string };
 export type LevelStanding = { name?: string; level: number; xp: string };
 export type VoiceStanding = { name?: string; minutes: string };
-export type CardDiscovery = { name: string; rarity: "legendary" | "neon_mythic"; count: string };
+export type CardDiscovery = { name: string; rarity: "legendary" | "prism_mythic"; count: string };
 
 export type Standings = {
   credits: CreditStanding[];

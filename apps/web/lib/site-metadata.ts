@@ -5,7 +5,7 @@ export const preferredSiteUrl = new URL('https://prism-bot-community.vercel.app'
 
 function resolveSiteUrl() {
   try {
-    const configured = new URL(process.env.PRISM_PUBLIC_SITE_URL?.trim() || process.env.NEON_PUBLIC_SITE_URL || '')
+    const configured = new URL(process.env.PRISM_PUBLIC_SITE_URL?.trim() || '')
     if (configured.protocol === 'https:' && configured.pathname === '/' && !configured.search && !configured.hash
       && !configured.username && !configured.password) return configured
   } catch {

@@ -82,12 +82,10 @@ export async function provisionMusicRooms(
         && ((Array.isArray(item.embeds) && item.embeds.some(embed => isRecord(embed) && isRecord(embed.footer) && embed.footer.text === marker))
           || (Array.isArray(item.components) && item.components.some(component => isRecord(component) && component.type === 17 && Array.isArray(component.components)
             && component.components.some(child => isRecord(child) && child.type === 10 && child.content === caption)))))
-      const configured = process.env.PRISM_MUSIC_PREFIX?.trim()
-      const prefix = configured && /^[!.$?][a-z\d-]{1,15}$/i.test(configured) ? configured : '!prism'
       messageId = isRecord(existing) && isSnowflake(existing.id) ? existing.id : await write(rt, path, {
         flags: 32768,
         components: [{ type: 17, accent_color: 0xb99af7, components: [
-          { type: 10, content: `-# Prism Music · Ready to play\n### What would you like to hear?\nThe queue is empty. Join <#${voiceId}> and request a song with \`${prefix} play <song title>\`.` },
+          { type: 10, content: `-# Prism Music · Ready to play\n### What would you like to hear?\nThe queue is empty. Join <#${voiceId}> and request a song with \`/music play\`.` },
           { type: 12, items: [{ media: { url: artwork + 'prism-music-banner.webp' }, description: 'Prism Music banner' }] },
           { type: 14, divider: true, spacing: 1 },
           { type: 1, components: [{ type: 2, style: 5, label: 'Open voice room', url: `https://discord.com/channels/${guildId}/${voiceId}` }] },

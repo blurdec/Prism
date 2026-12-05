@@ -295,7 +295,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     return { label: 'Music Worker and Lavalink online', state: 'fail', fix: `${reason} Start the Music Worker with a Lavalink v4 host.` }
   }
   add('music', 'Music', 'music', input.musicEnabled, [
-    musicWorker(), intent('messageContent', 'Message Content Intent', true),
+    musicWorker(),
     guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to play audio'),
   ])
   return modules

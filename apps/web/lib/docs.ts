@@ -201,7 +201,7 @@ export const guides: [Guide, ...Guide[]] = [
       },
       {
         "title": "Run a voice command",
-        "body": "Join a voice channel and enter !prism play followed by a song title or a catalog ID. Use !prism queue and !prism skip to manage playback."
+        "body": "Join a voice channel and use /music play with a song title or a catalog ID. Use /music queue and /music skip to manage playback."
       }
     ],
     "links": [
@@ -251,7 +251,7 @@ export const guides: [Guide, ...Guide[]] = [
       },
       {
         "title": "Check the transport",
-        "body": "Slash commands run through Discord interactions. Worker music commands use the prefix configured by the server, such as !prism."
+        "body": "Every Prism command is a slash command and runs through Discord interactions. /music is passed on to the Music Worker, which holds the voice connection."
       }
     ],
     "links": [

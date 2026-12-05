@@ -4,10 +4,6 @@
   --font-sans: "Plus Jakarta Sans Variable", "IBM Plex Sans Thai", system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans Variable", "IBM Plex Sans Thai", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "IBM Plex Sans Thai", monospace;
-  --color-neon-ink: #080a10;
-  --color-neon-panel: #101520;
-  --color-neon-indigo: #9296ff;
-  --color-neon-cyan: #8de5ee;
 }
 
 :root {

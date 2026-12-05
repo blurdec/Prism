@@ -70,7 +70,7 @@ export function CommandCard({ command }: { command: Command }) {
           <ShieldCheck size={17} className="text-zinc-500" aria-hidden="true" /> {command.status !== 'coming-soon' ? t('สิทธิ์ Discord', 'Discord permissions') : t('สิทธิ์ Discord ตามแบบที่เสนอ', 'Proposed Discord permissions')}
         </p>
         <dl className="mt-3 grid gap-2.5 sm:grid-cols-2">
-          <PermissionRow label={t('ผู้ใช้', 'User')} empty={noPermissions} permissions={[...(command.transport === 'prefix' ? ['VIEW_CHANNEL', 'SEND_MESSAGES'] as const : actorBase), ...(command.actor ?? [])]} />
+          <PermissionRow label={t('ผู้ใช้', 'User')} empty={noPermissions} permissions={[...actorBase, ...(command.actor ?? [])]} />
           <PermissionRow label={t('บอท', 'Bot')} empty={noPermissions} permissions={command.bot ?? []} />
         </dl>
         <p className="muted mt-3 text-sm">{t('หากถูกปฏิเสธ ให้ผู้ดูแลตรวจสิทธิ์ของคุณและของบอทในห้องนั้น พร้อมตรวจว่าเปิดใช้งานคำสั่งแล้ว', 'If access is denied, ask a server manager to check your channel permissions, the bot’s permissions, and whether the command is enabled.')}</p>

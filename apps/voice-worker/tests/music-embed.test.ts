@@ -1,16 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { musicPanel, musicQueueEmbed, musicRequestEmbed, setupPanelCaption, setupPanelMessageId } from '../src/music-embed.js'
+import { musicPanel, musicQueueEmbed, setupPanelCaption, setupPanelMessageId } from '../src/music-embed.js'
 import { playbackRows } from '../src/music-panel-controls.js'
 
-test('the setup panel and track receipt preserve their distinct states', () => {
+test('the setup panel shows its paused state and controls', () => {
   const track = { title: 'Horizon', artist: 'Prism Studio', durationMs: 192_000, encoded: 'fixture' }
-  const receipt = musicRequestEmbed(track, 2).toJSON()
-  assert.equal(receipt.author?.name, 'Prism Music · Added to queue')
-  assert.equal(receipt.description, 'Prism Studio · 3:12')
-  assert.equal(receipt.footer?.text, 'Queue position 2')
   const rows = playbackRows({ id: '00000000-0000-4000-8000-000000000001', paused: true, previous: false, waiting: 0, volume: 80 })
-  const panel = musicPanel(musicQueueEmbed(track, [], { paused: true, position: 0 }, '!prism'), 'Paused', rows).toJSON()
+  const panel = musicPanel(musicQueueEmbed(track, [], { paused: true, position: 0 }), 'Paused', rows).toJSON()
   assert.equal(panel.type, 17)
   assert.equal(panel.components.filter(item => item.type === 1).length, 2)
   assert.match(JSON.stringify(panel), /prism-music-banner\.webp/)
@@ -28,7 +24,7 @@ test('music embed displays playback metadata and queue from the worker state', (
   const track = { title: 'Snowlight', artist: 'Prism Studio', durationMs: 275_000,
     artworkUrl: 'https://i1.sndcdn.com/artworks-prism.png', encoded: 'internal-lavalink-reference' }
   const waiting = Array.from({ length: 20 }, (_, index) => ({ title: 'Track ' + (index + 1), encoded: 'internal' }))
-  const embed = musicQueueEmbed(track, waiting, { position: 88_000, paused: true }, '!prism').toJSON()
+  const embed = musicQueueEmbed(track, waiting, { position: 88_000, paused: true }).toJSON()
   assert.equal(embed.title, 'Snowlight')
   assert.match(embed.description ?? '', /Prism Studio.*1:28 \/ 4:35/s)
   assert.equal(embed.thumbnail?.url, track.artworkUrl)
@@ -40,10 +36,10 @@ test('music embed displays playback metadata and queue from the worker state', (
 
 test('music embed distinguishes an empty session, an empty queue, and missing track metadata', () => {
   const playback = { position: Number.NaN, paused: false }
-  const empty = musicQueueEmbed(null, [], playback, '!prism').toJSON()
+  const empty = musicQueueEmbed(null, [], playback).toJSON()
   assert.equal(empty.title, 'Queue is empty')
-  assert.match(empty.description ?? '', /!prism play/)
-  const active = musicQueueEmbed({ title: 'Untimed', encoded: 'fixture' }, [], playback, '!prism').toJSON()
+  assert.match(empty.description ?? '', /\/music play/)
+  const active = musicQueueEmbed({ title: 'Untimed', encoded: 'fixture' }, [], playback).toJSON()
   assert.equal(active.description, 'Unknown artist')
   assert.equal(active.thumbnail, undefined)
   assert.equal(active.fields?.[0]?.name, 'Queue is empty')

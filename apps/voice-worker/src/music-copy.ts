@@ -1,4 +1,4 @@
-// Music replies in Thai and English. Prefix (!prism) commands keep English; /music follows the member's Discord language.
+// Music replies in Thai and English. /music and the panel buttons follow the member's Discord language.
 export type Locale = 'th' | 'en'
 
 const copy = {

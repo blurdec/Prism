@@ -5,7 +5,7 @@ export const rarityDetails = {
   rare: { label: "Rare", th: "หายาก", color: "#60dae9", dust: 15 },
   epic: { label: "Epic", th: "มหากาพย์", color: "#bc96ff", dust: 40 },
   legendary: { label: "Legendary", th: "ตำนาน", color: "#ffc88a", dust: 100 },
-  neon_mythic: { label: "Prism Mythic", th: "Prism Mythic", color: "#ff91d8", dust: 250 },
+  prism_mythic: { label: "Prism Mythic", th: "Prism Mythic", color: "#ff91d8", dust: 250 },
 } as const;
 
 export const categories = {
@@ -39,7 +39,7 @@ export const cardPool = [
   { id: "N-005", name: "Oracle Lens", thai: "เลนส์พยากรณ์", rarity: "epic", category: "artifact", description: "เผยภาพเมืองในอีกหนึ่งนาทีผ่านแสงที่หักเห", descriptionEn: "Refracted light reveals the city as it will look a minute from now.", colors: ["#e1a6ff", "#984ee5", "#2c154b"], art: "eye", weights: { holo: 70, prism: 109 } },
   { id: "N-006", name: "Violet Tide", thai: "กระแสม่วง", rarity: "epic", category: "signal", description: "คลื่นพลังงานที่ไหลย้อนขึ้นตึกก่อนรุ่งสาง", descriptionEn: "A wave of energy that flows up the buildings before dawn.", colors: ["#ff9be4", "#b943bd", "#341446"], art: "tide", weights: { holo: 70, prism: 109 } },
   { id: "N-007", name: "Solar Diadem", thai: "มงกุฎสุริยะ", rarity: "legendary", category: "artifact", description: "มงกุฎที่ยังคงแผ่ความร้อนจากดวงอาทิตย์ดวงเก่า", descriptionEn: "A crown that still radiates heat from an ancient sun.", colors: ["#ffd0a0", "#dd823d", "#3e222a"], art: "crown", weights: { holo: 35, prism: 120 } },
-  { id: "N-008", name: "Prism Heart", thai: "หัวใจปริซึม", rarity: "neon_mythic", category: "entity", description: "หัวใจของเมืองที่เต้นหนึ่งครั้งต่อการดับของดาว", descriptionEn: "The heart of the city beats once each time a star goes dark.", colors: ["#ffb1ec", "#e647bd", "#36134d"], art: "heart", weights: { holo: 5, prism: 46 } },
+  { id: "N-008", name: "Prism Heart", thai: "หัวใจปริซึม", rarity: "prism_mythic", category: "entity", description: "หัวใจของเมืองที่เต้นหนึ่งครั้งต่อการดับของดาว", descriptionEn: "The heart of the city beats once each time a star goes dark.", colors: ["#ffb1ec", "#e647bd", "#36134d"], art: "heart", weights: { holo: 5, prism: 46 } },
 ] as const satisfies readonly CatalogCard[];
 
 const categoriesEn = { entity: "Creature", artifact: "Artifact", signal: "Signal" } satisfies Record<Category, string>;

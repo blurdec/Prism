@@ -3,7 +3,7 @@ import type { Command } from './commands.js'
 import type { Locale } from './music-copy.js'
 
 // /music requests the website queued in prism.music_commands. The worker claims rows for its own servers,
-// runs them like !prism commands and writes the reply back; the website then edits the member's reply.
+// runs them and writes the reply back; the website then edits the member's reply.
 // origin is 'dashboard' for requests from the website's Music page (migration 20261205000800); older rows have none.
 export type QueuedRow = { id: string; guild_id: string; user_id: string; command: string; query: string | null; position: number | null; locale: string; origin?: string }
 export type QueuedCommand = Command | { type: 'playlist'; playlistId: string }

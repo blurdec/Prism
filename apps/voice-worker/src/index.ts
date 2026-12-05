@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { log } from './log.js'
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, ComponentType, Events, GatewayIntentBits, MessageFlags, PermissionFlagsBits, ChannelType, type Guild, type GuildMember, type Message, type VoiceChannel } from 'discord.js'
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, ComponentType, Events, GatewayIntentBits, MessageFlags, PermissionFlagsBits, ChannelType, type Guild, type GuildMember, type VoiceChannel } from 'discord.js'
 import postgres from 'postgres'
 import { Moodenglink, type Player } from 'moodenglink'
 import { readCatalog, type Track as CatalogTrack } from './catalog.js'
-import { parseCommand, readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js'
+import { readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js'
 import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
 import { sqlMusicQueueStore, startMusicQueue, type QueuedRequest, type Reply } from './music-queue.js'
 import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, trackHasRequest } from './lavalink.js'
 import { MusicQueue, type Request as TrackRequest } from './queue.js'
-import { musicPanel, musicQueueEmbed, musicRequestEmbed, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
+import { musicPanel, musicQueueEmbed, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
 import { startShardReporter } from './shard-status.js'
 
@@ -23,9 +23,8 @@ type Session = {
   disconnectTimer: NodeJS.Timeout | null
 }
 
-const client = new Client({ intents: [
-  GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent,
-] })
+// Members use /music (slash commands go to the website, which queues them here), so no message intents are needed.
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] })
 
 async function run() {
   const config = readWorkerConfig(process.env)
@@ -51,13 +50,10 @@ async function run() {
   let lastReadyResumed = false
   const sessions = new Map<string, Session>()
   const operations = new Map<string, Promise<void>>()
-  const busyGuilds = new Set<string>()
-  const lastCommand = new Map<string, number>()
   let nodeVersionVerified = false
   let nodeConnection = 0
   let reconnectTimer: NodeJS.Timeout | null = null
   let shuttingDown = false
-  const usage = `**Prism Bot** · \`${config.prefix} help\`, \`${config.prefix} ping\`, \`${config.prefix} list\`, \`${config.prefix} play <song>\`, \`${config.prefix} queue\`, \`${config.prefix} remove <number>\`, \`${config.prefix} shuffle\`, \`${config.prefix} clear\`, \`${config.prefix} pause\`, \`${config.prefix} resume\`, \`${config.prefix} skip\`, \`${config.prefix} stop\``
 
   function serialize<T>(guildId: string, operation: () => Promise<T>): Promise<T> {
     const result = (operations.get(guildId) ?? Promise.resolve()).then(operation)
@@ -99,12 +95,12 @@ async function run() {
         const request = session?.queue.current
         const track = request?.track ?? null
         const embed = musicQueueEmbed(track, session?.queue.waiting.map(request => request.track) ?? [],
-          { paused: session?.player.paused ?? false, position: session?.player.position ?? 0 }, config.prefix)
+          { paused: session?.player.paused ?? false, position: session?.player.position ?? 0 })
         const voice = session ? channel.guild.channels.cache.get(session.channelId)
           : channel.guild.channels.cache.find(item => item.type === ChannelType.GuildVoice
             && item.name === 'Prism Music' && item.parentId === channel.parentId)
         const rows: ActionRowBuilder<ButtonBuilder>[] = []
-        if (queueUrl && request && session) {
+        if (request && session) {
           embed.addFields({ name: 'Volume', value: `${session.player.volume}%` })
           rows.push(...playbackRows({ id: request.id, paused: session.player.paused, previous: session.queue.canGoBack,
             waiting: session.queue.waiting.length, volume: session.player.volume }, panelIcons))
@@ -115,7 +111,7 @@ async function run() {
         }
         if (!track) {
           embed.setTitle('What would you like to hear?')
-          if (voice) embed.setDescription(`The queue is empty. Join <#${voice.id}> and request a song with \`${config.prefix} play <song title>\`.`)
+          if (voice) embed.setDescription(`The queue is empty. Join <#${voice.id}> and request a song with \`/music play\`.`)
         }
         const panel = musicPanel(embed, track ? (session?.player.paused ? 'Paused' : 'Now playing') : 'Ready to play', rows)
         const stamp = id + ':' + JSON.stringify(panel.toJSON())
@@ -341,36 +337,6 @@ async function run() {
     return say(command.type === 'pause' ? 'paused' : 'resumed', {}, true)
   }
 
-  async function handleMessage(message: Message<true>, command: Command) {
-    const send = (content: string) => message.reply({ content, allowedMentions: { parse: [], repliedUser: false } })
-    if (command.type === 'ping') {
-      await send('Pong! Prism is online and responding.')
-      return
-    }
-    if (command.type === 'help' || command.type === 'invalid') {
-      await send(usage)
-      return
-    }
-    if (command.type === 'list') {
-      const ids = [...catalog.keys()].slice(0, 25).map(id => `\`${id}\``).join(', ')
-      const extra = catalog.size - 25
-      await send(catalog.size
-        ? `**Prism Music catalog**\n${ids}${extra > 0 ? `\nAnd ${extra} additional tracks.` : ''}\n${usage}`
-        : `Use \`${config.prefix} play <track name>\` to search SoundCloud.`)
-      return
-    }
-    const reply = await handle(message.guild, message.member, command, 'en')
-    const bot = message.guild.members.me
-    const embedAllowed = bot && message.channel.permissionsFor(bot)?.has(PermissionFlagsBits.EmbedLinks)
-    const session = sessions.get(message.guildId)
-    const embed = reply.notice ? musicRequestEmbed(reply.notice.track, reply.notice.position)
-      : command.type === 'queue' && reply.playing && session ? musicQueueEmbed(session.queue.current?.track ?? null,
-        session.queue.waiting.map(item => item.track), session.player, config.prefix)
-        : null
-    if (embed && embedAllowed) await message.reply({ embeds: [embed], allowedMentions: { parse: [], repliedUser: false } })
-    else await send(reply.text)
-  }
-
   // What the dashboard shows: titles only, no requester IDs. Kept short so the JSON fits the 2,000-character reply.
   function snapshot(guildId: string) {
     const session = sessions.get(guildId)
@@ -396,7 +362,7 @@ async function run() {
       const reply = await serialize(request.guildId, async () => {
         try {
           if (command.type !== 'playlist') return await handle(guild, member, command, request.locale, true)
-          const tracks = await queueStore?.playlist(guild.id, command.playlistId).catch(() => null)
+          const tracks = await queueStore.playlist(guild.id, command.playlistId).catch(() => null)
           if (!tracks?.length) return { text: text(request.locale, 'playlistMissing'), playing: !!sessions.get(guild.id)?.queue.current }
           let added = 0
           let last: Reply | null = null
@@ -470,25 +436,6 @@ async function run() {
     if (typeof packet.d?.guild_id === 'string') voiceWaiters.get(packet.d.guild_id)?.()
   })
 
-  client.on(Events.MessageCreate, message => {
-    if (shuttingDown || !message.inGuild() || message.author.bot || message.webhookId || !config.guildIds.has(message.guildId)) return
-    const command = parseCommand(message.content, config.prefix)
-    if (!command) return
-
-    const key = message.guildId
-    const now = Date.now()
-    if (busyGuilds.has(key) || now - (lastCommand.get(key) ?? 0) < 600) return
-    busyGuilds.add(key)
-    lastCommand.set(key, now)
-    void serialize(key, () => handleMessage(message, command)).catch(() => {
-      log.error('A Prism music command failed.')
-      void message.reply({ content: 'Could not complete the music command.', allowedMentions: { parse: [], repliedUser: false } }).catch(() => {})
-    }).finally(() => {
-      busyGuilds.delete(key)
-      if (!['help', 'invalid', 'ping', 'list', 'queue'].includes(command.type)) refreshSetupPanel(key)
-    })
-  })
-
   client.on(Events.VoiceStateUpdate, (_, state) => {
     if (state.id !== client.user?.id) return
     const session = sessions.get(state.guild.id)
@@ -505,19 +452,18 @@ async function run() {
 
   const stopShardReporter = startShardReporter(client, () => nodeVersionVerified ? 'ready' : 'connecting')
 
-  // /music: requests the website queued for this worker's servers. Off (with one log line) without a database URL.
-  const queueSql = queueUrl ? postgres(queueUrl, {
+  // /music: requests the website queued for this worker's servers.
+  const queueSql = postgres(queueUrl, {
     prepare: false, fetch_types: false, max: 2, idle_timeout: 30, connect_timeout: 5, ssl: databaseTls(new URL(queueUrl).hostname),
-  }) : null
-  const queueStore = queueSql ? sqlMusicQueueStore(queueSql) : null
-  const musicQueue = queueStore ? startMusicQueue({
+  })
+  const queueStore = sqlMusicQueueStore(queueSql)
+  const musicQueue = startMusicQueue({
     store: queueStore,
     guildIds: [...config.guildIds],
     run: request => shuttingDown || !client.isReady() ? Promise.resolve({ text: text(request.locale, 'reconnecting'), playing: false }) : handleQueued(request),
     failed: locale => text(locale, 'failed'),
     onError: stage => log.error('The /music request queue failed (%s).', stage),
-  }) : null
-  if (!musicQueue) log.info('PRISM_MUSIC_DATABASE_URL is not set, so /music is off. !prism commands still work.')
+  })
 
   function stop() {
     if (shuttingDown) return
@@ -525,8 +471,8 @@ async function run() {
     stopShardReporter()
     for (const timer of panelTimers.values()) clearTimeout(timer)
     panelTimers.clear()
-    musicQueue?.stop()
-    void queueSql?.end({ timeout: 5 }).catch(() => {})
+    musicQueue.stop()
+    void queueSql.end({ timeout: 5 }).catch(() => {})
     if (reconnectTimer) clearTimeout(reconnectTimer)
     const activeGuilds = new Set([...sessions.keys(), ...operations.keys()])
     void Promise.allSettled([...activeGuilds].map(guildId => serialize(guildId, () => disconnect(guildId)))).finally(() => {
@@ -540,9 +486,9 @@ async function run() {
 
   await client.login(config.token).catch(() => {
     stopShardReporter()
-    musicQueue?.stop()
-    void queueSql?.end({ timeout: 5 }).catch(() => {})
-    throw new Error('Discord login failed. Check the bot token and Message Content intent.')
+    musicQueue.stop()
+    void queueSql.end({ timeout: 5 }).catch(() => {})
+    throw new Error('Discord login failed. Check the bot token.')
   })
 }
 

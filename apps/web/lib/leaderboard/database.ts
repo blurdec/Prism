@@ -30,7 +30,7 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
   const url = process.env.SUPABASE_DATABASE_URL?.trim();
   if (!url) return { state: "closed" };
 
-  const approved = approvedGuildIds(process.env.PRISM_PUBLIC_LEADERBOARD_GUILDS?.trim() || process.env.NEON_PUBLIC_LEADERBOARD_GUILDS);
+  const approved = approvedGuildIds(process.env.PRISM_PUBLIC_LEADERBOARD_GUILDS);
   if (approved.length === 0) return { state: "closed" };
 
   try {
@@ -97,7 +97,7 @@ export async function readLeaderboard(requested: unknown): Promise<Leaderboard> 
             join prism.cards card on card.card_id = owned.card_id
             where owned.guild_id = guild.guild_id
               and (card.guild_id is null or card.guild_id = guild.guild_id)
-              and card.rarity in ('legendary', 'neon_mythic')
+              and card.rarity in ('legendary', 'prism_mythic')
             group by card.card_id, card.name, card.rarity
             order by card.rarity desc, copies desc, card.name, card.card_id
             limit 10

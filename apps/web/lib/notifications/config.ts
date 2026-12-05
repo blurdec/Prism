@@ -16,7 +16,9 @@ export function notificationBaseConfig() {
       databaseUrl, discordBotToken, discordBotId,
       youtubeApiKey: process.env.YOUTUBE_DATA_API_KEY?.trim() || null,
       tiktokRelaySecret: tiktokRelaySecret && /^[a-f\d]{64}$/i.test(tiktokRelaySecret) ? tiktokRelaySecret : null,
-      schedulerConfigured: !!process.env.CRON_SECRET?.trim(),
+      // Queued alerts and YouTube checks run when the Member Worker calls community-tick every minute,
+      // or when a cron job calls /api/notifications/drain with CRON_SECRET.
+      schedulerConfigured: !!process.env.CRON_SECRET?.trim() || (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32,
     }
   } catch {
     return null

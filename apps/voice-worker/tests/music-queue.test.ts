@@ -8,7 +8,7 @@ const row = (extra: Partial<QueuedRow>): QueuedRow => ({
   id: '223456789012345678', guild_id: '123456789012345678', user_id: '323456789012345678', command: 'queue', query: null, position: null, locale: 'th', ...extra,
 })
 
-test('queued rows become the same commands as !prism, and unknown rows are refused', () => {
+test('queued rows become playback commands, and unknown rows are refused', () => {
   assert.deepEqual(readQueuedRow(row({ command: 'play', query: ' lofi ' }))?.command, { type: 'play', query: 'lofi' })
   assert.deepEqual(readQueuedRow(row({ command: 'remove', position: 3 }))?.command, { type: 'remove', position: 3 })
   assert.equal(readQueuedRow(row({ command: 'skip', locale: 'en' }))?.locale, 'en')
@@ -36,8 +36,8 @@ test('music replies are Thai by default with English for en, and fill values', (
 })
 
 test('PRISM_MUSIC_DATABASE_URL is optional but must be a postgres URL with a password', () => {
-  assert.equal(readMusicQueueUrl({}), null)
-  assert.match(readMusicQueueUrl({ PRISM_MUSIC_DATABASE_URL: 'postgresql://user:secret@db.example.com:6543/postgres' })!, /^postgresql:/)
+  assert.throws(() => readMusicQueueUrl({}), /PRISM_MUSIC_DATABASE_URL/)
+  assert.match(readMusicQueueUrl({ PRISM_MUSIC_DATABASE_URL: 'postgresql://user:secret@db.example.com:6543/postgres' }), /^postgresql:/)
   for (const bad of ['https://db.example.com', 'postgres://user@db.example.com/postgres', 'not a url']) {
     assert.throws(() => readMusicQueueUrl({ PRISM_MUSIC_DATABASE_URL: bad }), (error: Error) => !error.message.includes(bad))
   }

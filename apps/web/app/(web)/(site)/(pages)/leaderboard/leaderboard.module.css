@@ -241,7 +241,7 @@
   color: var(--rarity-color);
 }
 
-.discoveries li[data-rarity="neon_mythic"] { --rarity-color: #ff91d8; }
+.discoveries li[data-rarity="prism_mythic"] { --rarity-color: #ff91d8; }
 
 .discoveries li > div {
   display: grid;

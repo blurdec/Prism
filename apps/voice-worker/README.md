@@ -1,15 +1,31 @@
-# Prism Music Worker
+# Prism Workers
 
-The worker keeps a Discord Gateway connection on a persistent host and hands voice playback to **Lavalink 4.2.2**. Lavalink negotiates Discord voice encryption with DAVE. The worker relays the Discord voice session ID, endpoint, token, and channel ID through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) Lavalink client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Vercel continues to own slash interactions. This service uses prefix commands to avoid acknowledging the same command twice.
+Everything Prism runs outside Vercel, started with one command. Vercel keeps the website, the dashboard and every slash command; these processes need a machine that stays online:
 
-## Start with Docker Compose
+| Service | What it powers |
+| --- | --- |
+| `members` | Welcome/Goodbye, auto roles, server logs, raid protection, anti-nuke, honeypot, invites, levels (XP), autoresponders, starboard, sticky messages, reaction roles, chambers, and the once-a-minute scheduler (giveaway draws, scheduled messages, `/remind`, auto delete, counters, live-alert queue and YouTube checks) |
+| `music` | `/music`, the music panel from `/setup`, and the dashboard music controls |
+| `lavalink` | The audio server Music plays through (Lavalink 4.2.2, DAVE voice encryption, no public port) |
 
-1. Enable **Message Content Intent** in Discord Developer Portal → Bot. Add Prism to the servers you want to use, with **View Channel**, **Send Messages**, **Read Message History**, **Connect**, and **Speak** in the relevant channels.
-2. In `apps/voice-worker`, copy `.env.example` to `.env`. Set the worker's `DISCORD_BOT_TOKEN`, the permitted guild IDs in `PRISM_MUSIC_GUILD_IDS`, and one strong `LAVALINK_PASSWORD` shared by both containers. You can generate a URL-safe password with `openssl rand -hex 24`. For Compose, keep `LAVALINK_URL=http://lavalink:2333`.
-3. Run `docker compose up -d --build`. Run one music worker for this bot token on a host with outbound HTTPS, WebSocket, and voice UDP access. The worker checks the Lavalink version before starting and allows stable v4 releases from 4.2.2 onward.
-4. Join a Discord voice channel and type `!prism play <song title>` to search and play a SoundCloud match. Use `docker compose logs worker lavalink` to check startup failures.
+Prism uses **slash commands only** (`/music play`, `/rank`, `/help` …). There are no `!` prefix commands.
 
-The Compose service keeps Lavalink on the project network and publishes no host port. Keep port 2333 private. For a separately hosted node, set `LAVALINK_URL` to its HTTP(S) origin and use TLS for access outside a trusted network. The supplied Lavalink configuration enables SoundCloud search and local files. Arbitrary HTTP media and user-supplied URLs are excluded by the configuration and command parser.
+## Start everything
+
+On an always-on machine with Docker (a small VPS or a home server):
+
+1. Discord Developer Portal → Bot: turn on **Server Members Intent** and **Message Content Intent** (Message Content lets autoresponders match text and logs show edited/deleted text).
+2. In `apps/voice-worker`, run `./setup.sh`. It asks for the bot token, the server IDs for music and the website's Supabase connection string (Supabase → Connect → Session pooler), creates `.env` (mode 600) with fresh shared secrets, and prints the three values to add on Vercel.
+3. On Vercel (Production) add `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` and `PRISM_MUSIC_GUILD_IDS` exactly as printed, then redeploy.
+4. `docker compose up -d --build`, then `docker compose logs --tail=50 members music lavalink`.
+5. Optional, once: from `apps/web`, `DISCORD_APPLICATION_ID=… DISCORD_BOT_TOKEN=… node scripts/register-global-commands.mjs` registers `/help`, `/ping` and `/prism-status` and removes any old global command such as `/neon-status`.
+6. In the dashboard, open **Setup & permissions**: Member Worker and Music should show ready within a minute. Turn on Music in **Dashboard → Music** to add `/music` to a server.
+
+Still optional after this: Live alerts need `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `TWITCH_EVENTSUB_SECRET`, `YOUTUBE_DATA_API_KEY` or `TIKTOK_LIVE_RELAY_SECRET` on Vercel for the platforms you use.
+
+Run exactly one copy of this stack per bot token. Two copies would answer every event twice.
+
+The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Lavalink stays on the Compose network with no host port; for a separately hosted node set `LAVALINK_URL` to its HTTP(S) origin and use TLS outside a trusted network. The supplied Lavalink configuration enables SoundCloud search and local files only; links and other sources are refused. `/music play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
 
 ## Optional audio catalog
 
@@ -26,33 +42,28 @@ Files must be stereo Ogg Opus at 48 kHz. Convert audio you have approval to stre
 ## Commands
 
 | Command | Action |
-| `!prism help` | Show Prism bot and music commands |
-| `!prism ping` | Check whether Prism is online and responding |
 | --- | --- |
-| `!prism list` | List catalog IDs or show search help |
-| `!prism play <title or catalog-id>` | Start or queue a track |
-| `!prism queue` | Show the current track and the next tracks |
-| `!prism pause` / `!prism resume` | Pause or resume the current track |
-| `!prism skip` | Advance to the next track |
-| `!prism stop` | Clear the queue and disconnect |
-
-Playback controls apply in the bot's voice channel. The track requester or a member with **Manage Server** can pause, resume, skip, or stop. A requester can remove their own queued tracks; a member with **Manage Server** can remove any queued track, shuffle the waiting queue, or clear it. Clearing the queue does not interrupt the track that is currently playing. Prism leaves after 30 seconds of inactivity. Queues live in process memory. A brief WebSocket interruption can resume the same Lavalink session. A node restart loses active queues, and users can start a new playback session once Lavalink reconnects.
-
-For development with Node.js 24.17 or newer, run `npm ci && npm test`, then `node --env-file=.env dist/src/index.js` against a configured node. Use the same absolute catalog path in the worker and Lavalink when running separately. See the [Lavalink 4.2.2 release](https://github.com/lavalink-devs/Lavalink/releases/tag/4.2.2) and [Discord privileged intent documentation](https://docs.discord.com/developers/events/gateway#privileged-intents).
+| `/music play query:<title or catalog-id>` | Start or queue a track |
+| `/music queue` | Show the current track and the next tracks |
+| `/music pause` / `/music resume` | Pause or resume the current track |
+| `/music skip` | Advance to the next track |
+| `/music stop` | Clear the queue and disconnect |
+| `/music remove position:<n>` | Remove a queued track |
+| `/music shuffle` / `/music clear` | Shuffle or clear the waiting queue (Manage Server) |
 
 ## /music slash command
 
 Discord sends slash commands and button presses to the website, not to this worker. To use `/music` (play, queue, skip, pause, resume, stop, shuffle, clear, remove) and the queue buttons:
 
 1. Apply `supabase/migrations/20261205000300_prism_music_commands.sql` to the website's database.
-2. Set `PRISM_MUSIC_DATABASE_URL` on the worker to the same Postgres connection string the website uses (`DATABASE_URL`). Keep it in `.env` only.
+2. Set `PRISM_MUSIC_DATABASE_URL` on the worker to the same Postgres connection string the website uses. It is required: the worker will not start without it. Keep it in `.env` only.
 3. Turn on **Dashboard → Music** for the server. Saving adds `/music` to that server; turning it off removes it.
 
-The website stores each request in `prism.music_commands` (the interaction ID, server, member, command and search text; no interaction token). The worker checks for new requests every 1.5 seconds, only for servers in `PRISM_MUSIC_GUILD_IDS`, runs them with the same rules as `!prism`, and writes the reply back; the website then edits the member's private reply. Replies follow the member's Discord language (Thai by default, English for `en`). If no worker takes a request within 15 seconds, the member is told the Music Worker is offline or not set up for the server. Rows are deleted after one day.
+The website stores each request in `prism.music_commands` (the interaction ID, server, member, command and search text; no interaction token). The worker checks for new requests every 1.5 seconds, only for servers in `PRISM_MUSIC_GUILD_IDS`, runs them, and writes the reply back; the website then edits the member's private reply. Replies follow the member's Discord language (Thai by default, English for `en`). If no worker takes a request within 15 seconds, the member is told the Music Worker is offline or not set up for the server. Rows are deleted after one day.
 
 ## Discord music panel controls
 
-Use the existing `/music` database setup above and apply `20261205000400_prism_music_panel_controls.sql` before operating the panel. Enable Music in Dashboard and keep `PRISM_MUSIC_GUILD_IDS` and any custom `PRISM_MUSIC_PREFIX` consistent on the web app and Worker. From `apps/web`, run `node scripts/register-music-setup.mjs` with the bot credentials for the selected guilds, then use `/setup` in Discord.
+Use the existing `/music` database setup above and apply `20261205000400_prism_music_panel_controls.sql` before operating the panel. Enable Music in Dashboard and keep `PRISM_MUSIC_GUILD_IDS` the same on the web app and Worker. From `apps/web`, run `node scripts/register-music-setup.mjs` with the bot credentials for the selected guilds, then use `/setup` in Discord.
 
 For the five-icon transport row, run `node scripts/register-music-icons.mjs` from `apps/web` with `DISCORD_APPLICATION_ID` and `DISCORD_BOT_TOKEN`. It reuses existing Prism icons and prints the `PRISM_MUSIC_ICON_IDS` value to set on the Voice Worker. Missing icons use text labels.
 
@@ -93,14 +104,7 @@ Generate the token on your own machine and paste it straight into Vercel and the
 
 The member worker needs a host that stays online and keeps an outbound WebSocket open. Vercel functions cannot host it. Any small always-on container or VM with Node.js 24 works.
 
-- **Docker Compose:** store the Worker settings from the checklist in a file readable only by the deployment account, such as `/etc/prism/member-worker.env`. From `apps/voice-worker`, run:
-
-  ```sh
-  docker compose -p prism-members --env-file /etc/prism/member-worker.env -f compose.members.yaml up -d --build
-  docker compose -p prism-members --env-file /etc/prism/member-worker.env -f compose.members.yaml logs --tail=50 members
-  ```
-
-  The service uses no public ports. The Member Worker checks its environment at startup and exits with a message naming the variable to fix; `PRISM_MEMBER_MESSAGE_CONTENT` accepts only `true` or `false`. Enable `PRISM_MEMBER_MESSAGE_CONTENT=true` and the corresponding Discord intent only for features that read chat text.
+- **Docker Compose:** use [Start everything](#start-everything) above; the `members` service is part of the same stack. The service uses no public ports. The Member Worker checks its environment at startup and exits with a message naming the variable to fix; `PRISM_MEMBER_MESSAGE_CONTENT` accepts only `true` or `false`.
 
 - **Node directly:** `npm ci && npm run build`, then run `npm run start:members` under systemd, pm2 or the host's process manager.
 

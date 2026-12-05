@@ -26,7 +26,7 @@ const previewServers: Array<PublicServer & Standings> = [
       { name: "Mint Signal", minutes: "3910" },
     ],
     cards: [
-      { name: "Prism Heart", rarity: "neon_mythic", count: "2" },
+      { name: "Prism Heart", rarity: "prism_mythic", count: "2" },
       { name: "Solar Diadem", rarity: "legendary", count: "9" },
     ],
   },
@@ -48,7 +48,7 @@ const previewServers: Array<PublicServer & Standings> = [
       { name: "Silica Ray", minutes: "5280" },
     ],
     cards: [
-      { name: "Prism Heart", rarity: "neon_mythic", count: "1" },
+      { name: "Prism Heart", rarity: "prism_mythic", count: "1" },
       { name: "Solar Diadem", rarity: "legendary", count: "5" },
     ],
   },

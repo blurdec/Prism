@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       db.readLevelBoard(config, guildId).catch(() => null),
     ])
     if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
-    const published = approvedGuildIds(process.env.PRISM_PUBLIC_LEADERBOARD_GUILDS?.trim() || process.env.NEON_PUBLIC_LEADERBOARD_GUILDS).includes(guildId)
+    const published = approvedGuildIds(process.env.PRISM_PUBLIC_LEADERBOARD_GUILDS).includes(guildId)
     return json({
       settings: settings?.levels ?? defaultCommunity().levels,
       databaseAvailable: settings !== undefined && board !== null,

@@ -4,6 +4,15 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="slash-only-single-stack-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Slash commands อย่างเดียว, ลบ Neon, รวม Worker เป็น stack เดียว
+
+- Worker: `src/commands.ts` ไม่มี `parseCommand`/`prefix` แล้ว, `readMusicQueueUrl` บังคับมีค่า · `src/index.ts` ลบ `MessageCreate`/`handleMessage`, intents เหลือ `Guilds` + `GuildVoiceStates` · `musicQueueEmbed` ไม่รับ prefix · ลบ `musicRequestEmbed` (ใช้เฉพาะ prefix reply)
+- Web: `components/commands/catalog.ts` เหลือเฉพาะ `/music *` · `lib/discord/handler.ts` ไม่รับ `neon-status` และ `neon:status:*` (ตอบ unsupported) · `lib/notifications/config.ts` `schedulerConfigured` = `CRON_SECRET` หรือ relay token ≥ 32 ตัว
+- ใหม่: `apps/voice-worker/setup.sh`, `apps/web/scripts/register-global-commands.mjs` (PUT global commands ทับทั้งหมด ไม่แตะ guild commands)
+- Vercel: `NEON_PUBLIC_SITE_URL` ไม่มีโค้ดอ่านแล้ว (ค่า default ใน `lib/site-metadata.ts` เป็น URL เดียวกัน, status ใช้ `STATUS_WEB_ORIGIN`) ลบได้
+
 <a id="moodenglink-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · Music Worker ใช้ Moodenglink แทน Shoukaku

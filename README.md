@@ -8,6 +8,19 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · ใช้คำสั่ง / อย่างเดียว, เอาชื่อ Neon ออก และรัน Worker ทั้งหมดด้วยคำสั่งเดียว** ตามที่เจ้าของสั่ง (commit บน main ในเครื่อง **ยังไม่ push**)
+
+- **คำสั่ง: ใช้ `/` อย่างเดียว** เลิก `!prism` ทั้งหมด เพลงใช้ `/music` (ผ่านเว็บ → ตาราง `prism.music_commands` → Music Worker)
+  - Music Worker ไม่ขอ Message Content และ GuildMessages intent แล้ว, ต้องตั้ง `PRISM_MUSIC_DATABASE_URL` (ไม่ตั้งจะไม่เริ่ม), เลิกใช้ `PRISM_MUSIC_PREFIX`
+  - แผงเพลง, `/help`, หน้า Commands, คู่มือ และ readiness ของ Music เปลี่ยนตาม (Music ไม่ต้องใช้ Message Content แล้ว)
+- **Neon**: ลบ `/neon-status`, ปุ่ม `neon:status:*`, fallback env `NEON_*` (Production ยังมี `NEON_PUBLIC_SITE_URL` แต่ค่าเดียวกับค่า default จึงลบทิ้งได้), คีย์ localStorage `neon-*` เดิม, CSS token `--color-neon-*` ที่ไม่มีใครใช้ และ rarity `neon_mythic` → `prism_mythic` (ตรวจแล้ว `prism.cards` บน Production ว่าง ไม่มี constraint อ้างถึง)
+  - เพิ่ม `apps/web/scripts/register-global-commands.mjs` ตั้ง global command เป็น `/help`, `/ping`, `/prism-status` (ลบ `/neon-status` ที่อาจยังค้างใน Discord) **ยังไม่ได้รัน** ต้องใช้ bot token
+- **รันครั้งเดียวได้ทุกฟีเจอร์**: `apps/voice-worker/compose.yaml` รวม `members` + `music` + `lavalink` ใช้ `.env` เดียว (ลบ `compose.members.yaml`) และ `setup.sh` ถาม token, server ID, connection string แล้วสร้าง `.env` (600) พร้อม secret ใหม่และบอกค่าที่ต้องใส่บน Vercel
+  - แก้: YouTube alerts ถูกมองว่ายังไม่มี scheduler ถ้าไม่มี `CRON_SECRET` ทั้งที่ Member Worker เรียก community-tick ทุกนาที ตอนนี้นับ relay token เป็น scheduler ด้วย
+- ผลตรวจ: lint, typecheck, build ผ่าน · unit 204/204 · integration 117 ผ่าน 15 ข้าม (รอบนี้ไม่มี Postgres ที่มี schema `prism` หลักในเครื่อง เพราะตารางหลักไม่อยู่ใน migration ของรีโป) · worker 47/47 · `docker compose config` ผ่าน · `setup.sh` ทดสอบด้วยค่าปลอม แล้ว `.env` ผ่านตัวตรวจ config ของทั้งสอง worker
+- **ยังไม่ได้ทดสอบ**: Docker stack จริง, Discord จริง, SoundCloud (network ของ sandbox บล็อก)
+- **ขั้นต่อไป (เจ้าของ)**: เครื่องที่เปิดตลอด → `./setup.sh` → ใส่ 3 ค่าบน Vercel แล้ว redeploy → เปิด intent สองตัว → `docker compose up -d --build` → รัน `register-global-commands.mjs` ครั้งเดียว
+
 **5 ธันวาคม 2026 · Music Worker เปลี่ยน Lavalink client จาก Shoukaku เป็น Moodenglink** ตามที่เจ้าของสั่ง แยก commit
 
 - `apps/voice-worker` ใช้ [moodenglink](https://github.com/Moodeng-LAB/moodenglink) 1.11.1 (pin เวอร์ชัน, MIT) แทน `shoukaku` 4.3.0 ส่วนอื่นของ worker ไม่เปลี่ยน: คิวของ Prism, คำสั่ง `!prism`, `/music`, แผงควบคุม และการตรวจ Lavalink 4.2.2+ (DAVE)
@@ -326,8 +339,8 @@ npm run dev
 - ตั้ง `DISCORD_APPLICATION_ID` และ `DISCORD_PUBLIC_KEY` สำหรับ Discord Interactions ที่ `/api/discord/interactions`
 - ลงทะเบียน Redirect URLs `/api/auth/callback` สำหรับล็อกอิน และ `/api/auth/callback/discord` สำหรับติดตั้งบอท โดยใช้โดเมนที่เปิดใช้งานจริง
 - ตั้ง `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI` และ `DASHBOARD_SESSION_SECRET` สำหรับ OAuth2 และ session ฝั่งเซิร์ฟเวอร์ ตัวแปรสุดท้ายต้องเป็นคีย์สุ่มรูปแบบ hex 64 อักขระ
-- ข้อมูลจริงใช้ตาราง `prism.*` ใน Supabase ของ Prism ระบุ `SUPABASE_DATABASE_URL` ของโครงการนั้น และอนุมัติกิลด์ที่จะเผยแพร่ใน `NEON_PUBLIC_LEADERBOARD_GUILDS`
-- ตั้ง `PRISM_SUPPORT_DISCORD_URL` (ยังรองรับ `NEON_SUPPORT_DISCORD_URL`) เป็นลิงก์เชิญ Discord ซัพพอร์ตจริงเพื่อแสดงในเมนู FAQ หน้าแพ็กเกจ และช่องทางติดต่อ จากนั้น deploy ใหม่
+- ข้อมูลจริงใช้ตาราง `prism.*` ใน Supabase ของ Prism ระบุ `SUPABASE_DATABASE_URL` ของโครงการนั้น และอนุมัติกิลด์ที่จะเผยแพร่ใน `PRISM_PUBLIC_LEADERBOARD_GUILDS`
+- ตั้ง `PRISM_SUPPORT_DISCORD_URL` เป็นลิงก์เชิญ Discord ซัพพอร์ตจริงเพื่อแสดงในเมนู FAQ หน้าแพ็กเกจ และช่องทางติดต่อ จากนั้น deploy ใหม่
 - ตั้ง `PRISM_TOP_GG_URL` เป็น URL รายการจริงของ Prism บน Top.gg เช่นรูปแบบ `https://top.gg/bot/<application-id>/vote` โดย ID ต้องตรงกับ `DISCORD_APPLICATION_ID`
 
 ใช้ `apps/web` เป็น Root Directory เมื่อเชื่อมรีโปกับ Vercel

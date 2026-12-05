@@ -5,9 +5,9 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { Moodenglink, type Node } from 'moodenglink'
 import { readCatalog } from '../src/catalog.js'
-import { parseCommand, readWorkerConfig } from '../src/commands.js'
+import { readWorkerConfig } from '../src/commands.js'
 import { MusicQueue } from '../src/queue.js'
-import { playerTrack, resolveTrack, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
+import { playerTrack, resolveTrack, searchIdentifier, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
 
 const guildId = '123456789012345678'
 
@@ -84,34 +84,19 @@ test('terminal events only advance their exact queued request', () => {
   assert.equal(trackHasRequest({}, 'first'), false)
 })
 
-test('only scoped commands and safe catalog IDs are accepted', () => {
-  assert.deepEqual(parseCommand('  !prism   play  first-song ', '!prism'), { type: 'play', query: 'first-song' })
-  assert.deepEqual(parseCommand('!prism queue', '!prism'), { type: 'queue' })
-  assert.deepEqual(parseCommand('!prism remove 2', '!prism'), { type: 'remove', position: 2 })
-  assert.deepEqual(parseCommand('!prism shuffle', '!prism'), { type: 'shuffle' })
-  assert.deepEqual(parseCommand('!prism clear', '!prism'), { type: 'clear' })
-  assert.deepEqual(parseCommand('!prism remove 0', '!prism'), { type: 'invalid' })
-  assert.deepEqual(parseCommand('!prism remove 21', '!prism'), { type: 'invalid' })
-  assert.deepEqual(parseCommand('!prism remove 2 extra', '!prism'), { type: 'invalid' })
-  assert.deepEqual(parseCommand('!prism', '!prism'), { type: 'help' })
-  assert.deepEqual(parseCommand('!prism skip extra', '!prism'), { type: 'invalid' })
-  assert.deepEqual(parseCommand('!prism play เพลง ทดสอบ', '!prism'), { type: 'play', query: 'เพลง ทดสอบ' })
-  assert.deepEqual(parseCommand('!prism play ytsearch:unsupported', '!prism'), { type: 'invalid' })
-  assert.deepEqual(parseCommand('!prism play https://example.invalid/track.ogg', '!prism'), { type: 'invalid' })
-  assert.deepEqual(parseCommand('!prism play ../../track', '!prism'), { type: 'invalid' })
-  assert.equal(parseCommand('!prismatic play first-song', '!prism'), null)
-  assert.equal(parseCommand('Hello', '!prism'), null)
+test('only plain song titles become SoundCloud searches', () => {
+  assert.equal(searchIdentifier('  first-song '), 'scsearch:first-song')
+  assert.equal(searchIdentifier('เพลง ทดสอบ'), 'scsearch:เพลง ทดสอบ')
+  for (const query of ['ytsearch:unsupported', 'https://example.invalid/track.ogg', '../../track', '', '!!!']) assert.equal(searchIdentifier(query), null)
 })
 
 test('worker requires a bounded guild allowlist and a private Lavalink origin', () => {
   const env = { DISCORD_BOT_TOKEN: 'fixture', PRISM_MUSIC_GUILD_IDS: guildId, LAVALINK_URL: 'http://lavalink:2333', LAVALINK_PASSWORD: 'fixture-long-password' }
-  assert.equal(readWorkerConfig(env).prefix, '!prism')
   assert.deepEqual([...readWorkerConfig(env).guildIds], [guildId])
   assert.throws(() => readWorkerConfig({ ...env, PRISM_MUSIC_GUILD_IDS: 'unknown-id' }))
   assert.equal(readWorkerConfig(env).catalogPath, undefined)
   assert.throws(() => readWorkerConfig({ ...env, LAVALINK_URL: 'http://lavalink:2333/v4' }))
   assert.throws(() => readWorkerConfig({ ...env, LAVALINK_PASSWORD: 'short' }))
-  assert.throws(() => readWorkerConfig({ ...env, PRISM_MUSIC_PREFIX: 'bad prefix' }))
 })
 
 test('queue remains FIFO and caps waiting tracks', () => {
