@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { discordOAuthConfig } from '@/lib/dashboard/config'
-import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
+import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
 import { eligibleButtonRoles, rolePanelComponents, type RolePanelKind } from '@/lib/discord/button-roles'
@@ -85,6 +85,8 @@ async function handle(request: NextRequest, publish: boolean) {
     return json({ url: `https://discord.com/channels/${guildId}/${input.channelId}/${message.id}` }, 201)
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return fail(401, 'Reconnect your Discord account.')
+    const discord = discordFailureResponse(error)
+    if (discord) return discord
     return fail(503, input ? 'Could not confirm delivery. Check the target channel before retrying.' : 'Could not load data from Discord.')
   }
 }

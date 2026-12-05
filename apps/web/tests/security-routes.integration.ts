@@ -187,7 +187,7 @@ test('settings rejects missing guild permissions and throttles before Discord ca
   const limited = await settings(req())
   assert.equal(limited.status, 429)
   assert.ok(Number(limited.headers.get('retry-after')) > 0)
-  assert.equal(fetchStub.mock.callCount(), 40)
+  assert.equal(fetchStub.mock.callCount(), 2, "the identity lookup is cached per viewer")
 })
 
 test('popup sign-in returns a private completion page and preserves the session', async t => {

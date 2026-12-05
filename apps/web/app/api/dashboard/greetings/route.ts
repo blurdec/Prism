@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dashboardConfig } from '@/lib/dashboard/config'
-import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
+import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
 import { readGreetings, saveGreeting } from '@/lib/greetings/database'
@@ -73,6 +73,8 @@ async function handle(request: NextRequest, write: boolean) {
     return json({ rule: setting, card: previewCard(config, setting, viewer, guild.name) })
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return json({ error: 'Sign in with Discord again.' }, 401)
+    const discord = discordFailureResponse(error)
+    if (discord) return discord
     return json({ error: 'Could not reach Discord or the settings database. Try again.' }, 502)
   }
 }

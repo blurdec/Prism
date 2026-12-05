@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { dashboardConfig, discordOAuthConfig } from '@/lib/dashboard/config'
 import { caseTypeFor } from '@/lib/safety/cases'
 import { readSafetySettings, recordAudit } from '@/lib/safety/database'
-import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
+import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { changeDiscordResource, ResourceError } from '@/lib/dashboard/discord-resources'
 import { parseResourceChange } from '@/lib/dashboard/resource-changes'
 import { cookieName, readSession } from '@/lib/dashboard/session'
@@ -59,6 +59,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof ResourceError) return fail(error.status, error.message)
     if (error instanceof DiscordRequestError && error.status === 401) return fail(401, 'Sign in with Discord again.')
+    const discord = discordFailureResponse(error)
+    if (discord) return discord
     return fail(502, 'Discord could not confirm the change. Refresh before retrying.')
   }
 }

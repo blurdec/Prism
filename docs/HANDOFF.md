@@ -6,6 +6,17 @@
 
 <a id="public-dashboard-catalog"></a>
 
+## 5 ธันวาคม 2026 · แดชบอร์ด งาน A: cache สิทธิ์ Discord
+
+- อาการ: หน้าแดชบอร์ดขึ้น "Couldn't load server data" + "We couldn't verify your Discord permissions" เมื่อสลับแท็บถี่ สาเหตุคือ `readDiscordIdentity` (`apps/web/lib/dashboard/discord.ts`) เรียก Discord สองครั้งทุก request ทั้ง `getDashboard` และ API route (settings, automod, greetings, notifications, button-roles, resources, embeds, safety และทุก route ที่ผ่าน `lib/safety/request.ts`) จึงโดน per-user rate limit หรือ timeout 5 วินาที แล้วถูกรวมเป็นข้อความเดียว
+- `lib/dashboard/identity-cache.ts` (ไม่มี `server-only` เพื่อให้ unit test ได้): คีย์ = SHA-256 ของ access token, สด 120 วินาที, ใช้ของเก่าได้ถึง 15 นาทีเฉพาะเมื่อ Discord ตอบ 429/5xx/timeout, 401 ลบรายการทิ้ง, จำกัด 500 รายการ ลบรายการหมดอายุและเก่าสุดก่อนเขียน, request ซ้อนของผู้ใช้เดียวกันใช้ promise เดียว `retryAfterSeconds` อ่าน `Retry-After` (วินาทีหรือวันที่) และ `X-RateLimit-Reset-After` จำกัดไม่เกิน 900 วินาที
+- `discord.ts`: `DiscordRequestError(status, retryAfter)` โดย status 0 = timeout/เครือข่าย, `discordFailure()` แยก session / rate-limited / unavailable, `discordFailureResponse()` ให้ route ที่ตอบเป็นข้อความใช้ร่วมกัน, `forgetDiscordIdentity()` เรียกตอน logout
+- `getDashboard` ตั้ง `errorKind` (`rate-limited`, `discord-unavailable`, `database`, `unknown`) และ `retryAfter` หน้า `/dashboard` และ `/dashboard/[guildId]` ใช้หัวข้อตามชนิด และ `components/dashboard/retry-button.tsx` (router.refresh, ปิดปุ่มระหว่างโหลด, นับถอยหลังตาม Retry-After และตั้งใหม่ทุกครั้งที่โหลดแล้วยังโดนจำกัด)
+- Route ที่ใช้รหัส (settings, notifications, embeds) ใช้รหัส `discord_rate_limited`/`discord_down` (settings) หรือ `rate_limited` เดิม (notifications, embeds) พร้อม `Retry-After` เพื่อให้ editor ฝั่ง client แสดงข้อความที่มีอยู่แล้ว
+- ข้อแลกเปลี่ยน: ถ้าเจ้าของถอนสิทธิ์ Manage Server ใน Discord แดชบอร์ดอาจยังเปิดได้อีกไม่เกิน 2 นาที (หรือไม่เกิน 15 นาทีถ้า Discord ล่มพอดี) cache อยู่ในหน่วยความจำของแต่ละ instance ไม่แชร์กัน
+- เทสต์: `tests/identity-cache.test.ts` (hit/miss, dedupe, stale-on-error, 401 ไม่ใช้ของเก่า, ขนาดจำกัด, คีย์ไม่มี token ดิบ, Retry-After) และ `tests/discord-identity.integration.ts` (fetch mock ทั้งหมด) แก้ `security-routes.integration.ts` ให้คาดว่าเรียก Discord 2 ครั้งแทน 40 และ `community.integration.ts` ล้าง cache หลังเปลี่ยนสิทธิ์ในเทสต์
+- ผลตรวจ local: lint, typecheck, unit 174, integration 85 (+1 ข้าม), build ผ่าน ยังไม่ได้เปิดหน้าจริงกับ Discord (ทดสอบ 429 จริงไม่ได้โดยไม่ยิง Discord)
+
 ## 5 ธันวาคม 2026 · ลบ Rust worker
 
 - เจ้าของสั่งเลิกใช้ Rust: ลบ `apps/discord-bot` (Serenity) ทั้งหมด ส่วน "Discord Gateway ด้วย Rust" ด้านล่างเป็นประวัติ ใช้ไม่ได้แล้ว

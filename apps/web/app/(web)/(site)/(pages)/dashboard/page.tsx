@@ -2,6 +2,7 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, LogIn, Plus } from 'lucide-react'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale, localize, localizePath } from '@/lib/i18n'
+import { RetryButton } from '@/components/dashboard/retry-button'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { ServerPicker } from '@/components/dashboard/server-picker'
@@ -100,9 +101,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </DashboardNotice>
         )}
         {status === 'error' && (
-          <DashboardNotice title={t('โหลดรายชื่อเซิร์ฟเวอร์ไม่สำเร็จ', 'Couldn’t load your servers')} error>
+          <DashboardNotice title={data.errorKind === 'rate-limited' ? t('Discord จำกัดความถี่คำขอ', 'Discord is limiting requests')
+            : data.errorKind === 'discord-unavailable' ? t('Discord ไม่ตอบสนองชั่วคราว', 'Discord is temporarily unavailable')
+            : t('โหลดรายชื่อเซิร์ฟเวอร์ไม่สำเร็จ', 'Couldn’t load your servers')} error>
             <p>{data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}</p>
-            <Link className="button mt-4 min-h-11" href={embedView ? '/message-studio' : '/dashboard'}>{t('ลองอีกครั้ง', 'Try again')}</Link>
+            <RetryButton retryAfter={data.retryAfter} label={t('ลองอีกครั้ง', 'Try again')}
+              waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
           </DashboardNotice>
         )}
         {status === 'empty' && guilds.length === 0 && (

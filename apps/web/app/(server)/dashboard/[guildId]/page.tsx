@@ -10,6 +10,7 @@ import { ChevronsUpDown, ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncr
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
+import { RetryButton } from '@/components/dashboard/retry-button'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { ActivityLog } from '@/components/dashboard/activity-log'
 import type { ActivityQuery } from '@/lib/dashboard/activity-filters'
@@ -186,6 +187,13 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     </GuildSection>
   )
 
+  const errorTitle = data.errorKind === 'rate-limited' ? t('Discord จำกัดความถี่คำขอ', 'Discord is limiting requests')
+    : data.errorKind === 'discord-unavailable' ? t('Discord ไม่ตอบสนองชั่วคราว', 'Discord is temporarily unavailable')
+    : data.errorKind === 'database' ? t('โหลดข้อมูลจากฐานข้อมูลไม่สำเร็จ', 'Couldn’t load server data')
+    : t('ตรวจสอบสิทธิ์ไม่สำเร็จ', 'Couldn’t verify your permissions')
+  const retry = <RetryButton retryAfter={data.retryAfter} label={t('ลองอีกครั้ง', 'Try again')}
+    waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
+
   if (!selectedGuild || !data.viewer) {
     return (
       <DashboardShell data={data} locale={locale} guildPage>
@@ -201,9 +209,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {status === 'forbidden' && <DashboardNotice title={t('เปิดเซิร์ฟเวอร์นี้ไม่ได้', 'This server isn’t available')} error>
           <p>{t('เลือกเซิร์ฟเวอร์จากรายการที่คุณมีสิทธิ์จัดการ', 'Choose a server from the list of servers you manage.')}</p>
         </DashboardNotice>}
-        {status === 'error' && <DashboardNotice title={t('โหลดข้อมูลเซิร์ฟเวอร์ไม่สำเร็จ', 'Couldn’t load server data')} error>
+        {status === 'error' && <DashboardNotice title={errorTitle} error>
           <p>{data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}</p>
-          <Link className="button mt-4 min-h-11" href={viewLink(active.id)}>{t('ลองอีกครั้ง', 'Try again')}</Link>
+          {retry}
         </DashboardNotice>}
       </DashboardShell>
     )
@@ -269,7 +277,8 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </header>
         {status === 'error' && <p className="mb-4 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-100" role="alert">
           {data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}{' '}
-          <Link href={viewLink(active.id)} className="underline">{t('ลองอีกครั้ง', 'Try again')}</Link>
+          <RetryButton retryAfter={data.retryAfter} className="ms-1 inline-flex min-h-11 items-center gap-1.5 underline disabled:no-underline disabled:opacity-70"
+            label={t('ลองอีกครั้ง', 'Try again')} waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
         </p>}
         {(active.id === 'channels' || active.id === 'roles') && (
           <GuildSection primary id={active.id} title={active.label}

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dashboardConfig, discordOAuthConfig } from '@/lib/dashboard/config'
 import { readSafetySettings } from '@/lib/safety/database'
-import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
+import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
 import { AutoModError, parseAutoModChange, readAutoMod, saveAutoMod } from '@/lib/discord/automod'
@@ -63,7 +63,8 @@ async function handle(request: NextRequest, write: boolean) {
   } catch (error) {
     if (error instanceof AutoModError) return fail(error.status, error.message)
     if (error instanceof DiscordRequestError && error.status === 401) return fail(401, 'Sign in with Discord again.')
-    if (error instanceof DiscordRequestError && error.status === 429) return fail(429, 'Discord is limiting requests. Try again shortly.')
+    const discord = discordFailureResponse(error)
+    if (discord) return discord
     return fail(502, 'Discord could not confirm the request. Refresh the rules before trying again.')
   }
 }

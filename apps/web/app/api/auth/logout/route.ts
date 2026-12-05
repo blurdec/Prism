@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { discordOAuthConfig } from '@/lib/dashboard/config'
-import { dashboardRedirect, setCookie } from '@/lib/dashboard/session'
+import { forgetDiscordIdentity } from '@/lib/dashboard/discord'
+import { cookieName, dashboardRedirect, readSession, setCookie } from '@/lib/dashboard/session'
 import { inviteOrigin, inviteStateCookie } from '@/lib/discord/invite'
 import { oauthLocale } from '@/lib/discord/oauth'
 
@@ -13,6 +14,8 @@ export function POST(request: NextRequest) {
     return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } })
   }
 
+  const session = config && readSession(config, request.cookies.get(cookieName(config, 'session'))?.value)
+  if (session) forgetDiscordIdentity(session.accessToken)
   const response = dashboardRedirect(origin, null, oauthLocale())
   const secure = origin.startsWith('https:')
   for (const kind of ['session', 'oauth', 'invite-result'] as const) setCookie(response, { secure }, kind, '', 0)

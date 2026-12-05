@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dashboardConfig, discordOAuthConfig } from '../dashboard/config'
-import { DiscordRequestError, readDiscordIdentity } from '../dashboard/discord'
+import { DiscordRequestError, discordFailure, readDiscordIdentity } from '../dashboard/discord'
 import { cookieName, readSession } from '../dashboard/session'
 import { createSettingsRateLimiter } from '../dashboard/settings-request'
 import { canUseNotificationChannel, discordFetch, listEmbedChannels, type DiscordBotConfig } from '../notifications/discord'
@@ -134,6 +134,7 @@ export async function handleEmbedRequest(request: NextRequest, operation: Operat
     return fail(sent.state === 'uncertain' ? 'send_uncertain' : 'send_failed')
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return fail('unauthorized')
+    if (discordFailure(error)?.kind === 'rate-limited') return fail('rate_limited', (error as DiscordRequestError).retryAfter ?? undefined)
     return fail('upstream_failed')
   }
 }

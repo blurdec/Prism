@@ -62,6 +62,9 @@ export interface DashboardData {
   loginUrl: string | null
   inviteUrl: string | null
   error: string | null
+  /** Why status is 'error': drives the retry button. retryAfter is in seconds when Discord said how long to wait. */
+  errorKind?: 'rate-limited' | 'discord-unavailable' | 'database' | 'unknown'
+  retryAfter?: number | null
   // Modules a Manager may open in the selected server; null for admins (everything).
   managerModules?: string[] | null
 }

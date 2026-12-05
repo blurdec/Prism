@@ -4,7 +4,7 @@ import { defaultLocale, localize, type Locale } from '@/lib/i18n'
 import type { DashboardData } from '@/types/dashboard'
 import { dashboardConfig, discordBotInviteUrl, discordOAuthConfig, DISCORD_AUTH_PATH } from './config'
 import { readGuildDashboard } from './database'
-import { DiscordRequestError, readDiscordIdentity } from './discord'
+import { discordFailure, readDiscordIdentity } from './discord'
 import { cookieName, readSession } from './session'
 import { prioritizeInstalledGuilds } from './guild-presence'
 import { managerGuildIds, readManagerAccess } from '@/lib/community/staff'
@@ -46,8 +46,17 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
     }
     if (guildId === undefined && bot) data.guilds = await prioritizeInstalledGuilds(bot, data.guilds)
   } catch (error) {
-    if (error instanceof DiscordRequestError && error.status === 401) return data
-    return { ...data, status: 'error', error: localize(locale, 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t verify your Discord permissions. Try again.') }
+    const failure = discordFailure(error)
+    if (failure?.kind === 'session') return data
+    if (failure?.kind === 'rate-limited') {
+      const wait = failure.retryAfter
+      return { ...data, status: 'error', errorKind: 'rate-limited', retryAfter: wait, error: wait
+        ? localize(locale, `Discord จำกัดความถี่คำขอชั่วคราว รอ ${wait} วินาทีแล้วลองใหม่`, `Discord is limiting requests right now. Wait ${wait} seconds, then try again.`)
+        : localize(locale, 'Discord จำกัดความถี่คำขอชั่วคราว รอสักครู่แล้วลองใหม่', 'Discord is limiting requests right now. Wait a moment, then try again.') }
+    }
+    if (failure?.kind === 'unavailable') return { ...data, status: 'error', errorKind: 'discord-unavailable',
+      error: localize(locale, 'Discord ไม่ตอบสนองชั่วคราว ตรวจสอบสิทธิ์ไม่ได้ในตอนนี้ โปรดลองใหม่อีกครั้ง', 'Discord isn’t responding right now, so we couldn’t check your permissions. Try again shortly.') }
+    return { ...data, status: 'error', errorKind: 'unknown', error: localize(locale, 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t verify your Discord permissions. Try again.') }
   }
 
   if (guildId === undefined) return { ...data, status: data.guilds.length > 0 ? 'ready' : 'empty' }
@@ -60,6 +69,6 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
     const live = await readGuildDashboard(config, data.selectedGuild.id)
     return live ? { ...data, ...live, status: 'ready' } : { ...data, status: 'empty' }
   } catch {
-    return { ...data, status: 'error', error: localize(locale, 'โหลดข้อมูลเซิร์ฟเวอร์จากฐานข้อมูลไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t load server data from the database. Try again.') }
+    return { ...data, status: 'error', errorKind: 'database', error: localize(locale, 'โหลดข้อมูลเซิร์ฟเวอร์จากฐานข้อมูลไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t load server data from the database. Try again.') }
   }
 }

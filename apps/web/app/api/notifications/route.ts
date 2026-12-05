@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { dashboardConfig } from '@/lib/dashboard/config'
-import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
+import { DiscordRequestError, discordFailure, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { notificationBaseConfig, notificationConfig } from '@/lib/notifications/config'
@@ -157,6 +157,7 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
     return NextResponse.json({ rule: saved, providerReady }, { headers: responseHeaders })
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return fail('unauthorized')
+    if (discordFailure(error)?.kind === 'rate-limited') return fail('rate_limited', (error as DiscordRequestError).retryAfter ?? undefined)
     if (isRecord(error) && error.code === 'PZ001') return fail('account_limit')
     if (isRecord(error) && error.code === '23505') return fail('account_exists')
     return fail('upstream_failed')

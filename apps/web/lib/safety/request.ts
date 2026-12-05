@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dashboardConfig, type DashboardConfig } from '@/lib/dashboard/config'
-import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
+import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { readSettingsRequest } from '@/lib/dashboard/settings-request'
 import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord'
@@ -66,6 +66,8 @@ export async function authorize(request: NextRequest, write: boolean, limiter: (
     return fail(403, module ? 'You need Manage Server or a Prism Manager role for this module.' : 'You need Manage Server in this Discord server.')
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return fail(401, 'Sign in with Discord again.')
+    const discord = discordFailureResponse(error)
+    if (discord) return discord
     return fail(502, 'Could not verify your Discord permissions. Try again.')
   }
 }

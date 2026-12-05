@@ -14,6 +14,7 @@ import { GET as readTranscriptLink } from '../app/api/transcripts/[ticketId]/rou
 import { POST as relay } from '../app/api/webhooks/member-events/route'
 import { POST as tick } from '../app/api/webhooks/community-tick/route'
 import { discordOAuthConfig } from '../lib/dashboard/config'
+import { forgetDiscordIdentity } from '../lib/dashboard/discord'
 import { cookieName, nowSeconds, seal } from '../lib/dashboard/session'
 import { defaultCommunity } from '../lib/community/settings'
 import { signTranscriptLink } from '../lib/community/tickets'
@@ -224,6 +225,7 @@ test('insights require server management and invite summaries do not return code
   assert.equal((await readInviteInsights(browserRequest(inviteUrl))).status, 403)
 
   viewerPermissions = '32'
+  forgetDiscordIdentity('analytics') // identity is cached per viewer; a real permission change lands after the 2-minute TTL
   const response = await readInviteInsights(browserRequest(inviteUrl))
   assert.equal(response.status, 200)
   assert.equal(response.headers.get('cache-control'), 'no-store')

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { updateGuildDashboardSettings } from '@/lib/dashboard/database'
-import { DiscordRequestError, readDiscordIdentity } from '@/lib/dashboard/discord'
+import { DiscordRequestError, discordFailure, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { parseSettingsPatch } from '@/lib/dashboard/settings'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
@@ -22,6 +22,8 @@ const failures = {
   rate_limited: { status: 429, th: 'ส่งคำขอบันทึกบ่อยเกินไป โปรดรอสักครู่แล้วลองอีกครั้ง', en: 'Too many save requests. Wait a moment and try again.' },
   forbidden: { status: 403, th: 'คุณไม่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', en: 'You do not have permission to manage this server.' },
   session_expired: { status: 401, th: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง', en: 'Your session has expired. Sign in again.' },
+  discord_rate_limited: { status: 429, th: 'Discord จำกัดความถี่คำขอชั่วคราว รอสักครู่แล้วลองใหม่', en: 'Discord is limiting requests. Wait a moment and try again.' },
+  discord_down: { status: 503, th: 'Discord ไม่ตอบสนองชั่วคราว โปรดลองใหม่อีกครั้ง', en: 'Discord is temporarily unavailable. Try again shortly.' },
   discord_unavailable: { status: 503, th: 'ตรวจสอบสิทธิ์กับ Discord ไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not verify permissions with Discord. Try again.' },
   guild_not_found: { status: 404, th: 'ยังไม่มีข้อมูลของเซิร์ฟเวอร์นี้ใน Prism', en: 'Prism does not have data for this server yet.' },
   save_failed: { status: 503, th: 'บันทึกการตั้งค่าไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not save the settings. Try again.' },
@@ -64,6 +66,9 @@ export async function PATCH(request: NextRequest) {
     userId = viewer.id
   } catch (error) {
     if (error instanceof DiscordRequestError && error.status === 401) return failure('session_expired')
+    const discord = discordFailure(error)
+    if (discord?.kind === 'rate-limited') return failure('discord_rate_limited', discord.retryAfter ? { 'Retry-After': String(discord.retryAfter) } : undefined)
+    if (discord?.kind === 'unavailable') return failure('discord_down')
     return failure('discord_unavailable')
   }
 
