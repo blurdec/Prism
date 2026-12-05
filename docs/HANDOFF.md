@@ -4,6 +4,19 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="reconcile-2026-12-05"></a>
+
+## 5 ธันวาคม 2026 · Reconcile migration, AI community summary
+
+- **Production DB**: apply แล้วผ่าน Supabase MCP ตามลำดับ `prism_greetings_last_delivery`, `prism_foreign_key_indexes`, `prism_card_trades_and_forms`, `prism_youtube_uploads`, `prism_music_dashboard` (เนื้อหาเหมือนไฟล์ใน repo ตัดคอมเมนต์และ `begin/commit` ออก) · ประวัติบน Prod ใช้เวอร์ชันตามเวลาที่ apply จึงเทียบด้วยชื่อ ไม่ใช่เวอร์ชัน
+- บน Prod มี migration ที่ไม่มีไฟล์ใน repo: `prism_private_dashboard_compatibility`, `prism_authenticated_embeds` (ไฟล์ใน repo ชื่อ `prism_embeds`), `prism_scheduled_announcements` ยังไม่ได้สร้างไฟล์ย้อนหลัง เพราะห้ามแก้ไฟล์เก่าและไม่มีเนื้อ SQL ต้นฉบับ
+- **AI summary**: `lib/community/ai-summary.ts` (prompt, ตรวจ input/output), `lib/community/ai-summary-server.ts` (อ่านตัวเลขรวม, cooldown, เรียก `generateText` ของแพ็กเกจ `ai`), `app/api/dashboard/summary/route.ts`, `components/dashboard/community-summary.tsx` บน Overview
+  - ถ้า OIDC ของโปรเจกต์ Vercel ปิดอยู่ จะตอบ 502 "AI service did not return a summary" ให้เปิด OIDC หรือใส่ `AI_GATEWAY_API_KEY`
+- **ยังค้าง (ต้องใช้เจ้าของ)**:
+  - เครื่องสำหรับ Member Worker + Music Worker + Lavalink พร้อม token
+  - env ที่ขาดบน Vercel (`PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN`, `CRON_SECRET`, Twitch, YouTube, TikTok relay)
+  - ทดสอบในกิลด์จริง
+
 <a id="round4-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · YouTube uploads, Music dashboard, Playlists, Automation builder, Control center

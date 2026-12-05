@@ -8,6 +8,22 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**5 ธันวาคม 2026 · Reconcile migration, Production DB และ AI community summary** (ตาม Updated Audit Findings)
+
+- **Migration history**: เทียบ `supabase/migrations` กับประวัติบน Production (ชื่อเวอร์ชันบน Prod เป็นเวลาที่ apply จริง ไม่ตรงชื่อไฟล์) พบ 5 ไฟล์ที่ไม่เคย apply: `20261205000200` (greetings `last_delivery` ซึ่งโค้ดใช้อยู่แล้ว), `0500` (index FK), `0600`, `0700`, `0800`
+  - ตรวจ schema จริงก่อน: ตาราง/คอลัมน์ที่อ้างถึงมีครบ ตารางที่ถูกแก้ว่างทั้งหมด ไม่มีแถวขัด check ใหม่
+  - **apply บน Production แล้วทั้ง 5 ไฟล์** ตรวจหลัง apply: ตารางใหม่เปิด RLS ไม่มี policy, anon/authenticated อ่านไม่ได้, คอลัมน์และ index ครบ
+  - Supabase advisor: ไม่เหลือ FK ไม่มี index ของ Prism · "RLS no policy" เป็นการออกแบบ (เข้าผ่าน server เท่านั้น) · คำเตือนที่เหลืออยู่ใน `public`/`hk_*`/`yod_*` ซึ่งห้ามแตะ
+- **AI community summary** (หน้า Overview): ปุ่ม "สร้างสรุป" สรุป 7 วันล่าสุดเทียบ 7 วันก่อนหน้า (สมาชิกเข้า/ออก, ทิกเก็ต, ข้อเสนอแนะ, ฟอร์ม, ประเภท event ใน audit log)
+  - ส่งเฉพาะตัวเลขรวม ไม่ส่งชื่อ ไอดี หรือข้อความสมาชิก ไม่เรียก AI เมื่อไม่มีกิจกรรม
+  - Manage Server เท่านั้น, 1 ครั้งต่อเซิร์ฟเวอร์ทุก 5 นาที (นับจาก audit `ai.summary_generated`), rate limit 3 ครั้ง/นาที
+  - ใช้ Vercel AI Gateway รุ่น `anthropic/claude-haiku-5.5` ผ่าน OIDC ของ Vercel (ไม่มี key ใหม่) ตั้ง `AI_GATEWAY_API_KEY` ได้ถ้าจะใช้นอก Vercel · ไม่มีตารางใหม่
+- **Workers, env และ scheduler**: env บน Vercel Production มีแค่ Discord, Supabase และ session ยังไม่มี `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN`, `CRON_SECRET`, Twitch, `YOUTUBE_DATA_API_KEY`, TikTok relay
+  - งานตามเวลา (giveaway, scheduled messages, auto delete, คิว live alerts, YouTube) ทำงานเมื่อ Member Worker เรียก `/api/webhooks/community-tick` ทุกนาที **ยังไม่มี Worker บน Production จึงยังไม่มีงานตามเวลาทำงาน**
+  - Worker ต้องรันบนเครื่องที่เปิดตลอด (Docker Compose ใน `apps/voice-worker`) ไม่ได้รันบน Vercel ไม่ได้เพิ่ม Vercel Cron เพราะไม่ทราบแผน (Hobby รันได้วันละครั้ง)
+
+ผลตรวจ: lint, typecheck, build ผ่าน · unit 201/201 · integration 129/129 (Postgres ในเครื่อง, AI ถูก mock) · Production DB ตรวจด้วย SQL หลัง apply · **ยังไม่ได้ทดสอบ AI summary และฟีเจอร์ใหม่ในกิลด์จริง** (ต้อง login Discord)
+
 **5 ธันวาคม 2026 · Backup รวมข้อความต้อนรับ** Backup & restore เก็บ Welcome, Goodbye และ Welcome DM ด้วย (ตาราง `prism_greetings.rules` เดิม ไม่มี migration) restore ใน transaction เดียวกับการตั้งค่า ห้องที่ไม่มีในเซิร์ฟเวอร์ทำให้ข้ามทั้งชุด แผงฟอร์มจากเซิร์ฟเวอร์อื่นถูกล้าง ให้เผยแพร่ใหม่ (ก่อนหน้านี้ทำให้ทั้งโมดูล Forms ถูกข้าม) Live alerts และ AutoMod ยังไม่รวม เพราะต้องสมัคร subscription ของแต่ละแพลตฟอร์มใหม่ และ AutoMod อยู่ใน Discord · ตรวจ: lint, typecheck, build · unit 198/198 · integration 127/127 (Postgres ในเครื่อง) · ยังไม่ได้ทดสอบในกิลด์จริง
 
 **5 ธันวาคม 2026 · YouTube uploads, คุมเพลงจากแดชบอร์ด, Playlist, Automation builder, Control center**
@@ -18,7 +34,7 @@
 - **Saved playlists**: เก็บได้ 20 รายการต่อเซิร์ฟเวอร์ รายการละ 25 เพลง กด Play เพื่อใส่ทั้งชุดลงคิว
 - **Visual automation builder**: Autoresponders แสดงเป็นขั้น When / Only if / Then เลื่อนลำดับขึ้นลงได้ และมี "Test a message" จำลองว่ากฎข้อไหนจะตอบ (กฎแรกที่ตรงชนะ เหมือน Worker)
 - **Control center**: ไม่สร้างหน้าใหม่ซ้ำกับ Overview ที่มีอยู่ เพิ่ม Forms เข้า Readiness report (ห้องตรวจ บทบาทอนุมัติต่ำกว่า Prism และแผงที่เผยแพร่แล้ว)
-- Migration ใหม่ **owner ต้อง apply บน Supabase** (ตรวจ Prod วันนี้: ยังไม่มีทั้ง 3 ไฟล์ รวม 0600 จากรอบก่อน):
+- Migration ใหม่ (apply บน Production แล้ว ดูรายการบนสุด):
   - `20261205000600_prism_card_trades_and_forms.sql`
   - `20261205000700_prism_youtube_uploads.sql` ก่อน apply กฎ YouTube เดิมทำงานต่อ แต่เปิด uploads แล้วบันทึกไม่ได้ (แจ้งเหตุผล)
   - `20261205000800_prism_music_dashboard.sql` ก่อน apply แผงคุมเพลงและ playlist แจ้งว่าต้อง apply migration
@@ -26,7 +42,7 @@
 
 ผลตรวจในเครื่อง: lint, typecheck, build ผ่าน · unit 198/198 · integration 126/126 (Postgres 16 ในเครื่อง) · worker tsc/build ผ่าน, test 44/44 · Discord API ถูก mock ในเทสต์ ยังไม่ได้ทดสอบในกิลด์จริง
 
-ยังไม่ทำ: AI summary (ต้องเลือก provider และ key) [รายละเอียด](docs/HANDOFF.md#round4-2026-12-05)
+AI summary ทำแล้วในรายการบนสุด [รายละเอียด](docs/HANDOFF.md#round4-2026-12-05)
 
 **5 ธันวาคม 2026 · ปุ่มภาษาใน Dashboard** เพิ่ม EN/TH แบบไม่มีกรอบข้าง Sign out ทั้งหน้าเลือกเซิร์ฟเวอร์ แถบด้านข้าง และเมนูมือถือ ใช้ค่าภาษาร่วมกับ Navbar ตรวจ TypeScript, Production Build, ESLint, unit 194 รายการ และ Chromium ที่ 320, 390 และ 1440 px ด้วยบัญชีทดสอบในเครื่อง งานถัดไปคือตรวจหน้าจริงหลัง Vercel ปล่อยจาก `main` ด้วยบัญชี Discord ที่จัดการเซิร์ฟเวอร์ได้ [บันทึกงาน](docs/HANDOFF.md#dashboard-language)
 

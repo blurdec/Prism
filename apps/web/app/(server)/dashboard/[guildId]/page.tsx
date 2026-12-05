@@ -29,6 +29,7 @@ import { AutoModEditor } from '@/components/dashboard/automod-editor'
 import { ChannelAccessCheck } from '@/components/dashboard/channel-access-check'
 import { NeedsAttention, OverviewActivity, PermissionAudit } from '@/components/dashboard/overview-cards'
 import { ReadinessReport } from '@/components/dashboard/readiness-report'
+import { CommunitySummary } from '@/components/dashboard/community-summary'
 import { ServerSetupWizard } from '@/components/dashboard/server-setup-wizard'
 import { ServerMark } from '@/components/dashboard/server-mark'
 import { RequestComposer } from '@/components/dashboard/request-composer'
@@ -299,6 +300,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
               <NeedsAttention guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} />
             </Suspense>}
             {active.id === 'overview' && <>
+              <GuildSection id="community-summary" title={t('สรุปชุมชนด้วย AI', 'AI community summary')} compact
+                description={t('สรุปกิจกรรมรายสัปดาห์จากตัวเลขรวมของเซิร์ฟเวอร์', 'A weekly read-out of the server’s activity from its totals.')}>
+                <CommunitySummary guildId={selectedGuild.id} locale={locale} />
+              </GuildSection>
               <QuickSetup serverPath={serverPath} />
               <Suspense fallback={<p className={styles.placeholder} role="status">Loading recent changes and alert deliveries…</p>}>
                 <OverviewActivity data={data} serverPath={serverPath} />

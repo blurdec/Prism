@@ -16,7 +16,7 @@ type Feature = {
 
 export const dashboardFeatureGroups: readonly { title: string; features: readonly Feature[] }[] = [
   { title: 'Server & permissions', features: [
-    { title: 'Quick Setup', description: 'Check the selected server, channel access, and the integrations that need configuration.', state: 'available', view: 'overview' },
+    { title: 'Quick Setup', description: 'Check the selected server, channel access, and the integrations that need configuration. Overview also has an AI community summary of the last 7 days, written from totals only (no names, IDs or messages) through Vercel AI Gateway.', state: 'available', view: 'overview' },
     { title: 'Analytics & insights', description: 'Review the Discord snapshot and observed member join and leave trends when the relay is connected.', state: 'setup', view: 'analytics' },
     { title: 'Channel access', description: 'Find text channels where your account and Prism can send embeds.', state: 'setup', view: 'setup' },
     { title: 'Channel directory', description: 'Review visible Discord channels and manage names, categories, and posting locks with the required permissions.', state: 'setup', view: 'channels' },
