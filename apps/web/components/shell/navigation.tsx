@@ -1,13 +1,14 @@
 'use client'
 
 import Link from '@/components/i18n/link'
+import { LanguageToggle } from '@/components/i18n/language-toggle'
 import { useLocale } from '@/components/i18n/locale-provider'
-import { localize, localizePath, pagePath, siteLocaleCookie, type Locale } from '@/lib/i18n'
+import { localize, localizePath, pagePath, type Locale } from '@/lib/i18n'
 import { usePathname, useRouter } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState, useTransition, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Activity, ArrowRight, BellRing, Boxes, ChevronRight, Coins, Headphones, House,
-  FileText, Gem, Languages, LayoutDashboard, LogIn, Menu, MessageSquareText, Search, Shield, ShieldAlert, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
+  FileText, Gem, LayoutDashboard, LogIn, Menu, MessageSquareText, Search, Shield, ShieldAlert, Terminal, Ticket, Trophy, UserPlus, X, Layers3,
 } from 'lucide-react'
 import { DiscordSupportLink } from './discord-support-link'
 import { VoteLink } from './vote-link'
@@ -110,8 +111,6 @@ export function Navigation() {
   const pathname = pagePath(currentPath)
   const loginHref = localizePath(`/api/auth/discord?returnTo=${encodeURIComponent(currentPath)}`, locale)
   const router = useRouter()
-  const [switchingLanguage, switchLanguage] = useTransition()
-  const nextLanguageLabel = locale === 'en' ? 'Switch to Thai' : 'เปลี่ยนเป็นภาษาอังกฤษ'
   const discordPopup = useDiscordPopup()
   const header = useRef<HTMLElement>(null)
   const mobileTrigger = useRef<HTMLButtonElement>(null)
@@ -215,15 +214,7 @@ export function Navigation() {
             <Search size={18} aria-hidden />
           </button>
           <div className="desktop-actions">{actions}</div>
-          <button type="button" className="locale-toggle" aria-label={nextLanguageLabel} disabled={switchingLanguage}
-            onClick={() => {
-              closeNavigation()
-              const next = locale === 'en' ? 'th' : 'en'
-              document.cookie = `${siteLocaleCookie}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`
-              switchLanguage(() => router.refresh())
-            }}>
-            <Languages size={17} aria-hidden />{locale.toUpperCase()}
-          </button>
+          <LanguageToggle className="locale-toggle" onSwitch={closeNavigation} />
           <button className="mobile-toggle" type="button" ref={mobileTrigger} onClick={() => menuOpen ? closeNavigation() : setMenuAt(pathname)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? t('closeMenu') : t('openMenu')}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>

@@ -1,4 +1,5 @@
 import { ArrowLeft, CircleAlert, LogOut, Server, UserRound } from 'lucide-react'
+import { LanguageToggle } from '@/components/i18n/language-toggle'
 import Link from '@/components/i18n/link'
 import { localize, localizePath, type Locale } from '@/lib/i18n'
 import type { ReactNode } from 'react'
@@ -19,6 +20,8 @@ export function DashboardShell({ data, locale, guildPage, children }: { data: Da
   )
 }
 
+const accountAction = "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-zinc-400 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-300"
+
 export function DashboardAccount({ viewer, locale }: { viewer: DashboardIdentity; locale: Locale }) {
   return (
     <form method="post" action={localizePath('/api/auth/logout', locale)} className="flex min-w-0 items-center gap-2">
@@ -26,7 +29,8 @@ export function DashboardAccount({ viewer, locale }: { viewer: DashboardIdentity
         {viewer.avatarUrl ? <span className="size-full bg-cover" style={{ backgroundImage: `url(${JSON.stringify(viewer.avatarUrl)})` }} /> : <UserRound size={16} />}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={viewer.name}>{viewer.name}</span>
-      <button type="submit" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-zinc-400 hover:bg-white/5 hover:text-white">
+      <LanguageToggle className={`min-w-11 justify-center ${accountAction}`} />
+      <button type="submit" className={accountAction}>
         <LogOut aria-hidden size={15} /> {localize(locale, 'ออกจากระบบ', 'Sign out')}
       </button>
     </form>
