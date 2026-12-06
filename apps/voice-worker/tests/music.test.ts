@@ -97,6 +97,7 @@ test('worker requires a bounded guild allowlist and a private Lavalink origin', 
   assert.equal(readWorkerConfig(env).catalogPath, undefined)
   assert.throws(() => readWorkerConfig({ ...env, LAVALINK_URL: 'http://lavalink:2333/v4' }))
   assert.throws(() => readWorkerConfig({ ...env, LAVALINK_PASSWORD: 'short' }))
+  assert.doesNotThrow(() => readWorkerConfig({ ...env, LAVALINK_URL: 'http://100.87.0.1:2333', LAVALINK_PASSWORD: 'eightchr' }))
 })
 
 test('queue remains FIFO and caps waiting tracks', () => {

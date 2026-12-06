@@ -23,7 +23,7 @@ export function readWorkerConfig(env: NodeJS.ProcessEnv) {
   const catalogPath = env.PRISM_MUSIC_CATALOG?.trim()
   const origin = readLavalinkOrigin(env.LAVALINK_URL?.trim())
   const password = env.LAVALINK_PASSWORD
-  if (!password || !/^[!-~]{16,128}$/.test(password)) throw new Error('Set LAVALINK_PASSWORD to a private password of at least 16 characters.')
+  if (!password || !/^[!-~]{8,128}$/.test(password)) throw new Error('Set LAVALINK_PASSWORD to the Lavalink password (8–128 characters, no spaces).')
   return { token, guildIds, catalogPath, origin, password }
 }
 

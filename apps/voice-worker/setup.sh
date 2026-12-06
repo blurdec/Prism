@@ -22,6 +22,8 @@ ask BOT_TOKEN "Discord bot token (Developer Portal → Bot → Reset Token)" sec
 ask GUILDS "Server IDs for music, comma-separated"
 ask DATABASE_URL "Supabase Postgres connection string (Connect → Session pooler, with password)" secret
 ask SITE "Prism website [https://prism-bot-community.vercel.app]"
+ask LAVALINK_URL "Your own Lavalink node, e.g. http://100.87.0.1:2333 (blank = run the bundled one)"
+if [ -n "$LAVALINK_URL" ]; then ask LAVALINK_PASSWORD "That node's password" secret; fi
 SITE=${SITE:-https://prism-bot-community.vercel.app}
 SITE=${SITE%/}
 
@@ -32,7 +34,16 @@ case "$DATABASE_URL" in postgres://*|postgresql://*) ;; *) echo "The connection 
 
 MEMBER_TOKEN=$(openssl rand -hex 32)
 SHARD_TOKEN=$(openssl rand -hex 32)
-LAVALINK_PASSWORD=$(openssl rand -hex 24)
+LAVALINK_URL=${LAVALINK_URL%/}
+if [ -n "$LAVALINK_URL" ]; then
+  [[ "$LAVALINK_URL" =~ ^https?://[^/@]+$ ]] || { echo "Enter the node as http://host:port with no path." >&2; exit 1; }
+  [ ${#LAVALINK_PASSWORD} -ge 8 ] || { echo "The Lavalink password must have at least 8 characters." >&2; exit 1; }
+  PROFILES=
+else
+  LAVALINK_URL=http://lavalink:2333
+  LAVALINK_PASSWORD=$(openssl rand -hex 24)
+  PROFILES=lavalink
+fi
 
 umask 077
 cat > .env <<EOF
@@ -44,8 +55,9 @@ PRISM_MEMBER_EVENTS_TOKEN=$MEMBER_TOKEN
 PRISM_SHARD_STATUS_TOKEN=$SHARD_TOKEN
 PRISM_MUSIC_DATABASE_URL=$DATABASE_URL
 PRISM_MEMBER_MESSAGE_CONTENT=true
-LAVALINK_URL=http://lavalink:2333
+LAVALINK_URL=$LAVALINK_URL
 LAVALINK_PASSWORD=$LAVALINK_PASSWORD
+COMPOSE_PROFILES=$PROFILES
 EOF
 mkdir -p media
 

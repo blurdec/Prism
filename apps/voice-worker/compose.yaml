@@ -1,8 +1,9 @@
 # Everything Prism runs outside Vercel, started together with: docker compose up -d --build
 # - members: Discord events (welcome, logs, levels, autoresponders, starboard, ...) and the once-a-minute scheduler
 # - music:   /music playback, the music panel and the dashboard music controls
-# - lavalink: the audio server the music worker plays through (no public port)
-# All three read the same .env. Run ./setup.sh once to create it.
+# - lavalink: the bundled audio server (no public port). It starts only when .env has COMPOSE_PROFILES=lavalink;
+#             with your own node (for example over Tailscale) leave that out and set LAVALINK_URL/LAVALINK_PASSWORD instead.
+# All of them read the same .env. Run ./setup.sh once to create it.
 services:
   members:
     build: .
@@ -21,12 +22,15 @@ services:
     read_only: true
     env_file: .env
     depends_on:
-      - lavalink
+      lavalink:
+        condition: service_started
+        required: false
     volumes:
       - ./media:/media:ro
 
   lavalink:
     image: ghcr.io/lavalink-devs/lavalink:4.2.2
+    profiles: [lavalink]
     init: true
     restart: unless-stopped
     environment:
