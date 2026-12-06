@@ -10,7 +10,7 @@
 
 **6 ธันวาคม 2026 · ใช้ Lavalink ของตัวเอง (เช่นผ่าน Tailscale)** (commit บน main ในเครื่อง **ยังไม่ push**)
 
-- เอา service `lavalink` และ `depends_on` ของ music ออกจาก `compose.yaml` ตามที่เจ้าของสั่ง Worker ต่อ node ของตัวเองผ่าน `LAVALINK_URL`/`LAVALINK_PASSWORD` (`setup.sh` ถามทั้งสองค่า) `lavalink.yml` เหลือไว้เป็นตัวอย่างค่าของ node
+- เอา service `lavalink` และ `depends_on` ของ music ออกจาก `compose.yaml` ตามที่เจ้าของสั่ง Worker ต่อ node ของตัวเองผ่าน `LAVALINK_URL`/`LAVALINK_PASSWORD` (`setup.sh` ถามทั้งสองค่า ไม่สร้าง Lavalink เอง) และลบ `lavalink.yml` ที่ไม่ใช้แล้ว
 - รหัส Lavalink ขั้นต่ำลดจาก 16 เป็น 8 ตัวอักษร เพื่อใช้กับ node ที่ตั้งไว้แล้ว เครื่องที่รัน Worker ต้องอยู่ใน tailnet เดียวกัน
 - ผลตรวจ: worker 48/48 + typecheck · `docker compose config` ได้ members+music · ยังไม่ได้ต่อ node จริง (เครื่องนี้ไม่อยู่ใน tailnet)
 

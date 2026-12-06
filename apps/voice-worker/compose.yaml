@@ -2,7 +2,7 @@
 # - members: Discord events (welcome, logs, levels, autoresponders, starboard, ...) and the once-a-minute scheduler
 # - music:   /music playback, the music panel and the dashboard music controls
 # Music plays through your own Lavalink node (for example over Tailscale), set by LAVALINK_URL and LAVALINK_PASSWORD.
-# lavalink.yml is a sample configuration for that node. Both services read the same .env. Run ./setup.sh once to create it.
+# Both services read the same .env. Run ./setup.sh once to create it.
 services:
   members:
     build: .

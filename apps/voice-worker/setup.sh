@@ -66,7 +66,7 @@ Saved .env (readable only by you).
 2. Discord Developer Portal → Bot: turn on Server Members Intent and Message Content Intent.
 
 3. Start everything:  docker compose up -d --build
-   Check:             docker compose logs --tail=50 members music lavalink
+   Check:             docker compose logs --tail=50 members music
 
 4. Optional, once: register /help, /ping and /prism-status (removes the old /neon-status):
      cd ../web && DISCORD_APPLICATION_ID=<app id> DISCORD_BOT_TOKEN=<token> node scripts/register-global-commands.mjs
