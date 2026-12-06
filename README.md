@@ -10,9 +10,9 @@
 
 **6 ธันวาคม 2026 · ใช้ Lavalink ของตัวเอง (เช่นผ่าน Tailscale)** (commit บน main ในเครื่อง **ยังไม่ push**)
 
-- Lavalink ที่มากับ compose จะรันเฉพาะเมื่อ `.env` มี `COMPOSE_PROFILES=lavalink` ถ้าใช้ node ของตัวเองให้ตั้ง `LAVALINK_URL`/`LAVALINK_PASSWORD` และปล่อย `COMPOSE_PROFILES` ว่าง `setup.sh` ถามให้แล้ว
+- เอา service `lavalink` และ `depends_on` ของ music ออกจาก `compose.yaml` ตามที่เจ้าของสั่ง Worker ต่อ node ของตัวเองผ่าน `LAVALINK_URL`/`LAVALINK_PASSWORD` (`setup.sh` ถามทั้งสองค่า) `lavalink.yml` เหลือไว้เป็นตัวอย่างค่าของ node
 - รหัส Lavalink ขั้นต่ำลดจาก 16 เป็น 8 ตัวอักษร เพื่อใช้กับ node ที่ตั้งไว้แล้ว เครื่องที่รัน Worker ต้องอยู่ใน tailnet เดียวกัน
-- ผลตรวจ: worker 48/48 + typecheck · `docker compose config` ได้ members+music (node ภายนอก) และ lavalink+members+music (แบบมากับ compose) · ยังไม่ได้ต่อ node จริง (เครื่องนี้ไม่อยู่ใน tailnet)
+- ผลตรวจ: worker 48/48 + typecheck · `docker compose config` ได้ members+music · ยังไม่ได้ต่อ node จริง (เครื่องนี้ไม่อยู่ใน tailnet)
 
 **5 ธันวาคม 2026 · ใส่คำสั่งที่ยังเป็น "เร็ว ๆ นี้" ให้ใช้งานได้** ตามที่เจ้าของสั่ง (commit บน main ในเครื่อง **ยังไม่ push**)
 
