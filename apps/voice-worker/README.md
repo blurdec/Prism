@@ -17,7 +17,7 @@ On an always-on machine with Docker (a small VPS or a home server):
 1. Discord Developer Portal → Bot: turn on **Server Members Intent** and **Message Content Intent** (Message Content lets autoresponders match text and logs show edited/deleted text).
 2. In `apps/voice-worker`, run `./setup.sh`. It asks for the bot token, the server IDs for music and the website's Supabase connection string (Supabase → Connect → Session pooler), creates `.env` (mode 600) with fresh shared secrets, and prints the three values to add on Vercel.
 3. On Vercel (Production) add `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` and `PRISM_MUSIC_GUILD_IDS` exactly as printed, then redeploy.
-4. `docker compose up -d --build`, then `docker compose logs --tail=50 members music lavalink`.
+4. `docker compose up -d --build`, then `docker compose logs --tail=50 members music`.
 5. Optional, once: from `apps/web`, `DISCORD_APPLICATION_ID=… DISCORD_BOT_TOKEN=… node scripts/register-global-commands.mjs` registers `/help`, `/ping` and `/status` and removes any old global command such as `/neon-status`.
 6. In the dashboard, open **Setup & permissions**: Member Worker and Music should show ready within a minute. Turn on Music in **Dashboard → Music** to add `/music` to a server.
 
