@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3: หลายหน้า + Login + Dashboard** (branch `claude/inspiring-newton-r1grlt`)
+- ตามที่เจ้าของสั่ง: ใช้โลโก้เดิม (`public/brand/prism-circular-mark.webp` ฝังในไฟล์) + ชื่อ "Prism." แบบเว็บจริง, Navbar เหมือนเว็บจริง (Features, Commands, Docs, Status, ค้นหา, Log in, Add to Discord, ภาษา) กดแล้วไปอีกหน้า (hash route ในไฟล์เดียว), "Six reasons" เหลือแค่ตัวเลข+ข้อความ ไม่มีรูป
+- หน้าใหม่: Features (ตัวกรอง 6 หมวด ข้อความจากเว็บจริง), Commands (ค้นหา/กรองหมวดและสถานะ), Docs (Getting started), Status (การ์ดเช็กล่าสุด, shard, บริการ 5 ตัว), Log in (Discord OAuth จำลอง), เลือกเซิร์ฟเวอร์, แดชบอร์ดเซิร์ฟเวอร์ (sidebar 6 กลุ่ม 25 หน้าเหมือน `app/(server)/dashboard/[guildId]/page.tsx`, แท็บ, Overview/Music/Live alerts ออกแบบเฉพาะ, หน้าอื่นใช้แม่แบบตั้งค่า, แถบ Save เมื่อมีการแก้), ช่องค้นหาแบบ command palette
+- ตรวจ: Chromium + WebGL ที่ 1440×900 และ 390×844 ทุกหน้า ไม่มี error ไม่มีการเลื่อนแนวนอน · เผยแพร่ artifact ส่วนตัว (ลิงก์เดิม)
+- ถัดไป: รอเจ้าของคอมเมนต์ แล้วค่อยย้ายเข้า `apps/web`
+
 **7 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 2** (branch `claude/inspiring-newton-r1grlt`)
 - เจ้าของบอกว่ารอบแรกไม่สวย จึงทำ `docs/previews/prism-fui-concept.html` ใหม่ทั้งไฟล์จากเฟรมของคลิปเรฟ (ผีเสื้อโฮโลแกรมที่มีกล่อง tracking พร้อมพิกัด, ดอกลิลลี่กับเส้นสแกน, แผง FUI ของ Behance และภาพปกของ Vimeo "FUI ECHO") โดยอนุญาต host `v1.pinimg.com`, `mir-s3-cdn-cf.behance.net`, `vimeo.com`, `player.vimeo.com`, `i.vimeocdn.com`, `f.vimeocdn.com`, `vod-adaptive-ak.vimeocdn.com` ใน environment `prism` แล้ว (ดึงวิดีโอ Vimeo ไม่ได้เพราะติดหน้าตรวจ JS ได้แค่ภาพปก)
 - รอบนี้มีแสงอนุภาค WebGL (three.js 0.147 + bloom) สีฟ้าอมม่วงไปชมพูแบบเว็บปัจจุบัน หน้าโหลดจะรวมอนุภาคเป็นรูปทรงแสงแล้วกลายเป็น hero มีกล่อง tracking พร้อมพิกัดที่เกาะอนุภาคจริง, grain, scanline และโลโก้วงแหวน 6 สี ส่วนล่างมี glyph เคลื่อนไหว, วงสเปกตรัมเพลง, แดชบอร์ดตัวอย่าง, FAQ
