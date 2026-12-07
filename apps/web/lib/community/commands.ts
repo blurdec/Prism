@@ -24,7 +24,8 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     ...toolCommands(settings),
     ...(settings.shards.enabled ? [cardsCommand] : []),
     ...(settings.modCommands.enabled ? moderationCommands : []),
-    ...(settings.musicEnabled ? [musicCommand] : []),
+    // /setup builds the music rooms and panel; Manage Channels (16) only.
+    ...(settings.musicEnabled ? [musicCommand, { name: 'setup', description: 'Create the Prism Music rooms and publish the music panel', default_member_permissions: '16' }] : []),
     ...(settings.tickets.enabled ? [ticketCommand] : []),
   ])
 }

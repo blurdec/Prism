@@ -79,8 +79,8 @@ export const musicCopy = {
   invalid: { th: 'คำสั่งเพลงไม่ถูกต้อง ลองใหม่อีกครั้ง', en: 'That music command is not valid. Try again.' },
   database: { th: 'Prism ส่งคำสั่งเพลงไม่สำเร็จ ลองใหม่อีกครั้ง', en: 'Prism could not send the music command. Try again shortly.' },
   offline: {
-    th: 'Music Worker ไม่ตอบกลับ อาจออฟไลน์อยู่ หรือยังไม่ได้ตั้งให้เล่นในเซิร์ฟเวอร์นี้ (PRISM_MUSIC_GUILD_IDS)',
-    en: 'The Music Worker did not respond. It may be offline or not set up for this server (PRISM_MUSIC_GUILD_IDS).',
+    th: 'Music Worker ไม่ตอบกลับ อาจออฟไลน์อยู่ ให้ตรวจว่า Music Worker ยังรันอยู่',
+    en: 'The Music Worker did not respond. It may be offline: check that the Music Worker is running.',
   },
   slow: { th: 'Music Worker ได้รับคำสั่งแล้วแต่ยังทำไม่เสร็จ ลองดูคิวอีกครั้งในสักครู่', en: 'The Music Worker took the command but has not finished. Check the queue again shortly.' },
 } as const
