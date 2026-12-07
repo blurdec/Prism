@@ -9,6 +9,7 @@ import { relayConfigured } from '@/lib/community/request'
 import { parseCommunityChange, toolLimits } from '@/lib/community/settings'
 import { parseSlowmode, slowmodeValues } from '@/lib/community/tool-requests'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
       readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id), db.readCommunitySettings(config, guildId).catch(() => undefined),
       discordFetch(bot, `/guilds/${guildId}/channels`).then(response => response.ok ? response.json() : null).catch(() => null) as Promise<unknown>,
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     // Current slowmode per channel, read from the same Discord channel list.
     const channelRows = new Map(Array.isArray(raw) ? raw.flatMap(item => isRecord(item) && typeof item.id === 'string'
       ? [[item.id, item] as const] : []) : [])
@@ -50,8 +51,8 @@ export async function GET(request: NextRequest) {
         manageChannels: { you: context.owner || has(context.viewerBits, p.MANAGE_CHANNELS), prism: has(context.botBits, p.MANAGE_CHANNELS) },
       },
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -65,7 +66,7 @@ export async function PATCH(request: NextRequest) {
   try {
     if (change.settings.rules.length) {
       const [context, channels] = await Promise.all([readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id)])
-      if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+      if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
       if (!(context.owner || has(context.viewerBits, p.MANAGE_MESSAGES)) || !has(context.botBits, p.MANAGE_MESSAGES | p.READ_MESSAGE_HISTORY))
         return fail(403, 'Your account needs Manage Messages, and Prism needs Manage Messages and Read Message History.')
       if (!change.settings.rules.every(rule => channels.some(channel => channel.id === rule.channelId && textTypes.includes(channel.type))))
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
     const [context, channel] = await Promise.all([
       readGuildContext(bot, guildId, viewer.id), discordRead(bot, '/channels/' + slowmode.channelId),
     ])
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     if (!isRecord(channel) || channel.guild_id !== guildId || channel.id !== slowmode.channelId || typeof channel.type !== 'number'
       || !textTypes.includes(channel.type)) return fail(400, 'Choose a text channel in this server.')
     if (!canSetSlowmode(context, guildId, viewer.id, bot.discordBotId, channel))

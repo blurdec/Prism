@@ -9,6 +9,7 @@ import { desiredGuildCommands, syncGuildCommands } from '@/lib/community/command
 import { pageNumber, pickerChannels, pickerRoles } from '@/lib/community/request'
 import { defaultCommunity, isRecord, parseCommunityChange, type TicketSettings } from '@/lib/community/settings'
 import { panelPayload, signTranscriptLink, ticketBotPermissions } from '@/lib/community/tickets'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
       db.readCommunitySettings(config, guildId).catch(() => undefined),
       db.listTickets(config, guildId, status, page).catch(() => null),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       settings: settings?.tickets ?? defaultCommunity().tickets,
       databaseAvailable: settings !== undefined && list !== null,
@@ -49,8 +50,8 @@ export async function GET(request: NextRequest) {
       permissions: { prism: has(context.botBits, ticketBotPermissions), you: context.owner || has(context.viewerBits, p.MANAGE_GUILD) },
       tickets: list?.tickets ?? [], total: list?.total ?? 0, status, page,
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -63,7 +64,7 @@ export async function PATCH(request: NextRequest) {
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     const [context, channels] = await Promise.all([readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id)])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     const next: TicketSettings = { ...change.settings }
     if (next.categoryId && !channels.some(channel => channel.id === next.categoryId && channel.type === 4))
       return fail(403, 'Choose a category that both you and Prism can see.')

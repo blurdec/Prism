@@ -52,7 +52,7 @@ async function request(config: DiscordBotConfig, path: string, init?: RequestIni
   switch (response.status) {
     case 403:
     case 404:
-      throw new AutoModError(403, 'Add Prism to this server and give its Discord role the Manage Server permission.')
+      throw new AutoModError(403, 'Prism needs the Manage Server permission to manage AutoMod. Give Prism’s Discord role Manage Server (or add Prism to the server if it isn’t there), then refresh.')
     case 429:
       throw new AutoModError(429, 'Discord is limiting requests. Wait a moment and try again.')
     case 400:

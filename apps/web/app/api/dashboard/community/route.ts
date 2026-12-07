@@ -10,6 +10,7 @@ import { pickerChannels, pickerRoles } from '@/lib/community/request'
 import { eventPayload, giveawayPayload, parseCommunityPost, pollPayload, postNonce } from '@/lib/community/posts'
 import { finishGiveaway } from '@/lib/community/runtime'
 import { isRecord } from '@/lib/community/settings'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
       db.listGiveaways(config, guildId).catch(() => null),
       readRecentAudit(config, guildId, ['community.poll'], 10).catch(() => null),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       channels: pickerChannels(channels, [0, 5]),
       voiceChannels: pickerChannels(channels, [2, 13]),
@@ -63,8 +64,8 @@ export async function GET(request: NextRequest) {
         messageId: String(row.details.messageId ?? ''), createdAt: row.createdAt,
       })) ?? null,
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the database. Try again.')
   }
 }
 
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
   const runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path: string, init?: RequestInit) => discordFetch(bot, path, init) }
   try {
     const context = await readGuildContext(bot, guildId, viewer.id)
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     const allowed = permissions(context)
 
     if ('giveawayId' in post) {

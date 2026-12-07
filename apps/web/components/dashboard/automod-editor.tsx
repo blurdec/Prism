@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { AutoModRule } from '@/types/automod'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 const filters = {
   content: { title: 'Spam content', description: 'Block messages Discord identifies as spam.' },
@@ -25,7 +26,7 @@ export function AutoModEditor({ guildId }: { guildId: string }) {
 
   useEffect(() => {
     const abort = new AbortController()
-    void fetch('/api/dashboard/automod?guildId=' + encodeURIComponent(guildId), { signal: abort.signal, cache: 'no-store' })
+    void retryGet('/api/dashboard/automod?guildId=' + encodeURIComponent(guildId), { signal: abort.signal, cache: 'no-store' })
       .then(readResponse)
       .then(result => { if (!abort.signal.aborted) setRules(result.rules) })
       .catch((failure: unknown) => {

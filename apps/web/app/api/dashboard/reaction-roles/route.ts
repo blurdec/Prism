@@ -8,6 +8,7 @@ import { permissionBits as p } from '@/lib/discord/permissions'
 import { channelPermissions, discordFetch, discordRead, listVisibleGuildChannels, readChannelPermissionContext } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 import { authorize, fail, has, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 const reads = createSettingsRateLimiter(20, 60_000, 1024)
@@ -24,12 +25,12 @@ export async function GET(request: NextRequest) {
       listVisibleGuildChannels(bot, guildId, viewer.id),
       listReactionRoles(config, guildId),
     ])
-    if (!roles || !channelList) return fail(503, 'Could not check server access. Verify that Prism is installed.')
+    if (!roles || !channelList) return fail(403, 'Prism can’t read this server’s roles or channels. Make sure Prism is still in the server, then refresh.')
     const channels = channelList.filter(channel => channel.type === 0 || channel.type === 5)
     const visible = new Set(channels.map(channel => channel.id))
     return json({ roles, channels, rules: rules.filter(rule => visible.has(rule.channelId)), relayConfigured: relayConfigured() })
-  } catch {
-    return fail(502, 'Could not load reaction roles. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load reaction roles. Try again.')
   }
 }
 

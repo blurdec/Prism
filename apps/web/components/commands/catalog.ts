@@ -75,8 +75,8 @@ export const commands: Command[] = [
     example: example ? `/${verb} ${musicOption[verb] ?? 'position'}:${example}` : `/${verb}`,
     bot: verb === 'play' || verb === 'join' ? ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] : [],
     actor: requirement === queueManagement ? ['MANAGE_GUILD'] : undefined,
-    condition: copy('เปิดได้ที่แดชบอร์ด → Music และต้องตั้ง Music Worker พร้อม PRISM_MUSIC_DATABASE_URL',
-      'Turn on in Dashboard → Music. Needs the Music Worker with PRISM_MUSIC_DATABASE_URL set.'),
+    condition: copy('เปิดได้ที่แดชบอร์ด → Music และต้องให้ทีม Prism เปิดระบบเล่นเพลงให้เซิร์ฟเวอร์',
+      'Turn on in Dashboard → Music. Music playback must also be enabled for the server by the Prism team.'),
     cooldown: copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง ตอบกลับภายใน ~2 วินาทีเมื่อ Worker ออนไลน์', 'No command-specific cooldown. Replies in about 2 seconds when the worker is online.'),
   })),
   {

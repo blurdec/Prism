@@ -8,6 +8,7 @@ import { pickerChannels, relayConfigured } from '@/lib/community/request'
 import { parseCommunityChange, toolLimits } from '@/lib/community/settings'
 import { parseScheduleAction } from '@/lib/community/tool-requests'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -23,14 +24,14 @@ export async function GET(request: NextRequest) {
       listVisibleGuildChannels(bot, guildId, viewer.id), db.readCommunitySettings(config, guildId).catch(() => undefined),
       tdb.listScheduled(config, guildId, 'message').catch(() => null), tdb.listScheduled(config, guildId, 'reminder').catch(() => null),
     ])
-    if (!channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       reminders: settingsOrDefault(settings).reminders, databaseAvailable: settings !== undefined && messages !== null,
       messages: messages ?? [], activeReminders: (reminders ?? []).filter(row => row.status === 'scheduled').length,
       channels: pickerChannels(channels, [0, 5]), relayConfigured: relayConfigured(), limit: toolLimits.scheduledPerGuild,
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 

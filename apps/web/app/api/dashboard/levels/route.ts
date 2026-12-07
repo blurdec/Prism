@@ -9,6 +9,7 @@ import * as db from '@/lib/community/database'
 import { desiredGuildCommands, syncGuildCommands } from '@/lib/community/commands'
 import { pickerChannels, pickerRoles, relayConfigured } from '@/lib/community/request'
 import { defaultCommunity, parseCommunityChange } from '@/lib/community/settings'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
       db.readCommunitySettings(config, guildId).catch(() => undefined),
       db.readLevelBoard(config, guildId).catch(() => null),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     const published = approvedGuildIds(process.env.PRISM_PUBLIC_LEADERBOARD_GUILDS).includes(guildId)
     return json({
       settings: settings?.levels ?? defaultCommunity().levels,
@@ -36,8 +37,8 @@ export async function GET(request: NextRequest) {
       permissions: { manageRoles: { you: context.owner || has(context.viewerBits, p.MANAGE_ROLES), prism: has(context.botBits, p.MANAGE_ROLES) } },
       board, published, relayConfigured: relayConfigured(),
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -51,7 +52,7 @@ export async function PATCH(request: NextRequest) {
   const levels = change.settings
   try {
     const context = await readGuildContext(bot, guildId, viewer.id)
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     if (!levels.ignoredRoleIds.every(id => context.roles.some(role => role.id === id))) return fail(403, 'One of the ignored roles no longer exists.')
     if (levels.rewards.length) {
       if (!(context.owner || has(context.viewerBits, p.MANAGE_ROLES)) || !has(context.botBits, p.MANAGE_ROLES))

@@ -57,8 +57,8 @@ export function ShardsPanel({ guildId }: { guildId: string }) {
         hint="Adds /balance, /daily, /work and, if allowed, /coinflip and /dice." />
       <NumberField label="Daily reward" value={settings.dailyAmount} range={toolLimits.shardAmount} suffix="Shards" hint="Claimable once per day; resets at midnight Bangkok time." onChange={dailyAmount => update({ dailyAmount })} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <NumberField label="Work pays from" value={settings.workMin} range={toolLimits.shardAmount} onChange={workMin => update({ workMin })} />
-        <NumberField label="to" value={settings.workMax} range={toolLimits.shardAmount} onChange={workMax => update({ workMax })} />
+        <NumberField label="Work pays at least" value={settings.workMin} range={toolLimits.shardAmount} suffix="Shards" onChange={workMin => update({ workMin })} />
+        <NumberField label="Work pays at most" value={settings.workMax} range={toolLimits.shardAmount} suffix="Shards" onChange={workMax => update({ workMax })} />
       </div>
       <NumberField label="Work cooldown" value={settings.workCooldownMinutes} range={toolLimits.workCooldownMinutes} suffix="minutes" onChange={workCooldownMinutes => update({ workCooldownMinutes })} />
       <Toggle label="Allow games (coin flip and dice)" checked={settings.games} onChange={games => update({ games })}

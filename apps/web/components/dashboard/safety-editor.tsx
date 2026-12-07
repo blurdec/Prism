@@ -7,6 +7,7 @@ import { riskFactorLabels, type RiskFactor } from '@/lib/safety/risk'
 import {
   logEventGroups, raidActions, safetyLimits, type JoinRoles, type RaidProtection, type SafetyModule, type SafetySettings, type ServerLogs,
 } from '@/lib/safety/settings'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 export type SafetyView = 'server-logs' | 'join-roles' | 'immunity' | 'raid'
 type Role = { id: string; name: string; managed: boolean; assignIssue: RoleIssue | null }
@@ -92,7 +93,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+    retryGet(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
       .then(async response => {
         const body = await response.json().catch(() => null)
         if (!response.ok) throw new Error(body?.error ?? 'Could not load these settings.')

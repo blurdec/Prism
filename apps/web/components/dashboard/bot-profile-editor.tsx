@@ -4,6 +4,7 @@ import { ImageIcon, UserRound } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { SampleBadge } from './form-kit'
 import type { BotProfileChange } from '@/lib/dashboard/bot-profile'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 type ImageField = 'avatar' | 'banner'
 type Picked = { file: File; url: string; width: number; height: number; problem: string | null }
@@ -54,7 +55,7 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(endpoint + '?' + new URLSearchParams({ guildId }), { signal: controller.signal })
+    retryGet(endpoint + '?' + new URLSearchParams({ guildId }), { signal: controller.signal })
       .then(async response => {
         const body = await response.json()
         if (!response.ok) throw new Error(body.error || 'Could not load the server profile.')

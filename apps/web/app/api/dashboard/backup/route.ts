@@ -9,6 +9,7 @@ import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { discordRead } from '@/lib/notifications/discord'
 import { recordAudit } from '@/lib/safety/database'
 import { authorize, fail, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -37,8 +38,8 @@ export async function GET(request: NextRequest) {
       'Content-Type': 'application/json', 'Cache-Control': 'no-store',
       'Content-Disposition': `attachment; filename="prism-settings-${auth.guildId}-${backup.exportedAt.slice(0, 10)}.json"`,
     } })
-  } catch {
-    return fail(503, 'Could not read the settings. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(503, 'Could not read the settings. Try again.')
   }
 }
 
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     const [roles, channels] = await Promise.all([discordRead(bot, `/guilds/${guildId}/roles`), discordRead(bot, `/guilds/${guildId}/channels`)])
-    if (!Array.isArray(roles) || !Array.isArray(channels)) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!Array.isArray(roles) || !Array.isArray(channels)) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     const known = new Set([...roles, ...channels].map(item => (item as { id?: unknown }).id).filter((id): id is string => typeof id === 'string'))
     const plan = planRestore(auth.changes, guildId, known)!
     const modules = Object.keys(plan.apply)

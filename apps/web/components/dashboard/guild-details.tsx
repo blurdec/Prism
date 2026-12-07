@@ -92,7 +92,18 @@ export function ClubComparison({ locale }: { locale: Locale }) {
   ]
   return (
     <GuildSection id="club" title="Prism Club" description={t('เปรียบเทียบฟีเจอร์พื้นฐานกับสิทธิประโยชน์สำหรับสมาชิก Club', 'Compare standard features and planned Prism Club benefits.')}>
-      <table className="w-full table-fixed border-collapse text-left text-sm [overflow-wrap:anywhere]">
+      <ul className="space-y-2 sm:hidden">
+        {rows.map(row => (
+          <li key={row.name} className="rounded-xl border border-white/10 px-3 py-3 text-sm">
+            <p className="font-medium">{row.name}</p>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              <dt className="muted">{t('พื้นฐาน', 'Standard')}</dt><dd className="muted">{row.standard}</dd>
+              <dt className="text-cyan-200">Club</dt><dd className="text-cyan-50">{row.club}</dd>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <table className="hidden w-full table-fixed border-collapse text-left text-sm sm:table">
         <caption className="sr-only">{t('เปรียบเทียบแผนพื้นฐานกับ Prism Club', 'Compare standard features and Prism Club')}</caption>
         <thead>
           <tr className="border-b border-white/15">
@@ -106,7 +117,7 @@ export function ClubComparison({ locale }: { locale: Locale }) {
             <tr key={row.name} className="border-b border-white/10 align-top">
               <th scope="row" className="py-3 pr-2 font-medium">{row.name}</th>
               <td className="muted py-3 pr-2">{row.standard}</td>
-              <td className="py-3 text-cyan-50"><span className="flex items-start gap-1.5"><Check size={15} aria-hidden="true" className="mt-0.5 hidden shrink-0 text-cyan-300 sm:block" />{row.club}</span></td>
+              <td className="py-3 text-cyan-50"><span className="flex items-start gap-1.5"><Check size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-cyan-300" />{row.club}</span></td>
             </tr>
           ))}
         </tbody>

@@ -5,6 +5,7 @@ import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/reque
 import * as db from '@/lib/community/database'
 import { parseCommunityChange, staffModuleLabels, staffModules } from '@/lib/community/settings'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -18,15 +19,15 @@ export async function GET(request: NextRequest) {
   const { config, bot, guildId, viewer } = auth
   try {
     const [context, settings] = await Promise.all([readGuildContext(bot, guildId, viewer.id), db.readCommunitySettings(config, guildId).catch(() => undefined)])
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       settings: settingsOrDefault(settings).staff, databaseAvailable: settings !== undefined,
       roles: context.roles.filter(role => role.id !== guildId && !role.managed).sort((a, b) => b.position - a.position).map(role => ({ id: role.id, name: role.name })),
       modules: staffModules.map(id => ({ id, label: staffModuleLabels[id] })),
       canEdit: context.owner || has(context.viewerBits, p.ADMINISTRATOR) || has(context.viewerBits, p.MANAGE_GUILD),
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -38,7 +39,7 @@ export async function PATCH(request: NextRequest) {
   const { bot, guildId, viewer, config, guildName } = auth
   try {
     const context = await readGuildContext(bot, guildId, viewer.id)
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     if (!(context.owner || has(context.viewerBits, p.MANAGE_GUILD) || has(context.viewerBits, p.ADMINISTRATOR)))
       return fail(403, 'You need Manage Server to change Manager roles.')
     const roles = new Map(context.roles.map(role => [role.id, role]))

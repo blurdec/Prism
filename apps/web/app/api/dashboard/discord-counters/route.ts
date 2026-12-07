@@ -6,6 +6,7 @@ import { listRenameChannels } from '@/lib/community/channel-rename-access'
 import { parseDiscordCounter } from '@/lib/community/discord-counters'
 import { readDiscordCounters, saveDiscordCounter } from '@/lib/community/discord-counters-server'
 import { readShop } from '@/lib/community/shop-server'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -22,8 +23,8 @@ export async function GET(request: NextRequest) {
     ])
     if (!channels) return fail(403, 'Add Prism to this server to configure Discord Counters.')
     return json({ channels, counters, shopChannelId: shop?.rule.enabled ? shop.rule.channelId : null, relayConfigured: relayConfigured() })
-  } catch {
-    return fail(502, 'Could not load the Discord counters.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load the Discord counters.')
   }
 }
 

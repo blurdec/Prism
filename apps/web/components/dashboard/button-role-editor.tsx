@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 type Option = { id: string; name: string }
 type Choices = { roles: Option[]; channels: Option[] }
 import type { RolePanelKind } from '@/lib/discord/button-roles'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 const endpoint = '/api/dashboard/button-roles'
 
@@ -25,7 +26,7 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
     const controller = new AbortController()
     async function load() {
       try {
-        const response = await fetch(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, {
+        const response = await retryGet(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
         })
         const data = await response.json()

@@ -5,6 +5,7 @@ import { audit } from '@/lib/community/database'
 import { parseDashboardMusic, parsePlaylistChange } from '@/lib/music/dashboard'
 import { deletePlaylist, listPlaylists, runDashboardMusic, savePlaylist } from '@/lib/music/dashboard-server'
 import { authorize, fail, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -20,8 +21,8 @@ export async function GET(request: NextRequest) {
   try {
     const [enabled, playlists] = await Promise.all([readMusicEnabled(auth.config, auth.guildId), listPlaylists(auth.config, auth.guildId)])
     return json({ enabled, playlists: playlists ?? [], databaseAvailable: playlists !== null })
-  } catch {
-    return fail(502, 'Could not load music settings. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load music settings. Try again.')
   }
 }
 

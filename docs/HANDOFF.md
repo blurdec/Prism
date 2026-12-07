@@ -4,6 +4,16 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="dashboard-fixes-2026-12-08"></a>
+
+## 8 ธันวาคม 2026 · แก้ผลตรวจแดชบอร์ด
+
+- อ่าน Discord ด้วย bot token: ใช้ `discordRead(config, path)` ทุกที่ (คืน null เฉพาะ 403/404, 429/5xx/timeout โยน `DiscordRequestError`) อย่าเขียน helper `response.ok ? json : null` ใหม่ เพราะจะทำให้ rate limit กลายเป็น "Add Prism" อีก · cache ใน `discordRead` ปิดเมื่อไม่มี `VERCEL` เพื่อให้เทสต์ที่ mock fetch ทีละเคสไม่เห็นค่าของเคสอื่น
+- route ใหม่: ใน catch ของ GET ให้ `return discordFailureResponse(error) ?? fail(...)` · POST ยังคงข้อความเดิมเพื่อไม่ให้ผู้ใช้กดส่งซ้ำเมื่อ Discord อาจรับไปแล้ว
+- client: โหลดข้อมูลด้วย `retryGet` (`lib/dashboard/retry-get.ts`) ห้ามใช้กับคำขอที่เปลี่ยนค่า (โยน error ถ้า method ไม่ใช่ GET)
+- แถบแท็บของหน้า: `components/dashboard/dashboard-tabs.tsx` (client) · รายการช่อง/role: `server-directory-list.tsx` หน้าละ 50
+- เทสต์ `music.integration.ts` ไม่ผ่านตั้งแต่ก่อนงานนี้ (มี `setup` ในรายการคำสั่งเพลง)
+
 <a id="dashboard-qa-2026-12-08"></a>
 
 ## 8 ธันวาคม 2026 · ผลตรวจแดชบอร์ดที่ล็อกอินแล้ว

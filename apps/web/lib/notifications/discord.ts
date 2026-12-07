@@ -4,6 +4,9 @@ import { isSnowflake } from '../../types/discord'
 import type { NotificationBaseConfig } from './config'
 import type { TwitchDelivery, TwitchDeliveryResult } from './database'
 import { channelPermissions, permissionValue } from '../discord/permissions'
+import { createReadCache, withDiscordRetry } from '../discord/read-cache'
+import { DiscordRequestError } from '../dashboard/discord'
+import { retryAfterSeconds } from '../dashboard/identity-cache'
 import { isRecord, renderNotificationTemplate, type NotificationTemplate, type NotificationVariables } from './template'
 
 export { channelPermissions }
@@ -21,15 +24,26 @@ export function discordFetch(config: DiscordBotConfig, path: string, init?: Requ
     headers: { Authorization: `Bot ${config.discordBotToken}`, ...init?.headers },
     cache: 'no-store',
     redirect: 'error',
-    signal: AbortSignal.timeout(3_000),
+    signal: AbortSignal.timeout(5_000),
   })
 }
 
+// Reused for 10 s on Vercel only: tests and local runs mock Discord per case and must not see another case's reply.
+const readCache = createReadCache<unknown>({ ttlMs: process.env.VERCEL ? 10_000 : 0 })
+
+/** Bot GET with a short shared cache and one retry. 403/404 read as null; other failures throw DiscordRequestError. */
 export async function discordRead(config: DiscordBotConfig, path: string): Promise<unknown> {
-  const response = await discordFetch(config, path)
-  if (response.status === 403 || response.status === 404) return null
-  if (!response.ok) throw new Error('Discord read request failed')
-  return response.json() as Promise<unknown>
+  return readCache.read(config.discordBotId + path, async () => {
+    let response: Response
+    try {
+      response = await withDiscordRetry(() => discordFetch(config, path))
+    } catch {
+      throw new DiscordRequestError(0)
+    }
+    if (response.status === 403 || response.status === 404) return null
+    if (!response.ok) throw new DiscordRequestError(response.status, response.status === 429 ? retryAfterSeconds(response.headers) : null)
+    return response.json() as Promise<unknown>
+  })
 }
 
 export async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string) {

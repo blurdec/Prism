@@ -112,7 +112,7 @@ const thaiReasons: Record<string, string> = {
   'Prism or your account cannot access this server.': 'Prism หรือบัญชีของคุณเข้าถึงเซิร์ฟเวอร์นี้ไม่ได้',
   'Discord is limiting requests. Refresh before retrying.': 'Discord จำกัดจำนวนคำขออยู่ ลองใหม่อีกสักครู่',
   'Discord denied the operation or the resource was removed.': 'Discord ปฏิเสธคำสั่ง หรือสมาชิกออกจากเซิร์ฟเวอร์แล้ว',
-  'Add Prism to this server, then refresh.': 'Prism เข้าถึงเซิร์ฟเวอร์นี้ไม่ได้',
+  'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.': 'Prism เข้าถึงเซิร์ฟเวอร์นี้ไม่ได้ เพิ่ม Prism เข้าเซิร์ฟเวอร์ (หรือเพิ่มใหม่ถ้าถูกนำออก) แล้วรีเฟรช',
   'You need the Timeout Members permission to warn members.': 'ต้องมีสิทธิ์ Timeout Members เพื่อเตือนสมาชิก',
   'That member is not in this server.': 'สมาชิกคนนี้ไม่อยู่ในเซิร์ฟเวอร์',
   'Choose another member. You cannot warn yourself, the server owner, or Prism.': 'เลือกสมาชิกคนอื่น เตือนตัวเอง เจ้าของเซิร์ฟเวอร์ หรือ Prism ไม่ได้',

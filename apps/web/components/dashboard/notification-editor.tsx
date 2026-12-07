@@ -11,6 +11,7 @@ import {
   isTwitchLogin, notificationTemplateLimits, notificationTemplateTokens, parseNotificationRuleInput, renderNotificationTemplate,
   type NotificationRule, type NotificationRuleInput, type NotificationTemplate,
 } from '@/lib/notifications/template'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 const errors = {
   unavailable: { th: 'ระบบแจ้งเตือนของเซิร์ฟเวอร์ยังไม่ได้ตั้งค่า', en: 'Live notifications have not been configured.' },
@@ -134,7 +135,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     const controller = new AbortController()
     async function load() {
       try {
-        const response = await fetch(`/api/notifications?guildId=${encodeURIComponent(guildId)}&platform=${platform}`, { cache: 'no-store', headers: { 'accept-language': locale }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+        const response = await retryGet(`/api/notifications?guildId=${encodeURIComponent(guildId)}&platform=${platform}`, { cache: 'no-store', headers: { 'accept-language': locale }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
         const result = await response.json() as { rules?: (NotificationRule | ExternalRule)[]; rule?: NotificationRule | ExternalRule | null; code?: unknown; providerReady?: boolean; channels?: AlertChannel[] | null; deliveries?: Delivery[] | null }
         if (controller.signal.aborted) return
         if (!response.ok) {

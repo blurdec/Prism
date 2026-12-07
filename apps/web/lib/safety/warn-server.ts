@@ -32,7 +32,7 @@ export async function issueWarning(config: DashboardConfig, bot: DiscordBotConfi
     readGuildContext(bot, guildId, actorId),
     discordFetch(bot, '/guilds/' + guildId + '/members/' + userId).then(response => response.ok ? response.json() : null),
   ])
-  if (!context) return refuse(403, 'Add Prism to this server, then refresh.')
+  if (!context) return refuse(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
   if (!context.owner && !has(context.viewerBits, p.MODERATE_MEMBERS)) return refuse(403, 'You need the Timeout Members permission to warn members.')
   if (!isRecord(member) || !Array.isArray(member.roles)) return refuse(404, 'That member is not in this server.')
   if (userId === actorId || userId === context.ownerId || userId === bot.discordBotId)

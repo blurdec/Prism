@@ -13,7 +13,7 @@ export function DashboardShell({ data, locale, guildPage, children }: { data: Da
         <Link href={guildPage ? '/dashboard' : '/'} className="inline-flex min-h-11 items-center gap-2 -ms-2 rounded-lg px-2 text-sm font-medium text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100">
           <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} absoluteStrokeWidth /> {guildPage ? localize(locale, 'เซิร์ฟเวอร์ทั้งหมด', 'All servers') : localize(locale, 'หน้าหลัก Prism', 'Prism home')}
         </Link>
-        {data.viewer && data.mode === 'live' && <DashboardAccount viewer={data.viewer} locale={locale} />}
+        {data.viewer && data.mode === 'live' && <DashboardAccount viewer={data.viewer} locale={locale} languageToggle={guildPage} />}
       </div>
       {children}
     </main>
@@ -23,7 +23,8 @@ export function DashboardShell({ data, locale, guildPage, children }: { data: Da
 const accountAction = "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-zinc-400 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-300"
 
 // compact: the narrow sidebar, where Sign out shows only its icon so the account name stays readable.
-export function DashboardAccount({ viewer, locale, compact }: { viewer: DashboardIdentity; locale: Locale; compact?: boolean }) {
+// languageToggle is off where the site header already shows one (the /dashboard server list).
+export function DashboardAccount({ viewer, locale, compact, languageToggle = true }: { viewer: DashboardIdentity; locale: Locale; compact?: boolean; languageToggle?: boolean }) {
   const signOut = localize(locale, 'ออกจากระบบ', 'Sign out')
   return (
     <form method="post" action={localizePath('/api/auth/logout', locale)} className="flex min-w-0 items-center gap-2">
@@ -31,7 +32,7 @@ export function DashboardAccount({ viewer, locale, compact }: { viewer: Dashboar
         {viewer.avatarUrl ? <span className="size-full bg-cover" style={{ backgroundImage: `url(${JSON.stringify(viewer.avatarUrl)})` }} /> : <UserRound size={16} />}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={viewer.name}>{viewer.name}</span>
-      <LanguageToggle className={`min-w-11 justify-center ${accountAction}`} />
+      {languageToggle && <LanguageToggle className={`min-w-11 justify-center ${accountAction}`} />}
       <button type="submit" className={`${accountAction}${compact ? ' min-w-11 justify-center' : ''}`} title={compact ? signOut : undefined}>
         <LogOut aria-hidden size={15} /> {compact ? <span className="sr-only">{signOut}</span> : signOut}
       </button>

@@ -4,6 +4,7 @@ import { readDiscordInviteSnapshot, readInviteTracking, setInviteTracking } from
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { permissionBits as p } from '@/lib/discord/permissions'
 import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -15,8 +16,8 @@ export async function GET(request: NextRequest) {
   if (auth instanceof Response) return auth
   try {
     return json(await readInviteTracking(auth.config, auth.guildId))
-  } catch {
-    return fail(502, 'Could not read invite tracking. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not read invite tracking. Try again.')
   }
 }
 

@@ -5,7 +5,7 @@ import { dashboardConfig, type DashboardConfig } from '@/lib/dashboard/config'
 import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { readSettingsRequest } from '@/lib/dashboard/settings-request'
-import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord'
+import { discordRead, type DiscordBotConfig } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 import { highestRole, memberGuildPermissions, roleList, type HierarchyRole } from '@/lib/dashboard/role-hierarchy'
 import type { DashboardIdentity } from '@/types/dashboard'
@@ -78,11 +78,8 @@ export type GuildContext = {
   viewerTop: HierarchyRole | undefined; botTop: HierarchyRole | undefined
 }
 
-async function read(bot: DiscordBotConfig, path: string): Promise<unknown> {
-  const response = await discordFetch(bot, path)
-  if (!response.ok) { await response.body?.cancel().catch(() => {}); return null }
-  return response.json()
-}
+// 403/404 read as null; rate limits, 5xx and timeouts throw DiscordRequestError instead of looking like a missing bot.
+const read = discordRead
 
 export async function readGuildContext(bot: DiscordBotConfig, guildId: string, viewerId: string): Promise<GuildContext | null> {
   const [guild, roleRows, viewer, member] = await Promise.all([

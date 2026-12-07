@@ -1,7 +1,7 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { isSnowflake } from '@/types/discord'
-import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord'
+import { discordFetch, discordRead, type DiscordBotConfig } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 
 const manage = (1n << 3n) | (1n << 28n)
@@ -33,12 +33,8 @@ function memberRoles(member: unknown, roles: Role[]) {
   return roles.filter(role => ids.has(role.id))
 }
 
-async function data(config: DiscordBotConfig, path: string): Promise<unknown> {
-  const response = await discordFetch(config, path)
-  if (response.ok) return response.json()
-  await response.body?.cancel().catch(() => {})
-  return null
-}
+// 403/404 read as null (Prism is missing or lacks access); 429, 5xx and timeouts throw so callers can report them.
+const data = discordRead
 
 export async function eligibleButtonRoles(config: DiscordBotConfig, guildId: string, actorId?: string) {
   const path = `/guilds/${guildId}`

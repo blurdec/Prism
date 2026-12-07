@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useEffect, useState, type FormEvent } from 'react'
 import { defaultGreeting, greetingFromEmbed, greetingPayload, templateOptions, type DeliveryOutcome, type Greeting, type GreetingDelivery, type GreetingKind } from '@/lib/greetings/template'
 import type { EmbedPreset } from '@/lib/embeds/presets'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 type Channel = { id: string; name: string; canEmbed: boolean }
 type State = 'loading' | 'ready' | 'saving' | 'error'
@@ -41,7 +42,7 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetch('/api/dashboard/greetings?guildId=' + encodeURIComponent(guildId), { cache: 'no-store', signal: controller.signal })
+    void retryGet('/api/dashboard/greetings?guildId=' + encodeURIComponent(guildId), { cache: 'no-store', signal: controller.signal })
       .then(responseJson)
       .then((data: { rules: Greeting[]; channels: Channel[]; cards?: Partial<Record<GreetingKind, string | null>>; deliveries?: Partial<Record<GreetingKind, GreetingDelivery>>; presets?: EmbedPreset[]; relayConfigured: boolean }) => {
         if (controller.signal.aborted) return

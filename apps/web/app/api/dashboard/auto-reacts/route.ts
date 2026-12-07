@@ -8,6 +8,7 @@ import { channelPermissions, discordRead, readChannelPermissionContext, type Dis
 import { isRecord } from '@/lib/notifications/template'
 import { authorize, fail, has, json } from '@/lib/safety/request'
 import { isSnowflake } from '@/types/discord'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 const reads = createSettingsRateLimiter(20, 60_000, 1024)
@@ -39,14 +40,14 @@ export async function GET(request: NextRequest) {
   const { config, bot, guildId, viewer } = auth
   try {
     const [access, rules] = await Promise.all([readChannels(bot, guildId, viewer.id), listAutoReacts(config, guildId)])
-    if (!access) return fail(503, 'Could not check channel access. Verify that Prism is installed.')
+    if (!access) return fail(403, 'Prism can’t read this server’s channels. Make sure Prism is still in the server, then refresh.')
     const visible = new Set(access.visible.map(channel => channel.id))
     return json({
       channels: access.visible, rules: rules.filter(rule => visible.has(rule.channelId) || !access.liveIds.has(rule.channelId)),
       relayConfigured: relayConfigured(),
     })
-  } catch {
-    return fail(502, 'Could not load Auto Reacts. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load Auto Reacts. Try again.')
   }
 }
 
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
   if (!change) return fail(400, invalid)
   try {
     const access = await readChannels(bot, guildId, viewer.id)
-    if (!access) return fail(503, 'Could not check channel access. Verify that Prism is installed.')
+    if (!access) return fail(403, 'Prism can’t read this server’s channels. Make sure Prism is still in the server, then refresh.')
     const channel = access.visible.find(item => item.id === change.channelId)
     if (!channel && (change.reaction || access.liveIds.has(change.channelId))) {
       return fail(403, 'Choose a text or announcement channel you can read in this server.')

@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import type { StickySettings } from '@/lib/community/sticky-server'
 import type { StickyChange } from '@/lib/community/sticky'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 type Data = {
   channels: { id: string; name: string }[]
@@ -33,7 +34,7 @@ export function StickyEditor({ guildId }: { guildId: string }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(endpoint + '?' + new URLSearchParams({ guildId }), { signal: controller.signal })
+    retryGet(endpoint + '?' + new URLSearchParams({ guildId }), { signal: controller.signal })
       .then(async response => {
         const body = await response.json()
         if (!response.ok) throw new Error(body.error || 'Could not load sticky messages.')

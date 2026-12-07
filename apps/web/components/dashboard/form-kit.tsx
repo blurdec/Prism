@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { roleIssueText, type RoleIssue } from '@/lib/safety/roles'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 // Small form building blocks shared by the Wave 2 dashboard panels.
 
@@ -197,7 +198,7 @@ export function useDashboardData<T>(url: string, reload: number) {
   const [error, setError] = useState('')
   useEffect(() => {
     const controller = new AbortController()
-    fetch(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+    retryGet(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
       .then(async response => {
         const body = await response.json().catch(() => null)
         if (!response.ok) throw new Error(failureText(response, body, 'Could not load this page.'))

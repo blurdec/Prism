@@ -3,6 +3,7 @@ import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { parsePresetChange } from '@/lib/embeds/presets'
 import { deleteEmbedPreset, listEmbedPresets, saveEmbedPreset } from '@/lib/embeds/presets-server'
 import { authorize, fail, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 const reads = createSettingsRateLimiter(20, 60_000, 1024)
@@ -14,8 +15,8 @@ export async function GET(request: NextRequest) {
   if (auth instanceof Response) return auth
   try {
     return json({ presets: await listEmbedPresets(auth.config, auth.guildId) })
-  } catch {
-    return fail(502, 'Could not load custom templates.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load custom templates.')
   }
 }
 

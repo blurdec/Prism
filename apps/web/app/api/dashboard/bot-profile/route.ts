@@ -5,6 +5,7 @@ import { permissionBits as p } from '@/lib/discord/permissions'
 import { discordFetch, discordRead } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
 import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -31,11 +32,11 @@ export async function GET(request: NextRequest) {
       readGuildContext(bot, guildId, viewer.id),
       discordRead(bot, `/guilds/${guildId}/members/${bot.discordBotId}`),
     ])
-    if (!context || !isRecord(member)) return fail(403, 'Add Prism to this server and refresh.')
+    if (!context || !isRecord(member)) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     if (!context.owner && !has(context.viewerBits, p.MANAGE_GUILD)) return fail(403, 'You need Manage Server in this Discord server.')
     return json(publicProfile(member, has(context.botBits, p.CHANGE_NICKNAME)))
-  } catch {
-    return fail(502, 'Could not load Prism’s server profile from Discord. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load Prism’s server profile from Discord. Try again.')
   }
 }
 
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
   const { bot, guildId, viewer } = auth
   try {
     const context = await readGuildContext(bot, guildId, viewer.id)
-    if (!context) return fail(403, 'Add Prism to this server and refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     if (!context.owner && !has(context.viewerBits, p.MANAGE_GUILD)) return fail(403, 'You need Manage Server in this Discord server.')
     const canChangeNickname = has(context.botBits, p.CHANGE_NICKNAME)
     if ('nick' in changes && !canChangeNickname) return fail(403, 'Give Prism Change Nickname in Discord before saving a nickname.')

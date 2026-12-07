@@ -9,6 +9,7 @@ import { pickerChannels, pickerRoles } from '@/lib/community/request'
 import { isRecord, parseCommunityChange } from '@/lib/community/settings'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
 import { isSnowflake } from '@/types/discord'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -28,14 +29,14 @@ export async function GET(request: NextRequest) {
       db.readCommunitySettings(config, guildId).catch(() => undefined),
       formCounts(config, guildId).catch(() => null), listFormSubmissions(config, guildId, formId).catch(() => null),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       settings: settingsOrDefault(settings).forms, databaseAvailable: settings !== undefined && counts !== null && submissions !== null,
       counts: counts ?? {}, submissions: submissions ?? [],
       channels: pickerChannels(channels, [0, 5]), roles: pickerRoles(context, guildId),
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -48,7 +49,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const stored = await db.readCommunitySettings(config, guildId)
     const context = await readGuildContext(bot, guildId, viewer.id)
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     for (const form of change.settings.forms) {
       // Panel messages are recorded by Publish only; the browser cannot point a form at another message.
       const previous = stored?.forms.forms.find(item => item.id === form.id)

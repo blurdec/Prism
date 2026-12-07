@@ -8,6 +8,7 @@ import * as tdb from '@/lib/community/tools-db'
 import { pickerChannels, relayConfigured } from '@/lib/community/request'
 import { parseCommunityChange } from '@/lib/community/settings'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -23,14 +24,14 @@ export async function GET(request: NextRequest) {
       readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id),
       db.readCommunitySettings(config, guildId).catch(() => undefined), tdb.starboardStats(config, guildId).catch(() => null),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       settings: settingsOrDefault(settings).starboard, databaseAvailable: settings !== undefined && stats !== null, stats,
       channels: pickerChannels(channels, [0, 5, 15]), relayConfigured: relayConfigured(),
       permissions: { readHistory: has(context.botBits, p.READ_MESSAGE_HISTORY) },
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -44,7 +45,7 @@ export async function PATCH(request: NextRequest) {
   try {
     if (change.settings.enabled && change.settings.channelId) {
       const context = await readGuildContext(bot, guildId, viewer.id)
-      if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+      if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
       if (!has(context.botBits, p.READ_MESSAGE_HISTORY)) return fail(403, 'Prism needs Read Message History to count reactions.')
       if (!await canUseNotificationChannel(bot, guildId, change.settings.channelId, viewer.id, true))
         return fail(403, 'Choose a starboard channel where you and Prism can view, send messages and embed links.')

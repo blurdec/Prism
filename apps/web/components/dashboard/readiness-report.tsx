@@ -101,7 +101,7 @@ export function ReadinessView({ result, serverPath }: { result: CheckResult<Modu
           <ul className="mt-2 grid gap-2">{off.map(module => <ModuleRow key={module.id} module={module} serverPath={serverPath} />)}</ul>
         </details>
       )}
-      <p className="muted mt-3 text-xs">Checks read Discord and the settings database each time this page loads; nothing is changed. Message Content on the Worker (PRISM_MEMBER_MESSAGE_CONTENT) can’t be seen from here.</p>
+      <p className="muted mt-3 text-xs">Checks read Discord and the settings database each time this page loads; nothing is changed. Whether the bot can read message text (needed by autoresponders) can’t be checked from here.</p>
     </div>
   )
 }

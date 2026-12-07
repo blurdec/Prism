@@ -3,6 +3,7 @@ import { buildInviteInsights } from '@/lib/dashboard/insights'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { discordFetch } from '@/lib/notifications/discord'
 import { authorize, fail, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
       return fail(403, 'Grant Prism Manage Server in Discord to read invite counts.')
     }
     return json(buildInviteInsights(invites))
-  } catch {
-    return fail(502, 'Could not read invites from Discord. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not read invites from Discord. Try again.')
   }
 }

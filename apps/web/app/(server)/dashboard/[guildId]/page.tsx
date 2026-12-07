@@ -64,6 +64,7 @@ import { ServerToolsPanel } from '@/components/dashboard/server-tools-panel'
 import { StaffPanel } from '@/components/dashboard/staff-panel'
 import { BackupPanel } from '@/components/dashboard/backup-panel'
 import { AntiNukePanel } from '@/components/dashboard/anti-nuke-panel'
+import { DashboardTabs } from '@/components/dashboard/dashboard-tabs'
 
 type GuildParams = Promise<{ guildId: string }>
 
@@ -307,15 +308,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     </div>
   ))
   const tabs = activePage && activePage.tabs.length > 1 && (
-    <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10" aria-label={activePage.label + ' tabs'}>
-      {activePage.tabs.map(id => (
-        <Link key={id} href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
-          className={'-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors ' + (active.id === id
-            ? 'border-indigo-300 font-semibold text-white' : 'border-transparent text-slate-400 hover:text-slate-200')}>
-          {tabLabels[id] ?? sections.find(section => section.id === id)?.label ?? id}
-        </Link>
-      ))}
-    </nav>
+    <DashboardTabs label={activePage.label + ' tabs'} active={active.id} tabs={activePage.tabs.map(id => ({
+      id, href: viewLink(id), label: tabLabels[id] ?? sections.find(section => section.id === id)?.label ?? id,
+    }))} />
   )
   const account = !preview && <DashboardAccount viewer={data.viewer} locale={locale} />
 

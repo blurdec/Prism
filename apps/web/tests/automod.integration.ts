@@ -111,7 +111,7 @@ test('enables Discord spam content without adding a mention rule and explains mi
   })
   const missing = await GET(request('bot-access'))
   assert.equal(missing.status, 403)
-  assert.match((await missing.json()).error, /give its Discord role the Manage Server permission/)
+  assert.match((await missing.json()).error, /Give Prism’s Discord role Manage Server/)
   botPermission = true
   const saved = await PATCH(request('bot-access', { kind: 'content', enabled: true }))
   assert.equal(saved.status, 200)

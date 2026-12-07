@@ -10,6 +10,7 @@ import { parseCommunityChange } from '@/lib/community/settings'
 import { parseAdjustment } from '@/lib/community/tool-requests'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
 import { isSnowflake } from '@/types/discord'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -28,8 +29,8 @@ export async function GET(request: NextRequest) {
       db.readCommunitySettings(config, guildId), tdb.readShardBoard(config, guildId), tdb.listTransactions(config, guildId, page, member),
     ])
     return json({ settings: settingsOrDefault(settings).shards, board, history, databaseAvailable: true, access: auth.access })
-  } catch {
-    return fail(502, 'Could not reach the Shards database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach the Shards database. Try again.')
   }
 }
 

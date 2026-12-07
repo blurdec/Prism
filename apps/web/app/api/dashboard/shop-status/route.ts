@@ -5,6 +5,7 @@ import { relayConfigured } from '@/lib/community/request'
 import { listRenameChannels } from '@/lib/community/channel-rename-access'
 import { parseShop } from '@/lib/community/shop'
 import { readShop, saveShop, ShopChannelConflictError } from '@/lib/community/shop-server'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -19,8 +20,8 @@ export async function GET(request: NextRequest) {
     const [channels, view] = await Promise.all([listRenameChannels(auth), readShop(auth.config, auth.guildId)])
     if (!channels) return fail(403, 'Add Prism to this server to configure a shop status channel.')
     return json({ channels, view, relayConfigured: relayConfigured() })
-  } catch {
-    return fail(502, 'Could not load the shop schedule.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load the shop schedule.')
   }
 }
 

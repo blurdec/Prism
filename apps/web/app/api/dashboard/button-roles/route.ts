@@ -61,7 +61,7 @@ async function handle(request: NextRequest, publish: boolean) {
       const [roles, channels] = await Promise.all([
         eligibleButtonRoles(config, guildId, viewer.id), listEmbedChannels(config, guildId, viewer.id),
       ])
-      if (!roles) return fail(503, 'Could not load Discord roles. Check that Prism is installed.')
+      if (!roles) return fail(403, 'Prism can’t read this server’s roles. Make sure Prism is still in the server, then refresh.')
       return json({ roles, channels })
     }
     const roleIds = input.roleIds

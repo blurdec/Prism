@@ -4,6 +4,7 @@ import { listSuggestions, publishSuggestionPanel, readSuggestionPanel, reviewSug
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { canUseNotificationChannel, listMessageChannels } from '@/lib/notifications/discord'
 import { authorize, fail, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -26,8 +27,8 @@ export async function GET(request: NextRequest) {
       listSuggestions(config, guildId, status, page),
     ])
     return json({ panel: channels.some(channel => channel.id === panel?.channelId) ? panel : null, channels, ...queue })
-  } catch {
-    return fail(502, 'Could not load the suggestion queue. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load the suggestion queue. Try again.')
   }
 }
 

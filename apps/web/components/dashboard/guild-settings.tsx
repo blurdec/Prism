@@ -119,7 +119,7 @@ export function GuildSettings({ guildId, settings, feature, preview }: { guildId
         {feature === 'music' && (
           <>
             <Toggle label={t('เปิดใช้งานเพลง', 'Enable music')} name="enabled" checked={values.enabled === 'on'} />
-            {!preview && <p className="muted text-xs leading-relaxed">{t('สวิตช์นี้เพิ่มคำสั่งเพลง (/play, /skip, /queue ...) ในเซิร์ฟเวอร์ และเปิดการตรวจความพร้อมของ Music ในหน้า Setup & permissions Music Worker เล่นเพลงได้ทุกเซิร์ฟเวอร์ที่บอทอยู่ (เว้นแต่เจ้าของบอทจำกัดไว้ด้วย PRISM_MUSIC_GUILD_IDS) และต้องตั้ง PRISM_MUSIC_DATABASE_URL ที่ Worker เพื่อให้คำสั่งเพลงทำงาน', 'This switch adds the music commands (/play, /skip, /queue ...) to the server and turns on the Music checks in Setup & permissions. The Music Worker plays in every server the bot is in (unless the bot owner limits it with PRISM_MUSIC_GUILD_IDS), and the music commands need PRISM_MUSIC_DATABASE_URL set on the worker.')}</p>}
+            {!preview && <p className="muted text-xs leading-relaxed">{t('สวิตช์นี้เพิ่มคำสั่งเพลง (/play, /skip, /queue ...) ในเซิร์ฟเวอร์ และเปิดการตรวจความพร้อมของ Music ในหน้า Setup & permissions ถ้าเปิดแล้วคำสั่งเพลงยังไม่ตอบ ให้ติดต่อทีม Prism เพราะระบบเล่นเพลงอาจยังไม่ได้เปิดให้เซิร์ฟเวอร์นี้', 'This switch adds the music commands (/play, /skip, /queue ...) to the server and turns on the Music checks in Setup & permissions. If the music commands still don’t answer after you turn this on, contact the Prism team: music playback may not be enabled for this server yet.')}</p>}
           </>
         )}
         {feature === 'economy' && (

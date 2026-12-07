@@ -8,6 +8,7 @@ import { authorize, fail, json } from '@/lib/safety/request'
 import { readCommunitySettings } from '@/lib/community/database'
 import { parseCommunityChange } from '@/lib/community/settings'
 import { saveToolModule } from '@/lib/community/tool-routes'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 const reads = createSettingsRateLimiter(40, 60_000, 1024)
@@ -29,8 +30,8 @@ export async function GET(request: NextRequest) {
     // escalation: null when the setting could not be read, for the same reason.
     const escalation = safety === undefined ? null : safety?.warnEscalation ?? defaultSafety().warnEscalation
     return json({ cases, total, page: filters.page, pageSize: filters.pageSize, commands, escalation, canChangeCommands: auth.access === 'admin' })
-  } catch {
-    return fail(503, 'Could not read moderation cases. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(503, 'Could not read moderation cases. Try again.')
   }
 }
 

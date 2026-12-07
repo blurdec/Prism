@@ -8,6 +8,7 @@ import * as tdb from '@/lib/community/tools-db'
 import { parseCommunityChange } from '@/lib/community/settings'
 import { parseFacetAction } from '@/lib/community/tool-requests'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -21,8 +22,8 @@ export async function GET(request: NextRequest) {
     const [settings, holders] = await Promise.all([db.readCommunitySettings(auth.config, auth.guildId), tdb.facetCounts(auth.config, auth.guildId)])
     const all = settingsOrDefault(settings)
     return json({ settings: all.profiles, holders, lightEnabled: all.levels.enabled })
-  } catch {
-    return fail(502, 'Could not reach the profiles database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach the profiles database. Try again.')
   }
 }
 

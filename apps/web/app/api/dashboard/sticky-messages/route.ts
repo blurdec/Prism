@@ -5,6 +5,7 @@ import { authorize, fail, json } from '@/lib/safety/request'
 import { relayConfigured } from '@/lib/community/request'
 import { parseStickyChange } from '@/lib/community/sticky'
 import { readStickySettings, saveSticky } from '@/lib/community/sticky-server'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -28,8 +29,8 @@ export async function GET(request: NextRequest) {
       unavailableChannels: rules.filter(rule => !visible.has(rule.channelId)).map(rule => rule.channelId),
       relayConfigured: relayConfigured(),
     })
-  } catch {
-    return fail(502, 'Could not load sticky messages. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load sticky messages. Try again.')
   }
 }
 

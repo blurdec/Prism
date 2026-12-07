@@ -9,6 +9,7 @@ import { pickerChannels, relayConfigured } from '@/lib/community/request'
 import { parseCommunityChange } from '@/lib/community/settings'
 import { antiNukeLabels } from '@/lib/community/tools'
 import { saveToolModule, settingsOrDefault } from '@/lib/community/tool-routes'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
       readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id),
       db.readCommunitySettings(config, guildId).catch(() => undefined), tdb.recentNukeTriggers(config, guildId).catch(() => null),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       settings: settingsOrDefault(settings).antiNuke, databaseAvailable: settings !== undefined && triggers !== null,
       triggers: (triggers ?? []).map(row => ({ createdAt: row.createdAt, actorId: row.details.actorId, action: row.details.action, count: row.details.count, mode: row.details.mode })),
@@ -34,8 +35,8 @@ export async function GET(request: NextRequest) {
       canEdit: context.owner || has(context.viewerBits, p.ADMINISTRATOR),
       permissions: { viewAuditLog: has(context.botBits, p.VIEW_AUDIT_LOG), manageRoles: has(context.botBits, p.MANAGE_ROLES) },
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -48,7 +49,7 @@ export async function PATCH(request: NextRequest) {
   const guard = change.settings
   try {
     const context = await readGuildContext(bot, guildId, viewer.id)
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     if (!(context.owner || has(context.viewerBits, p.ADMINISTRATOR))) return fail(403, 'Only the server owner or an Administrator can change Anti-nuke.')
     if (!guard.trustedRoleIds.every(id => context.roles.some(role => role.id === id))) return fail(400, 'One of the trusted roles no longer exists.')
     if (guard.enabled) {

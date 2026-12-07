@@ -4,6 +4,7 @@ import { honeypotChannels, readHoneypot, saveHoneypot } from '@/lib/community/ho
 import { relayConfigured } from '@/lib/community/request'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { authorize, fail, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -21,8 +22,8 @@ export async function GET(request: NextRequest) {
     ])
     if (!channels) return fail(403, 'Add Prism to this server before selecting channels.')
     return json({ ...channels, settings, relayConfigured: relayConfigured() })
-  } catch {
-    return fail(502, 'Could not load honeypot settings.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load honeypot settings.')
   }
 }
 

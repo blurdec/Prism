@@ -4,6 +4,7 @@ import { MemberPicker } from './member-picker'
 import { useEffect, useState, type FormEvent } from 'react'
 import { caseLabels, caseTypes, type CaseType } from '@/lib/safety/cases'
 import { escalationActions, safetyLimits, type WarnEscalation } from '@/lib/safety/settings'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 type CaseRow = { id: string; actorId: string | null; eventType: string; details: Record<string, unknown>; createdAt: string }
 type Filters = { member: string; moderator: string; type: string; page: number }
@@ -30,7 +31,7 @@ export function CasesPanel({ guildId }: { guildId: string }) {
     if (filters.member) query.set('member', filters.member)
     if (filters.moderator) query.set('moderator', filters.moderator)
     if (filters.type) query.set('type', filters.type)
-    fetch('/api/dashboard/cases?' + query, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) })
+    retryGet('/api/dashboard/cases?' + query, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) })
       .then(async response => {
         const body = await response.json().catch(() => null)
         if (!response.ok) throw new Error(body?.error ?? 'Could not load cases.')

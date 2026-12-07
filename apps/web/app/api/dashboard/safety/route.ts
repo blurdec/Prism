@@ -9,6 +9,7 @@ import { lockdownActive, setLockdown } from '@/lib/safety/engine'
 import { authorize, fail, has, json, readGuildContext, type Authorized, type GuildContext } from '@/lib/safety/request'
 import { assignableRoleIssues, describeRoleIssues } from '@/lib/safety/roles'
 import { defaultSafety, parseSafetyChange, safetyLimits, safetyProblem, type SafetySettings } from '@/lib/safety/settings'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
       readSafetySettings(config, guildId).catch(() => undefined),
       readRecentAudit(config, guildId, ['serverlog.', 'raid.', 'autorole.'], 40).catch(() => null),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
       settings: settings ?? defaultSafety(),
       databaseAvailable: settings !== undefined,
@@ -60,8 +61,8 @@ export async function GET(request: NextRequest) {
       relayConfigured: (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32,
       recent: recent ?? null,
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -116,7 +117,7 @@ export async function PATCH(request: NextRequest) {
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     const context = await readGuildContext(bot, guildId, viewer.id)
-    if (!context) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     if (lockdown) {
       if (!(context.owner || has(context.viewerBits, p.MANAGE_GUILD)) || !has(context.botBits, p.MANAGE_GUILD))
         return fail(403, 'Your account and Prism both need Manage Server to pause invites.')

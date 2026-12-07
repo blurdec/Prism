@@ -3,6 +3,7 @@ import { ticketRange } from '@/lib/dashboard/insights'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { readTicketInsights } from '@/lib/dashboard/ticket-insights'
 import { authorize, fail, json } from '@/lib/safety/request'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   if (auth instanceof Response) return auth
   try {
     return json(await readTicketInsights(auth.config, auth.guildId, days))
-  } catch {
-    return fail(502, 'Could not load ticket analytics. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load ticket analytics. Try again.')
   }
 }

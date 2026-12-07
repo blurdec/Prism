@@ -8,6 +8,7 @@ import * as db from '@/lib/community/database'
 import { desiredGuildCommands, syncGuildCommands } from '@/lib/community/commands'
 import { pickerChannels, pickerRoles, relayConfigured } from '@/lib/community/request'
 import { defaultCommunity, parseCommunityChange } from '@/lib/community/settings'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
       listVisibleGuildChannels(bot, guildId, viewer.id),
       db.readCommunitySettings(config, guildId).catch(() => undefined),
     ])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     const defaults = defaultCommunity()
     return json({
       customCommands: settings?.customCommands ?? defaults.customCommands,
@@ -39,8 +40,8 @@ export async function GET(request: NextRequest) {
       permissions: { manageRoles: { you: context.owner || has(context.viewerBits, p.MANAGE_ROLES), prism: has(context.botBits, p.MANAGE_ROLES) } },
       relayConfigured: relayConfigured(),
     })
-  } catch {
-    return fail(502, 'Could not reach Discord or the settings database. Try again.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not reach Discord or the settings database. Try again.')
   }
 }
 
@@ -52,7 +53,7 @@ export async function PATCH(request: NextRequest) {
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     const [context, channels] = await Promise.all([readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id)])
-    if (!context || !channels) return fail(403, 'Add Prism to this server, then refresh.')
+    if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     const items: { roleId: string | null }[] = change.settings
     const roleIds = [...new Set(items.flatMap(item => item.roleId ? [item.roleId] : []))]
     if (roleIds.length) {

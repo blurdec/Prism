@@ -474,6 +474,14 @@
   margin-bottom: 2rem;
 }
 
+/* On phones the search button always sits under the title, whatever the title's length. */
+@media (max-width: 639px) {
+  .pageHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .pageEyebrow {
   margin: 0 0 .25rem;
   color: var(--d-faint);

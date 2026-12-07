@@ -8,6 +8,7 @@ import { cancelRun, createRun, leaseRun, readLatestRun, readRun } from '@/lib/se
 import { changedNames, readSetupContext, runBatch, type SetupContext } from '@/lib/server-setup/discord'
 import { buildPlan, parseOptions, type Plan, type SetupOptions } from '@/lib/server-setup/plan'
 import { plainName } from '@/lib/server-setup/names'
+import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -59,8 +60,8 @@ export async function GET(request: NextRequest) {
     const [context, run] = await Promise.all([readSetupContext(auth.bot, auth.guildId, auth.viewer.id), readLatestRun(auth.config, auth.guildId)])
     if (!context) return fail(403, 'Add Prism to this server before using Server setup.')
     return json({ permissions: permissionSummary(context), run, changedNames: run ? changedNames(run.items).map(item => item.key) : [] })
-  } catch {
-    return fail(502, 'Could not load Server setup.')
+  } catch (error) {
+    return discordFailureResponse(error) ?? fail(502, 'Could not load Server setup.')
   }
 }
 

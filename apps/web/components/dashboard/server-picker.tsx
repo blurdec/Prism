@@ -19,7 +19,10 @@ export function ServerPicker({ guilds, locale, inviteUrl, embedView, invitedGuil
   const t = (th: string, en: string) => localize(locale, th, en)
   const searchLabel = t('ค้นหาเซิร์ฟเวอร์', 'Search servers')
   const search = query.trim().normalize('NFC').toLowerCase()
-  const matches = guilds.filter(guild => guild.name.normalize('NFC').toLowerCase().includes(search))
+  const matches = guilds.filter(guild => guild.name.normalize('NFC').toLowerCase().includes(search) || (search.length >= 4 && guild.id.includes(search)))
+  // Servers made from Discord's default template often share a name ("Someone's server"); show the end of the ID to tell them apart.
+  const nameCounts = new Map<string, number>()
+  for (const guild of guilds) nameCounts.set(guild.name, (nameCounts.get(guild.name) ?? 0) + 1)
   const format = new Intl.NumberFormat(locale)
   const groups = [
     { id: 'installed', title: t('เลือกเซิร์ฟเวอร์', 'Choose a server'), status: t('ติดตั้ง Prism แล้ว', 'Prism installed') },
@@ -68,6 +71,7 @@ export function ServerPicker({ guilds, locale, inviteUrl, embedView, invitedGuil
                     <span className="muted mt-1 block text-xs">
                       <span className={styles.serverPresence} data-presence={group.id} aria-hidden />
                       {group.status}{guild.manager && ` · ${t('ผู้จัดการ Prism', 'Prism Manager')}`}
+                      {(nameCounts.get(guild.name) ?? 0) > 1 && <span title={guild.id}>{` · ID …${guild.id.slice(-5)}`}</span>}
                     </span>
                   </span>
                   {selected && <span className="sr-only">{t('เซิร์ฟเวอร์ที่เชิญ Prism', 'Server you invited Prism to')}</span>}

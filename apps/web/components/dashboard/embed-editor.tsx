@@ -9,6 +9,7 @@ import { parseEmbedInput, type EmbedInput } from '@/lib/embeds/template'
 import { notificationTemplateLimits } from '@/lib/notifications/template'
 import { EmbedPresets } from './embed-presets'
 import { EmbedPreview } from './embed-preview'
+import { retryGet } from '@/lib/dashboard/retry-get'
 
 type Channel = { id: string; name: string }
 type State = 'loading' | 'load-error' | 'ready' | 'saving' | 'sending'
@@ -47,7 +48,7 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
     const query = new URLSearchParams({ guildId })
     async function loadDraft() {
       try {
-        const response = await fetch(`/api/embeds?${query}`, options)
+        const response = await retryGet(`/api/embeds?${query}`, options)
         const result = await response.json() as ApiResult
         if (controller.signal.aborted) return
         if (!response.ok) {
@@ -66,7 +67,7 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
     }
     async function loadChannels() {
       try {
-        const response = await fetch(`/api/embeds/channels?${query}`, options)
+        const response = await retryGet(`/api/embeds/channels?${query}`, options)
         if (!response.ok) return
         const result = await response.json() as ApiResult
         if (!controller.signal.aborted && Array.isArray(result.channels)) setChannels(result.channels)
