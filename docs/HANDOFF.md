@@ -4,6 +4,54 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="dashboard-qa-2026-12-08"></a>
+
+## 8 ธันวาคม 2026 · ผลตรวจแดชบอร์ดที่ล็อกอินแล้ว
+
+ตรวจ Production `6a03d9b` ผ่าน Claude in Chrome ที่ล็อกอิน Discord ของเจ้าของ ไม่ได้กดปุ่มที่เปลี่ยนค่า เซิร์ฟเวอร์เรียกเป็นเลข ไม่ใส่ชื่อจริง: **S1** = 135 ช่อง 225 role, **S2** = 90 สมาชิก, **S3** = 67 role (ID อยู่ในโฟลเดอร์ภาพ `.qa/2026-12-08/` บนเครื่องเจ้าของ) ระดับความหนัก: **หนัก** = ใช้งานไม่ได้ / **กลาง** = ทำให้เข้าใจผิดหรือดูพัง / **เบา** = ความสวยงาม
+
+วิธีตรวจ: เปิดทุก `?view=` (51 ค่า) รอให้หายจาก "Loading…" แล้วรันสคริปต์หา error, ปุ่มที่ไม่มี handler ใน React props, ลิงก์ว่าง, element ที่ล้นจอ, ข้อความถูกตัด, ปุ่มซ้อนกัน พร้อมแคปหน้าจอ เช็ก status ของ `/api/dashboard/*` ด้วย `performance` และ `fetch` แบบ GET
+
+### ทุกเซิร์ฟเวอร์ (โค้ดเดียวกัน)
+
+- **หนัก · API ล้มแบบสุ่ม (502/503)** หน้าแสดง "Could not reach Discord or the settings database. Try again." หรือ "Could not load …" แทนฟอร์ม พอโหลดซ้ำหรือกด Try again ก็ได้ 200 (ลองแล้วที่ Levels: 502 → 200) ยิง GET ช้า ๆ ไปที่ `greetings`, `sticky-messages`, `honeypot`, `anti-nuke`, `forms`, `button-roles` ของ S3 ได้ 200 ทุกตัว
+  - สาเหตุที่น่าจะเป็น (ยังไม่ยืนยัน): route รวม error ทุกชนิดที่ไม่ใช่ `DiscordRequestError` เป็น 502 ข้อความเดียว เช่น `app/api/dashboard/greetings/route.ts:84` ซึ่งเรียก `listMessageChannels` ด้วย bot token ทุกครั้งที่เปิดหน้า เปิดหลายหน้าติดกันจึงน่าจะชน rate limit ของ Discord หรือ timeout ของ DB ควรแยก 429 ออกมาแล้ว retry/cache รายการช่อง
+  - ครั้งหนึ่ง S1 Cases ทั้งหน้ากลายเป็น "Discord is limiting requests right now. Wait 1 seconds" โดยไม่มี sidebar และหัวเรื่องเป็น "Prism dashboard" (ภาพ `desktop/s1/18-cases-RATELIMIT`) · S1 Overview ครั้งแรกขึ้น "We couldn't load server data from the database" กับ "Can't check … recent changes" แต่หายไปเมื่อโหลดใหม่
+- **กลาง · มือถือ: แถบแท็บถูกตัด** ไม่มีเงาหรือลูกศรบอกว่าเลื่อนได้ และแท็บที่เลือกไม่ถูกเลื่อนเข้ามาให้เห็น: Setup & permissions (Bot profile มองไม่เห็น), Protection (Honeypot ถูกตัด, Protected roles มองไม่เห็น), Events & polls (Giveaways ถูกตัด), Message tools (Starboard ถูกตัดแม้กำลังเลือกอยู่), Guides (Request composer ถูกตัด, Feature library มองไม่เห็น)
+- **กลาง · มือถือ: Prism Club** ตารางเทียบ คอลัมน์ Standard กว้าง 68px คำหักกลางคำ ("Standar d", "playbac k")
+- **เบา · ทุกหน้าที่มีแท็บ ทั้งสองขนาดจอ**: เส้นใต้แท็บชิดบรรทัดคำอธิบายด้านล่าง ไม่มีช่องว่าง
+- **เบา · มือถือ**: ปุ่ม Search dashboard อยู่ใต้หัวเรื่องในหน้าที่ชื่อยาว (Overview, Setup, Protection) แต่อยู่ข้างหัวเรื่องในหน้าที่ชื่อสั้น (Roles, Music, Tickets, Guides) · Shards: คำว่า "to" ของช่วงเงินค่าจ้างตกไปอยู่บรรทัดของตัวเอง
+- **เบา · Setup & permissions → Channels / Discord roles**: แสดงรายการทั้งหมดโดยไม่แบ่งหน้า (S1 หน้าสูง 7,425px และ 12,051px)
+- **เบา · ข้อความภายในหลุดถึงผู้ใช้**: Autoresponders บอกให้ตั้ง `PRISM_MEMBER_MESSAGE_CONTENT=true`, Music พูดถึง `PRISM_MUSIC_GUILD_IDS` และ `PRISM_MUSIC_DATABASE_URL` ซึ่งแอดมินเซิร์ฟเวอร์ทำเองไม่ได้
+- **เบา · `/dashboard`**: ชื่อเซิร์ฟเวอร์ซ้ำกันแยกไม่ออก (7 อันชื่อ "CODEX's server", 5 อันชื่อ "blurdec's server", 4 อันชื่อ hsk) ไม่มีรูปหรือ ID ให้ดู · ปุ่มภาษา EN มีสองที่ (header และแถวบัญชี)
+- ใช้งานได้: เมนูมือถือ, Search dashboard (พิมพ์ "ticket" ได้ Tickets/Ticket analytics), ช่องค้นหาเซิร์ฟเวอร์ ("hsk" → 4 of 41), Try again · ไม่พบปุ่มที่ไม่มี handler, ไม่มี console error, ไม่มีหน้าล้นแนวนอนทั้งสองขนาดจอ
+
+### S1
+
+- Overview › Summary: **หนัก (สุ่ม)** "We couldn't load server data from the database" ครั้งแรกที่เปิด
+- Setup & permissions › Permissions: แจ้ง "Discord did not return Prism's roles" ในรอบแรก (สุ่ม)
+- Protection › Anti-nuke, Honeypot: **หนัก (สุ่ม)** 502 (`/api/dashboard/anti-nuke`, `/honeypot`)
+- Cases & actions › Cases: **หนัก (สุ่ม)** ทั้งหน้ากลายเป็นข้อความ rate limit ตามด้านบน
+- Welcome & goodbye › Goodbye, Welcome DM: **หนัก (สุ่ม)** 502 รอบแรก เปิดซ้ำแล้วได้
+- Roles › Button roles, Reaction roles · Verification · Tickets › Tickets · Levels: **หนัก (สุ่ม)** โหลดไม่ขึ้นตอนตรวจมือถือ
+- Events & polls › Suggestions: ส่วน Forms 502 (`/api/dashboard/forms`)
+- Message tools › Sticky: **หนัก (สุ่ม)** 502 `{"error":"Could not load sticky messages. Try again."}`
+- Live alerts: "Prism couldn't list channels right now, so enter the ID by hand" (ช่องเลือกช่องกลายเป็นช่องพิมพ์ ID)
+- Prism Club (มือถือ): คำหักกลางคำ ตามด้านบน
+
+### S2
+
+- Protection › Anti-spam: **กลาง** กล่องแดง "Add Prism to this server and give its Discord role the Manage Server permission." ทั้งที่ติดตั้งแล้ว ควรบอกแค่ว่าขาดสิทธิ์ Manage Server
+- Verification: **หนัก (สุ่ม)** "Could not load Discord roles. Check that Prism is installed." จริง ๆ คือ `/api/dashboard/button-roles` ตอบ 503 ข้อความจึงพาไปผิดทาง
+- Tickets › Tickets · Announcements › Shop status: **หนัก (สุ่ม)** โหลดไม่ขึ้น
+- ข้อความเตือนสิทธิ์ที่ถูกต้อง (ไม่ใช่บั๊ก): Events ต้องการ Create/Manage Events, Chambers ต้องการ Manage Channels + Move Members, Auto delete ต้องการ Manage Messages
+
+### S3
+
+- Server logs · Welcome & goodbye › Welcome, Goodbye · Roles › Button roles, Reaction roles · Verification · Tickets › Tickets · Levels · Announcements › Shop status · Message tools › Scheduled, Sticky, Auto delete, Starboard · Guides › Discord FAQ: **หนัก (สุ่ม)** โหลดไม่ขึ้นตอนเปิดติดกัน (S3 เจอบ่อยที่สุด) เปิดซ้ำทีหลังแล้วโหลดได้ (Shop status ตรวจซ้ำแล้ว)
+- Events & polls › Suggestions: **กลาง** "Add Prism to this server, then refresh." ทั้งที่ติดตั้งแล้ว
+- Setup & permissions › Permissions: แจ้ง Prism's role อยู่ต่ำกว่า 66 role ที่มอบให้ได้ (ข้อมูลจริง ไม่ใช่บั๊ก)
+
 <a id="dashboard-fixes-2026-12-08"></a>
 
 ## 8 ธันวาคม 2026 · แก้ปัญหาแดชบอร์ดจากการไล่ตรวจ 51 แท็บ และ scheduler ของงานตามเวลา
