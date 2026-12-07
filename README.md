@@ -13,6 +13,7 @@
 - ตัดออกเพราะแปลงเป็น path ไม่สำเร็จ (ตัวอักษรหาย): Cinzel, Gloock, Orbitron, Tenor Sans, Prata, Instrument Serif
 - `docs/previews/brand/prism-logotype.svg` และ `prism-mark.svg` เป็นแบบ Michroma
 - ตรวจ: Chromium + WebGL ทุกหน้าที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน และสลับฟอนต์ได้จริง · อัปเดต artifact ส่วนตัวแล้ว
+- แก้เพิ่ม: โลโก้บนหน้าโหลดในมือถือ (กว้างไม่เกิน 720px) ลดจาก 78vw เหลือ 58vw (สูงสุด 230px) ตามที่เจ้าของบอกว่าใหญ่ไป · ตรวจที่ 390×844 แล้ว
 - ถัดไป: เจ้าของเลือกฟอนต์ แล้วลบตัวเลือกออก ใช้แบบเดียว
 
 **8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.4: โลโก้ตัวอักษร serif + ประกายดาว** (branch `claude/inspiring-newton-r1grlt`)
