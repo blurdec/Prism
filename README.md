@@ -8,6 +8,13 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.5: ตัวเลือกฟอนต์โลโก้** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของขอลองเปลี่ยนฟอนต์โลโก้: เพิ่มตัวเลือก "LOGO FONT" มุมซ้ายล่างของไฟล์ตัวอย่าง สลับได้ 10 แบบ (Michroma ค่าเริ่มต้น, Unbounded Light, Syne, Marcellus, Cormorant Unicase, Forum, Italiana, Fraunces Light, Playfair Display, Bodoni Moda) ทุกแบบเป็น SIL OFL จาก `@fontsource` และแปลงเป็น path แล้ว จำค่าที่เลือกไว้ใน localStorage
+- ตัดออกเพราะแปลงเป็น path ไม่สำเร็จ (ตัวอักษรหาย): Cinzel, Gloock, Orbitron, Tenor Sans, Prata, Instrument Serif
+- `docs/previews/brand/prism-logotype.svg` และ `prism-mark.svg` เป็นแบบ Michroma
+- ตรวจ: Chromium + WebGL ทุกหน้าที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน และสลับฟอนต์ได้จริง · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: เจ้าของเลือกฟอนต์ แล้วลบตัวเลือกออก ใช้แบบเดียว
+
 **8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.4: โลโก้ตัวอักษร serif + ประกายดาว** (branch `claude/inspiring-newton-r1grlt`)
 - เจ้าของไม่ชอบ "beam P" (3.2) และแบบดาวในวงแหวน + ตัวอักษรเส้นเรียบ (3.3) จึงเปลี่ยนตามเรฟใหม่ (IKIGAI, CELESTIAL, ECLYPS): คำว่า PRISM ตัว serif คอนทราสต์สูง (Bodoni Moda 400, SIL OFL, แปลงเป็น path แล้วไม่ต้องโหลดฟอนต์) ตัว I เป็นประกายดาว 4 แฉกสูงกว่าตัวอักษร มีเส้นแสงสเปกตรัมสั้นตัดกลางดาว สีมุก + แสงเรือง และประกายเล็กมุมขวาบน
 - ใช้ที่ navbar, หัวฟอร์ม Log in, sidebar แดชบอร์ด, footer และหน้าโหลด · favicon เป็นตัว P + ประกาย · ไฟล์ `docs/previews/brand/prism-logotype.svg`, `prism-mark.svg` (ลบไฟล์ beam ของ 3.2 แล้ว)
