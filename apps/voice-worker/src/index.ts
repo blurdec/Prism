@@ -484,7 +484,11 @@ async function run() {
     guildIds: musicGuilds,
     run: request => shuttingDown || !client.isReady() ? Promise.resolve({ text: text(request.locale, 'reconnecting'), playing: false }) : handleQueued(request),
     failed: locale => text(locale, 'failed'),
-    onError: stage => log.error('The /music request queue failed (%s).', stage),
+    onError: (stage, error) => {
+      // Say why (wrong password, wrong host, ...) without printing the connection string.
+      const reason = error instanceof Error ? [(error as { code?: string }).code, error.message].filter(Boolean).join(': ') : String(error)
+      log.error('The /music request queue failed (%s): %s', stage, reason.replaceAll(queueUrl, '[database URL]'))
+    },
   })
 
   function stop() {

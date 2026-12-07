@@ -90,7 +90,7 @@ export function startMusicQueue(options: {
   guildIds: () => string[]
   run: (request: QueuedRequest) => Promise<Reply>
   failed: (locale: Locale) => string
-  onError: (stage: string) => void
+  onError: (stage: string, error: unknown) => void
   intervalMs?: number
   pruneEveryMs?: number
 }) {
@@ -105,7 +105,7 @@ export function startMusicQueue(options: {
     try {
       if (Date.now() - lastPrune >= pruneEveryMs) {
         lastPrune = Date.now()
-        await store.prune().catch(() => onError('prune'))
+        await store.prune().catch(error => onError('prune', error))
       }
       const servers = guildIds()
       const rows = servers.length ? await store.claim(servers) : []
@@ -114,10 +114,10 @@ export function startMusicQueue(options: {
         const reply = request
           ? await run(request).catch(() => ({ text: failed(request.locale), playing: false }))
           : { text: failed(row.locale === 'en' ? 'en' : 'th'), playing: false }
-        await store.finish(row.id, reply).catch(() => onError('finish'))
+        await store.finish(row.id, reply).catch(error => onError('finish', error))
       }))
-    } catch {
-      onError('claim')
+    } catch (error) {
+      onError('claim', error)
     } finally {
       busy = false
     }
