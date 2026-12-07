@@ -797,6 +797,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 ## สถานะ Production ที่ยืนยันล่าสุด
 
+- 7 ธันวาคม 2026: Production รุ่น `6a03d9b` (main) READY ใน `prism-bot` deployment `dpl_D8NYUhoyS1eapFSDXC4ELapjNZbF` · `/demo`, `/th/demo`, `/en/demo` ตอบ 301 ไปหน้าแรก · ยังไม่ได้ตรวจ `/dashboard/[guildId]` ทุกแท็บด้วยบัญชีที่ล็อกอิน (ต้องใช้ Claude in Chrome บนเครื่องเจ้าของ)
 - 3 ธันวาคม 2026 14:14 UTC: Production รุ่น `0396678` (PR #11) สถานะ Ready ตรงกับ `main` `/api/status` ตอบ 200 Web และ Interactions up ฐานข้อมูล degraded (1,340 ms) Shards, Lavalink และ Supabase Auth ยังไม่ได้ตั้งค่า
 - เวอร์ชันโค้ดล่าสุดที่ตรวจบน Production คือ [`28e41e4`](https://github.com/blurdec/Prism/commit/28e41e4df48457c2e4b183b9a6d18a32226050d9) ในโครงการ `prism-bot` โดยใช้ Root Directory `apps/web` [Deployment](https://vercel.com/blurdecs-projects/prism-bot/BRGKK2peBrZAuJXFeySjdZjx1E6B)
 - Navbar คืนเมนู **Features, Commands, Docs** แล้ว ตรวจเมนูเดสก์ท็อป 1024px เมนูมือถือ 390px และทางลัดค้นหาบนเว็บจริง ฉบับนี้เป็นฐานสำหรับแก้ Navbar ครั้งถัดไป

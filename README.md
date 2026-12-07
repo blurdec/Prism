@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**7 ธันวาคม 2026 · ยืนยัน Production หลังลบ /demo · ตรวจแดชบอร์ดที่ล็อกอินยังทำไม่ได้** (แก้เฉพาะ work log)
+- Vercel `prism-bot` Production: `0a6af97` (ลบ /demo) READY และ `6a03d9b` (commit ล่าสุดของ main) READY, alias `prism-bot-community.vercel.app` ชี้ deploy นี้ (`dpl_D8NYUhoyS1eapFSDXC4ELapjNZbF`)
+- `curl` ที่ `/demo`, `/th/demo`, `/en/demo` ได้ 301 ไป `https://prism-bot-community.vercel.app/`
+- **ยังค้าง**: ไล่เปิดทุกเซิร์ฟเวอร์ ทุกหน้า และทุกแท็บใน `/dashboard` (1440px + มือถือ) ไม่ได้ทำ เพราะเซสชันนี้รันบน cloud ไม่มีเครื่องเจ้าของเชื่อมอยู่ จึงไม่มี Claude in Chrome ที่ล็อกอิน Discord ไว้ ไม่มีรายการปัญหาใหม่จากรอบนี้
+- ขั้นต่อไป: เปิดเซสชันบนเครื่องเจ้าของ (Claude Desktop หรือ `claude remote-control` ในโฟลเดอร์ Prism) ที่มี Claude in Chrome แล้วตรวจแดชบอร์ดตามขอบเขตเดิม ห้ามกดปุ่มที่เปลี่ยนค่าจริง (Save, Send, Publish, Delete, Ban, Kick, Timeout, Purge)
+
 **7 ธันวาคม 2026 · ลบหน้า /demo และเก็บกวาดโค้ดกับไฟล์ที่ไม่ใช้** ตามที่เจ้าของสั่ง (commit บน main และ push แล้ว · Vercel deploy จาก main)
 - ลบหน้า `/demo` และไฟล์ที่ใช้เฉพาะหน้านั้น (แท็บ demo, มินิเกม/สุ่มการ์ด) `/demo` และ `/th|en/demo` redirect 301 ไปหน้าแรก เอาออกจาก sitemap, FAQ หน้าแรก, คู่มือ Room templates และหน้า Privacy
 - ตัวเล่นเพลง ห้อง แถบแท็บ เพลงตัวอย่าง และ wallet ที่หน้าแรกยังใช้ ย้ายจาก `components/demo/` ไป `components/product/` (test เปลี่ยนชื่อเป็น `tests/wallet.test.ts`)
