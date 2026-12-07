@@ -7,7 +7,7 @@ import { Moodenglink, type Node } from 'moodenglink'
 import { readCatalog } from '../src/catalog.js'
 import { readWorkerConfig } from '../src/commands.js'
 import { MusicQueue } from '../src/queue.js'
-import { playerTrack, resolveTrack, searchIdentifier, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
+import { playerTrack, musicLink, resolveTrack, searchIdentifiers, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
 
 const guildId = '123456789012345678'
 
@@ -60,21 +60,37 @@ test('playback sends only the encoded track and Prism request ID, and a finished
   assert.equal(updates.length, 1, 'with its own queue empty and autoplay off, the client sends nothing after a finished track')
 })
 
-test('track lookups use only Prism’s own identifiers and keep the first SoundCloud non-stream result', async () => {
+test('track lookups search YouTube, then SoundCloud, and skip live streams', async () => {
   const asked: string[] = []
-  const result = { loadType: 'search', data: [
-    { encoded: 'stream', info: { title: 'Live', sourceName: 'soundcloud', isStream: true } },
-    { encoded: 'yt', info: { title: 'Other', sourceName: 'youtube', isStream: false } },
-    { encoded: 'good', info: { title: 'Good\u0007 song', author: 'Band', length: 2000, sourceName: 'soundcloud', isStream: false, artworkUrl: 'https://i1.sndcdn.com/a.jpg' } },
-  ] }
-  const node = { rest: { async loadTracks(identifier: string) { asked.push(identifier); return result } } } as unknown as Node
+  const results: Record<string, unknown> = {
+    'ytsearch:good song': { loadType: 'error', data: { message: 'no youtube plugin' } },
+    'scsearch:good song': { loadType: 'search', data: [
+      { encoded: 'stream', info: { title: 'Live', sourceName: 'soundcloud', isStream: true } },
+      { encoded: 'good', info: { title: 'Good\u0007 song', author: 'Band', length: 2000, sourceName: 'soundcloud', isStream: false, artworkUrl: 'https://i1.sndcdn.com/a.jpg' } },
+    ] },
+  }
+  const node = { rest: { async loadTracks(identifier: string) { asked.push(identifier); return results[identifier] ?? { loadType: 'empty', data: {} } } } } as unknown as Node
   assert.deepEqual(await resolveTrack(node, 'good song', undefined), { title: 'Good song', encoded: 'good', artist: 'Band', durationMs: 2000, artworkUrl: 'https://i1.sndcdn.com/a.jpg' })
-  assert.equal(await resolveTrack(node, 'https://example.com/x.mp3', undefined), null, 'links are never sent to Lavalink')
-  assert.deepEqual(asked, ['scsearch:good song'])
+  assert.equal(await resolveTrack(node, 'https://example.com/x.mp3', undefined), null, 'links to other sites are never sent to Lavalink')
+  assert.deepEqual(asked, ['ytsearch:good song', 'scsearch:good song'])
   const local = { rest: { async loadTracks() { return { loadType: 'track', data: { encoded: 'local', info: { sourceName: 'local', length: 5 } } } } } } as unknown as Node
   assert.deepEqual(await resolveTrack(local, 'first-song', { title: 'First', path: '/music/first.mp3' } as never), { title: 'First', encoded: 'local', durationMs: 5 })
   const wrong = { rest: { async loadTracks() { return { loadType: 'track', data: { encoded: 'x', info: { sourceName: 'http' } } } } } } as unknown as Node
   assert.equal(await resolveTrack(wrong, 'first-song', { title: 'First', path: '/music/first.mp3' } as never), null, 'a catalog entry must load from local files')
+})
+
+test('a supported link loads as is, and a playlist link plays its chosen song', async () => {
+  const asked: string[] = []
+  const node = { rest: { async loadTracks(identifier: string) {
+    asked.push(identifier)
+    return { loadType: 'playlist', data: { info: { name: 'Mix', selectedTrack: 1 }, tracks: [
+      { encoded: 'first', info: { title: 'First', sourceName: 'youtube' } },
+      { encoded: 'chosen', info: { title: 'Chosen', author: 'Artist', sourceName: 'youtube', artworkUrl: 'https://i.ytimg.com/vi/x/hq.jpg' } },
+    ] } }
+  } } } as unknown as Node
+  assert.deepEqual(await resolveTrack(node, 'https://www.youtube.com/watch?v=abc&list=xyz', undefined),
+    { title: 'Chosen', encoded: 'chosen', artist: 'Artist', artworkUrl: 'https://i.ytimg.com/vi/x/hq.jpg' })
+  assert.deepEqual(asked, ['https://www.youtube.com/watch?v=abc&list=xyz'])
 })
 
 test('terminal events only advance their exact queued request', () => {
@@ -84,10 +100,15 @@ test('terminal events only advance their exact queued request', () => {
   assert.equal(trackHasRequest({}, 'first'), false)
 })
 
-test('only plain song titles become SoundCloud searches', () => {
-  assert.equal(searchIdentifier('  first-song '), 'scsearch:first-song')
-  assert.equal(searchIdentifier('เพลง ทดสอบ'), 'scsearch:เพลง ทดสอบ')
-  for (const query of ['ytsearch:unsupported', 'https://example.invalid/track.ogg', '../../track', '', '!!!']) assert.equal(searchIdentifier(query), null)
+test('titles become YouTube then SoundCloud searches; only music-site links pass through', () => {
+  assert.deepEqual(searchIdentifiers('  first-song '), ['ytsearch:first-song', 'scsearch:first-song'])
+  assert.deepEqual(searchIdentifiers('เพลง ทดสอบ - Artist'), ['ytsearch:เพลง ทดสอบ - Artist', 'scsearch:เพลง ทดสอบ - Artist'])
+  assert.deepEqual(searchIdentifiers('ytsearch:x'), ['ytsearch:ytsearch:x', 'scsearch:ytsearch:x'], 'our prefix always comes first')
+  for (const link of ['https://youtu.be/abc', 'https://open.spotify.com/track/abc', 'https://music.apple.com/th/album/x/1?i=2', 'http://soundcloud.com/a/b'])
+    assert.equal(searchIdentifiers(link).length, 1, link)
+  assert.equal(musicLink('http://soundcloud.com/a/b'), 'https://soundcloud.com/a/b')
+  for (const query of ['https://example.invalid/track.ogg', 'http://100.64.0.1:2333/v4/info', 'https://user:pw@youtube.com/x', 'file:///etc/passwd', '', '!!!'])
+    assert.deepEqual(searchIdentifiers(query), [], query)
 })
 
 test('worker takes an optional guild allowlist and a private Lavalink origin', () => {

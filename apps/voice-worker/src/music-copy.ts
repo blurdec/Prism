@@ -5,7 +5,7 @@ const copy = {
   joinVoice: ['เข้าห้องเสียงปกติก่อนใช้คำสั่งเพลง', 'Join a regular voice channel before using music commands.'],
   otherChannel: ['ใช้คำสั่งเพลงจากห้องเสียงที่ Prism อยู่', 'Use music commands from the voice channel where Prism is connected.'],
   reconnecting: ['เซิร์ฟเวอร์เพลงกำลังเชื่อมต่อใหม่ ลองอีกครั้งในอีกสักครู่', 'The music server is reconnecting. Try again shortly.'],
-  notFound: ['ไม่พบเพลงที่เล่นได้ ลองชื่ออื่นหรือใช้ ID จากแคตตาล็อก', 'No playable track found. Try a different title or use a catalog ID.'],
+  notFound: ['ไม่พบเพลงที่เล่นได้ ลองพิมพ์ชื่อเพลงกับชื่อศิลปิน หรือวางลิงก์ YouTube, Spotify, Apple Music, SoundCloud', 'No playable track found. Try the song and artist, or paste a YouTube, Spotify, Apple Music or SoundCloud link.'],
   needPermissions: ['Prism ต้องมีสิทธิ์ View Channel, Connect และ Speak ในห้องเสียงนั้น', 'Prism needs View Channel, Connect, and Speak permissions for that voice channel.'],
   moved: ['คุณย้ายห้องเสียงแล้ว ขอเพลงใหม่จากห้องที่อยู่ตอนนี้', 'You changed voice channels. Request the track again from your current channel.'],
   connectFailed: ['เชื่อมต่อห้องเสียงของ Discord ไม่สำเร็จ ตรวจสิทธิ์บอทแล้วลองใหม่', 'Could not connect to Discord voice. Check the bot permissions and try again.'],

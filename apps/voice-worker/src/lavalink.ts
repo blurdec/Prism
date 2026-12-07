@@ -4,11 +4,14 @@ import type { Track as CatalogTrack } from './catalog.js'
 export const minimumLavalinkVersion = '4.2.2'
 export type PlaybackTrack = { title: string; encoded: string; artist?: string; durationMs?: number; artworkUrl?: string }
 
-function soundCloudArtwork(value: string | undefined) {
+// Artwork comes from the node; show it only from the music services' own image hosts, over HTTPS.
+const artworkHosts = ['sndcdn.com', 'ytimg.com', 'scdn.co', 'spotifycdn.com', 'mzstatic.com']
+function trackArtwork(value: string | undefined) {
   if (!value || value.length > 512) return undefined
   try {
     const url = new URL(value)
-    if (url.protocol === 'https:' && url.hostname.endsWith('.sndcdn.com') && !url.port && !url.username && !url.password) return url.href
+    if (url.protocol === 'https:' && artworkHosts.some(host => url.hostname === host || url.hostname.endsWith('.' + host))
+      && !url.port && !url.username && !url.password) return url.href
   } catch {
     // Invalid artwork does not affect playback.
   }
@@ -36,11 +39,32 @@ export async function assertLavalinkVersion(origin: URL, password: string) {
   }
 }
 
-export function searchIdentifier(query: string) {
-  // Add the source prefix ourselves. Never send direct links or arbitrary Lavalink identifiers.
+// Links Prism passes to Lavalink. Only these music sites, so a link can never point the node at another host.
+// Spotify and Apple Music links need the LavaSrc plugin on the node, YouTube the youtube-source plugin.
+const linkHosts = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be',
+  'open.spotify.com', 'music.apple.com', 'soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com', 'on.soundcloud.com']
+
+export function musicLink(query: string) {
   const trimmed = query.trim()
-  return trimmed.length <= 120 && /^[\p{L}\p{N}\p{M} .,'’"&()!?+_-]+$/u.test(trimmed)
-    && /[\p{L}\p{N}]/u.test(trimmed) ? `scsearch:${trimmed}` : null
+  if (trimmed.length > 200 || !/^https?:\/\//i.test(trimmed)) return null
+  try {
+    const url = new URL(trimmed)
+    if (!linkHosts.includes(url.hostname.toLowerCase()) || url.port || url.username || url.password) return null
+    url.protocol = 'https:'
+    return url.href
+  } catch {
+    return null
+  }
+}
+
+/** What Prism asks Lavalink for, in order: a supported link as is, or a title searched on YouTube, then SoundCloud. */
+export function searchIdentifiers(query: string) {
+  const link = musicLink(query)
+  if (link) return [link]
+  // The source prefix is ours, so text like "ytsearch:" or a path stays part of the search words.
+  const words = query.replace(/[\p{C}]/gu, ' ').replace(/\s+/g, ' ').trim()
+  if (!words || words.length > 200 || /^[a-z]+:\/\//i.test(words) || !/[\p{L}\p{N}]/u.test(words)) return []
+  return [`ytsearch:${words}`, `scsearch:${words}`]
 }
 
 // The raw Lavalink v4 track shape Prism reads. Checked at runtime because it comes from the node.
@@ -50,24 +74,40 @@ type LavalinkTrack = {
 }
 const textOf = (value: unknown) => typeof value === 'string' ? value : undefined
 
-export async function resolveTrack(node: Node, query: string, catalogTrack: CatalogTrack | undefined): Promise<PlaybackTrack | null> {
-  const identifier = catalogTrack?.path ?? searchIdentifier(query)
-  if (!identifier) return null
+function pickTrack(result: { loadType?: unknown; data?: unknown } | undefined): LavalinkTrack | undefined {
+  const playable = (item: LavalinkTrack | undefined) => typeof item?.encoded === 'string' && item.encoded && item.info?.isStream !== true
+  if (result?.loadType === 'track') return playable(result.data as LavalinkTrack) ? result.data as LavalinkTrack : undefined
+  if (result?.loadType === 'search' && Array.isArray(result.data)) return (result.data as LavalinkTrack[]).find(playable)
+  if (result?.loadType === 'playlist') {
+    // A playlist or album link plays its chosen song (?v= in a YouTube playlist link), or else its first one.
+    const playlist = result.data as { info?: { selectedTrack?: unknown }; tracks?: LavalinkTrack[] } | undefined
+    const tracks = Array.isArray(playlist?.tracks) ? playlist.tracks : []
+    const selected = playlist?.info?.selectedTrack
+    const chosen = typeof selected === 'number' && selected >= 0 ? tracks[selected] : undefined
+    return playable(chosen) ? chosen : tracks.find(playable)
+  }
+  return undefined
+}
 
-  // loadTracks takes the identifier as is: no search prefix or URL handling is added by the client.
-  const result = await node.rest.loadTracks(identifier)
+export async function resolveTrack(node: Node, query: string, catalogTrack: CatalogTrack | undefined): Promise<PlaybackTrack | null> {
   let track: LavalinkTrack | undefined
-  if (catalogTrack && result?.loadType === 'track' && (result.data as LavalinkTrack)?.info?.sourceName === 'local') {
-    track = result.data as LavalinkTrack
-  } else if (!catalogTrack && result?.loadType === 'search' && Array.isArray(result.data)) {
-    track = (result.data as LavalinkTrack[]).find(item => item?.info?.sourceName === 'soundcloud' && item.info.isStream !== true)
+  if (catalogTrack) {
+    // loadTracks takes the identifier as is: no search prefix or URL handling is added by the client.
+    const result = await node.rest.loadTracks(catalogTrack.path)
+    if (result?.loadType === 'track' && (result.data as LavalinkTrack)?.info?.sourceName === 'local') track = result.data as LavalinkTrack
+  } else {
+    for (const identifier of searchIdentifiers(query)) {
+      // A node without the YouTube plugin answers a ytsearch with an error: fall through to SoundCloud.
+      track = pickTrack(await node.rest.loadTracks(identifier).catch(() => undefined))
+      if (track) break
+    }
   }
   if (typeof track?.encoded !== 'string' || !track.encoded) return null
   const info = track.info ?? {}
-  const title = catalogTrack?.title ?? (textOf(info.title)?.replace(/[\p{C}]/gu, '').trim().slice(0, 150) || 'SoundCloud track')
+  const title = catalogTrack?.title ?? (textOf(info.title)?.replace(/[\p{C}]/gu, '').trim().slice(0, 150) || 'Untitled track')
   const artist = textOf(info.author)?.replace(/[\p{C}]/gu, '').trim().slice(0, 100)
   const durationMs = info.length
-  const artworkUrl = catalogTrack ? undefined : soundCloudArtwork(textOf(info.artworkUrl))
+  const artworkUrl = catalogTrack ? undefined : trackArtwork(textOf(info.artworkUrl))
   return {
     title, encoded: track.encoded,
     ...(artist && { artist }),

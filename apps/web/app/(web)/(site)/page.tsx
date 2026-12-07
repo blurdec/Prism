@@ -31,7 +31,7 @@ export default async function Home() {
     [t('Prism ใช้ฟรีไหม?', 'Is Prism free?'), <>{t('แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro และรางวัลจากการโหวตอยู่ในแผน และยังไม่ได้กำหนดขีดจำกัดของแต่ละแผน ดู', 'The Free plan includes the core features as they become available. Prism Pro and voting rewards are planned, and their limits haven’t been decided yet. See')} {link('/plans', t('แผนการใช้งาน', 'plans'))}{t('', '.')}</>],
   ]
   const standouts: [string, string, Availability | null][] = [
-    [t('บอทเพลง', 'Music bot'), t('เปิดเพลงในห้องเสียงจาก SoundCloud หรือคลังเพลงของเซิร์ฟเวอร์', 'Play music in voice from SoundCloud or your server’s own library.'), 'beta'],
+    [t('บอทเพลง', 'Music bot'), t('เปิดเพลงในห้องเสียงจากชื่อเพลง หรือลิงก์ YouTube, Spotify, Apple Music, SoundCloud', 'Play music in voice by song name, or from a YouTube, Spotify, Apple Music or SoundCloud link.'), 'beta'],
     [t('แจ้งเตือนไลฟ์ TikTok', 'TikTok LIVE alerts'), t('แจ้งทันทีเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube', 'Instant go-live posts for TikTok, Twitch and YouTube.'), 'beta'],
     [t('การ์ดสะสมและกาชา', 'Card collecting'), t('สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ', 'Draw cards in Discord, with every drop rate public on the web.'), 'available'],
     [t('เลเวลและรางวัล', 'Levels and rewards'), t('สมาชิกเก็บ XP จากการคุย เลเวลอัปแล้วได้ยศอัตโนมัติ', 'Members earn XP by chatting and unlock roles as they level up.'), 'beta'],

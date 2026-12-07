@@ -14,7 +14,7 @@ export const musicCommand: GuildCommand = {
   name: 'music',
   description: 'Control Prism Music in your voice channel',
   options: [
-    sub('play', 'Play a song or add it to the queue', [{ type: 3, name: 'query', description: 'Song title or catalog ID', required: true, min_length: 1, max_length: 200 }]),
+    sub('play', 'Play a song or add it to the queue', [{ type: 3, name: 'query', description: 'Song and artist, or a YouTube, Spotify, Apple Music or SoundCloud link', required: true, min_length: 1, max_length: 200 }]),
     sub('queue', 'Show what is playing and what is next'),
     sub('skip', 'Skip the current song'),
     sub('pause', 'Pause playback'),

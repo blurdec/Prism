@@ -27,6 +27,47 @@ Run exactly one copy of this stack per bot token. Two copies would answer every 
 
 The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Compose does not run Lavalink: set `LAVALINK_URL=http://<host>:2333` and `LAVALINK_PASSWORD` for your own node, for example one on Tailscale, and run the workers on a machine that can reach it (on the same tailnet); use TLS outside a trusted network. That node must enable SoundCloud (and hold the same `/media` files if you use the catalog). Prism searches SoundCloud and plays local catalog files only; links and other sources are refused. `/play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
 
+## Songs by name and by link
+
+`/play` takes a song and artist (searched on YouTube, then SoundCloud) or a link from YouTube, YouTube Music,
+Spotify, Apple Music or SoundCloud. A playlist or album link plays its chosen or first song. Links to any other
+site are refused, so a link can never point the Lavalink node at another host.
+
+Out of the box Lavalink plays SoundCloud only. Install two plugins on **your Lavalink node** (its `application.yml`),
+then restart Lavalink. Take each version from the plugin's GitHub releases page:
+
+```yaml
+lavalink:
+  plugins:
+    - dependency: "dev.lavalink.youtube:youtube-plugin:<version>"     # github.com/lavalink-devs/youtube-source
+      snapshot: false
+    - dependency: "com.github.topi314.lavasrc:lavasrc-plugin:<version>" # github.com/topi314/LavaSrc
+      snapshot: false
+  server:
+    sources:
+      youtube: false        # the built-in YouTube source is replaced by the plugin
+      soundcloud: true
+plugins:
+  youtube:
+    enabled: true
+  lavasrc:
+    providers:              # how Spotify and Apple Music songs find audio
+      - 'ytsearch:"%ISRC%"'
+      - "ytsearch:%QUERY%"
+    sources:
+      spotify: true
+      applemusic: true
+    spotify:
+      clientId: "..."       # developer.spotify.com → Dashboard → Create app
+      clientSecret: "..."
+      countryCode: "TH"
+    applemusic:
+      countryCode: "TH"
+```
+
+Check with `curl -H "Authorization: <password>" http://<node>:2333/v4/info`: `sourceManagers` should list
+`youtube`, `spotify`, `applemusic` and `soundcloud`. Without the plugins, titles still play from SoundCloud.
+
 ## Optional audio catalog
 
 Mount only audio that the server has permission to stream. Place your catalog under `apps/voice-worker/media` and set `PRISM_MUSIC_CATALOG=/media/catalog.json` to enable it.
