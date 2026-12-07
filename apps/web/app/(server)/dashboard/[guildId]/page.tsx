@@ -18,7 +18,6 @@ import type { ActivityQuery } from '@/lib/dashboard/activity-filters'
 import { ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
 import { EmbedEditor } from '@/components/dashboard/embed-editor'
 import { FeatureLibrary } from '@/components/dashboard/feature-library'
-import { QuickSetup } from '@/components/dashboard/quick-setup'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
@@ -147,6 +146,58 @@ const groups = [
 type Section = (typeof groups)[number]['items'][number]
 const sections: Section[] = groups.flatMap(group => [...group.items] as Section[])
 
+// The sidebar: related views share one page and switch with tabs. Every view keeps its own ?view= link.
+const pages: { title: string; items: { label: string; icon: typeof House; tabs: Section['id'][] }[] }[] = [
+  { title: 'Server', items: [
+    { label: 'Overview', icon: House, tabs: ['overview', 'analytics'] },
+    { label: 'Setup & permissions', icon: Shield, tabs: ['setup', 'channels', 'roles', 'bot-profile'] },
+    { label: 'Server setup', icon: Wand2, tabs: ['server-setup', 'discord-counters'] },
+    { label: 'Activity log', icon: History, tabs: ['activity'] },
+    { label: 'Staff & managers', icon: UsersRound, tabs: ['staff'] },
+  ] },
+  { title: 'Moderation', items: [
+    { label: 'Protection', icon: ShieldAlert, tabs: ['anti-spam', 'raid', 'anti-nuke', 'honeypot', 'immunity'] },
+    { label: 'Cases & actions', icon: Gavel, tabs: ['cases', 'member-actions'] },
+    { label: 'Server logs', icon: ScrollText, tabs: ['server-logs'] },
+  ] },
+  { title: 'Members', items: [
+    { label: 'Welcome & goodbye', icon: UserPlus, tabs: ['welcome', 'goodbye', 'welcome-dm'] },
+    { label: 'Roles', icon: Tags, tabs: ['join-roles', 'button-roles', 'reaction-roles'] },
+    { label: 'Verification', icon: Fingerprint, tabs: ['verification'] },
+    { label: 'Invites', icon: Route, tabs: ['invite-tracking'] },
+  ] },
+  { title: 'Community', items: [
+    { label: 'Music', icon: Headphones, tabs: ['music'] },
+    { label: 'Tickets', icon: Ticket, tabs: ['tickets', 'ticket-insights'] },
+    { label: 'Levels', icon: TrendingUp, tabs: ['levels'] },
+    { label: 'Events & polls', icon: CalendarDays, tabs: ['events', 'polls', 'suggestions', 'giveaways'] },
+    { label: 'Commands & replies', icon: Zap, tabs: ['custom-commands', 'autoresponders'] },
+    { label: 'Shards', icon: Gem, tabs: ['shards'] },
+    { label: 'Profiles & Facets', icon: BadgeCheck, tabs: ['profiles'] },
+    { label: 'Chambers', icon: DoorClosed, tabs: ['chambers'] },
+    { label: 'Prism Club', icon: Crown, tabs: ['club'] },
+  ] },
+  { title: 'Messages', items: [
+    { label: 'Live alerts', icon: Radio, tabs: ['notifications'] },
+    { label: 'Announcements', icon: MessageSquareText, tabs: ['embeds', 'shop-status'] },
+    { label: 'Message tools', icon: Clock, tabs: ['scheduled', 'sticky-messages', 'auto-delete', 'starboard'] },
+  ] },
+  { title: 'Help', items: [
+    { label: 'Guides', icon: CircleHelp, tabs: ['commands', 'discord-faq', 'request-composer', 'features'] },
+  ] },
+]
+// Short names for tabs where the view's own label repeats its page.
+const tabLabels: Partial<Record<Section['id'], string>> = {
+  overview: 'Summary', analytics: 'Analytics', setup: 'Permissions', channels: 'Channels', roles: 'Discord roles',
+  'server-setup': 'Templates', 'discord-counters': 'Counters', 'anti-spam': 'Anti-spam', raid: 'Raids', 'anti-nuke': 'Anti-nuke',
+  honeypot: 'Honeypot', immunity: 'Protected roles', cases: 'Cases', 'member-actions': 'Member actions', welcome: 'Welcome',
+  goodbye: 'Goodbye', 'welcome-dm': 'Welcome DM', 'join-roles': 'Auto roles', 'button-roles': 'Button roles',
+  'reaction-roles': 'Reaction roles', tickets: 'Tickets', 'ticket-insights': 'Analytics', 'custom-commands': 'Custom commands',
+  autoresponders: 'Autoresponders', embeds: 'Embed editor', 'shop-status': 'Shop status', scheduled: 'Scheduled',
+  'sticky-messages': 'Sticky', 'auto-delete': 'Auto delete', starboard: 'Starboard', commands: 'Commands',
+  'discord-faq': 'Discord FAQ', 'request-composer': 'Request composer', features: 'Feature library', 'bot-profile': 'Bot profile',
+}
+
 // Views a Prism Manager role can open (Wave 3 staff management), by staff module.
 const managerViews: Record<string, StaffModule> = {
   tickets: 'tickets', levels: 'levels', events: 'community', polls: 'community', giveaways: 'community',
@@ -168,10 +219,12 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   // Managers see only the modules their role grants; admins see everything.
   const granted = data.managerModules ?? null
   const visible = (id: string) => !granted || (id in managerViews && granted.includes(managerViews[id]!))
-  const shownGroups = groups.map(group => ({ ...group, items: group.items.filter(item => visible(item.id)) })).filter(group => group.items.length)
   const shownSections = sections.filter(section => visible(section.id))
   const active: Section = visible(requested.id) ? requested : shownSections[0] ?? requested
-  const activeGroup = groups.find(group => group.items.some(item => item.id === active.id))?.title
+  const shownPages = pages.map(group => ({ ...group, items: group.items.map(page => ({ ...page, tabs: page.tabs.filter(visible) }))
+    .filter(page => page.tabs.length) })).filter(group => group.items.length)
+  const activeGroup = shownPages.find(group => group.items.some(page => page.tabs.includes(active.id)))
+  const activePage = activeGroup?.items.find(page => page.tabs.includes(active.id))
   const { selectedGuild, stats, settings, status } = data
   const preview = data.mode === 'preview'
   const serverPath = `/dashboard/${guildId}`
@@ -238,13 +291,13 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       <ChevronsUpDown size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden className="shrink-0 opacity-60" />
     </Link>
   )
-  const navigation = shownGroups.map(group => (
+  const navigation = shownPages.map(group => (
     <div key={group.title} className={styles.navigationGroup}>
       <p className={styles.navigationHeading}>{group.title}</p>
       <ul className="space-y-0.5">
-        {group.items.map(({ id, label, icon: Icon }) => (
-          <li key={id}>
-            <Link href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
+        {group.items.map(({ label, icon: Icon, tabs }) => (
+          <li key={label}>
+            <Link href={viewLink(tabs[0]!)} prefetch={false} aria-current={tabs.includes(active.id) ? 'page' : undefined}
               className={styles.sectionLink}>
               <Icon size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden className="shrink-0" />{label}
             </Link>
@@ -253,6 +306,17 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       </ul>
     </div>
   ))
+  const tabs = activePage && activePage.tabs.length > 1 && (
+    <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10" aria-label={activePage.label + ' tabs'}>
+      {activePage.tabs.map(id => (
+        <Link key={id} href={viewLink(id)} prefetch={false} aria-current={active.id === id ? 'page' : undefined}
+          className={'-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors ' + (active.id === id
+            ? 'border-indigo-300 font-semibold text-white' : 'border-transparent text-slate-400 hover:text-slate-200')}>
+          {tabLabels[id] ?? sections.find(section => section.id === id)?.label ?? id}
+        </Link>
+      ))}
+    </nav>
+  )
   const account = !preview && <DashboardAccount viewer={data.viewer} locale={locale} />
 
   return (
@@ -273,13 +337,14 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       <main id="main-content" tabIndex={-1} className={styles.workspaceContent}>
         <header className={styles.pageHeader}>
           <div className="min-w-0">
-            <p className={styles.pageEyebrow}>{activeGroup}</p>
-            <h1 className={styles.pageTitle}>{active.label}</h1>
+            <p className={styles.pageEyebrow}>{activeGroup?.title}</p>
+            <h1 className={styles.pageTitle}>{activePage?.label ?? active.label}</h1>
             {active.id === 'overview' && <p className={styles.pageLead}>Health, setup and recent activity for {selectedGuild.name}.</p>}
             {active.id === 'analytics' && <p className={styles.pageLead}>Discord counts, member growth and Prism activity over the last 7 days.</p>}
           </div>
           <DashboardSearch serverPath={serverPath} sections={shownSections.map(({ id, label }) => ({ view: id, label }))} />
         </header>
+        {tabs}
         {status === 'error' && <p className="mb-4 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-100" role="alert">
           {data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}{' '}
           <RetryButton retryAfter={data.retryAfter} className="ms-1 inline-flex min-h-11 items-center gap-1.5 underline disabled:no-underline disabled:opacity-70"
@@ -304,7 +369,6 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
                 description={t('สรุปกิจกรรมรายสัปดาห์จากตัวเลขรวมของเซิร์ฟเวอร์', 'A weekly read-out of the server’s activity from its totals.')}>
                 <CommunitySummary guildId={selectedGuild.id} locale={locale} />
               </GuildSection>
-              <QuickSetup serverPath={serverPath} />
               <Suspense fallback={<p className={styles.placeholder} role="status">Loading recent changes and alert deliveries…</p>}>
                 <OverviewActivity data={data} serverPath={serverPath} />
               </Suspense>

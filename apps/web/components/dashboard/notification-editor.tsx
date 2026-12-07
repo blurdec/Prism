@@ -402,14 +402,11 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           ))}
           <div>
             <p className="muted mb-2 text-xs">{t('กดเพื่อแทรกตัวแปรในช่องข้อความที่เลือกล่าสุด ระบบจะแทนค่าจริงตอนส่ง', 'Click to insert a variable into the last focused message field. Prism fills in the real value when it posts.')}</p>
-            <dl className="muted mb-2 grid gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr]">
-              {visibleTokens.map(token => <div key={token} className="contents"><dt className="font-mono text-slate-300">{`{${token}}`}</dt><dd>{tokenHelp[token]}</dd></div>)}
-            </dl>
             <div className="flex flex-wrap gap-1.5">
               {visibleTokens.map(token => (
-                <button key={token} type="button" className="button min-h-9 px-2 py-1 font-mono text-xs"
+                <button key={token} type="button" className="button min-h-9 gap-1.5 px-2 py-1 text-xs" title={tokenHelp[token]}
                   onClick={() => updateTemplate(field, (draft.template[field] + `{${token}}`).slice(0, notificationTemplateLimits[field]))}>
-                  {`{${token}}`}
+                  <span className="font-mono">{`{${token}}`}</span><span className="muted">{tokenHelp[token]}</span>
                 </button>
               ))}
             </div>
