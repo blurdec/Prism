@@ -8,12 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
-**7 ธันวาคม 2026 · ลบหน้า /demo และเก็บกวาดโค้ดกับไฟล์ที่ไม่ใช้** ตามที่เจ้าของสั่ง (branch `claude/wizardly-maxwell-vtp1aa` push แล้ว **ยังไม่ได้ merge เข้า main และยังไม่ deploy**)
+**7 ธันวาคม 2026 · ลบหน้า /demo และเก็บกวาดโค้ดกับไฟล์ที่ไม่ใช้** ตามที่เจ้าของสั่ง (commit บน main และ push แล้ว · Vercel deploy จาก main)
 - ลบหน้า `/demo` และไฟล์ที่ใช้เฉพาะหน้านั้น (แท็บ demo, มินิเกม/สุ่มการ์ด) `/demo` และ `/th|en/demo` redirect 301 ไปหน้าแรก เอาออกจาก sitemap, FAQ หน้าแรก, คู่มือ Room templates และหน้า Privacy
 - ตัวเล่นเพลง ห้อง แถบแท็บ เพลงตัวอย่าง และ wallet ที่หน้าแรกยังใช้ ย้ายจาก `components/demo/` ไป `components/product/` (test เปลี่ยนชื่อเป็น `tests/wallet.test.ts`)
 - ลบไฟล์ที่ไม่มีใคร import: `components/dashboard/quick-setup.tsx`, `components/features/feature-preview.tsx`, `components/home/preview-badge.tsx`, `lib/supabase/browser.ts`, `lib/supabase/server.ts` และถอดแพ็กเกจ `@supabase/supabase-js` (แอปต่อ Postgres ตรง) ลบ type ที่ไม่ใช้ 3 ตัว และ CSS class ที่ไม่มีใครอ้างใน `feature-detail`, `card-codex`, `dashboard` module (~330 บรรทัด)
 - ผลตรวจ: typecheck, lint, unit 214/214, build ผ่าน · เปิด build ในเครื่องด้วย Chromium 1440/390px ที่หน้าแรก, /cards, /features/*, /docs/rooms, /privacy ไม่มี error ไม่ล้นจอ · integration ไม่ได้รัน (ไม่มี Postgres)
-- ขั้นต่อไป: merge เข้า main แล้ว deploy จากนั้นตรวจแดชบอร์ดที่ล็อกอินแล้วผ่านเซสชันบนเครื่องเจ้าของ (Claude in Chrome)
+- ขั้นต่อไป: ตรวจว่า Production deploy สำเร็จและ `/demo` redirect แล้วตรวจแดชบอร์ดที่ล็อกอินแล้วผ่านเซสชันบนเครื่องเจ้าของ (Claude in Chrome)
 
 **7 ธันวาคม 2026 · ตรวจหน้าเว็บ Production ด้วย Chromium (ยังไม่ได้ล็อกอิน)** (ตรวจอย่างเดียว ไม่แก้โค้ด)
 - เพิ่ม `prism-bot-community.vercel.app` ใน allowlist ของ environment `prism` แล้วไล่เปิด 35 หน้าสาธารณะ (desktop 1440px และมือถือ 390px) ทุกหน้าตอบ 200 ไม่มี JS error และไม่ล้นแนวนอน `/invite` ส่งต่อไป Discord ซึ่ง sandbox ไม่อนุญาต
