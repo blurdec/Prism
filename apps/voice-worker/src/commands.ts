@@ -16,10 +16,12 @@ function readLavalinkOrigin(value: string | undefined) {
 export function readWorkerConfig(env: NodeJS.ProcessEnv) {
   const token = env.DISCORD_BOT_TOKEN?.trim()
   if (!token || /\s/.test(token)) throw new Error('Set DISCORD_BOT_TOKEN in the worker environment.')
-  const guildIds = new Set(env.PRISM_MUSIC_GUILD_IDS?.split(',').map(id => id.trim()).filter(Boolean))
-  if (!guildIds.size || guildIds.size > 25 || [...guildIds].some(id => !/^\d{17,20}$/.test(id))) {
-    throw new Error('Set PRISM_MUSIC_GUILD_IDS to between 1 and 25 comma-separated Discord server IDs.')
+  // Empty: play in every server the bot is in. Set: only those servers.
+  const listed = new Set(env.PRISM_MUSIC_GUILD_IDS?.split(',').map(id => id.trim()).filter(Boolean))
+  if ([...listed].some(id => !/^\d{17,20}$/.test(id))) {
+    throw new Error('PRISM_MUSIC_GUILD_IDS must be comma-separated Discord server IDs, or empty for every server.')
   }
+  const guildIds = listed.size ? listed : null
   const catalogPath = env.PRISM_MUSIC_CATALOG?.trim()
   const origin = readLavalinkOrigin(env.LAVALINK_URL?.trim())
   const password = env.LAVALINK_PASSWORD

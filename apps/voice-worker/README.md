@@ -15,8 +15,8 @@ Prism uses **slash commands only** (`/play`, `/rank`, `/help` …). There are no
 On an always-on machine with Docker (a small VPS or a home server):
 
 1. Discord Developer Portal → Bot: turn on **Server Members Intent** and **Message Content Intent** (Message Content lets autoresponders match text and logs show edited/deleted text).
-2. In `apps/voice-worker`, run `./setup.sh`. It asks for the bot token, the server IDs for music and the website's Supabase connection string (Supabase → Connect → Session pooler), creates `.env` (mode 600) with fresh shared secrets, and prints the three values to add on Vercel.
-3. On Vercel (Production) add `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` and `PRISM_MUSIC_GUILD_IDS` exactly as printed, then redeploy.
+2. In `apps/voice-worker`, run `./setup.sh`. It asks for the bot token, optional server IDs to limit music to (empty means every server the bot is in) and the website's Supabase connection string (Supabase → Connect → Session pooler), creates `.env` (mode 600) with fresh shared secrets, and prints the three values to add on Vercel.
+3. On Vercel (Production) add `PRISM_MEMBER_EVENTS_TOKEN` and `PRISM_SHARD_STATUS_TOKEN` exactly as printed, then redeploy.
 4. `docker compose up -d --build`, then `docker compose logs --tail=50 members music`.
 5. Optional, once: from `apps/web`, `DISCORD_APPLICATION_ID=… DISCORD_BOT_TOKEN=… node scripts/register-global-commands.mjs` registers `/help`, `/ping` and `/status` and removes any old global command such as `/neon-status`.
 6. In the dashboard, open **Setup & permissions**: Member Worker and Music should show ready within a minute. Turn on Music in **Dashboard → Music** to add `/music` to a server.
@@ -59,11 +59,11 @@ Discord sends slash commands and button presses to the website, not to this work
 2. Set `PRISM_MUSIC_DATABASE_URL` on the worker to the same Postgres connection string the website uses. It is required: the worker will not start without it. Keep it in `.env` only.
 3. Turn on **Dashboard → Music** for the server. Saving adds `/music` to that server; turning it off removes it.
 
-The website stores each request in `prism.music_commands` (the interaction ID, server, member, command and search text; no interaction token). The worker checks for new requests every 1.5 seconds, only for servers in `PRISM_MUSIC_GUILD_IDS`, runs them, and writes the reply back; the website then edits the member's private reply. Replies follow the member's Discord language (Thai by default, English for `en`). If no worker takes a request within 15 seconds, the member is told the Music Worker is offline or not set up for the server. Rows are deleted after one day.
+The website stores each request in `prism.music_commands` (the interaction ID, server, member, command and search text; no interaction token). The worker checks for new requests every 1.5 seconds, for every server the bot is in (or only those in `PRISM_MUSIC_GUILD_IDS` if set), runs them, and writes the reply back; the website then edits the member's private reply. Replies follow the member's Discord language (Thai by default, English for `en`). If no worker takes a request within 15 seconds, the member is told the Music Worker is offline or not set up for the server. Rows are deleted after one day.
 
 ## Discord music panel controls
 
-Use the existing `/music` database setup above and apply `20261205000400_prism_music_panel_controls.sql` before operating the panel. Enable Music in Dashboard and keep `PRISM_MUSIC_GUILD_IDS` the same on the web app and Worker. From `apps/web`, run `node scripts/register-music-setup.mjs` with the bot credentials for the selected guilds, then use `/setup` in Discord.
+Use the existing `/music` database setup above and apply `20261205000400_prism_music_panel_controls.sql` before operating the panel. Enable Music in Dashboard and from `apps/web`, run `node scripts/register-music-setup.mjs` with the bot credentials and `PRISM_MUSIC_GUILD_IDS` set to the guilds that need `/setup`, then use `/setup` in Discord.
 
 For the five-icon transport row, run `node scripts/register-music-icons.mjs` from `apps/web` with `DISCORD_APPLICATION_ID` and `DISCORD_BOT_TOKEN`. It reuses existing Prism icons and prints the `PRISM_MUSIC_ICON_IDS` value to set on the Voice Worker. Missing icons use text labels.
 

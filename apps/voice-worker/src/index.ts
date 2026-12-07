@@ -462,11 +462,14 @@ async function run() {
       void serialize(state.guild.id, () => disconnect(state.guild.id, session)).catch(() => {})
     }
   })
+  // Every server the bot is in, unless PRISM_MUSIC_GUILD_IDS limits it.
+  const musicGuilds = () => [...client.guilds.cache.keys()].filter(id => !config.guildIds || config.guildIds.has(id))
   client.once(Events.ClientReady, readyClient => {
     lavalink.init(readyClient.user.id)
     log.info('Prism Music connected to the Discord Gateway.')
-    for (const guildId of config.guildIds) refreshSetupPanel(guildId)
+    for (const guildId of musicGuilds()) refreshSetupPanel(guildId)
   })
+  client.on(Events.GuildCreate, guild => { if (!config.guildIds || config.guildIds.has(guild.id)) refreshSetupPanel(guild.id) })
   client.on(Events.Error, () => log.error('Discord Gateway connection error.'))
 
   const stopShardReporter = startShardReporter(client, () => nodeVersionVerified ? 'ready' : 'connecting')
@@ -478,7 +481,7 @@ async function run() {
   const queueStore = sqlMusicQueueStore(queueSql)
   const musicQueue = startMusicQueue({
     store: queueStore,
-    guildIds: [...config.guildIds],
+    guildIds: musicGuilds,
     run: request => shuttingDown || !client.isReady() ? Promise.resolve({ text: text(request.locale, 'reconnecting'), playing: false }) : handleQueued(request),
     failed: locale => text(locale, 'failed'),
     onError: stage => log.error('The /music request queue failed (%s).', stage),

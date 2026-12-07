@@ -86,7 +86,8 @@ export function sqlMusicQueueStore(sql: import('postgres').Sql): MusicQueueStore
 /** Polls every intervalMs (default 1.5 s). One poll at a time; a failed poll is logged and retried on the next tick. */
 export function startMusicQueue(options: {
   store: MusicQueueStore
-  guildIds: string[]
+  /** Servers to take requests for, read again on every poll so servers that add the bot are picked up. */
+  guildIds: () => string[]
   run: (request: QueuedRequest) => Promise<Reply>
   failed: (locale: Locale) => string
   onError: (stage: string) => void
@@ -106,7 +107,8 @@ export function startMusicQueue(options: {
         lastPrune = Date.now()
         await store.prune().catch(() => onError('prune'))
       }
-      const rows = await store.claim(guildIds)
+      const servers = guildIds()
+      const rows = servers.length ? await store.claim(servers) : []
       await Promise.all(rows.map(async row => {
         const request = readQueuedRow(row)
         const reply = request

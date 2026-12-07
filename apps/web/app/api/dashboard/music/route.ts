@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       const result = await runDashboardMusic(config, guildId, viewer.id, locale, control)
       if (result.state === 'done') return json({ snapshot: result.snapshot })
       if (result.state === 'unavailable') return fail(503, 'Dashboard music controls need migration 20261205000800 applied first.')
-      if (result.state === 'offline') return fail(504, 'The Music Worker did not respond. It may be offline or not set up for this server (PRISM_MUSIC_GUILD_IDS).')
+      if (result.state === 'offline') return fail(504, 'The Music Worker did not respond. It may be offline, or PRISM_MUSIC_GUILD_IDS on the worker leaves this server out.')
       if (result.state === 'slow') return fail(504, 'The Music Worker took the request but has not finished. Refresh the queue shortly.')
       return fail(502, 'Prism could not send the music request. Try again.')
     }

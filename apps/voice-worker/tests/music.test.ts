@@ -90,9 +90,11 @@ test('only plain song titles become SoundCloud searches', () => {
   for (const query of ['ytsearch:unsupported', 'https://example.invalid/track.ogg', '../../track', '', '!!!']) assert.equal(searchIdentifier(query), null)
 })
 
-test('worker requires a bounded guild allowlist and a private Lavalink origin', () => {
+test('worker takes an optional guild allowlist and a private Lavalink origin', () => {
   const env = { DISCORD_BOT_TOKEN: 'fixture', PRISM_MUSIC_GUILD_IDS: guildId, LAVALINK_URL: 'http://lavalink:2333', LAVALINK_PASSWORD: 'fixture-long-password' }
-  assert.deepEqual([...readWorkerConfig(env).guildIds], [guildId])
+  assert.deepEqual([...readWorkerConfig(env).guildIds!], [guildId])
+  assert.equal(readWorkerConfig({ ...env, PRISM_MUSIC_GUILD_IDS: '' }).guildIds, null)
+  assert.equal(readWorkerConfig({ ...env, PRISM_MUSIC_GUILD_IDS: undefined }).guildIds, null)
   assert.throws(() => readWorkerConfig({ ...env, PRISM_MUSIC_GUILD_IDS: 'unknown-id' }))
   assert.equal(readWorkerConfig(env).catalogPath, undefined)
   assert.throws(() => readWorkerConfig({ ...env, LAVALINK_URL: 'http://lavalink:2333/v4' }))

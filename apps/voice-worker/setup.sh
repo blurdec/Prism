@@ -19,7 +19,7 @@ ask() { # ask VAR "Question" [secret]
 echo "Prism worker setup. Values stay on this machine."
 echo
 ask BOT_TOKEN "Discord bot token (Developer Portal → Bot → Reset Token)" secret
-ask GUILDS "Server IDs for music, comma-separated"
+ask GUILDS "Limit music to these server IDs, comma-separated [empty: every server the bot is in]"
 ask DATABASE_URL "Supabase Postgres connection string (Connect → Session pooler, with password)" secret
 ask SITE "Prism website [https://prism-bot-community.vercel.app]"
 ask LAVALINK_URL "Lavalink node, e.g. http://100.87.0.1:2333"
@@ -30,7 +30,7 @@ SITE=${SITE%/}
 case "$SITE" in https://*) ;; *) echo "The website must start with https://" >&2; exit 1 ;; esac
 case "$DATABASE_URL" in postgres://*|postgresql://*) ;; *) echo "The connection string must start with postgres://" >&2; exit 1 ;; esac
 [ -n "$BOT_TOKEN" ] || { echo "The bot token is required." >&2; exit 1; }
-[[ "$GUILDS" =~ ^[0-9]{17,20}(,[0-9]{17,20})*$ ]] || { echo "Enter server IDs as numbers separated by commas." >&2; exit 1; }
+[ -z "$GUILDS" ] || [[ "$GUILDS" =~ ^[0-9]{17,20}(,[0-9]{17,20})*$ ]] || { echo "Enter server IDs as numbers separated by commas." >&2; exit 1; }
 
 MEMBER_TOKEN=$(openssl rand -hex 32)
 SHARD_TOKEN=$(openssl rand -hex 32)

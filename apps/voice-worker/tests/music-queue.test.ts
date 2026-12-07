@@ -60,7 +60,7 @@ test('the poller runs claimed requests for its servers and writes each reply bac
   const fake = fakeStore([row({ command: 'skip' }), row({ id: '423456789012345678', command: 'ping' })])
   const ran: string[] = []
   const queue = startMusicQueue({
-    store: fake.store, guildIds: ['123456789012345678'], intervalMs: 60_000,
+    store: fake.store, guildIds: () => ['123456789012345678'], intervalMs: 60_000,
     run: async request => { ran.push(request.command.type); return { text: 'ok', playing: true } },
     failed: locale => text(locale, 'failed'), onError: () => assert.fail('no errors expected'),
   })
@@ -79,7 +79,7 @@ test('a failing command still gets a reply, and a failing claim is logged withou
   const fake = fakeStore([row({ command: 'pause', locale: 'en' })])
   const errors: string[] = []
   const queue = startMusicQueue({
-    store: fake.store, guildIds: ['123456789012345678'], intervalMs: 60_000,
+    store: fake.store, guildIds: () => ['123456789012345678'], intervalMs: 60_000,
     run: async () => { throw new Error('voice failed') }, failed: locale => text(locale, 'failed'), onError: stage => errors.push(stage),
   })
   await queue.tick()
