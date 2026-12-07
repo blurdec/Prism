@@ -1,350 +1,438 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prism FUI concept</title>
-<meta name="claude:search" content="A design concept for the Prism Discord bot website in a film-style futuristic interface (FUI) look: a boot loading screen with a rotating reticle and a light beam that splits into a spectrum, then a dark homepage with a particle scan disc, labelled feature callouts, module panels, a music player readout, a sample dashboard and FAQ. Similar to sci-fi HUD, holographic UI and motion-graphics interfaces.">
+<meta name="claude:search" content="A cinematic redesign concept for the Prism Discord bot website in a film-style FUI look. A boot screen assembles an iridescent holographic light-form from scattered particles while tracking boxes lock onto it with live coordinates, then it becomes the homepage hero. Below are module panels with animated HUD glyphs, a circular audio visualizer, a sample dashboard with radar and charts, and an FAQ. Similar to sci-fi screen graphics, holographic UI and motion-design interfaces.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE   quiet, clinical, cinematic: a film's FUI read-out, not a game HUD
-   IDEA    Prism without the shape: one white beam enters, splits into a spectrum; the site is the instrument that measures it
-   PICTURE a vertical light axis with a particle scan-disc and labelled callouts (A–D), like a scanned specimen
-   COLOUR  deep teal-black, pale cyan hairlines; the six spectral colours only where light "splits"
-   TYPE    IBM Plex Sans Thai for reading, IBM Plex Mono for instrument labels; LAYOUT: copy left, specimen right, hairline grid */
-:root{color-scheme:dark;--bg:#05080a;--bg2:#0a1114;--ink:#e4eef0;--dim:#8ea3a8;--line:#b9dde41f;--line2:#b9dde440;--cy:#8fe6ee;
---s1:#ff5d73;--s2:#ffad5a;--s3:#f3ec7a;--s4:#6cf0a8;--s5:#5cc6ff;--s6:#a184ff;
---mono:"IBM Plex Mono",ui-monospace,monospace;--sans:"IBM Plex Sans Thai",system-ui,sans-serif}
+/* VOICE   cinematic screen graphics: a lab instrument tracking a living light-form
+   IDEA    Prism is what light does, not a shape: one white core blooms into an iridescent spectrum the UI keeps measuring
+   PICTURE a WebGL particle bloom (cyan→violet→magenta) with bloom glow, tracking boxes, x/y read-outs, grain and scanlines
+   COLOUR  near-black blue #04060b; ice cyan #7ff3ff, periwinkle #8c9bff, violet #b48cff, magenta #ff7bd8 (from today's site)
+   TYPE    Plus Jakarta Sans 800 display, JetBrains Mono micro-text; LAYOUT copy left over the subject, HUD in the corners */
+:root{color-scheme:dark;--bg:#04060b;--bg2:#080c16;--ink:#eef3ff;--dim:#8f9bb8;--mute:#66729a;--line:#9fb4ff1f;--line2:#9fb4ff3d;
+--cy:#7ff3ff;--bl:#8c9bff;--vi:#b48cff;--mg:#ff7bd8;--grad:linear-gradient(100deg,#7ff3ff,#8c9bff 45%,#b48cff 75%,#ff7bd8);
+--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Plus Jakarta Sans","Noto Sans Thai",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
-a{color:inherit}
-.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)}
-.spec{height:1px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s3),var(--s4),var(--s5),var(--s6))}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
-/* nav */
-nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:#05080acc;border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:24px;min-height:64px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
-.brand svg{width:30px;height:30px}
-.word{font:500 15px var(--mono);letter-spacing:.42em;margin-right:-.42em}
-.links{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}
-.links a{font-size:14px;color:var(--dim);text-decoration:none;padding:10px 0}
-.links a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:500 14px var(--sans);text-decoration:none;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-.btn:hover{border-color:var(--cy);background:#8fe6ee10}
-.btn.pri{background:var(--ink);color:#05080a;border-color:var(--ink)}
-.btn.pri:hover{background:#fff}
-.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:1px solid var(--cy);outline-offset:3px}
-/* hero */
-.hero{position:relative;min-height:min(860px,calc(100svh - 64px));display:grid;align-items:center;overflow:hidden;border-bottom:1px solid var(--line)}
-#field{position:absolute;inset:0;width:100%;height:100%}
-.grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,#b9dde40a 1px,transparent 1px),linear-gradient(to bottom,#b9dde40a 1px,transparent 1px);background-size:80px 80px;mask-image:radial-gradient(ellipse at 60% 55%,#000 30%,transparent 80%)}
-.hero .wrap{position:relative;width:100%;pointer-events:none}
-.copy{max-width:480px;pointer-events:auto;padding:64px 0}
-.copy .mono{display:flex;gap:12px;align-items:center;margin:0 0 22px}
-.copy .mono i{width:28px;height:1px;background:var(--cy)}
-h1{font-weight:300;font-size:clamp(36px,5vw,60px);line-height:1.24;margin:0 0 22px;text-wrap:balance}
-h1 b{font-weight:600;display:block}
-.copy p{color:var(--dim);font-size:17px;max-width:44ch;margin:0 0 32px}
+body.booting{overflow:hidden}
+a{color:inherit;text-decoration:none}
+.m{font:500 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--dim)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,18px)}
+.grain{position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.07;background-size:160px;animation:grain .9s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-6%,4%)}50%{transform:translate(5%,-3%)}75%{transform:translate(-3%,-6%)}100%{transform:translate(4%,5%)}}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:30px;height:30px;flex:none;filter:drop-shadow(0 0 8px #8c9bff88)}
+.word{font:700 15px var(--sans);letter-spacing:.3em;margin-right:-.3em}
+nav{position:fixed;top:0;left:0;right:0;z-index:40;transition:opacity 1s .2s,transform 1s .2s,background .3s}
+nav.solid{background:#04060bcc;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:72px}
+.links{display:flex;gap:26px;margin-left:auto}
+.links a{font-size:14px;color:var(--dim);padding:12px 0;transition:color .2s}.links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line2);background:#ffffff06;color:var(--ink);font:600 14px var(--sans);cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s;backdrop-filter:blur(8px)}
+.btn:hover{border-color:#b9c6ff80;transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(100deg,#bff8ff,#c8c4ff);color:#0b0f1e;border:0;box-shadow:0 0 0 1px #ffffff30 inset,0 8px 40px -8px #8c9bffaa}
+.btn.pri:hover{box-shadow:0 0 0 1px #ffffff60 inset,0 10px 50px -6px #9fd8ffcc}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+.hero{position:relative;height:100svh;min-height:640px;overflow:hidden;background:radial-gradient(ellipse 60% 55% at 64% 48%,#141a3a 0%,#070a14 55%,var(--bg) 100%)}
+#gl,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px)}
+.neb{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 38% 42% at 66% 46%,#3a3f8a40,transparent 70%),radial-gradient(ellipse 24% 30% at 74% 38%,#6a3a8a30,transparent 70%),radial-gradient(ellipse 30% 26% at 58% 60%,#1d5a7a30,transparent 70%)}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 50%,transparent 45%,#04060bd0 100%)}
+.hcopy{position:absolute;left:0;right:0;bottom:clamp(64px,13vh,140px);pointer-events:none}
+.hcopy .in{max-width:600px;pointer-events:auto}
+.kick{display:flex;align-items:center;gap:12px;margin:0 0 20px}.kick i{width:32px;height:1px;background:var(--grad)}
+h1{font:800 clamp(44px,6.6vw,92px)/.98 var(--sans);letter-spacing:-.035em;margin:0 0 22px;text-shadow:0 2px 30px #04060b}
+h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 30px #8c9bff55)}
+.hcopy p{font-size:18px;color:#b7c1dc;margin:0 0 30px;max-width:40ch}
 .acts{display:flex;gap:12px;flex-wrap:wrap}
-.co{position:absolute;right:max(5vw,16px);width:210px;transform:translateY(-50%);pointer-events:auto}
-.co .tag{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line2);padding-bottom:6px;margin-bottom:6px}
-.co .tag b{font:300 26px var(--sans);color:var(--ink)}
-.co h3{margin:0;font-size:15px;font-weight:600}
-.co p{margin:2px 0 0;font-size:13px;color:var(--dim);line-height:1.45}
-.st{font:500 11px var(--mono);letter-spacing:.1em;padding:2px 7px;border:1px solid currentColor;color:var(--s3)}
-.st.on{color:var(--s4)}
-.ticks{position:absolute;left:max(2vw,10px);top:50%;transform:translateY(-50%);display:grid;gap:9px;pointer-events:none}
-.ticks i{display:block;width:8px;height:1px;background:var(--line2)}.ticks i:nth-child(5n+1){width:16px;background:var(--dim)}
-.read{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;pointer-events:none}
-/* sections */
-section.band{padding:clamp(56px,8vw,112px) 0;border-bottom:1px solid var(--line)}
-.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:40px}
-h2{font-weight:300;font-size:clamp(28px,3.4vw,42px);line-height:1.25;margin:8px 0 0;text-wrap:balance}
-.more{font-size:14px;color:var(--cy);text-decoration:none;display:inline-flex;gap:8px;padding:10px 0}
-.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.mod{position:relative;padding:28px 26px 30px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:background .3s}
-.mod:hover{background:linear-gradient(180deg,#8fe6ee0b,transparent)}
-.mod::before,.mod::after{content:"";position:absolute;width:10px;height:10px;border:1px solid var(--cy);opacity:0;transition:opacity .3s}
-.mod::before{top:-1px;left:-1px;border-width:1px 0 0 1px}.mod::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
-.mod:hover::before,.mod:hover::after{opacity:1}
-.mod .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:46px}
-.mod h3{font-size:19px;font-weight:600;margin:0 0 8px}
+.hl{position:absolute;top:104px;left:max(5vw,18px);display:grid;gap:4px}
+.hl b{display:inline-block;background:#7ff3ff;color:#04060b;padding:0 6px;font-weight:500;margin-right:8px}
+.hr{position:absolute;right:max(5vw,18px);bottom:clamp(64px,13vh,140px);display:grid;gap:10px;width:170px}
+.hr a{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;font-size:14px;color:#c9d2ea;min-height:44px}
+.hr a svg{width:22px;height:22px;stroke:var(--cy)}
+.hr a:hover{color:#fff}
+.hb{position:absolute;left:0;right:0;bottom:24px;display:flex;justify-content:space-between;gap:20px}
+.mouse{width:16px;height:26px;border:1px solid var(--dim);border-radius:9px;position:relative;display:inline-block;vertical-align:middle;margin-right:12px}
+.mouse::after{content:"";position:absolute;left:50%;top:5px;width:2px;height:5px;margin-left:-1px;background:var(--ink);animation:wheel 1.6s infinite}
+@keyframes wheel{to{transform:translateY(8px);opacity:0}}
+.boot{position:absolute;inset:0;pointer-events:none;transition:opacity .9s}
+.boot .cn{position:absolute;width:46px;height:46px;border:1px solid #c9d4f0aa}
+.cn.a{top:26px;left:26px;border-width:1px 0 0 1px}.cn.b{top:26px;right:26px;border-width:1px 1px 0 0}.cn.c{bottom:26px;left:26px;border-width:0 0 1px 1px}.cn.d{bottom:26px;right:26px;border-width:0 1px 1px 0}
+.bt{position:absolute;top:34px;left:90px;right:90px;display:flex;justify-content:space-between;gap:16px}
+.bc{position:absolute;left:50%;bottom:clamp(70px,14vh,140px);transform:translateX(-50%);text-align:center;width:min(440px,84vw)}
+.bc .word{font-size:22px;letter-spacing:.6em;margin-right:-.6em;display:block;margin-bottom:18px;text-shadow:-1.5px 0 #ff7bd8aa,1.5px 0 #7ff3ffaa}
+.bar{height:1px;background:#ffffff1a;position:relative;margin:14px 0 10px}.bar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--grad);box-shadow:0 0 12px #8c9bff}
+.brow{display:flex;justify-content:space-between}
+.blog{position:absolute;left:clamp(26px,5vw,72px);bottom:clamp(60px,10vh,100px);list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.blog li{opacity:0;transition:opacity .25s}.blog li.in{opacity:1}.blog em{font-style:normal;color:var(--cy)}
+.skip{position:absolute;right:clamp(26px,5vw,72px);bottom:clamp(52px,10vh,92px);pointer-events:auto}
+.hcopy,.hl,.hb{transition:opacity 1s .3s,transform 1s .3s}
+.hr{transition:opacity 1s .5s,transform 1s .5s}
+body.booting nav,body.booting .hcopy,body.booting .hl,body.booting .hb{opacity:0;transform:translateY(14px);pointer-events:none}
+body.booting .hr{opacity:0;transform:translateY(14px);pointer-events:none}
+body:not(.booting) .boot{opacity:0}body:not(.booting) .skip{visibility:hidden}
+section.band{position:relative;padding:clamp(80px,10vw,140px) 0}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:48px}
+h2{font:700 clamp(32px,4vw,52px)/1.05 var(--sans);letter-spacing:-.03em;margin:10px 0 0;max-width:16ch;text-wrap:balance}
+h2 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);max-width:46ch;margin:14px 0 0}
+.more{display:inline-flex;gap:8px;align-items:center;color:var(--cy);font-size:14px;padding:12px 0}
+.panel{position:relative;background:linear-gradient(180deg,#0d1224cc,#070a14cc);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.panel::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(500px 200px at var(--mx,50%) -20%,#8c9bff18,transparent 70%)}
+.ph{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ph b{font-weight:500;color:var(--ink)}
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mod{transition:border-color .3s,transform .3s}
+.mod:hover{border-color:#9fb4ff55;transform:translateY(-3px)}
+.mod .gl{height:160px;position:relative;border-bottom:1px solid var(--line);background:radial-gradient(circle at 50% 55%,#8c9bff16,transparent 60%)}
+.mod .gl svg{position:absolute;inset:0;width:100%;height:100%}
+.mod .bd{padding:20px 20px 24px}
+.mod h3{font-size:19px;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
 .mod p{margin:0;color:var(--dim);font-size:15px}
-.mod .bar{position:absolute;left:26px;right:26px;bottom:0;height:1px;transform:scaleX(0);transform-origin:left;transition:transform .5s}
-.mod:hover .bar{transform:scaleX(1)}
-/* sound lab + dash */
-.duo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
-.panel{position:relative;border:1px solid var(--line2);background:linear-gradient(180deg,var(--bg2),var(--bg));padding:24px}
-.panel .ph{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:22px}
-.track{display:flex;gap:18px;align-items:center}
-.disc{flex:none;width:88px;height:88px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;background:repeating-radial-gradient(circle,#b9dde412 0 1px,transparent 1px 6px)}
-.disc i{width:10px;height:10px;border-radius:50%;background:var(--ink);box-shadow:0 0 18px var(--cy)}
-.track h3{margin:0;font-size:20px;font-weight:600}.track p{margin:2px 0 0;color:var(--dim);font-size:14px}
-.eq{display:flex;align-items:end;gap:3px;height:70px;margin:26px 0 14px}
-.eq i{flex:1;background:linear-gradient(0deg,var(--cy),#8fe6ee22);height:var(--h);animation:eq 1.1s ease-in-out infinite alternate;animation-delay:var(--d);transform-origin:bottom}
-@keyframes eq{to{transform:scaleY(.25)}}
-.prog{display:flex;align-items:center;gap:12px}.prog .rail{flex:1;height:1px;background:var(--line2);position:relative}.prog .rail i{position:absolute;inset:0 62% 0 0;background:var(--ink)}
-.cmds{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.cmds code{font:13px var(--mono);border:1px solid var(--line);padding:6px 10px;color:var(--ink)}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:22px}
-.kpi{background:var(--bg);padding:16px}.kpi b{display:block;font:300 clamp(26px,3vw,34px)/1.1 var(--sans);font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--dim)}
-.fig{position:relative;height:150px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.note{font-size:13px;color:var(--dim);margin:14px 0 0}
-/* faq */
-.split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
-details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
-summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;padding:20px 0;font-size:17px;min-height:44px}
-summary::-webkit-details-marker{display:none}
-summary span{font-family:var(--mono);color:var(--cy);transition:transform .3s}
-details[open] summary span{transform:rotate(45deg)}
-details p{margin:0 0 22px;color:var(--dim);max-width:62ch}
-.final{text-align:center;padding:clamp(72px,10vw,140px) 0}
-.final h2{margin:0 auto 32px;max-width:18ch}
-.final .acts{justify-content:center}
-footer{padding:28px 0 40px}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
-/* boot */
-#boot{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;transition:opacity .7s ease,visibility 0s linear .7s}
-#boot.out{opacity:0;visibility:hidden}
-#boot .grid{mask-image:radial-gradient(circle at 50% 50%,#000 20%,transparent 70%)}
-.cn{position:absolute;width:44px;height:44px;border:1px solid var(--dim);opacity:.7}
-.cn.a{top:24px;left:24px;border-width:1px 0 0 1px}.cn.b{top:24px;right:24px;border-width:1px 1px 0 0}.cn.c{bottom:24px;left:24px;border-width:0 0 1px 1px}.cn.d{bottom:24px;right:24px;border-width:0 1px 1px 0}
-.core{position:relative;width:min(560px,92vw);aspect-ratio:1}
-.core svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.spin{transform-origin:300px 300px;animation:spin 14s linear infinite}.spin.r{animation-duration:22s;animation-direction:reverse}
+.chip{font:500 10px var(--mono);letter-spacing:.1em;padding:3px 8px;border:1px solid #ffd76a66;color:#ffd76a;border-radius:2px}
+.chip.on{border-color:#7ff3ff66;color:var(--cy)}
+.trk{position:absolute;width:44px;height:44px;border:1px solid #ffffffcc;pointer-events:none;opacity:0;transition:opacity .2s;transform:translate(-50%,-50%)}
+.trk span{position:absolute;left:100%;top:-16px;margin-left:6px;white-space:nowrap;font:10px var(--mono);color:#fff;font-style:normal}
+.mod:hover .trk{opacity:1}
+.lab{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}
+.viz{position:relative;aspect-ratio:1;max-height:560px;width:100%}
+#ring{position:absolute;inset:0;width:100%;height:100%}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:1px solid #ffffff40;background:#04060bcc;color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 0 40px #8c9bff66}
+.play svg{width:24px;height:24px}
+.np{padding:24px;display:flex;flex-direction:column;gap:20px}
+.np h3{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em}
+.np .who{color:var(--dim);margin:2px 0 0}
+.prog{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.rail{height:2px;background:#ffffff14;position:relative;border-radius:2px}.rail i{position:absolute;inset:0 auto 0 0;width:38%;background:var(--grad);box-shadow:0 0 10px #8c9bff}
+.q{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.q li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:center}
+.q li span:last-child{font:12px var(--mono);color:var(--dim)}
+.cmds{display:flex;flex-wrap:wrap;gap:8px}.cmds code{font:12px var(--mono);border:1px solid var(--line2);padding:6px 10px;border-radius:2px;color:#cfe0ff}
+.note{font-size:13px;color:var(--mute);margin:0}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{padding:18px 18px 20px}.kpi b{display:block;font:700 clamp(30px,3.2vw,42px)/1.05 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:8px 0 4px}
+.kpi .d{font:12px var(--mono);color:var(--cy)}
+.span3{grid-column:span 3}.span2{grid-column:span 2}
+.fig{position:relative;height:260px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.radar{position:relative;aspect-ratio:1;margin:18px}
+.radar .sw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#7ff3ff55,transparent 22%);animation:spin 4s linear infinite}
+.radar svg{position:absolute;inset:0;width:100%;height:100%}
 @keyframes spin{to{transform:rotate(360deg)}}
-.beam{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1s cubic-bezier(.7,0,.2,1) .35s forwards}
-.fan line{stroke-dasharray:330;stroke-dashoffset:330;animation:draw 1.1s cubic-bezier(.2,.7,.2,1) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.pct{position:absolute;left:50%;top:calc(50% + 92px);transform:translateX(-50%);text-align:center}
-.pct b{display:block;font:300 44px/1 var(--mono);letter-spacing:.06em;font-variant-numeric:tabular-nums}
-.log{position:absolute;left:clamp(24px,5vw,72px);bottom:clamp(48px,8vh,88px);margin:0;padding:0;list-style:none;display:grid;gap:4px}
-.log li{display:flex;gap:14px;opacity:0;transform:translateX(-6px);transition:.3s}.log li.in{opacity:1;transform:none}
-.log li em{font-style:normal;color:var(--s4)}
-.bt{position:absolute;top:28px;left:84px;right:84px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.skip{position:absolute;right:clamp(24px,5vw,72px);bottom:clamp(40px,8vh,80px)}
-#boot.done .core{animation:flare .8s ease forwards}
-@keyframes flare{to{transform:scale(1.35);opacity:0;filter:blur(2px)}}
-@media(max-width:1100px){.co{display:none}.copy{padding:56px 0 280px}.hero{align-items:start}}
-@media(max-width:900px){.ticks{display:none}.mods{grid-template-columns:repeat(2,minmax(0,1fr))}.duo,.split{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.links{display:none}nav .acts .btn:not(.pri){display:none}nav .acts{margin-left:auto}.mods{grid-template-columns:minmax(0,1fr)}.log{display:none}.bt{left:24px;right:24px;top:80px}.kpis{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.beam,.fan line{stroke-dashoffset:0}}
+.log{list-style:none;margin:0;padding:10px 16px;height:206px;overflow:hidden;font:12px/1.5 var(--mono);color:#b9c4e0}
+.log li{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:6px 0;border-bottom:1px dashed #9fb4ff1a;animation:fade .5s}
+.log li span:first-child{color:var(--mute)}
+@keyframes fade{from{opacity:0;transform:translateY(-6px)}}
+.split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:52px 1fr 24px;gap:12px;align-items:center;padding:22px 0;font-size:18px;font-weight:600;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary .i{font:12px var(--mono);color:var(--mute)}
+summary .x{font:18px var(--mono);color:var(--cy);transition:transform .3s;text-align:center}
+details[open] summary .x{transform:rotate(45deg)}
+details p{margin:0 0 24px 64px;color:var(--dim);max-width:60ch}
+.cta{text-align:center;padding:clamp(110px,14vw,190px) 0;position:relative;overflow:hidden}
+.cta::before{content:"";position:absolute;left:50%;top:50%;width:min(900px,120vw);aspect-ratio:2;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#8c9bff30,#b48cff12 40%,transparent 70%);pointer-events:none}
+.cta h2{margin:16px auto 34px;max-width:18ch;font-size:clamp(36px,5vw,68px)}
+.cta .acts{justify-content:center}
+footer{border-top:1px solid var(--line);padding:30px 0 44px}footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+@media(max-width:1000px){.hr{display:none}.mods{grid-template-columns:repeat(2,minmax(0,1fr))}.lab,.split{grid-template-columns:minmax(0,1fr)}.dash{grid-template-columns:repeat(2,minmax(0,1fr))}.span3,.span2{grid-column:span 2}}
+@media(max-width:640px){.links,nav .acts .btn:not(.pri){display:none}nav .acts{margin-left:auto}.mods,.dash{grid-template-columns:minmax(0,1fr)}.span3,.span2{grid-column:auto}
+.hl,.blog{display:none}.bt{left:24px;right:24px;top:84px;flex-direction:column}.hb span:last-child{display:none}details p{margin-left:0}summary{grid-template-columns:36px 1fr 24px}.hcopy p{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#ff5d73"/><stop offset=".2" stop-color="#ffad5a"/><stop offset=".4" stop-color="#f3ec7a"/><stop offset=".6" stop-color="#6cf0a8"/><stop offset=".8" stop-color="#5cc6ff"/><stop offset="1" stop-color="#a184ff"/></linearGradient>
-    <symbol id="mark" viewBox="0 0 40 40">
-      <circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="1.2"/>
-      <circle cx="20" cy="20" r="2.2" fill="currentColor"/>
-      <path d="M1 20H17" stroke="currentColor" stroke-width="1.6"/>
-      <path d="M23 20L39 13" stroke="#ff5d73" stroke-width="1.2"/><path d="M23 20L39 17.5" stroke="#f3ec7a" stroke-width="1.2"/>
-      <path d="M23 20L39 22.5" stroke="#6cf0a8" stroke-width="1.2"/><path d="M23 20L39 27" stroke="#a184ff" stroke-width="1.2"/>
-    </symbol>
-  </defs>
-</svg>
+<body class="booting">
+<div class="grain" id="grain" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="mk" viewBox="0 0 32 32"><g fill="none" stroke-width="2.6" stroke-linecap="round" transform="rotate(-90 16 16)">
+<circle cx="16" cy="16" r="11" stroke="#7ff3ff" stroke-dasharray="8.4 60.7"/>
+<circle cx="16" cy="16" r="11" stroke="#8cc4ff" stroke-dasharray="8.4 60.7" stroke-dashoffset="-11.5"/>
+<circle cx="16" cy="16" r="11" stroke="#8c9bff" stroke-dasharray="8.4 60.7" stroke-dashoffset="-23"/>
+<circle cx="16" cy="16" r="11" stroke="#b48cff" stroke-dasharray="8.4 60.7" stroke-dashoffset="-34.6"/>
+<circle cx="16" cy="16" r="11" stroke="#e07fff" stroke-dasharray="8.4 60.7" stroke-dashoffset="-46.1"/>
+<circle cx="16" cy="16" r="11" stroke="#ff7bd8" stroke-dasharray="8.4 60.7" stroke-dashoffset="-57.6"/></g>
+<circle cx="16" cy="16" r="15.2" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width=".8"/>
+<circle cx="16" cy="16" r="3.2" fill="#fff"/></symbol></defs></svg>
 
-<div id="boot" role="status" aria-label="กำลังโหลด Prism">
-  <div class="grid"></div>
-  <i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
-  <div class="bt mono"><span>PRISM // SPECTRAL CORE</span><span>BOOT SEQUENCE · v3 CONCEPT</span></div>
-  <div class="core">
-    <svg viewBox="0 0 600 600" aria-hidden="true">
-      <g class="spin"><circle cx="300" cy="300" r="190" fill="none" stroke="#b9dde440" stroke-dasharray="2 9"/></g>
-      <g class="spin r" id="tk"></g>
-      <circle cx="300" cy="300" r="120" fill="none" stroke="#b9dde42a"/>
-      <circle cx="300" cy="300" r="62" fill="none" stroke="#8fe6ee66"/>
-      <path d="M300 92v24M300 484v24M92 300h24" stroke="#8ea3a8"/>
-      <line class="beam" x1="-20" y1="300" x2="296" y2="300" stroke="#e4eef0" stroke-width="1.6"/>
-      <g class="fan" id="fan"></g>
-      <circle cx="300" cy="300" r="5" fill="#fff"/>
-      <circle cx="300" cy="300" r="22" fill="none" stroke="#fff" stroke-opacity=".35"/>
-    </svg>
-    <div class="pct"><b id="pct">000</b><span class="mono">REFRACTING SIGNAL</span></div>
-  </div>
-  <ul class="log mono" id="log"></ul>
-  <button class="btn skip" id="skip" type="button">ข้าม</button>
-</div>
-
-<nav aria-label="หลัก">
+<nav id="nav" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg><span class="word">PRISM</span></a>
-    <div class="links"><a href="#modules">ฟีเจอร์</a><a href="#lab">เพลง</a><a href="#dash">แดชบอร์ด</a><a href="#faq">คำถาม</a></div>
-    <div class="acts"><a class="btn" href="#dash">เปิดแดชบอร์ด</a><a class="btn pri" href="#top">เพิ่มใน Discord</a></div>
+    <a class="brand" href="#top" aria-label="Prism home"><svg class="mark"><use href="#mk"/></svg><span class="word">PRISM</span></a>
+    <div class="links"><a href="#modules">Features</a><a href="#lab">Music</a><a href="#dash">Dashboard</a><a href="#faq">FAQ</a></div>
+    <div class="acts"><a class="btn" href="#dash">Log in</a><a class="btn pri" href="#top">Add to Discord</a></div>
   </div>
 </nav>
 
 <header class="hero" id="top">
-  <canvas id="field" aria-hidden="true"></canvas>
-  <div class="grid"></div>
-  <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="wrap">
-    <div class="copy">
-      <p class="mono"><i></i>DISCORD COMMUNITY SYSTEM</p>
-      <h1>ดูแลชุมชน Discord <b>จากที่เดียว</b></h1>
-      <p>Prism คือบอท Discord ที่ตั้งค่าและดูแลได้จากเบราว์เซอร์ แสงเดียว แยกออกเป็นทุกอย่างที่เซิร์ฟเวอร์ต้องใช้</p>
-      <div class="acts"><a class="btn pri" href="#top">เพิ่มใน Discord</a><a class="btn" href="#dash">เปิดแดชบอร์ด</a></div>
-    </div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="hud" aria-hidden="true"></canvas>
+  <div class="neb"></div><div class="scan"></div><div class="vig"></div>
+
+  <div class="boot" id="boot">
+    <i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
+    <div class="bt m"><span>PX/DATA SOURCE · PRISM.CORE</span><span>EVOL# 0003 · SPECTRAL BLOOM</span></div>
+    <ul class="blog m" id="blog"></ul>
+    <div class="bc" role="status"><span class="word">PRISM</span><div class="brow m"><span id="bstat">CALIBRATING LIGHT</span><span id="bpct">000%</span></div><div class="bar"><i id="bbar"></i></div><div class="brow m"><span>REFRACTION</span><span id="bref">0.000</span></div></div>
+    <button class="btn skip" id="skip" type="button">Skip</button>
   </div>
-  <div id="cos"></div>
-  <div class="read wrap mono" aria-hidden="true"><span>SCAN // PRISM.CORE</span><span id="clock">T+00:00:00</span><span>MODULES 06 · CMDS /play /rank /warn</span></div>
+
+  <div class="hl m" aria-hidden="true"><span><b>PX/DATA</b>SOURCE 808 · PRISM.CORE</span><span>SPECTRAL BLOOM · 06 MODULES</span><span>TRACKING 09 · LOCK 0.998</span></div>
+  <div class="hcopy"><div class="wrap"><div class="in">
+    <p class="kick m"><i></i>DISCORD COMMUNITY SYSTEM</p>
+    <h1>Run your Discord <span>community.</span></h1>
+    <p>Prism is a Discord bot you set up and run from the browser. One light, split into everything your server needs.</p>
+    <div class="acts"><a class="btn pri" href="#top">Add to Discord</a><a class="btn" href="#dash">Open Dashboard</a></div>
+  </div></div></div>
+  <div class="hr">
+    <a href="#lab"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M8 14v-4M12 16V8M16 13v-2"/></svg>Voice music</a>
+    <a href="#modules"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.4"><circle cx="12" cy="12" r="2.5"/><path d="M6.5 6.5a8 8 0 000 11M17.5 6.5a8 8 0 010 11"/></svg>Live alerts</a>
+    <a href="#modules"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.4"><rect x="6" y="4" width="12" height="16" rx="1"/><path d="M12 9l2 3-2 3-2-3z"/></svg>Card drops</a>
+  </div>
+  <div class="hb wrap m" aria-hidden="true"><span><i class="mouse"></i>SCROLL DOWN</span><span id="coord">x: 0000 y: 0000</span><span>v3 CONCEPT · NOT THE LIVE SITE</span></div>
 </header>
 
 <main>
 <section class="band" id="modules" aria-labelledby="mt">
   <div class="wrap">
-    <div class="head"><div><p class="mono">MODULE INDEX · 06</p><h2 id="mt">หกเหตุผลที่ควรใช้ Prism</h2></div><a class="more" href="#modules">ดูฟีเจอร์ทั้งหมด →</a></div>
+    <div class="head"><div><p class="m">MODULE INDEX // 06</p><h2 id="mt">Six reasons to add <span>Prism</span></h2></div><a class="more" href="#modules">See every feature →</a></div>
     <div class="mods" id="mods"></div>
   </div>
 </section>
 
-<section class="band" aria-labelledby="lt">
+<section class="band" id="lab" aria-labelledby="lt">
   <div class="wrap">
-    <div class="head"><div><p class="mono">SOUND LAB · DASHBOARD PREVIEW</p><h2 id="lt">ลองก่อนติดตั้ง</h2></div><a class="more" href="#faq">คู่มือเริ่มต้น →</a></div>
-    <div class="duo">
-      <div class="panel" id="lab">
-        <div class="ph mono"><span>NOW PLAYING · VOICE #lounge</span><span>VOL 72%</span></div>
-        <div class="track"><div class="disc"><i></i></div><div><h3>Midnight Signal</h3><p>ขอโดย mira · จากลิงก์ SoundCloud</p></div></div>
-        <div class="eq" id="eq" aria-hidden="true"></div>
-        <div class="prog mono"><span>01:42</span><div class="rail"><i></i></div><span>04:31</span></div>
-        <div class="cmds"><code>/play</code><code>/queue</code><code>/skip</code><code>/volume</code><code>/join</code></div>
-        <p class="note">เพลงและผู้ขอเป็นตัวอย่าง</p>
-      </div>
-      <div class="panel" id="dash">
-        <div class="ph mono"><span>SERVER · Prism Lounge</span><span>LAST 7 DAYS</span></div>
-        <div class="kpis"><div class="kpi"><b>1,284</b><span>สมาชิก</span></div><div class="kpi"><b>3,906</b><span>คำสั่งที่ใช้</span></div><div class="kpi"><b>12</b><span>แจ้งเตือนไลฟ์</span></div></div>
-        <div class="fig"><svg id="spark" aria-label="กราฟคำสั่งที่ใช้ต่อวัน 7 วัน" role="img"></svg></div>
-        <p class="note">ข้อมูลจากเซิร์ฟเวอร์จำลอง</p>
-      </div>
+    <div class="head"><div><p class="m">PRISM SOUND LAB // VOICE</p><h2 id="lt">Music that lives in your <span>voice channels</span></h2></div><a class="more" href="#faq">Music guide →</a></div>
+    <div class="lab">
+      <div class="panel"><div class="ph m"><span>SPECTRUM // <b>LIVE</b></span><span>48 kHz · VOL 72%</span></div>
+        <div class="viz"><canvas id="ring" aria-hidden="true"></canvas><button class="play" id="play" type="button" aria-label="Pause visualizer"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button></div></div>
+      <div class="panel"><div class="ph m"><span>NOW PLAYING · #lounge</span><span>QUEUE 03</span></div>
+        <div class="np">
+          <div><h3>Midnight Signal</h3><p class="who">Requested by mira · from a SoundCloud link</p></div>
+          <div class="prog m"><span>01:42</span><div class="rail"><i></i></div><span>04:31</span></div>
+          <ul class="q"><li><span class="m">02</span><span>Glass Horizon</span><span>03:58</span></li><li><span class="m">03</span><span>Low Orbit</span><span>05:12</span></li><li><span class="m">04</span><span>Afterglow Tape</span><span>02:47</span></li></ul>
+          <div class="cmds"><code>/play</code><code>/queue</code><code>/skip</code><code>/volume</code><code>/join</code><code>/leave</code></div>
+          <p class="note">Tracks and listeners are sample data.</p>
+        </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="dash" aria-labelledby="dt">
+  <div class="wrap">
+    <div class="head"><div><p class="m">DASHBOARD PREVIEW // DEMO SERVER</p><h2 id="dt">Every signal from your server, <span>in one view</span></h2><p class="lead">Sample data from a demo server. The real dashboard runs in your browser, no install.</p></div><a class="more" href="#dash">Open Dashboard →</a></div>
+    <div class="dash">
+      <div class="panel kpi"><span class="m">MEMBERS</span><b>1,284</b><span class="d">+38 this week</span></div>
+      <div class="panel kpi"><span class="m">COMMANDS RUN</span><b>3,906</b><span class="d">+12% vs last week</span></div>
+      <div class="panel kpi"><span class="m">LIVE ALERTS SENT</span><b>12</b><span class="d">TikTok 7 · Twitch 5</span></div>
+      <div class="panel kpi"><span class="m">CARDS DRAWN</span><b>742</b><span class="d">1 mythic pulled</span></div>
+      <div class="panel span3"><div class="ph m"><span>ACTIVITY // 14 DAYS</span><span><b style="color:#7ff3ff">— messages</b> &nbsp; <b style="color:#b48cff">— commands</b></span></div><div class="fig"><svg id="area" role="img" aria-label="Sample chart of messages and commands over 14 days"></svg></div></div>
+      <div class="panel"><div class="ph m"><span>VOICE RADAR</span><span>3 ROOMS</span></div><div class="radar"><div class="sw"></div><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#9fb4ff33"><circle cx="50" cy="50" r="49"/><circle cx="50" cy="50" r="33"/><circle cx="50" cy="50" r="17"/><path d="M50 1v98M1 50h98"/></g><g fill="#7ff3ff"><circle cx="68" cy="34" r="2"/><circle cx="30" cy="62" r="1.6"/><circle cx="58" cy="74" r="1.6" fill="#ff7bd8"/></g></svg></div></div>
+      <div class="panel span2"><div class="ph m"><span>EVENT STREAM</span><span>LIVE · SAMPLE</span></div><ul class="log" id="log"></ul></div>
+      <div class="panel span2"><div class="ph m"><span>LEVELS // TOP MEMBERS</span><span>XP</span></div><div class="fig" style="height:206px"><svg id="bars" role="img" aria-label="Sample XP of top five members"></svg></div></div>
     </div>
   </div>
 </section>
 
 <section class="band" id="faq" aria-labelledby="ft">
   <div class="wrap split">
-    <div><p class="mono">QUERY LOG</p><h2 id="ft">คำถามที่พบบ่อย</h2></div>
+    <div><p class="m">QUERY LOG</p><h2 id="ft">Questions, <span>answered</span></h2></div>
     <div id="qa"></div>
   </div>
 </section>
 
-<section class="final" aria-labelledby="et">
+<section class="cta" aria-labelledby="ct">
   <div class="wrap">
-    <p class="mono">READY // AWAITING INVITE</p>
-    <h2 id="et">เริ่มตั้งค่า Prism สำหรับเซิร์ฟเวอร์ของคุณ</h2>
-    <div class="acts"><a class="btn pri" href="#top">เพิ่มใน Discord</a><button class="btn" id="replay" type="button">เล่นหน้าโหลดอีกครั้ง</button></div>
+    <p class="m">READY // AWAITING INVITE</p>
+    <h2 id="ct">Set up Prism for <span>your server</span></h2>
+    <div class="acts"><a class="btn pri" href="#top">Add to Discord</a><button class="btn" id="replay" type="button">Replay boot sequence</button></div>
   </div>
 </section>
 </main>
-<div class="spec"></div>
-<footer><div class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg><span class="word">PRISM</span></a><span class="mono">DESIGN CONCEPT · ไม่ใช่เว็บจริง</span></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top"><svg class="mark"><use href="#mk"/></svg><span class="word">PRISM</span></a><span class="m">DESIGN CONCEPT · SAMPLE DATA · NOT THE LIVE SITE</span></div></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SPEC=['#ff5d73','#ffad5a','#f3ec7a','#6cf0a8','#5cc6ff','#a184ff'];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
 
-/* ---------- content ---------- */
-const MODS=[
- ['M.01','บอทเพลง','เปิดเพลงในห้องเสียงจากชื่อเพลง หรือลิงก์ YouTube, Spotify, Apple Music, SoundCloud','BETA'],
- ['M.02','แจ้งเตือนไลฟ์','แจ้งทันทีเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube','BETA'],
- ['M.03','การ์ดสะสมและกาชา','สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ','LIVE'],
- ['M.04','เลเวลและรางวัล','สมาชิกเก็บ XP จากการคุย เลเวลอัปแล้วได้ยศอัตโนมัติ','BETA'],
- ['M.05','กิฟอะเวย์ โพล และอีเวนต์','จัดกิจกรรมให้ชุมชนคึกคักได้จากแดชบอร์ด','BETA'],
- ['M.06','คำสั่งและตอบกลับอัตโนมัติ','สร้างคำสั่งของเซิร์ฟเวอร์เอง และตั้งให้บอทตอบเมื่อเจอคำที่กำหนด','BETA']];
-$('#mods').innerHTML=MODS.map(([k,t,p,s],i)=>`<article class="mod"><div class="top"><span class="mono">${k}</span><span class="st ${s==='LIVE'?'on':''}">${s}</span></div><h3>${esc(t)}</h3><p>${esc(p)}</p><i class="bar" style="background:${SPEC[i]}"></i></article>`).join('');
+{const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),d=x.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);$('#grain').style.backgroundImage=`url(${c.toDataURL()})`}
 
-const QA=[
- ['Prism คืออะไร?','บอท Discord สำหรับเซิร์ฟเวอร์ชุมชน มีแจ้งเตือนไลฟ์ เพลงในห้องเสียง การ์ดสะสม จัดห้อง และทิกเก็ตช่วยเหลือ ตั้งค่าได้จากแดชบอร์ดบนเว็บ บางฟีเจอร์ยังเป็นเบต้า'],
- ['ต้องให้สิทธิ์ Administrator ไหม?','ไม่ต้อง ใบเชิญขอเฉพาะสิทธิ์ที่ฟีเจอร์ใช้ และ Discord จะแสดงทุกสิทธิ์ให้ตรวจก่อนอนุญาต'],
- ['ลองก่อนติดตั้งได้ไหม?','ได้ Sound Lab และตัวอย่างแดชบอร์ดใช้ข้อมูลจำลอง ไม่ต้องเข้าสู่ระบบ Discord'],
- ['Prism ใช้ฟรีไหม?','แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro อยู่ในแผนและยังไม่ได้กำหนดขีดจำกัด']];
-$('#qa').innerHTML=QA.map(([q,a])=>`<details><summary>${esc(q)}<span aria-hidden="true">+</span></summary><p>${esc(a)}</p></details>`).join('');
+/* ---------- module glyphs (viewBox 300×160, centre 150,84) ---------- */
+const CX=150,CY=84,SP=['#7ff3ff','#8cc4ff','#8c9bff','#b48cff','#ff7bd8'];
+const G={
+ music:`<circle cx="${CX}" cy="${CY}" r="58" fill="none" stroke="#7ff3ff" stroke-opacity=".3" stroke-dasharray="2 4"/><circle cx="${CX}" cy="${CY}" r="26" fill="none" stroke="#b48cff"/><circle cx="${CX}" cy="${CY}" r="3" fill="#fff"/>`+
+  Array.from({length:40},(_,i)=>`<rect x="${CX-1}" y="${CY-52}" width="2" height="10" fill="${SP[i%5]}" transform="rotate(${i*9} ${CX} ${CY})"><animate attributeName="height" values="${4+i%5*2};${14+i%7*2};${4+i%5*2}" dur="${.7+i%4*.2}s" repeatCount="indefinite"/></rect>`).join(''),
+ live:`<circle cx="${CX}" cy="${CY}" r="6" fill="#ff7bd8"><animate attributeName="r" values="5;7;5" dur="1.4s" repeatCount="indefinite"/></circle>`+[0,1,2].map(i=>`<circle cx="${CX}" cy="${CY}" r="10" fill="none" stroke="#7ff3ff" stroke-opacity="0"><animate attributeName="r" values="10;68" dur="2.4s" begin="${i*.8}s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".9;0" dur="2.4s" begin="${i*.8}s" repeatCount="indefinite"/></circle>`).join('')+`<text x="${CX+16}" y="${CY-10}" fill="#ff7bd8" font-family="JetBrains Mono" font-size="10">● LIVE</text>`,
+ cards:[[-46,-12,'#7ff3ff'],[46,12,'#ff7bd8'],[0,0,'#b48cff']].map(([dx,r,c])=>`<g transform="rotate(${r} ${CX+dx} 140)"><rect x="${CX+dx-27}" y="30" width="54" height="80" rx="4" fill="#0b1022" stroke="${c}"/><path d="M${CX+dx} 56l9 14-9 14-9-14z" fill="none" stroke="${c}"/><animateTransform attributeName="transform" type="rotate" values="${r} ${CX+dx} 140;${r*1.5||-3} ${CX+dx} 140;${r} ${CX+dx} 140" dur="3.2s" repeatCount="indefinite"/></g>`).join(''),
+ levels:[[60,'#7ff3ff',.8],[46,'#8c9bff',.6],[32,'#ff7bd8',.45]].map(([r,c,k])=>{const L=2*Math.PI*r;return `<circle cx="${CX}" cy="${CY}" r="${r*.95}" fill="none" stroke="#ffffff12" stroke-width="5"/><circle cx="${CX}" cy="${CY}" r="${r*.95}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L*.95*k).toFixed(1)} ${L}" transform="rotate(-90 ${CX} ${CY})"/>`}).join('')+`<text x="${CX}" y="${CY+5}" fill="#eef3ff" font-family="Plus Jakarta Sans" font-weight="700" font-size="16" text-anchor="middle">LV 12</text>`,
+ events:[.82,.56,.34].map((k,i)=>`<rect x="60" y="${44+i*30}" width="180" height="12" fill="none" stroke="#ffffff22"/><rect x="60" y="${44+i*30}" height="12" fill="${['#7ff3ff','#b48cff','#ff7bd8'][i]}" width="${180*k}"><animate attributeName="width" values="${180*k*.6};${180*k};${180*k*.6}" dur="${3+i}s" repeatCount="indefinite"/></rect><text x="246" y="${54+i*30}" fill="#8f9bb8" font-family="JetBrains Mono" font-size="10">${Math.round(k*100)}%</text>`).join(''),
+ cmds:`<g font-family="JetBrains Mono" font-size="14"><text x="70" y="56" fill="#cfe0ff">/rank</text><text x="70" y="84" fill="#7ff3ff">/warn @user</text><text x="70" y="112" fill="#b48cff">/remind 10m</text><rect x="178" y="100" width="8" height="15" fill="#eef3ff"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect></g>`
+};
+const MODS=[['MOD_01 // AUDIO','Music bot','Play music in voice by song name, or from a YouTube, Spotify, Apple Music or SoundCloud link.','BETA','music'],
+ ['MOD_02 // SIGNAL','TikTok LIVE alerts','Instant go-live posts for TikTok, Twitch and YouTube.','BETA','live'],
+ ['MOD_03 // DROPS','Card collecting','Draw cards in Discord, with every drop rate public on the web.','LIVE','cards'],
+ ['MOD_04 // GROWTH','Levels and rewards','Members earn XP by chatting and unlock roles as they level up.','BETA','levels'],
+ ['MOD_05 // EVENTS','Giveaways, polls and events','Run the things that keep a server lively, straight from the dashboard.','BETA','events'],
+ ['MOD_06 // LOGIC','Custom commands','Make your own server commands and auto-replies to chosen words.','BETA','cmds']];
+$('#mods').innerHTML=MODS.map(([k,t,p,s,g])=>`<article class="panel mod"><div class="ph m"><span>${k}</span><span class="chip ${s==='LIVE'?'on':''}">${s}</span></div><div class="gl"><svg viewBox="0 0 300 160" aria-hidden="true">${G[g]}</svg></div><div class="bd"><h3>${esc(t)}</h3><p>${esc(p)}</p></div><i class="trk"><span></span></i></article>`).join('');
+document.querySelectorAll('.mod').forEach(m=>{const t=m.querySelector('.trk'),l=t.firstChild;m.addEventListener('pointermove',e=>{const r=m.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;t.style.left=x+'px';t.style.top=y+'px';l.textContent=`x: ${Math.round(x)} y: ${Math.round(y)}`;m.style.setProperty('--mx',x+'px')})});
 
-$('#eq').innerHTML=Array.from({length:48},(_,i)=>`<i style="--h:${(22+Math.abs(Math.sin(i*1.7))*70+Math.abs(Math.cos(i*.45))*8).toFixed(0)}%;--d:${(-(i*137%1100)/1000).toFixed(2)}s"></i>`).join('');
+const QA=[['What is Prism?','A Discord bot for community servers, with live alerts, voice music, a card collection, room setup and support tickets that you set up from a web dashboard. Some of these are in beta or still in development.'],
+ ['Does Prism need Administrator?','No. The invite asks only for what Prism’s features use, and Discord lists every permission before you approve.'],
+ ['Can I try it before installing?','Yes. The Sound Lab and dashboard preview run on sample data, and the demo page adds mini-games and card draws. None of it needs a Discord login.'],
+ ['Is Prism free?','The Free plan includes the core features as they become available. Prism Pro is planned, and its limits haven’t been decided yet.']];
+$('#qa').innerHTML=QA.map(([q,a],i)=>`<details${i?'':' open'}><summary><span class="i">Q.0${i+1}</span><span>${esc(q)}</span><span class="x" aria-hidden="true">+</span></summary><p>${esc(a)}</p></details>`).join('');
 
-/* sample chart */
-const spark=$('#spark');const SD=[412,488,455,603,571,690,687];
-const drawSpark=()=>{const W=spark.clientWidth,H=spark.clientHeight;if(!W)return;const mx=Math.max(...SD)*1.1,p=8,x=i=>p+i*(W-2*p)/(SD.length-1),y=v=>H-24-(v/mx)*(H-40);
- const d=SD.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
- const days=['จ','อ','พ','พฤ','ศ','ส','อา'];
- spark.innerHTML=`<path d="${d}L${x(6)} ${H-24}L${x(0)} ${H-24}Z" fill="#8fe6ee14"/><path d="${d}" fill="none" stroke="#8fe6ee" stroke-width="1.4"/>`+
- SD.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="#05080a" stroke="#e4eef0"/><text x="${x(i)}" y="${H-6}" fill="#8ea3a8" font-size="12" text-anchor="middle" font-family="IBM Plex Mono">${days[i]}</text>`).join('')+
- `<text x="${x(6)-6}" y="${y(SD[6])-10}" fill="#e4eef0" font-size="12" text-anchor="end" font-family="IBM Plex Mono">687</text>`};
-const roS=new ResizeObserver(drawSpark);roS.observe(spark);
-
-/* ---------- boot ---------- */
-let tk='';for(let i=0;i<120;i++){const a=i*3*Math.PI/180,l=i%10?6:16,r=150;tk+=`<line x1="${300+Math.cos(a)*r}" y1="${300+Math.sin(a)*r}" x2="${300+Math.cos(a)*(r+l)}" y2="${300+Math.sin(a)*(r+l)}" stroke="#b9dde4${i%10?'40':'99'}"/>`}
-$('#tk').innerHTML=tk;
-$('#fan').innerHTML=SPEC.map((c,i)=>`<line x1="304" y1="300" x2="640" y2="${300+(i-2.5)*26}" stroke="${c}" stroke-width="1.3" style="animation-delay:${1.25+i*.06}s"/>`).join('');
-const LOG=[['LINK','DISCORD GATEWAY','OK'],['LOAD','SLASH REGISTRY','OK'],['SYNC','MUSIC NODE','OK'],['READ','LIVE ALERTS','OK'],['MOUNT','CARD LEDGER','OK'],['REFRACT','6 MODULES','READY']];
-const boot=$('#boot'),pct=$('#pct'),log=$('#log');let timers=[],raf=0;
-function runBoot(){
- timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);
- boot.classList.remove('out','done');boot.style.display='';
- const svg=boot.querySelector('svg');svg.replaceWith(svg.cloneNode(true)); // restart CSS draws
- log.innerHTML=LOG.map(([a,b,c])=>`<li><span>${a.padEnd(7,' ')}</span><span>${b}</span><em>${c}</em></li>`).join('');
- const T=reduce?400:3200,t0=performance.now();
- const step=n=>{const k=Math.min(1,(n-t0)/T),e=1-Math.pow(1-k,2.2);pct.textContent=String(Math.round(e*100)).padStart(3,'0');if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);
- [...log.children].forEach((li,i)=>timers.push(setTimeout(()=>li.classList.add('in'),reduce?0:300+i*430)));
- timers.push(setTimeout(finish,T+250));
+/* ---------- charts ---------- */
+const M=[320,410,380,520,470,610,580,640,600,720,690,780,740,860],C=[90,120,110,160,150,190,170,210,200,240,230,260,250,300];
+const area=$('#area'),bars=$('#bars');
+function drawCharts(){
+ {const W=area.clientWidth,H=area.clientHeight;if(W){const mx=900,p=16,x=i=>p+i*(W-2*p)/(M.length-1),y=v=>H-26-(v/mx)*(H-46);
+  const path=a=>a.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  const fill=(a,c,s)=>`<path d="${path(a)}L${x(a.length-1)} ${H-26}L${x(0)} ${H-26}Z" fill="url(#${c})"/><path d="${path(a)}" fill="none" stroke="${s}" stroke-width="1.5"/>`;
+  let gr='';for(let i=0;i<=4;i++){const yy=20+i*(H-46)/4;gr+=`<line x1="${p}" x2="${W-p}" y1="${yy}" y2="${yy}" stroke="#9fb4ff14"/>`}
+  area.innerHTML=`<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff3ff" stop-opacity=".35"/><stop offset="1" stop-color="#7ff3ff" stop-opacity="0"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b48cff" stop-opacity=".45"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></linearGradient></defs>${gr}${fill(M,'g1','#7ff3ff')}${fill(C,'g2','#b48cff')}`+
+  M.map((v,i)=>i%(W<520?4:2)?'':`<text x="${x(i)}" y="${H-8}" fill="#66729a" font-size="11" text-anchor="middle" font-family="JetBrains Mono">D${String(i+1).padStart(2,'0')}</text>`).join('')+
+  `<circle cx="${x(13)}" cy="${y(860)}" r="4" fill="#04060b" stroke="#7ff3ff"/><text x="${x(13)-8}" y="${y(860)-10}" fill="#eef3ff" font-size="12" text-anchor="end" font-family="JetBrains Mono">860</text>`}}
+ {const W=bars.clientWidth,H=bars.clientHeight;if(W){const L=[['mira',9420],['kai',8310],['noon',7020],['pim',5890],['tor',4410]],lw=56,p=16,rw=W-lw-p*2-60,rh=(H-24)/L.length;
+  bars.innerHTML=L.map(([n,v],i)=>{const w=rw*v/9420,yy=12+i*rh+rh*.3;return `<text x="${p}" y="${yy+9}" fill="#b9c4e0" font-size="12" font-family="JetBrains Mono">${n}</text><rect x="${p+lw}" y="${yy}" width="${rw}" height="10" fill="#ffffff08"/><rect x="${p+lw}" y="${yy}" width="${w}" height="10" fill="${SP[i]}"/><text x="${p+lw+rw+8}" y="${yy+9}" fill="#eef3ff" font-size="12" font-family="JetBrains Mono">${v.toLocaleString('en')}</text>`}).join('')}}
 }
-function finish(){timers.forEach(clearTimeout);cancelAnimationFrame(raf);pct.textContent='100';boot.classList.add('done');timers.push(setTimeout(()=>boot.classList.add('out'),reduce?0:450))}
-$('#skip').addEventListener('click',finish);
-$('#replay').addEventListener('click',()=>{scrollTo({top:0});runBoot()});
-runBoot();
+const roC=new ResizeObserver(drawCharts);roC.observe(area);roC.observe(bars);
 
-/* ---------- hero field ---------- */
-const CO=[['A','บอทเพลง','/play จากชื่อเพลงหรือลิงก์','BETA'],['B','แจ้งเตือนไลฟ์','TikTok · Twitch · YouTube','BETA'],['C','การ์ดสะสม','อัตราสุ่มเปิดให้ดูบนเว็บ','LIVE'],['D','เลเวลและรางวัล','XP จากการคุย ได้ยศอัตโนมัติ','BETA']];
-const cos=$('#cos');cos.innerHTML=CO.map(([k,t,p,s])=>`<div class="co"><div class="tag"><b>${k}</b><span class="st ${s==='LIVE'?'on':''}">${s}</span></div><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join('');
-const coEls=[...cos.children];
-const cv=$('#field'),cx=cv.getContext('2d');
-let W=0,H=0,ax=0,dy=0,rx=0,ry=0,wide=true,P=[],D=[];
-function layout(){const r=window.devicePixelRatio>1?2:1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);
- wide=W>1100;ax=wide?W*.62:W*.5;dy=wide?H*.58:H*.74;rx=wide?Math.min(W*.14,220):Math.min(W*.42,300);ry=rx*.17;
- P=Array.from({length:wide?620:360},()=>{const rr=Math.random()<.65?.85+Math.random()*.4:Math.random()*.85;return{a:Math.random()*6.283,r:rr,s:(.0016+Math.random()*.0035)/(.4+rr),h:(Math.random()-.5)*6*rr,c:rr>1.08?SPEC[Math.random()*6|0]:null}});
- D=Array.from({length:wide?140:80},()=>({y:Math.random()*H,x:(Math.random()-.5)*(10+Math.random()*60),v:.2+Math.random()*.6,z:Math.random()}));
- placeCo()}
-const anchors=()=>[[ax,dy-H*.42],[ax+rx*.55,dy-H*.2],[ax+rx*.8,dy+ry*.6],[ax,dy+H*.2]];
-function placeCo(){const A=anchors();coEls.forEach((el,i)=>{el.style.top=A[i][1]+'px'})}
-function chev(y,w,a){cx.strokeStyle=`rgba(228,238,240,${a})`;cx.lineWidth=1.2;cx.beginPath();cx.moveTo(ax-w,y+w*.75);cx.lineTo(ax-w*.25,y);cx.lineTo(ax+w*.25,y);cx.lineTo(ax+w,y+w*.75);cx.stroke();
- cx.beginPath();cx.moveTo(ax-w*1.3,y+w*.75);cx.lineTo(ax-w*.85,y+w*.75);cx.moveTo(ax+w*.85,y+w*.75);cx.lineTo(ax+w*1.3,y+w*.75);cx.stroke()}
-function diamond(x,y,s,rot,a){cx.save();cx.translate(x,y);cx.rotate(rot);cx.strokeStyle=`rgba(228,238,240,${a})`;cx.strokeRect(-s/2,-s/2,s,s);cx.fillStyle=`rgba(228,238,240,${a})`;cx.fillRect(-1.5,-1.5,3,3);cx.restore()}
-let t=0;
-function frame(){t+=1;cx.clearRect(0,0,W,H);
- // axis
- let g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(143,230,238,0)');g.addColorStop(.55,'rgba(228,238,240,.55)');g.addColorStop(1,'rgba(143,230,238,0)');
- cx.strokeStyle=g;cx.lineWidth=1;cx.beginPath();cx.moveTo(ax,0);cx.lineTo(ax,H);cx.stroke();
- // fog glow
- g=cx.createRadialGradient(ax,dy,0,ax,dy,rx*1.6);g.addColorStop(0,'rgba(200,240,245,.22)');g.addColorStop(.3,'rgba(120,190,200,.08)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
- // chevrons along axis
- for(let k=-4;k<=3;k++){if(!k)continue;const y=dy+k*H*.1+((t*.15)%(H*.1))*(reduce?0:0);const w=16-Math.abs(k)*1.6;chev(y,Math.max(6,w),.55-Math.abs(k)*.08)}
- // rings + ticks
- cx.lineWidth=1;[[.35,.35],[.62,.22],[1,.3],[1.28,.12]].forEach(([m,a])=>{cx.strokeStyle=`rgba(185,221,228,${a})`;cx.beginPath();cx.ellipse(ax,dy,rx*m,ry*m,0,0,6.283);cx.stroke()});
- for(let i=0;i<90;i++){const a=i/90*6.283+t*.0008;const x=ax+Math.cos(a)*rx*1.16,y=dy+Math.sin(a)*ry*1.16;cx.fillStyle=`rgba(228,238,240,${.15+.35*(Math.sin(a)>0?1:.3)})`;cx.fillRect(x,y,1.2,i%5?2:5)}
- // particles
- for(const p of P){if(!reduce)p.a+=p.s;const sn=Math.sin(p.a),x=ax+Math.cos(p.a)*rx*p.r,y=dy+sn*ry*p.r+p.h;const al=.25+.55*(sn*.5+.5);
-  cx.fillStyle=p.c||`rgba(228,240,242,${al})`;cx.globalAlpha=p.c?al*.9:1;cx.fillRect(x,y,p.r>1?1.6:1.2,p.r>1?1.6:1.2)}
- cx.globalAlpha=1;
- // rising dust
- for(const d of D){if(!reduce){d.y-=d.v;if(d.y<0)d.y=H}const fall=1-Math.abs(d.y-dy)/H;cx.fillStyle=`rgba(228,238,240,${.08+.4*fall*d.z})`;cx.fillRect(ax+d.x*(1.4-fall),d.y,1.2,1.2)}
- // core
- cx.fillStyle='#fff';cx.beginPath();cx.ellipse(ax,dy,rx*.16,ry*.16,0,0,6.283);cx.globalAlpha=.6;cx.fill();cx.globalAlpha=1;
- // diamonds
- diamond(ax-rx*.7,dy-H*.28,14,.785+(reduce?0:t*.004),.5);diamond(ax+rx*.3,dy+H*.12,10,.785,.45);diamond(ax-rx*.35,dy+ry*.4,9,.785,.6);
- // callout leaders
- if(wide){const A=anchors();coEls.forEach((el,i)=>{const lx=el.offsetLeft-12,ly=el.offsetTop-el.offsetHeight/2+18;const [x,y]=A[i];
-  cx.strokeStyle='rgba(185,221,228,.5)';cx.lineWidth=1;cx.beginPath();cx.moveTo(x+6,y);const ex=Math.min(lx-40,x+60);cx.lineTo(ex,ly);cx.lineTo(lx,ly);cx.stroke();
-  diamond(x,y,9,.785,.9);cx.fillStyle='#e4eef0';cx.fillRect(lx-3,ly-1.5,3,3)})}
- if(!reduce)requestAnimationFrame(frame)}
-const roF=new ResizeObserver(()=>{layout();if(reduce)frame()});roF.observe(cv);
-layout();requestAnimationFrame(frame);
-const c0=Date.now(),clock=$('#clock');setInterval(()=>{const s=Math.floor((Date.now()-c0)/1000);clock.textContent='T+'+[s/3600|0,(s/60|0)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')},1000);
+const EV=[['/play','mira queued “Glass Horizon”'],['LIVE','TikTok alert posted in #live'],['LEVEL','kai reached level 12'],['/daily','noon claimed 250 shards'],['CARD','pim drew Aurora Wisp · rare'],['JOIN','tor joined the server'],['/skip','vote passed in #lounge'],['POLL','Movie night poll closed · 41 votes']];
+const log=$('#log');let ei=0;const tstamp=()=>{const d=new Date();return [d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':')};
+function pushEv(){const [k,t]=EV[ei++%EV.length];const li=document.createElement('li');li.innerHTML=`<span>${tstamp()}</span><span><b style="color:#7ff3ff;font-weight:500">${esc(k)}</b> ${esc(t)}</span>`;log.prepend(li);while(log.children.length>7)log.lastChild.remove()}
+for(let i=0;i<6;i++)pushEv();if(!RM)setInterval(pushEv,2200);
+
+/* ---------- audio ring ---------- */
+const ring=$('#ring'),rx=ring.getContext('2d');let playing=!RM,rt=0,ringOn=false;
+const ICO={pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>',play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'};
+$('#play').addEventListener('click',e=>{playing=!playing;const b=e.currentTarget;b.setAttribute('aria-label',playing?'Pause visualizer':'Play visualizer');b.innerHTML=playing?ICO.pause:ICO.play});
+function drawRing(){const d=Math.min(2,devicePixelRatio||1),W=ring.clientWidth,H=ring.clientHeight;if(!W)return;if(ring.width!==Math.round(W*d)){ring.width=Math.round(W*d);ring.height=Math.round(H*d)}
+ rx.setTransform(d,0,0,d,0,0);rx.clearRect(0,0,W,H);const cx=W/2,cy=H/2,R=Math.min(W,H)*.28;if(playing)rt+=.016;
+ const glow=rx.createRadialGradient(cx,cy,0,cx,cy,R*1.6);glow.addColorStop(0,'#8c9bff33');glow.addColorStop(1,'#8c9bff00');rx.fillStyle=glow;rx.fillRect(0,0,W,H);
+ rx.lineWidth=1;[[1.5,'#9fb4ff22',[2,6]],[1.32,'#9fb4ff30',[]],[.62,'#b48cff55',[3,5]],[.42,'#7ff3ff44',[]]].forEach(([k,c,da])=>{rx.setLineDash(da);rx.strokeStyle=c;rx.beginPath();rx.arc(cx,cy,R*k,0,7);rx.stroke()});rx.setLineDash([]);
+ rx.globalCompositeOperation='lighter';
+ for(let i=0;i<180;i++){const a=i/180*Math.PI*2-Math.PI/2,v=.3+.7*Math.abs(Math.sin(i*.21+rt*2.1)*Math.cos(i*.07-rt*1.3))*(.6+.4*Math.sin(rt*3+i*.5)),L=R*.45*v,h=i/180;
+  rx.strokeStyle=h<.25?'#7ff3ff':h<.5?'#8c9bff':h<.75?'#b48cff':'#ff7bd8';rx.globalAlpha=.45+.55*v;rx.lineWidth=2;rx.beginPath();rx.moveTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);rx.lineTo(cx+Math.cos(a)*(R+L),cy+Math.sin(a)*(R+L));rx.stroke()}
+ rx.globalCompositeOperation='source-over';rx.globalAlpha=1;
+ for(let i=0;i<72;i++){const a=i/72*Math.PI*2+rt*.2,r1=R*1.32,r2=r1+(i%6?4:10);rx.strokeStyle=i%6?'#9fb4ff55':'#eef3ff';rx.beginPath();rx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);rx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);rx.stroke()}
+ rx.strokeStyle='#ffd76a';rx.lineWidth=2;rx.beginPath();rx.arc(cx,cy,R*1.42,-Math.PI/2,-Math.PI/2+Math.PI*2*.38);rx.stroke();
+ rx.fillStyle='#8f9bb8';rx.font='11px JetBrains Mono';rx.textAlign='center';rx.fillText('BPM 112 · KEY F#m',cx,cy+R*1.68)}
+function ringLoop(){if(ringOn)drawRing();if(!RM)requestAnimationFrame(ringLoop)}
+new IntersectionObserver(es=>{ringOn=es[0].isIntersecting;if(RM)drawRing()}).observe(ring);const roR=new ResizeObserver(()=>drawRing());roR.observe(ring);
+requestAnimationFrame(ringLoop);
+
+/* ---------- hero: light-form ---------- */
+const hero=$('#top'),gl=$('#gl'),hud=$('#hud'),hx=hud.getContext('2d');
+const N=innerWidth<700?26000:52000;
+// the same maths runs in GLSL and here, so tracking boxes sit on real particles
+function formPos(s,t0,j,k,time){
+ const t=(t0+time*0.025*(0.5+k))%1,th=s*6.2832,e=((s*7.31)%1-0.5)*1.25;
+ const petal=Math.pow(Math.abs(Math.cos(th*3.0+time*0.05)),0.55),len=1.9*(0.3+0.7*petal)*t,a=th+t*1.5+time*0.08;
+ let x=Math.cos(e)*Math.cos(a)*len,y=Math.sin(e)*len+t*t*0.55*Math.sin(th*2.0+time*0.3),z=Math.cos(e)*Math.sin(a)*len;
+ x+=0.06*Math.sin(t*12+th*5+time*1.3)*t+(j-0.5)*0.09*t;y+=0.06*Math.cos(t*10+th*3-time)*t+(k-0.5)*0.09*t;z+=0.06*Math.sin(t*9+time*0.8)*t;
+ return [x,y,z,t]}
+const VS=`attribute vec4 aSeed;uniform float uTime,uAsm,uPix;varying vec3 vCol;varying float vA;
+vec3 pal(float h){h=fract(h);vec3 c1=vec3(.5,.95,1.),c2=vec3(.55,.6,1.),c3=vec3(.72,.55,1.),c4=vec3(1.,.48,.85);
+ return h<.25?mix(c1,c2,h*4.):h<.5?mix(c2,c3,(h-.25)*4.):h<.75?mix(c3,c4,(h-.5)*4.):mix(c4,c1,(h-.75)*4.);}
+void main(){float s=aSeed.x,j=aSeed.z,k=aSeed.w;float t=fract(aSeed.y+uTime*.025*(.5+k));
+ float th=s*6.2832,e=(fract(s*7.31)-.5)*1.25;float petal=pow(abs(cos(th*3.+uTime*.05)),.55);float len=1.9*(.3+.7*petal)*t;
+ float a=th+t*1.5+uTime*.08;vec3 p=vec3(cos(e)*cos(a)*len,sin(e)*len+t*t*.55*sin(th*2.+uTime*.3),cos(e)*sin(a)*len);
+ p+=vec3(.06*sin(t*12.+th*5.+uTime*1.3)*t+(j-.5)*.09*t,.06*cos(t*10.+th*3.-uTime)*t+(k-.5)*.09*t,.06*sin(t*9.+uTime*.8)*t);
+ vec3 sc=normalize(vec3(j-.5,k-.5,fract(s*13.7+j)-.5)+.0001)*(4.+fract(s*91.3+k)*5.);
+ float w=smoothstep(0.,1.,clamp(uAsm*1.6-fract(s*3.7+k)*.6,0.,1.));p=mix(sc,p,w);
+ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+ gl_PointSize=uPix*(1.4+2.4*(1.-t)*(1.-t)+step(.985,k)*3.)*(4.2/-mv.z);
+ vCol=mix(pal(th/6.2832*2.+t*.55+uTime*.02),vec3(1.),smoothstep(.22,0.,t)*.85);
+ vA=(pow(1.-t,1.3)*.8+.05)*(.25+.75*w)*smoothstep(0.,.03,t);}`;
+const FS=`varying vec3 vCol;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);gl_FragColor=vec4(vCol*a*vA,1.);}`;
+let ok=!!(window.THREE&&THREE.EffectComposer&&THREE.UnrealBloomPass),R,S,Cam,grp,mat,comp,ringMat;
+try{if(ok){
+ R=new THREE.WebGLRenderer({canvas:gl,antialias:false,alpha:true,powerPreference:'high-performance'});R.setClearColor(0x000000,0);
+ S=new THREE.Scene();Cam=new THREE.PerspectiveCamera(38,1,.1,100);Cam.position.set(0,.55,6.2);Cam.lookAt(0,0,0);
+ grp=new THREE.Group();S.add(grp);
+ const g=new THREE.BufferGeometry(),seed=new Float32Array(N*4);for(let i=0;i<N;i++){seed[i*4]=Math.floor(Math.random()*220)/220+Math.random()*.0012;seed[i*4+1]=Math.random();seed[i*4+2]=Math.random();seed[i*4+3]=Math.random()}
+ g.setAttribute('aSeed',new THREE.BufferAttribute(seed,4));g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
+ mat=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:{uTime:{value:0},uAsm:{value:0},uPix:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+ const pts=new THREE.Points(g,mat);pts.frustumCulled=false;grp.add(pts);
+ const M2=4200,rg=new THREE.BufferGeometry(),rp=new Float32Array(M2*3);for(let i=0;i<M2;i++){const a=Math.random()*6.2832,r=1.9+Math.pow(Math.random(),2)*.7;rp[i*3]=Math.cos(a)*r;rp[i*3+1]=(Math.random()-.5)*.04;rp[i*3+2]=Math.sin(a)*r}
+ rg.setAttribute('position',new THREE.BufferAttribute(rp,3));ringMat=new THREE.PointsMaterial({size:.012,color:0x9fdfff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+ const rgP=new THREE.Points(rg,ringMat);rgP.rotation.x=.42;rgP.rotation.z=-.08;grp.add(rgP);
+ comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(S,Cam));comp.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(256,256),1.0,.7,.05));
+}}catch(err){ok=false}
+if(!ok){gl.style.background='radial-gradient(circle at 64% 46%,#fff 0,#b9c8ff 3%,#8c9bff55 12%,#b48cff22 26%,transparent 46%)'}
+
+let W=0,H=0,wide=true;
+function size(){W=hero.clientWidth;H=hero.clientHeight;wide=W>1000;const d=Math.min(1.5,devicePixelRatio||1);hud.width=Math.round(W*d);hud.height=Math.round(H*d);hx.setTransform(d,0,0,d,0,0);
+ if(ok){R.setPixelRatio(d);R.setSize(W,H,false);comp.setPixelRatio(d);comp.setSize(W,H);Cam.aspect=W/H;Cam.fov=W/H<.8?52:38;Cam.updateProjectionMatrix();mat.uniforms.uPix.value=d*Math.max(.7,H/900)}}
+const roH=new ResizeObserver(size);roH.observe(hero);size();
+
+const TG=Array.from({length:9},(_,i)=>({seed:null,born:0,red:i%4===1}));
+const pickSeed=()=>[Math.floor(Math.random()*220)/220,.2+Math.random()*.5,Math.random(),Math.random()];
+const v3=ok?new THREE.Vector3():null;
+function project(p){if(!ok)return [W*.64+p[0]*120,H*.46-p[1]*120];v3.set(p[0],p[1],p[2]).applyMatrix4(grp.matrixWorld).project(Cam);return [(v3.x*.5+.5)*W,(-v3.y*.5+.5)*H]}
+
+let asm=0,bootStart=0,booting=true;const bootT=RM?600:3800,pos={x:0,y:0,s:.82},t0=performance.now();
+const LOG=[['LINK','discord.gateway','OK'],['LOAD','slash.registry · 34','OK'],['SYNC','music.node','OK'],['READ','live.alerts · 3 platforms','OK'],['MOUNT','card.ledger','OK'],['REFRACT','spectral.core','LOCK']];
+const blog=$('#blog'),bpct=$('#bpct'),bbar=$('#bbar'),bref=$('#bref'),bstat=$('#bstat');
+function startBoot(){booting=true;document.body.classList.add('booting');bootStart=performance.now();asm=0;
+ blog.innerHTML=LOG.map(([a,b,c])=>`<li>${a.padEnd(8,' ')}${b} <em>${c}</em></li>`).join('');TG.forEach(t=>t.seed=null)}
+$('#skip').addEventListener('click',()=>{bootStart=performance.now()-bootT});
+$('#replay').addEventListener('click',()=>{scrollTo(0,0);startBoot()});
+startBoot();
+const nav=$('#nav');addEventListener('scroll',()=>nav.classList.toggle('solid',scrollY>40),{passive:true});
+let mx=0,my=0;const coord=$('#coord');hero.addEventListener('pointermove',e=>{mx=e.clientX/W-.5;my=e.clientY/H-.5;coord.textContent=`x: ${String(Math.round(e.clientX)).padStart(4,'0')} y: ${String(Math.round(e.clientY)).padStart(4,'0')}`});
+let visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(hero);
+
+function hudDraw(time,now){
+ hx.clearRect(0,0,W,H);const show=booting?Math.min(1,asm*1.4):1;if(show<=0)return;
+ const c=project([0,0,0]);hx.globalAlpha=show;hx.lineWidth=1;hx.font='10px JetBrains Mono';
+ const rr=(wide?46:34)+(booting?(1-asm)*60:0);
+ hx.strokeStyle='#eef3ffaa';hx.setLineDash([3,5]);hx.beginPath();hx.arc(c[0],c[1],rr,time*.4,time*.4+Math.PI*1.6);hx.stroke();hx.setLineDash([]);
+ hx.strokeStyle='#7ff3ff99';hx.beginPath();hx.arc(c[0],c[1],rr+12,-time*.25,-time*.25+.9);hx.stroke();
+ [[0,-1],[0,1],[-1,0],[1,0]].forEach(([a,b])=>{hx.beginPath();hx.moveTo(c[0]+a*(rr+18),c[1]+b*(rr+18));hx.lineTo(c[0]+a*(rr+30),c[1]+b*(rr+30));hx.stroke()});
+ hx.fillStyle='#eef3ff';hx.fillText('CORE  '+(booting?asm:.998).toFixed(3),c[0]+rr+30,c[1]-rr-8);
+ const pts=[],n=wide?TG.length:5;
+ for(let i=0;i<n;i++){const g=TG[i];if(!g.seed||now-g.born>2600+i*230){g.seed=pickSeed();g.born=now}
+  const p=formPos(g.seed[0],g.seed[1],g.seed[2],g.seed[3],time);if(p[3]>.8||p[3]<.1){g.seed=null;continue}
+  const s=project(p),age=Math.min(1,(now-g.born)/500),sz=(g.red?16:20+((i*37)%36))*(1+(1-ease(age))*2.2);
+  pts.push(s);hx.globalAlpha=show*(.3+.7*age);hx.strokeStyle=g.red?'#ff4d6d':'#ffffffcc';hx.strokeRect(s[0]-sz/2,s[1]-sz/2,sz,sz);
+  if(!g.red){hx.fillStyle='#7ff3ff';hx.fillRect(s[0]-1.5,s[1]-1.5,3,3)}
+  hx.fillStyle='#eef3ff';hx.fillText(`x: ${Math.round(s[0])}  y: ${Math.round(s[1])}`,s[0]+sz/2+6,s[1]-sz/2+8)}
+ hx.globalAlpha=show*.5;hx.strokeStyle='#eef3ff';hx.setLineDash([2,4]);
+ for(let i=0;i+1<pts.length;i+=2){const a=pts[i],b=pts[i+1];hx.beginPath();hx.moveTo(a[0],a[1]);hx.quadraticCurveTo((a[0]+b[0])/2+40,(a[1]+b[1])/2-50,b[0],b[1]);hx.stroke()}
+ hx.setLineDash([]);hx.globalAlpha=1}
+
+function frame(now){
+ requestAnimationFrame(frame);
+ if(!visible&&!booting)return;
+ const time=RM?12:(now-t0)/1000;
+ if(booting){const k=Math.min(1,(now-bootStart)/bootT);asm=ease(Math.min(1,k/.8));
+  const pc=Math.round(k*100);bpct.textContent=String(pc).padStart(3,'0')+'%';bbar.style.width=pc+'%';bref.textContent=(asm*1.618).toFixed(3);
+  bstat.textContent=k<.35?'CALIBRATING LIGHT':k<.75?'SPLITTING SPECTRUM':'LOCKING TARGETS';
+  [...blog.children].forEach((li,i)=>li.classList.toggle('in',k>i/LOG.length*.85));
+  if(k>=1){booting=false;document.body.classList.remove('booting')}}
+ const tx=booting?0:(wide?1.25:0),ty=booting?.1:(wide?.12:.95),ts=booting?.9:(wide?1.22:.66),f=RM?1:.035;
+ pos.x+=(tx-pos.x)*f;pos.y+=(ty-pos.y)*f;pos.s+=(ts-pos.s)*f;
+ if(ok){mat.uniforms.uTime.value=time;mat.uniforms.uAsm.value=booting?asm:1;ringMat.opacity=(booting?asm:1)*.38;
+  grp.position.set(pos.x,pos.y,0);grp.scale.setScalar(pos.s);grp.rotation.y=time*.05+mx*.35;grp.rotation.x=-.12+my*.15;grp.updateMatrixWorld();comp.render()}
+ hudDraw(time,now)}
+requestAnimationFrame(frame);
 }
 </script>
 </body>
