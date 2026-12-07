@@ -4,6 +4,7 @@ import { defaultLocale, localize, type Locale } from '@/lib/i18n'
 import type { DashboardData } from '@/types/dashboard'
 import { dashboardConfig, discordBotInviteUrl, discordOAuthConfig, DISCORD_AUTH_PATH } from './config'
 import { readGuildDashboard } from './database'
+import { readSettings } from './settings'
 import { discordFailure, readDiscordIdentity } from './discord'
 import { cookieName, readSession } from './session'
 import { prioritizeInstalledGuilds } from './guild-presence'
@@ -67,7 +68,8 @@ export async function getDashboard(guildId?: string, locale: Locale = defaultLoc
 
   try {
     const live = await readGuildDashboard(config, data.selectedGuild.id)
-    return live ? { ...data, ...live, status: 'ready' } : { ...data, status: 'empty' }
+    // A server nobody has saved yet starts from the defaults, so Save can create its row.
+    return live ? { ...data, ...live, status: 'ready' } : { ...data, settings: readSettings(null), status: 'ready' }
   } catch {
     return { ...data, status: 'error', errorKind: 'database', error: localize(locale, 'โหลดข้อมูลเซิร์ฟเวอร์จากฐานข้อมูลไม่สำเร็จ โปรดลองอีกครั้ง', 'We couldn’t load server data from the database. Try again.') }
   }
