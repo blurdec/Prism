@@ -29,7 +29,7 @@ export function localizePath(path: string, _locale: Locale): string {
 }
 
 export const publicPages = [
-  '/', '/cards', '/commands', '/demo', '/docs', '/faq', '/features', '/features/music', '/features/rooms', '/features/tickets',
+  '/', '/cards', '/commands', '/docs', '/faq', '/features', '/features/music', '/features/rooms', '/features/tickets',
   '/leaderboard', '/plans', '/privacy', '/status', '/terms',
   ...guides.slice(1).map(guide => guidePath(guide.slug)),
 ] as const

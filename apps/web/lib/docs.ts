@@ -226,7 +226,7 @@ export const guides: [Guide, ...Guide[]] = [
     "sections": [
       {
         "title": "Open the template preview",
-        "body": "Pick a template in Room templates in the Dashboard or the public demo. Review the sample channels it proposes."
+        "body": "Pick a template in Room templates in the Dashboard. Review the sample channels it proposes."
       },
       {
         "title": "Check the scope",
@@ -235,8 +235,8 @@ export const guides: [Guide, ...Guide[]] = [
     ],
     "links": [
       {
-        "label": "Try room templates",
-        "href": "/demo?tab=rooms"
+        "label": "Open the Dashboard",
+        "href": "/dashboard"
       }
     ]
   },

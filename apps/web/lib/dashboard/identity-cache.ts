@@ -4,8 +4,6 @@ import { createHash } from 'node:crypto'
 // needs it, so without a cache quick tab switching hits Discord's per-user rate limit. Keys are SHA-256 hashes of the
 // access token: the raw token is never stored here.
 
-export type IdentityFailure = { status: number; retryAfter: number | null }
-
 export interface IdentityCacheOptions {
   freshMs?: number
   staleMs?: number

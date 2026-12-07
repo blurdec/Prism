@@ -1,7 +1,7 @@
 import 'server-only'
 import type { DashboardConfig } from '@/lib/dashboard/config'
 import { database } from '@/lib/dashboard/database'
-import type { AutoDeleteRule, StarboardSettings } from './settings'
+import type { AutoDeleteRule } from './settings'
 
 // Wave 3 storage: Shards (prism.wallets + prism.transactions), Profiles and Facets, Chambers, Starboard,
 // scheduled messages and reminders, and Anti-nuke events (prism.audit_logs). Every query is scoped by guild.
@@ -448,8 +448,6 @@ export async function starboardStats(config: DashboardConfig, guildId: string) {
   `.signal(timeout())
   return { posts: row?.posts ?? 0, lastActivity: row?.last ?? null }
 }
-
-export type StarboardContext = Pick<StarboardSettings, 'channelId' | 'emoji' | 'threshold'>
 
 // ---------- Scheduled messages and reminders ----------
 

@@ -22,8 +22,6 @@ export const glyphs = {
 export const separators = glyphData.separators
 export const styles = styleData.styles
 export const spectrum = styleData.spectrum
-export type StyleId = (typeof styles)[number]['id']
-
 // Text-like channels: Discord lowercases these and turns spaces into dashes.
 export const textLike = (kind: NameKind) => kind === 'text' || kind === 'announcement' || kind === 'forum'
 

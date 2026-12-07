@@ -19,7 +19,7 @@ This audit covers the Next.js website in `apps/web`. The Discord Gateway worker,
 
 | Group | Routes |
 | --- | --- |
-| Public, indexed | `/`, `/cards`, `/commands`, `/demo`, `/faq`, `/features/music`, `/features/rooms`, `/features/tickets`, `/leaderboard`, `/premium`, `/privacy`, `/status`, `/terms`, and their `/en` equivalents |
+| Public, indexed | `/`, `/cards`, `/commands`, `/faq`, `/features/music`, `/features/rooms`, `/features/tickets`, `/leaderboard`, `/premium`, `/privacy`, `/status`, `/terms`, and their `/en` equivalents |
 | Public entry points, excluded from sitemap | `/dashboard`, `/dashboard/[guildId]`, `/invite/setup`, and their `/en` equivalents |
 | Redirect and transport | `/invite`, `/api/auth/discord`, `/api/auth/callback`, `/api/auth/callback/discord`, `/api/auth/logout`, `/api/dashboard/settings`, `/api/discord/interactions`, `/api/status` |
 | Crawl and visual assets | `/robots.txt`, `/sitemap.xml`, `/social-card`, `/icon.svg` |

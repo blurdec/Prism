@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { receiptText, transact } from '../components/demo/wallet'
+import { receiptText, transact } from '../components/product/wallet'
 
 test('demo receipts render both new translations and older Thai entries', () => {
   assert.equal(receiptText({ th: 'รับรายวัน', en: 'Daily reward' }, 'th'), 'รับรายวัน')

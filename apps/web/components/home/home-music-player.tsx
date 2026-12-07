@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { formatTime } from '@/components/demo/tracks'
+import { formatTime } from '@/components/product/tracks'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize } from '@/lib/i18n'
 
