@@ -161,6 +161,44 @@ const parsers: { [K in SafetyModule]: (value: unknown) => SafetySettings[K] | nu
   },
 }
 
+const rangeLabels: Partial<Record<keyof typeof safetyLimits, string>> = {
+  retentionDays: 'Keep log records for', delayMinutes: 'Delay', threshold: 'Risk score', timeoutMinutes: 'Timeout length',
+  minAccountAgeDays: 'Minimum account age', burstJoins: 'Join burst', burstSeconds: 'Join burst window', lockdownMinutes: 'Lockdown length',
+  warnings: 'Warnings', windowDays: 'Within (days)',
+}
+const rangeFields: Record<SafetyModule, (keyof typeof safetyLimits)[]> = {
+  serverLogs: ['retentionDays'], joinRoles: ['delayMinutes'], immunityRoles: [],
+  raidProtection: ['threshold', 'timeoutMinutes', 'minAccountAgeDays', 'burstJoins', 'burstSeconds', 'lockdownMinutes'],
+  warnEscalation: ['warnings', 'windowDays', 'timeoutMinutes'],
+}
+const listLimits: Partial<Record<SafetyModule, [string, keyof typeof safetyLimits, string][]>> = {
+  serverLogs: [['ignoredChannelIds', 'ignoredChannels', 'ignored channels'], ['ignoredRoleIds', 'ignoredRoles', 'ignored roles']],
+  joinRoles: [['roleIds', 'joinRoles', 'roles to give']],
+  immunityRoles: [['roleIds', 'immunityRoles', 'protected roles']],
+}
+
+/** Why a change was rejected, in words a server admin can act on. Used for the 400 answer of the safety route. */
+export function safetyProblem(value: unknown): string {
+  const reload = 'Prism couldn’t read these settings. Reload the page and try again.'
+  if (!isRecord(value) || !isSafetyModule(value.module) || !isRecord(value.settings)) return reload
+  const name = value.module
+  const settings = value.settings
+  for (const field of rangeFields[name]) {
+    const range = safetyLimits[field] as readonly [number, number]
+    if (field in settings && !inRange(settings[field], range))
+      return `${rangeLabels[field] ?? field} must be a whole number from ${range[0].toLocaleString('en')} to ${range[1].toLocaleString('en')}.`
+  }
+  for (const [key, limit, label] of listLimits[name] ?? []) {
+    const list = settings[key]
+    if (Array.isArray(list) && list.length > (safetyLimits[limit] as number)) return `Choose up to ${safetyLimits[limit]} ${label}.`
+  }
+  if (name === 'joinRoles' && settings.enabled === true && Array.isArray(settings.roleIds) && !settings.roleIds.length)
+    return 'Choose at least one role to give, or turn off Give roles when a member joins.'
+  if (name === 'serverLogs' && settings.channelId === null && isRecord(settings.events) && Object.values(settings.events).some(Boolean))
+    return 'Choose a log channel for the events you turned on, or turn those events off.'
+  return reload
+}
+
 export function isSafetyModule(value: unknown): value is SafetyModule {
   return safetyModules.includes(value as SafetyModule)
 }

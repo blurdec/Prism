@@ -4,6 +4,31 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="dashboard-fixes-2026-12-08"></a>
+
+## 8 ธันวาคม 2026 · แก้ปัญหาแดชบอร์ดจากการไล่ตรวจ 51 แท็บ และ scheduler ของงานตามเวลา
+
+ตรวจด้วย stack ในเครื่อง (`apps/web/scripts/local/`: Postgres 16 + fake Discord + session cookie) ไม่ได้แตะ Production หรือ Discord จริง
+
+| เรื่อง | ก่อน | หลัง | ไฟล์ |
+| --- | --- | --- | --- |
+| งานตามเวลา (giveaway, scheduled/`/remind`, auto delete, shop status, counters, invite pruning, คิว live alerts, YouTube) | ทำงานเฉพาะตอน Member Worker เรียก community-tick ทุกนาที Production ไม่มี Worker จึงไม่ทำงานเลย | GitHub Action เรียกทุก 5 นาที ยืนยันด้วย GitHub OIDC (ไม่มี secret) · รับ `CRON_SECRET` ≥32 ตัวได้ · Worker ยังเรียกทุกนาทีได้เหมือนเดิม · readiness แสดง "Timed jobs every 5 minutes (scheduled GitHub Action)" · `schedulerConfigured` เป็นจริงบน Production | `.github/workflows/community-tick.yml`, `lib/community/scheduler-auth.ts`, `app/api/webhooks/community-tick/route.ts`, `lib/dashboard/readiness.ts`, `lib/notifications/config.ts` |
+| ช่อง member ID | พิมพ์ snowflake เอง 8 จุด | `MemberPicker` ค้นชื่อ (Discord member search, prefix ของ username/nickname) หรือวาง ID/mention · ล้างค่าเมื่อฟอร์ม reset · บล็อก submit ถ้าพิมพ์ชื่อแต่ไม่ได้เลือก · API `GET /api/dashboard/members?guildId&query[&module]` (module = Prism Manager module ของหน้า, ไม่มี = ต้องมี Manage Server) | `components/dashboard/member-picker.tsx`, `lib/dashboard/members.ts`, `app/api/dashboard/members/route.ts` |
+| Safety ตอบ 400 | "Check the highlighted settings" แต่ไม่มีอะไรไฮไลต์ | `safetyProblem()` บอกช่องและวิธีแก้ | `lib/safety/settings.ts`, `app/api/dashboard/safety/route.ts` |
+| รายการยาว (roles/channels) | ถูกตัดที่ ~5 รายการ | >8 รายการมีช่องค้นหา (`useListFilter`) สูงสุด `max-h-80` เลื่อนได้ | `components/dashboard/form-kit.tsx`, `safety-editor.tsx` |
+| Music | Save เปิด/ปิดแล้วแผงคิวไม่เปลี่ยนจนรีโหลด | แผงคิวผูก key กับ `musicEnabled` | `app/(server)/dashboard/[guildId]/page.tsx` |
+| Twitch ที่ยังไม่มี credential | บอกว่าบันทึกได้ แต่ Save ได้ 503 | บอกว่าเพิ่มไม่ได้ ปิด Save บอกตัวแปรที่ต้องตั้ง | `components/dashboard/notification-editor.tsx` |
+| เลย์เอาต์ | ชื่อบัญชีถูกบีบ, Slowmode แคบ | ปุ่ม Sign out แบบไอคอน, grid 2 คอลัมน์ | `dashboard-shell.tsx`, `server-tools-panel.tsx` |
+| Guides → Commands | "อยู่ใน roadmap" ทุกคำสั่ง Beta | อธิบายว่า Beta = ยังไม่ได้ตรวจในเซิร์ฟเวอร์จริง เพิ่ม `/setup` | `components/commands/*` |
+
+| รายการ | ตรวจแบบ | ผล |
+| --- | --- | --- |
+| typecheck, lint, unit 220, integration 134, build | local | PASS |
+| 51 แท็บ × 1440/390px | local Chromium + fake Discord | PASS (200, ไม่มี JS error, ไม่ล้นจอ) |
+| กรอกฟอร์มและกด Save ในแท็บที่แก้ | local Chromium + fake Discord | PASS |
+| Vercel deploy และ scheduled run แรก | Production | ดู README work log |
+| ทดสอบกับ Discord จริง | — | NOT CONFIGURED: ยังไม่ได้ทดสอบ live |
+
 <a id="planned-commands-2026-12-05"></a>
 
 ## 5 ธันวาคม 2026 · คำสั่งที่ค้างในแผน

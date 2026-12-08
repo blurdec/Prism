@@ -8,7 +8,7 @@ import { readRecentAudit, readSafetySettings, recordAudit, saveSafetyModule } fr
 import { lockdownActive, setLockdown } from '@/lib/safety/engine'
 import { authorize, fail, has, json, readGuildContext, type Authorized, type GuildContext } from '@/lib/safety/request'
 import { assignableRoleIssues, describeRoleIssues } from '@/lib/safety/roles'
-import { defaultSafety, parseSafetyChange, safetyLimits, type SafetySettings } from '@/lib/safety/settings'
+import { defaultSafety, parseSafetyChange, safetyLimits, safetyProblem, type SafetySettings } from '@/lib/safety/settings'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -108,11 +108,11 @@ async function validate(auth: Authorized, context: GuildContext, change: NonNull
 
 export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 4096,
-    changes => parseLockdown(changes) || parseSafetyChange(changes) ? null : 'Check the highlighted settings and their limits.')
+    changes => parseLockdown(changes) || parseSafetyChange(changes) ? null : safetyProblem(changes))
   if (auth instanceof Response) return auth
   const lockdown = parseLockdown(auth.changes)
   const change = lockdown ? null : parseSafetyChange(auth.changes)
-  if (!lockdown && !change) return fail(400, 'Check the highlighted settings and their limits.')
+  if (!lockdown && !change) return fail(400, safetyProblem(auth.changes))
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     const context = await readGuildContext(bot, guildId, viewer.id)

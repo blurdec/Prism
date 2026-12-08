@@ -1,12 +1,13 @@
 'use client'
 
-import { discordIdHint } from './form-kit'
+import { MemberPicker } from './member-picker'
 import { useState, type FormEvent } from 'react'
 import { parseResourceChange } from '@/lib/dashboard/resource-changes'
 
 export function ModerationActions({ guildId }: { guildId: string }) {
   const [action, setAction] = useState('timeout')
   const [busy, setBusy] = useState(false)
+  const [target, setTarget] = useState<{ id: string; name: string } | null>(null)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -18,10 +19,11 @@ export function ModerationActions({ guildId }: { guildId: string }) {
       minutes: action === 'timeout' ? Number(input.get('duration')) : 0,
     })
     if (!change || change.kind !== 'moderation') {
-      setResult({ ok: false, message: 'Check the member ID, reason, and duration.' })
+      setResult({ ok: false, message: 'Choose a member, then add a reason and duration.' })
       return
     }
-    if (!window.confirm(`Apply this ${action} action to Discord member ${change.userId}?`)) return
+    const who = target?.id === change.userId ? `${target.name} (${change.userId})` : `Discord member ${change.userId}`
+    if (!window.confirm(`Apply this ${action} action to ${who}?`)) return
     setBusy(true)
     setResult(null)
     try {
@@ -46,10 +48,9 @@ export function ModerationActions({ guildId }: { guildId: string }) {
 
   return <form onSubmit={submit} className="max-w-xl">
     <fieldset className="grid min-w-0 gap-3" disabled={busy}>
-      <label className="grid gap-1 text-sm font-medium">Discord member ID
-        <input name="member" className="field min-h-11 w-full" required inputMode="numeric" pattern="[0-9]{17,20}" maxLength={20} placeholder="e.g. 1100000000000000000" />
-              <span className="muted text-xs font-normal leading-relaxed">{discordIdHint}</span>
-      </label>
+      <MemberPicker guildId={guildId} label="Member" name="member" required
+        onChange={(id, member) => setTarget(member ? { id, name: member.name } : null)}
+        hint="Search by name, or paste the Discord ID of someone who already left to ban them." />
       <label className="grid gap-1 text-sm font-medium">Action
         <select className="field min-h-11 w-full" value={action} onChange={event => { setAction(event.target.value); setResult(null) }}>
           <option value="timeout">Timeout</option><option value="kick">Kick</option><option value="ban">Ban</option>

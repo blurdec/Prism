@@ -104,7 +104,7 @@ export function CommandDirectory() {
       <div className="min-w-0 lg:col-start-2 lg:row-start-2">
         <p aria-live="polite" className="muted mt-4 text-sm">{t(`พบ ${count} จาก ${commands.length} คำสั่ง`, `${count} of ${commands.length} commands`)}</p>
         <p className="muted mt-2 text-sm leading-relaxed">
-          {t('คำสั่งตามพิมพ์เขียวและรูปแบบที่เสนออยู่ในแผนพัฒนา สิทธิ์ที่แสดงอ้างอิงการใช้คำสั่งในเซิร์ฟเวอร์และต้องตรวจตามสิทธิ์จริงในแต่ละห้อง', 'Specified and proposed commands are still on the roadmap. The permissions shown are for server use and can vary by channel.')}
+          {t('ทุกคำสั่งในรายการนี้ใช้ได้ใน Discord เมื่อเปิดโมดูลของคำสั่งนั้น ป้าย Beta หมายถึงยังไม่ได้ทดสอบในเซิร์ฟเวอร์จริง สิทธิ์ที่แสดงเป็นสิทธิ์ระดับเซิร์ฟเวอร์และอาจต่างกันในแต่ละห้อง', 'Every command listed here works in Discord once its module is on. Beta means it has not yet been checked in a live server. The permissions shown are for server use and can vary by channel.')}
         </p>
 
         {count === 0 ? (

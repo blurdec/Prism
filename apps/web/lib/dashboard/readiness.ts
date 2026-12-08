@@ -116,6 +116,11 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
       : state === 'stale' ? 'The last Worker report is older than 3 minutes.' : 'The Worker reports it is disconnected from Discord.'
     return { label: 'Member Worker online', state: 'fail', fix: `${reason} Start the Member Worker so ${purpose}.` }
   }
+  // Timed jobs run every minute while the Member Worker is online and every 5 minutes from the scheduled GitHub Action
+  // (.github/workflows/community-tick.yml) otherwise, so an offline worker only slows them down.
+  const timedJobs = (): ReadinessCheck => platform.memberWorker === 'online'
+    ? { label: 'Timed jobs every minute (Member Worker)', state: 'pass' }
+    : { label: 'Timed jobs every 5 minutes (scheduled GitHub Action)', state: 'pass' }
   const interactions = (): ReadinessCheck => {
     switch (platform.interactions) {
       case 'ok': return { label: 'Interactions endpoint', state: 'pass' }
@@ -258,11 +263,11 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     intent('messageContent', 'Message Content Intent', false),
   ])
   add('scheduled', 'Scheduled messages & reminders', 'scheduled', !!community?.reminders.enabled, [
-    worker('scheduled messages are sent on time'), interactions(), database(),
+    timedJobs(), interactions(), database(),
   ])
   const rules = community?.autoDelete.rules ?? []
   add('auto-delete', 'Auto delete', 'auto-delete', rules.length > 0, [
-    worker('old messages are removed'),
+    timedJobs(),
     ...rules.flatMap(rule => channel(rule.channelId, 'Auto delete', [0, 5, 15], ['VIEW_CHANNEL', 'READ_MESSAGE_HISTORY', 'MANAGE_MESSAGES'])),
   ])
   const managers = community?.staff.managers ?? []

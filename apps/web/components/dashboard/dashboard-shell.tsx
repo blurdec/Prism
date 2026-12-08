@@ -22,7 +22,9 @@ export function DashboardShell({ data, locale, guildPage, children }: { data: Da
 
 const accountAction = "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-zinc-400 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-300"
 
-export function DashboardAccount({ viewer, locale }: { viewer: DashboardIdentity; locale: Locale }) {
+// compact: the narrow sidebar, where Sign out shows only its icon so the account name stays readable.
+export function DashboardAccount({ viewer, locale, compact }: { viewer: DashboardIdentity; locale: Locale; compact?: boolean }) {
+  const signOut = localize(locale, 'ออกจากระบบ', 'Sign out')
   return (
     <form method="post" action={localizePath('/api/auth/logout', locale)} className="flex min-w-0 items-center gap-2">
       <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-white/[.06] text-zinc-400" aria-hidden>
@@ -30,8 +32,8 @@ export function DashboardAccount({ viewer, locale }: { viewer: DashboardIdentity
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={viewer.name}>{viewer.name}</span>
       <LanguageToggle className={`min-w-11 justify-center ${accountAction}`} />
-      <button type="submit" className={accountAction}>
-        <LogOut aria-hidden size={15} /> {localize(locale, 'ออกจากระบบ', 'Sign out')}
+      <button type="submit" className={`${accountAction}${compact ? ' min-w-11 justify-center' : ''}`} title={compact ? signOut : undefined}>
+        <LogOut aria-hidden size={15} /> {compact ? <span className="sr-only">{signOut}</span> : signOut}
       </button>
     </form>
   )

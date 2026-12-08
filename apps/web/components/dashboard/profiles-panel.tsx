@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { isUnicodeEmoji, toolLimits, type Facet, type ProfileSettings } from '@/lib/community/settings'
 import { LoadState, Notice, NumberField, SaveButton, SelectField, TextField, Toggle, errorText, number, send, shortId, useDashboardData, useModuleSave, type Result, EmptyState } from './form-kit'
+import { MemberPicker } from './member-picker'
 
 type Loaded = { settings: ProfileSettings; holders: Record<string, number>; lightEnabled: boolean }
 const endpoint = '/api/dashboard/profiles'
@@ -75,9 +76,8 @@ export function ProfilesPanel({ guildId }: { guildId: string }) {
       {saved.length === 0 ? <p className="muted text-sm">Save at least one Facet first.</p> : <>
         <SelectField label="Facet" value={award.facetId || null} empty="Choose a Facet" options={saved.map(facet => ({ id: facet.id, label: `${facet.emoji} ${facet.name}`.trim() }))}
           onChange={facetId => setAward({ ...award, facetId: facetId ?? '' })} />
-        <label className="grid gap-1 text-sm font-medium">Member ID
-          <input className="field min-h-11 w-full" inputMode="numeric" pattern="\d{17,20}" required value={award.userId} onChange={event => setAward({ ...award, userId: event.target.value })} />
-        </label>
+        <MemberPicker guildId={guildId} module="profiles" label="Member" required value={award.userId}
+          onChange={userId => setAward(current => ({ ...current, userId }))} />
         {awardResult && <Notice tone={awardResult.tone}>{awardResult.text}</Notice>}
         <div className="flex flex-wrap gap-2">
           <SaveButton busy={awarding} label="Award" disabled={!award.facetId} />

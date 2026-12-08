@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { toolLimits, type ShardSettings } from '@/lib/community/settings'
 import { LoadState, Notice, NumberField, SaveButton, Stats, TextField, Toggle, dateFormat, errorText, newRequestId, number, send, useDashboardData, useModuleSave, type Result, EmptyState } from './form-kit'
+import { MemberPicker } from './member-picker'
 
 type Transaction = { id: string; userId: string | null; type: string; amount: string; balanceAfter: string | null; actorId: string | null; createdAt: string }
 type Loaded = {
@@ -80,10 +81,8 @@ export function ShardsPanel({ guildId }: { guildId: string }) {
 
     <form onSubmit={submitAdjust} className="grid max-w-2xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="shards-adjust">
       <h3 id="shards-adjust" className="text-base font-semibold">Give or remove Shards</h3>
-      <label className="grid gap-1 text-sm font-medium">Member ID
-        <input className="field min-h-11 w-full" inputMode="numeric" pattern="\d{17,20}" required value={adjust.userId}
-          onChange={event => setAdjust({ ...adjust, userId: event.target.value, requestId: '' })} />
-      </label>
+      <MemberPicker guildId={guildId} module="shards" label="Member" required value={adjust.userId}
+        onChange={userId => setAdjust(current => ({ ...current, userId, requestId: '' }))} />
       <NumberField label="Amount" value={adjust.amount} range={toolLimits.adjust} suffix="Shards" hint="Use a negative number, such as -50, to take Shards away." onChange={amount => setAdjust({ ...adjust, amount, requestId: '' })} />
       <TextField label="Reason" example="Event prize, 12 Dec" hint="Stored in the activity log." value={adjust.reason} max={toolLimits.reason} onChange={reason => setAdjust({ ...adjust, reason, requestId: '' })} />
       {adjustResult && <Notice tone={adjustResult.tone}>{adjustResult.text}</Notice>}
@@ -93,9 +92,8 @@ export function ShardsPanel({ guildId }: { guildId: string }) {
     <section className="grid gap-3" aria-labelledby="shards-history">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h3 id="shards-history" className="text-base font-semibold">History</h3>
-        <label className="grid gap-1 text-sm">Filter by member ID
-          <input className="field min-h-11 w-56" inputMode="numeric" value={filter} onChange={event => { setFilter(event.target.value.trim()); setPage(1) }} />
-        </label>
+        <MemberPicker guildId={guildId} module="shards" label="Filter by member" placeholder="Any member" className="w-full sm:w-72" value={filter}
+          onChange={userId => { setFilter(userId); setPage(1) }} />
       </div>
       {data.history.transactions.length === 0 ? <EmptyState title="No transactions yet" reason="No member has earned or spent Shards here so far." action="Members earn Shards with /daily and /work once the economy is on." /> :
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">

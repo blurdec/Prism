@@ -160,6 +160,18 @@ test('relay answers message events and giveaway checks safely without the databa
   invalidHealth.headers.set('Authorization', 'Bearer wrong')
   assert.equal((await tick(invalidHealth)).status, 401)
   assert.equal((await tick(post('/api/webhooks/community-tick', {}))).status, 502, 'database unavailable is reported for a retry')
+
+  // The scheduled GitHub Action calls the same jobs with CRON_SECRET; it can't report worker health.
+  const cron = 'c'.repeat(40)
+  t.after(() => { delete process.env.CRON_SECRET })
+  process.env.CRON_SECRET = 'short-secret'
+  assert.equal((await tick(post('/api/webhooks/community-tick', {}, 'short-secret'))).status, 401, 'a secret under 32 characters is never accepted')
+  process.env.CRON_SECRET = cron
+  assert.equal((await tick(post('/api/webhooks/community-tick', {}, 'wrong'.repeat(10)))).status, 401)
+  const scheduled = post('/api/webhooks/community-tick', {}, cron)
+  scheduled.headers.set('x-prism-member-gateway', 'invalid')
+  assert.equal((await tick(scheduled)).status, 502, 'the gateway header is ignored for the scheduler and the jobs run')
+  assert.equal((await tick(post('/api/webhooks/community-tick', {}))).status, 502, 'the worker token still works')
 })
 
 

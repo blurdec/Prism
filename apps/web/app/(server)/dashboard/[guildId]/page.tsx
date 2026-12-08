@@ -332,7 +332,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         <nav className={styles.guildNav} aria-label="Dashboard sections">
           {navigation}
         </nav>
-        {account && <div className={styles.sidebarAccount}>{account}</div>}
+        {!preview && <div className={styles.sidebarAccount}><DashboardAccount viewer={data.viewer} locale={locale} compact /></div>}
       </aside>
       <main id="main-content" tabIndex={-1} className={styles.workspaceContent}>
         <header className={styles.pageHeader}>
@@ -531,8 +531,8 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {(active.id === 'starboard' || active.id === 'scheduled' || active.id === 'auto-delete') && <GuildSection primary id={active.id} title={active.label}
           description={{
             starboard: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.',
-            scheduled: 'Post a message later or on a repeat, and let members set reminders with /remind. Requires the Member Worker tick.',
-            'auto-delete': 'Delete messages after a set time in chosen channels, and set slowmode. Auto delete requires the Member Worker tick.',
+            scheduled: 'Post a message later or on a repeat, and let members set reminders with /remind. Prism sends what is due every few minutes.',
+            'auto-delete': 'Delete messages after a set time in chosen channels, and set slowmode. Auto delete runs every few minutes.',
           }[active.id]}>
           {!preview && <ServerToolsPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
@@ -557,7 +557,8 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           settings ? <GuildSection primary id={active.id} title={active.label}
             description="Turn music on or off, control the live queue and keep saved playlists. Voice playback requires the Music Worker.">
             <GuildSettings key={selectedGuild.id + ':music'} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
-            {!preview && <MusicControlsPanel key={selectedGuild.id + ':music-controls'} guildId={selectedGuild.id} />}
+            {/* Keyed on the saved switch: turning music on above refreshes the page, and the queue reloads with it. */}
+            {!preview && <MusicControlsPanel key={`${selectedGuild.id}:music-controls:${settings.musicEnabled}`} guildId={selectedGuild.id} />}
             <Link className="button" href="/docs/music">Read the setup guide</Link>
           </GuildSection> : <DashboardNotice title={active.label}><p>Prism hasn’t loaded settings for this server yet.</p>
             <Link href="/docs/music" className="mt-3 inline-block text-indigo-200 underline">Check setup and availability</Link>

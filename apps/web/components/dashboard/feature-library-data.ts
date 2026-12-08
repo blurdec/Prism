@@ -50,7 +50,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Live alerts', description: 'Track Twitch, YouTube and TikTok accounts in one place, with custom messages, destinations and delivery status. YouTube accounts can also announce new uploads (not streams or premieres). Send test posts the saved alert once, labelled [TEST], without a live event.', state: 'setup', view: 'notifications' },
     { title: 'Announcement embeds', description: 'Compose, preview, and post an embed, or reuse custom server templates in the same editor.', state: 'setup', view: 'embeds' },
     { title: 'Shop status', description: 'Rename a channel on a weekly schedule with the shared 10-minute cooldown. Requires the Member Worker.', state: 'setup', view: 'shop-status' },
-    { title: 'Scheduled messages & reminders', description: 'Post a message once, daily or weekly, and let members set reminders with /remind. Requires the Member Worker tick.', state: 'setup', view: 'scheduled' },
+    { title: 'Scheduled messages & reminders', description: 'Post a message once, daily or weekly, and let members set reminders with /remind. Prism sends what is due every few minutes.', state: 'setup', view: 'scheduled' },
   ] },
   { title: 'Music & server tools', features: [
     { title: 'Music', description: 'Turn music on, control the live queue (pause, skip, remove, add) and play saved playlists from the dashboard. Playback needs the Lavalink Music Worker.', state: 'setup', view: 'music' },
@@ -60,7 +60,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Apply room templates', description: 'Server setup: pick a template and name style, preview and edit names, run a dry run, then create only what is missing. Needs a live test-server check before it is marked available.', state: 'setup', view: 'server-setup' },
     { title: 'Chambers', description: 'Joining a lobby voice channel creates a private voice room for that member, removed when empty. Requires the Member Worker.', state: 'setup', view: 'chambers' },
     { title: 'Starboard', description: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.', state: 'setup', view: 'starboard' },
-    { title: 'Auto delete & slowmode', description: 'Delete messages after a set time in chosen channels and set slowmode. Auto delete requires the Member Worker tick.', state: 'setup', view: 'auto-delete' },
+    { title: 'Auto delete & slowmode', description: 'Delete messages after a set time in chosen channels and set slowmode. Auto delete runs every few minutes.', state: 'setup', view: 'auto-delete' },
   ] },
   { title: 'Support & progression', features: [
     { title: 'Tickets & transcripts', description: 'Configure private tickets, publish the panel, review open tickets and open retained transcripts. Staff can reopen a closed ticket, and members rate the help 1–5 by DM after it closes.', state: 'setup', view: 'tickets' },

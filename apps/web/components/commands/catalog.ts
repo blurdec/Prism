@@ -79,6 +79,13 @@ export const commands: Command[] = [
       'Turn on in Dashboard → Music. Needs the Music Worker with PRISM_MUSIC_DATABASE_URL set.'),
     cooldown: copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง ตอบกลับภายใน ~2 วินาทีเมื่อ Worker ออนไลน์', 'No command-specific cooldown. Replies in about 2 seconds when the worker is online.'),
   })),
+  {
+    category: 'music', status: 'beta', name: '/setup', example: '/setup',
+    description: copy('สร้างห้องเพลงของ Prism และโพสต์แผงควบคุมเพลง', 'Create the Prism Music rooms and post the music control panel.'),
+    bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS', 'SEND_MESSAGES', 'EMBED_LINKS', 'READ_MESSAGE_HISTORY'], actor: ['MANAGE_CHANNELS'],
+    condition: copy('ขึ้นพร้อมคำสั่งเพลงเมื่อเปิดที่แดชบอร์ด → Music', 'Added with the music commands when Dashboard → Music is on.'),
+    cooldown: copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง รันซ้ำได้โดยไม่สร้างห้องซ้ำ', 'No command-specific cooldown. Running it again does not create duplicate rooms.'),
+  },
   ...(['help', 'ping'] as const).map((name): Command => ({
     category: 'admin', name: `/${name}`, example: `/${name}`, status: 'beta', bot: [],
     description: name === 'help' ? copy('ดูรายการคำสั่งบอท', 'Show the Prism command list.') : copy('ตรวจการตอบสนอง', 'Check whether Prism is responding.'),
@@ -173,7 +180,7 @@ export const commands: Command[] = [
     condition: {
       profiles: copy('เปิดได้ที่แดชบอร์ด → Profiles & Facets', 'Turn on in Dashboard → Profiles & Facets.'),
       chambers: copy('เปิดได้ที่แดชบอร์ด → Chambers ต้องเป็นเจ้าของห้อง และต้องใช้ Member Worker เพื่อสร้างห้อง', 'Turn on in Dashboard → Chambers. You must own the Chamber; creating Chambers needs the Member Worker.'),
-      reminders: copy('เปิดได้ที่แดชบอร์ด → Scheduled messages & reminders การส่งเตือนต้องใช้ Member Worker', 'Turn on in Dashboard → Scheduled messages & reminders. Delivery needs the Member Worker tick.'),
+      reminders: copy('เปิดได้ที่แดชบอร์ด → Scheduled messages & reminders ส่งเตือนภายในไม่กี่นาทีหลังถึงเวลา', 'Turn on in Dashboard → Scheduled messages & reminders. Reminders arrive within a few minutes of the time set.'),
     }[module],
     cooldown: name === '/voice name' ? copy('เปลี่ยนชื่อได้ 1 ครั้งทุก 10 นาที', 'One rename every 10 minutes.') : copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง', 'No command-specific cooldown.'),
   })),

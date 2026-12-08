@@ -221,7 +221,7 @@ async function route(method, path, query, body, auth) {
     if (sub.startsWith('/members') && method === 'GET' && (sub === '/members' || sub === '/members/search')) {
       const q = (query.get('query') ?? '').toLowerCase()
       const limit = Number(query.get('limit') ?? 1)
-      return [200, [...members.values()].filter(mm => !q || mm.user.username.toLowerCase().startsWith(q)).slice(0, limit)]
+      return [200, [...members.values()].filter(mm => !q || [mm.user.username, mm.user.global_name, mm.nick].some(name => name?.toLowerCase().startsWith(q))).slice(0, limit)]
     }
     if (sub === '/members/@me' && method === 'PATCH') { Object.assign(members.get(ids.app), body); return [200, members.get(ids.app)] }
     if ((x = sub.match(/^\/members\/(\d+)$/))) {

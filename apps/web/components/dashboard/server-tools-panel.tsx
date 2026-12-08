@@ -116,7 +116,6 @@ function ScheduledPanel({ guildId }: { guildId: string }) {
   const active = data.messages.filter(row => row.status === 'scheduled').length
   const channelName = (id: string) => data.channels.find(channel => channel.id === id)?.name ?? id
   return <div className="min-w-0 space-y-6">
-    {!data.relayConfigured && <Notice tone="warn">{relayNote}</Notice>}
     <form onSubmit={create} className="grid max-w-2xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="schedule-new">
       <h3 id="schedule-new" className="text-base font-semibold">Schedule a message <span className="muted text-sm font-normal">({active}/{data.limit})</span></h3>
       <SelectField label="Channel" value={form.channelId || null} empty="Choose a channel" onChange={channelId => setForm({ ...form, channelId: channelId ?? '', requestId: '' })}
@@ -198,12 +197,11 @@ function AutoDeletePanel({ guildId }: { guildId: string }) {
   }
 
   return <div className="min-w-0 space-y-6">
-    {!data.relayConfigured && <Notice tone="warn">{relayNote}</Notice>}
     {!canDelete && <Notice tone="warn">Your account and Prism both need Manage Messages to auto delete messages.</Notice>}
     <form onSubmit={event => { event.preventDefault(); void saver.save(settings) }} className="grid max-w-2xl gap-3">
       <h3 className="text-base font-semibold">Auto delete <span className="muted text-sm font-normal">({rules.length}/{data.limits.rules})</span></h3>
-      <p className="muted text-sm">About once a minute Prism deletes messages older than the time you choose. Messages older than 14 days are removed a few at a time.</p>
-      {rules.map((rule, index) => <div key={rule.id} className="grid gap-3 rounded-lg border border-white/10 p-3 sm:grid-cols-[1fr_10rem] sm:items-end">
+      <p className="muted text-sm">Every few minutes Prism deletes messages older than the time you choose. Messages older than 14 days are removed a few at a time.</p>
+      {rules.map((rule, index) => <div key={rule.id} className="grid gap-3 rounded-lg border border-white/10 p-3 sm:grid-cols-2 sm:items-start">
         <SelectField label="Channel" value={rule.channelId} empty="Choose a channel" onChange={channelId => channelId && setRules(rules.map((item, position) => position === index ? { ...item, channelId } : item))}
           options={data.channels.map(channel => ({ id: channel.id, label: channelLabel(channel), disabled: rules.some((item, position) => position !== index && item.channelId === channel.id) }))} />
         <NumberField label="Delete after" value={rule.afterMinutes} range={data.limits.minutes} suffix="minutes" onChange={afterMinutes => setRules(rules.map((item, position) => position === index ? { ...item, afterMinutes } : item))} />
@@ -219,7 +217,7 @@ function AutoDeletePanel({ guildId }: { guildId: string }) {
     </form>
     <form onSubmit={applySlowmode} className="grid max-w-2xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="slowmode">
       <h3 id="slowmode" className="text-base font-semibold">Slowmode</h3>
-      <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+      <div className="grid gap-3 sm:grid-cols-2 sm:items-start">
         <SelectField label="Channel" value={slow.channelId || null} empty="Choose a channel" onChange={channelId => {
           const channel = data.channels.find(item => item.id === channelId)
           setSlow({ channelId: channelId ?? '', seconds: channel?.slowmode ?? 0 })

@@ -58,8 +58,9 @@ for (const view of views) {
   for (const field of await main.locator('input[type=text]:visible, input:not([type]):visible, textarea:visible').all()) {
     if ((await field.inputValue()) !== '' || !(await field.isEditable())) continue
     const placeholder = (await field.getAttribute('placeholder')) ?? ''
-    if (/search|find|filter|any member|any moderator|account id/i.test(placeholder)) continue
-    const sample = /^e\.g\. 1\d{16,19}$/.test(placeholder) ? memberId : placeholder.replace(/^e\.g\.\s*/, '').trim()
+    if (/search|find|filter|any member|any moderator|anyone|account id/i.test(placeholder)) continue
+    // Member pickers (role=combobox) take a pasted member ID.
+    const sample = /^e\.g\. 1\d{16,19}$/.test(placeholder) || await field.getAttribute('role') === 'combobox' ? memberId : placeholder.replace(/^e\.g\.\s*/, '').trim()
     if (sample) await field.fill(sample).catch(() => {})
   }
   await tab.waitForTimeout(300)

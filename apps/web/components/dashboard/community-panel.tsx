@@ -153,7 +153,7 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
       </div>
       <SelectField label="Required role (optional)" value={giveaway.requiredRoleId} empty="Anyone can enter" onChange={requiredRoleId => setGiveaway({ ...giveaway, requiredRoleId })}
         options={data.roles.map(role => ({ id: role.id, label: role.name }))} />
-      <p className="muted text-xs">Each member can enter once. Winners are drawn automatically when the Member Worker is running, or with End now below. Each draw happens only once.</p>
+      <p className="muted text-xs">Each member can enter once. Winners are drawn automatically within a few minutes of the end time, or right away with End now below. Each draw happens only once.</p>
       {feedback}
       <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || !!blocked}>{busy ? 'Posting…' : 'Start giveaway'}</button>
     </form>

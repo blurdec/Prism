@@ -5,7 +5,7 @@ import { handleJoin, handleSafetyEvent, lockdownActive, type AuditEntry, type Sa
 import { logMessagePayload, parseSafetyEvent, shouldLog } from '../lib/safety/events'
 import { scoreJoin, snowflakeTime } from '../lib/safety/risk'
 import { assignableRoleIssues, dangerousRolePermissions, isImmune } from '../lib/safety/roles'
-import { defaultSafety, parseSafetyChange, readSafety, type SafetySettings } from '../lib/safety/settings'
+import { defaultSafety, parseSafetyChange, readSafety, safetyProblem, type SafetySettings } from '../lib/safety/settings'
 import { roleList } from '../lib/dashboard/role-hierarchy'
 
 const guildId = '1100000000000000002'
@@ -306,4 +306,20 @@ test('auto roles wait for Membership Screening and keep a held high-risk join he
   const held = fakeDiscord()
   await handleSafetyEvent(deps(settings, held.discord, 1, true).value, guildId, { kind: 'autorole', id: 'p3', userId: oldUser })
   assert.equal(held.calls.length, 0)
+})
+
+test('a rejected safety change says what to fix instead of a generic error', () => {
+  const join = { ...defaultSafety().joinRoles, enabled: true }
+  assert.equal(safetyProblem({ module: 'joinRoles', settings: join }), 'Choose at least one role to give, or turn off Give roles when a member joins.')
+  const logs = { ...defaultSafety().serverLogs, events: { messages: true, members: false, roles: false, channels: false } }
+  assert.match(safetyProblem({ module: 'serverLogs', settings: logs }), /Choose a log channel/)
+  assert.equal(safetyProblem({ module: 'raidProtection', settings: { ...defaultSafety().raidProtection, threshold: 5 } }),
+    'Risk score must be a whole number from 10 to 100.')
+  assert.equal(safetyProblem({ module: 'warnEscalation', settings: { ...defaultSafety().warnEscalation, timeoutMinutes: 50_000 } }),
+    'Timeout length must be a whole number from 1 to 40,320.')
+  assert.equal(safetyProblem({ module: 'immunityRoles', settings: { roleIds: Array.from({ length: 21 }, (_, i) => String(1400000000000000000n + BigInt(i))) } }),
+    'Choose up to 20 protected roles.')
+  assert.match(safetyProblem({ module: 'nope', settings: {} }), /Reload the page/)
+  // Valid input never reaches safetyProblem, but if it did the answer is still safe to show.
+  assert.ok(parseSafetyChange({ module: 'joinRoles', settings: defaultSafety().joinRoles }))
 })

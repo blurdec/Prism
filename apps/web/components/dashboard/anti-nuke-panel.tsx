@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { antiNukeActions, toolLimits, type AntiNukeAction, type AntiNukeSettings } from '@/lib/community/settings'
 import { Checklist, LoadState, Notice, NumberField, SaveButton, SelectField, Toggle, channelLabel, dateFormat, useDashboardData, useModuleSave, type PickerChannel, EmptyState } from './form-kit'
+import { MemberPicker } from './member-picker'
 
 type Loaded = {
   settings: AntiNukeSettings; databaseAvailable: boolean; channels: PickerChannel[]; relayConfigured: boolean; canEdit: boolean
@@ -52,8 +53,8 @@ export function AntiNukePanel({ guildId }: { guildId: string }) {
           <span className="font-mono text-xs">{id}</span>
           <button type="button" className="button min-h-11" onClick={() => update({ trustedUserIds: settings.trustedUserIds.filter(item => item !== id) })}>Remove</button>
         </div>)}
-        <div className="flex flex-wrap gap-2">
-          <input className="field min-h-11 w-56" inputMode="numeric" placeholder="Account ID" value={trusted} onChange={event => setTrusted(event.target.value.trim())} />
+        <div className="flex flex-wrap items-end gap-2">
+          <MemberPicker guildId={guildId} label="Add a trusted account" className="w-full sm:w-80" value={trusted} onChange={setTrusted} />
           <button type="button" className="button min-h-11" disabled={!/^\d{17,20}$/.test(trusted) || settings.trustedUserIds.includes(trusted) || settings.trustedUserIds.length >= toolLimits.trusted}
             onClick={() => { update({ trustedUserIds: [...settings.trustedUserIds, trusted] }); setTrusted('') }}>Add</button>
         </div>

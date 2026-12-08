@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { EmptyState, Notice, NumberField, Toggle } from './form-kit'
+import { Checklist, EmptyState, Notice, NumberField, Toggle, useListFilter } from './form-kit'
 import { roleIssueText, type RoleIssue } from '@/lib/safety/roles'
 import { riskFactorLabels, type RiskFactor } from '@/lib/safety/risk'
 import {
@@ -25,11 +25,15 @@ const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyl
 function RoleChecklist({ roles, selected, onChange, limit, disableIssue, legend }: {
   roles: Role[]; selected: string[]; onChange: (ids: string[]) => void; limit: number; disableIssue?: boolean; legend: string
 }) {
+  // Roles Prism can give come first, so they aren't hidden below the ones it can't.
+  const ordered = disableIssue ? [...roles.filter(role => !role.assignIssue), ...roles.filter(role => role.assignIssue)] : roles
+  const { box, shown } = useListFilter(ordered, role => role.name, 'roles')
   return <fieldset className="grid gap-2">
     <legend className="text-sm font-medium">{legend} <span className="muted font-normal">({selected.length}/{limit})</span></legend>
-    <div className="max-h-64 overflow-y-auto rounded-[15px] border border-white/10 p-2">
+    {box}
+    <div className="max-h-80 overflow-y-auto rounded-[15px] border border-white/10 p-2">
       {roles.length === 0 && <p className="muted p-2 text-sm">No roles in this server yet. Create one in Discord (Server Settings → Roles), then reload.</p>}
-      {roles.map(role => {
+      {shown.map(role => {
         const checked = selected.includes(role.id)
         const blocked = disableIssue && role.assignIssue && !checked
         return <label key={role.id} className="flex min-h-11 items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-white/5">
@@ -183,18 +187,9 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
             onChange={value => update('serverLogs', { events: { ...logs.events, [key]: value } })}
             hint={key === 'messages' ? 'Message text appears only when the worker has Message Content enabled. Prism never stores it.' : undefined} />)}
         </fieldset>
-        <fieldset className="grid gap-2"><legend className="text-sm font-medium">Ignored channels <span className="muted font-normal">({logs.ignoredChannelIds.length}/{safetyLimits.ignoredChannels})</span></legend>
-          <div className="max-h-56 overflow-y-auto rounded-[15px] border border-white/10 p-2">
-            {data.channels.filter(channel => channel.type !== 2).map(channel => {
-              const checked = logs.ignoredChannelIds.includes(channel.id)
-              return <label key={channel.id} className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm hover:bg-white/5">
-                <input type="checkbox" className="size-4" checked={checked} disabled={!checked && logs.ignoredChannelIds.length >= safetyLimits.ignoredChannels}
-                  onChange={event => update('serverLogs', { ignoredChannelIds: event.target.checked ? [...logs.ignoredChannelIds, channel.id] : logs.ignoredChannelIds.filter(id => id !== channel.id) })} />
-                <span className="min-w-0 break-words">{channel.type === 4 ? 'Category · ' : '#'}{channel.name}</span>
-              </label>
-            })}
-          </div>
-        </fieldset>
+        <Checklist legend="Ignored channels" limit={safetyLimits.ignoredChannels} selected={logs.ignoredChannelIds}
+          items={data.channels.filter(channel => channel.type !== 2).map(channel => ({ id: channel.id, label: (channel.type === 4 ? 'Category · ' : '#') + channel.name }))}
+          onChange={ids => update('serverLogs', { ignoredChannelIds: ids })} />
         <RoleChecklist legend="Ignored roles" roles={data.roles} selected={logs.ignoredRoleIds} limit={safetyLimits.ignoredRoles}
           onChange={ids => update('serverLogs', { ignoredRoleIds: ids })} />
         <NumberField label="Keep log records for" value={logs.retentionDays} range={safetyLimits.retentionDays} suffix="days"

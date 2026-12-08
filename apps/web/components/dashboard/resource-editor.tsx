@@ -1,6 +1,6 @@
 'use client'
 
-import { discordIdHint } from './form-kit'
+import { MemberPicker } from './member-picker'
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
@@ -148,10 +148,7 @@ export function ResourceEditor(props: Props) {
               <span className="muted text-xs font-normal leading-relaxed">{kind === 'role-position' ? '1 is just above @everyone. Higher numbers sit higher in the list, but never above Prism’s own top role.' : '0 is the top of its category.'}</span>
             </label>}
             {kind === 'role-member' && <>
-              <label className="grid gap-1 text-sm font-medium">Discord member ID
-                <input className="field min-h-11 w-full" name="userId" inputMode="numeric" pattern="[0-9]{17,20}" required placeholder="e.g. 1100000000000000000" />
-              <span className="muted text-xs font-normal leading-relaxed">{discordIdHint}</span>
-              </label>
+              <MemberPicker guildId={props.guildId} label="Member" name="userId" required />
               <label className="grid gap-1 text-sm font-medium">Membership
                 <select name="grant" className="field min-h-11 w-full"><option value="grant">Assign role</option><option value="remove">Remove role</option></select>
               </label>

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Notice } from './form-kit'
+import { MemberPicker } from './member-picker'
 import { auditEventLabel } from './guild-details'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { activityGroups, parseActivityFilters, type ActivityQuery } from '@/lib/dashboard/activity-filters'
@@ -34,9 +35,7 @@ export async function ActivityLog({ guildId, serverPath, query }: { guildId: str
           {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
         </select>
       </label>
-      <label className="grid min-w-0 gap-1 text-sm">Actor Discord ID
-        <input className="field min-h-11 w-full" name="actor" defaultValue={current.actorId ?? ''} inputMode="numeric" pattern="[1-9][0-9]{0,19}" maxLength={20} />
-      </label>
+      <MemberPicker key={current.actorId ?? ''} guildId={guildId} label="Done by" name="actor" defaultValue={current.actorId ?? ''} placeholder="Anyone" />
       <div className="flex flex-wrap gap-2 sm:col-span-3">
         <button className="button button-primary min-h-11" type="submit">Apply filters</button>
         <Link className="button min-h-11" href={root}>Clear filters</Link>

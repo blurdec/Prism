@@ -107,6 +107,8 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   const [testState, setTestState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [providerReady, setProviderReady] = useState(true)
   const [retry, setRetry] = useState(0)
+  // A new Twitch account needs Twitch's API to find the broadcaster, so it can't be saved until Twitch is connected.
+  const twitchBlocked = !preview && platform === 'twitch' && !providerReady
 
   useEffect(() => {
     if (preview) {
@@ -350,8 +352,10 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
       {!preview && state === 'ready' && accounts.length === 0 && <div className="xl:col-span-2"><EmptyState
         title={t(`ยังไม่ได้ติดตามบัญชี ${platformNames[platform]}`, `No ${platformNames[platform]} accounts yet`)}
         reason={providerReady ? t('ยังไม่มีบัญชีที่ตั้งแจ้งเตือนไว้สำหรับแพลตฟอร์มนี้', 'Nothing is set up to post alerts for this platform.')
+          : twitchBlocked ? t('Prism ยังไม่ได้เชื่อมกับ Twitch จึงยังเพิ่มบัญชี Twitch ไม่ได้', 'Prism isn’t connected to Twitch yet, so Twitch accounts can’t be added.')
           : t('เจ้าของบอทยังไม่ได้ตั้ง credential ของแพลตฟอร์มนี้ จึงบันทึกได้แต่ยังเปิดแจ้งเตือนไม่ได้', 'The bot owner hasn’t set up this platform’s credentials, so alerts can be saved but not switched on yet.')}
-        action={t('กรอกบัญชีและเลือกห้องด้านล่าง แล้วกดบันทึก', 'Enter the account and choose a channel below, then save.')} /></div>}
+        action={twitchBlocked ? t('ใช้ YouTube หรือ TikTok ไปก่อน หรือให้เจ้าของบอทเชื่อม Twitch', 'Use YouTube or TikTok for now, or ask the bot owner to connect Twitch.')
+          : t('กรอกบัญชีและเลือกห้องด้านล่าง แล้วกดบันทึก', 'Enter the account and choose a channel below, then save.')} /></div>}
       <form ref={editor} tabIndex={-1} className="panel min-w-0 space-y-4" onSubmit={save}>
         <div>
           <h3 className="text-base font-semibold">{t('แก้ไขข้อความแจ้งเตือน', 'Edit notification')}</h3>
@@ -429,7 +433,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
                 <span className="muted block text-xs font-normal">{t('โพสต์ข้อความ “อัปโหลดวิดีโอใหม่” ในห้องเดียวกัน ตรวจทุก 30 นาที ไม่รวมไลฟ์และพรีเมียร์', 'Posts a “New video” message in the same channel. Checked every 30 minutes; streams and premieres are excluded.')}</span></span>
             </label>}
           </div>
-          <button className="button button-primary" type="submit"><Save size={16} aria-hidden="true" />
+          <button className="button button-primary" type="submit" disabled={twitchBlocked && !selected}><Save size={16} aria-hidden="true" />
             {state === 'saving' ? t('กำลังบันทึก', 'Saving') : preview ? t('บันทึกแบบร่าง', 'Save draft') : t('บันทึกการแจ้งเตือน', 'Save alert')}
           </button>
         </fieldset>
@@ -437,8 +441,8 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           {platform === 'tiktok'
             ? t('TikTok LIVE ต้องตั้งค่าตัวเชื่อมต่อที่ได้รับอนุญาตก่อนเปิดแจ้งเตือน', 'TikTok LIVE needs an authorized connector before you can enable alerts.')
             : platform === 'youtube'
-              ? t('YouTube ต้องตั้งค่า Data API และงานตรวจตามเวลาก่อนเปิดแจ้งเตือน', 'YouTube needs a Data API key and a scheduled poller before you can enable alerts.')
-              : t('Twitch ต้องตั้งค่า EventSub ก่อนเปิดแจ้งเตือน', 'Twitch needs EventSub configuration before you can enable alerts.')}
+              ? t('YouTube ต้องมี YouTube Data API key บนเว็บไซต์ก่อนเปิดแจ้งเตือน บัญชีที่บันทึกไว้จะรอในสถานะพัก', 'YouTube needs a YouTube Data API key on the site before alerts can be switched on. Saved accounts wait, paused.')
+              : t('เจ้าของบอทต้องตั้ง TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET และ TWITCH_EVENTSUB_SECRET บนเว็บไซต์ก่อน จึงจะเพิ่มบัญชี Twitch ได้', 'The bot owner sets TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET and TWITCH_EVENTSUB_SECRET on the site before Twitch accounts can be added.')}
         </p>}
         {state === 'loading' && <p role="status" className="muted text-sm">{t('กำลังโหลดการตั้งค่า', 'Loading alert settings')}</p>}
         {problem && <p role="alert" className="text-sm text-rose-200">{errors[problem][locale]}</p>}

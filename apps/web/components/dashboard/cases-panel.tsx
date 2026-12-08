@@ -1,6 +1,6 @@
 'use client'
 
-import { discordIdHint } from './form-kit'
+import { MemberPicker } from './member-picker'
 import { useEffect, useState, type FormEvent } from 'react'
 import { caseLabels, caseTypes, type CaseType } from '@/lib/safety/cases'
 import { escalationActions, safetyLimits, type WarnEscalation } from '@/lib/safety/settings'
@@ -18,6 +18,7 @@ export function CasesPanel({ guildId }: { guildId: string }) {
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [warnBusy, setWarnBusy] = useState(false)
+  const [warnTarget, setWarnTarget] = useState<{ id: string; name: string } | null>(null)
   const [warnResult, setWarnResult] = useState<{ ok: boolean; text: string } | null>(null)
   const [rule, setRule] = useState<WarnEscalation | null>(null)
   const [ruleBusy, setRuleBusy] = useState(false)
@@ -47,7 +48,7 @@ export function CasesPanel({ guildId }: { guildId: string }) {
     const member = String(form.get('member') ?? '').trim()
     const moderator = String(form.get('moderator') ?? '').trim()
     if ((member && !idPattern.test(member)) || (moderator && !idPattern.test(moderator))) {
-      setError('Member and moderator filters must be Discord user IDs.')
+      setError('Choose the member and moderator from the list, or paste their Discord IDs.')
       return
     }
     setFilters({ member, moderator, type: String(form.get('type') ?? ''), page: 1 })
@@ -60,8 +61,8 @@ export function CasesPanel({ guildId }: { guildId: string }) {
     const form = new FormData(formElement)
     const userId = String(form.get('userId') ?? '').trim()
     const reason = String(form.get('reason') ?? '').trim()
-    if (!idPattern.test(userId) || !reason) { setWarnResult({ ok: false, text: 'Enter a Discord member ID and a reason.' }); return }
-    if (!window.confirm(`Record a warning for member ${userId}?`)) return
+    if (!idPattern.test(userId) || !reason) { setWarnResult({ ok: false, text: 'Choose a member and write a reason.' }); return }
+    if (!window.confirm(`Record a warning for ${warnTarget?.id === userId ? `${warnTarget.name} (${userId})` : `member ${userId}`}?`)) return
     setWarnBusy(true)
     setWarnResult(null)
     try {
@@ -170,10 +171,7 @@ export function CasesPanel({ guildId }: { guildId: string }) {
     <form onSubmit={warn} className="grid max-w-xl gap-3 rounded-xl border border-white/10 p-4">
       <h3 className="text-base font-semibold">Warn a member</h3>
       <fieldset className="grid gap-3" disabled={warnBusy}>
-        <label className="grid gap-1 text-sm font-medium">Discord member ID
-          <input name="userId" className="field min-h-11 w-full" inputMode="numeric" pattern="[0-9]{17,20}" maxLength={20} required placeholder="e.g. 1100000000000000000" />
-              <span className="muted text-xs font-normal leading-relaxed">{discordIdHint}</span>
-        </label>
+        <MemberPicker guildId={guildId} module="cases" label="Member" name="userId" required onChange={(id, member) => setWarnTarget(member ? { id, name: member.name } : null)} />
         <label className="grid gap-1 text-sm font-medium">Reason
           <textarea name="reason" className="field min-h-20 w-full" maxLength={300} required placeholder="e.g. Spamming invite links in #general after a reminder" />
               <span className="muted text-xs font-normal leading-relaxed">The member can see this in their DM, if DMs are on.</span>
@@ -187,8 +185,8 @@ export function CasesPanel({ guildId }: { guildId: string }) {
     <section className="space-y-3" aria-labelledby="case-history">
       <h3 id="case-history" className="text-base font-semibold">Case history</h3>
       <form onSubmit={applyFilters} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-        <label className="grid gap-1 text-sm font-medium">Member ID<input name="member" defaultValue={filters.member} className="field min-h-11 w-full" inputMode="numeric" maxLength={20} placeholder="Any member" /></label>
-        <label className="grid gap-1 text-sm font-medium">Moderator ID<input name="moderator" defaultValue={filters.moderator} className="field min-h-11 w-full" inputMode="numeric" maxLength={20} placeholder="Any moderator" /></label>
+        <MemberPicker guildId={guildId} module="cases" label="Member" name="member" defaultValue={filters.member} placeholder="Any member" />
+        <MemberPicker guildId={guildId} module="cases" label="Moderator" name="moderator" defaultValue={filters.moderator} placeholder="Any moderator" />
         <label className="grid gap-1 text-sm font-medium">Type
           <select name="type" defaultValue={filters.type} className="field min-h-11 w-full">
             <option value="">All types</option>

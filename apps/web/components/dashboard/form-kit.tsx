@@ -129,14 +129,32 @@ export const channelLabel = (channel: PickerChannel) => (channel.type === 4 ? 'C
 export const roleOptions = (roles: PickerRole[], assignable = false) =>
   roles.map(role => ({ id: role.id, label: role.name + (assignable && role.assignIssue ? ` (unavailable: ${roleIssueText[role.assignIssue]})` : ''), disabled: assignable && !!role.assignIssue }))
 
-export function Checklist({ legend, items, selected, onChange, limit, empty = 'Nothing to choose from yet. Create it in Discord, then reload this page.' }: {
+/** A "Find" box for long checklists (more than 8 items). Returns the box, or null for short lists, and the items to show. */
+export function useListFilter<T>(items: T[], text: (item: T) => string, noun: string) {
+  const [query, setQuery] = useState('')
+  const id = useId()
+  const needle = query.trim().toLowerCase()
+  const shown = needle ? items.filter(item => text(item).toLowerCase().includes(needle)) : items
+  const box = items.length > 8 ? <div className="grid gap-1">
+    <label htmlFor={id} className="sr-only">Find {noun}</label>
+    <input id={id} type="search" className="field min-h-10 w-full sm:max-w-xs" placeholder={`Find ${noun}`} value={query} onChange={event => setQuery(event.target.value)} />
+    {needle && <span className="muted text-xs" aria-live="polite">{shown.length} of {items.length} {noun}</span>}
+  </div> : null
+  return { box, shown }
+}
+
+export function Checklist({ legend, items, selected, onChange, limit, empty = 'Nothing to choose from yet. Create it in Discord, then reload this page.', noun }: {
   legend: string; items: { id: string; label: string }[]; selected: string[]; onChange: (ids: string[]) => void; limit: number; empty?: string
+  /** What the list holds, for the Find box. Defaults to "roles" or "channels" from the legend. */
+  noun?: string
 }) {
+  const { box, shown } = useListFilter(items, item => item.label, noun ?? (/role/i.test(legend) ? 'roles' : /channel/i.test(legend) ? 'channels' : 'items'))
   return <fieldset className="grid gap-2">
     <legend className="text-sm font-medium">{legend} <span className="muted font-normal">({selected.length}/{limit})</span></legend>
-    <div className="max-h-56 overflow-y-auto rounded-[15px] border border-white/10 p-2">
+    {box}
+    <div className="max-h-80 overflow-y-auto rounded-[15px] border border-white/10 p-2">
       {items.length === 0 && <p className="muted p-2 text-sm">{empty}</p>}
-      {items.map(item => {
+      {shown.map(item => {
         const checked = selected.includes(item.id)
         return <label key={item.id} className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm hover:bg-white/5">
           <input type="checkbox" className="size-4 shrink-0" checked={checked} disabled={!checked && selected.length >= limit}
