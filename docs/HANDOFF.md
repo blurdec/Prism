@@ -13,6 +13,7 @@
 - client: โหลดข้อมูลด้วย `retryGet` (`lib/dashboard/retry-get.ts`) ห้ามใช้กับคำขอที่เปลี่ยนค่า (โยน error ถ้า method ไม่ใช่ GET)
 - แถบแท็บของหน้า: `components/dashboard/dashboard-tabs.tsx` (client) · รายการช่อง/role: `server-directory-list.tsx` หน้าละ 50
 - เทสต์ `music.integration.ts` ผ่านแล้วหลัง rebase (main แก้ไว้ใน `1c831eb`)
+- Production `f76faf1`: เดินครบ 51 view ของ S3 ด้วยการกดแท็บ sidebar ติดกัน ได้ 105 คำขอ ไม่มี 4xx/5xx · iframe ใช้เดินหน้าไม่ได้เพราะหน้าแดชบอร์ดห้ามฝังใน frame · หน้าต่าง Chrome ย่อได้แคบสุด 606 px ถ้าจะตรวจ 390 px ต้องใช้ device mode
 
 <a id="dashboard-qa-2026-12-08"></a>
 

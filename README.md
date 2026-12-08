@@ -16,7 +16,10 @@
 - เก็บรายละเอียด: รายการ Channels/Discord roles แสดงทีละ 50 พร้อมปุ่ม Show more (ค้นหายังครอบคลุมทุกแถว) · ลบชื่อ env (`PRISM_MEMBER_MESSAGE_CONTENT`, `PRISM_MUSIC_*`) ออกจากข้อความที่แอดมินเห็น · `/dashboard` แสดงท้าย ID เมื่อชื่อเซิร์ฟเวอร์ซ้ำ และค้นด้วย ID ได้ · ปุ่ม EN ซ้ำในแถวบัญชีของ `/dashboard` ถูกเอาออก · Shards ป้าย "Work pays at least / at most"
 - ตรวจแล้ว (หลัง rebase ขึ้น `origin/main` ที่ `cb3f521`): `npm run lint` ผ่าน · `npm run typecheck` ผ่าน · `npm test` 226/226 (รวมเทสต์ใหม่ `tests/discord-retry.test.ts` 6/6) · `npm run test:integration` (ไม่มี DB) 119 ผ่าน 0 ไม่ผ่าน 15 ข้าม · ปรับ `automod.integration.ts` ให้ตรงข้อความใหม่ · `npm run build` ผ่าน · ตอน rebase มี conflict ใน `safety/route.ts` (import) และ `dashboard-shell.tsx` (รวม `compact` จาก main กับ `languageToggle` ของงานนี้)
 - ยังไม่ได้ทำ: push (เจ้าของจะ push เอง) · ตรวจบน Production ด้วย Chrome ที่ล็อกอิน ทั้ง 3 เซิร์ฟเวอร์ โดยเฉพาะเปิดหลายหน้าติดกันให้ไม่เจอ 502 แล้ว และแท็บบนมือถือ
-- ขั้นต่อไป: เจ้าของ `git push` → รอ Vercel deploy → ไล่เปิด `?view=` ทั้ง 51 ค่าของ S3 ติดกันอีกรอบ
+- push แล้ว: `main` ที่ `f76faf1` · Vercel Production (`prism-bot`) READY บน `f76faf1`
+- ตรวจบน Production (Chrome ที่ล็อกอินแล้ว, S3, กดแท็บใน sidebar ทีละหน้าติดกันทั้ง 51 view): 51/51 โหลดครบ ไม่มีข้อความ error ไม่มีหน้าค้าง Loading · คำขอ `/api/` และ RSC 105 ครั้ง ไม่มีครั้งไหนได้ 4xx/5xx (รอบก่อนแก้เจอ 502/503 แบบสุ่ม) · ช้าสุดราว 3.3–3.6 วินาที (ticket-insights, server-logs, server-setup)
+- แถบแท็บที่ความกว้าง 606 px (หน้าต่าง Chrome แคบสุดที่ย่อได้): หน้า Message tools (4 แท็บ) และ Protection (5 แท็บ) แท็บที่เลือกอยู่มองเห็น หน้าไม่ล้นแนวนอน แท็บยังพอดีแถวจึงไม่มีการเลื่อนหรือ fade ให้เห็น · ยังไม่ได้ตรวจที่ 390 px บนมือถือจริงหรือ device emulation
+- ขั้นต่อไป: ตรวจแถบแท็บที่ 390 px ด้วย DevTools device mode หรือมือถือจริง
 
 **8 ธันวาคม 2026 · ไล่ตรวจแดชบอร์ดที่ล็อกอินแล้ว ทุกหน้าและทุกแท็บ (Claude in Chrome บนเครื่องเจ้าของ)** (ตรวจอย่างเดียว ไม่แก้โค้ด · Production `6a03d9b`)
 - ขอบเขต: 3 เซิร์ฟเวอร์ที่ติดตั้ง Prism × 51 view (`?view=`) ที่จอกว้าง 1280px และเซิร์ฟเวอร์ 1 ที่จอแคบ 390px (เจ้าของบอกว่าเช็กมือถือเซิร์ฟเดียวพอ) รวมหน้า `/dashboard` ช่องค้นหาเซิร์ฟเวอร์ ช่อง Search dashboard เมนูมือถือ และปุ่ม Try again **ไม่ได้กด** Save, Send, Publish, Delete, Ban, Kick, Timeout, Purge, Invite หรือปุ่มอื่นที่เปลี่ยนค่า
