@@ -12,7 +12,7 @@
 - route ใหม่: ใน catch ของ GET ให้ `return discordFailureResponse(error) ?? fail(...)` · POST ยังคงข้อความเดิมเพื่อไม่ให้ผู้ใช้กดส่งซ้ำเมื่อ Discord อาจรับไปแล้ว
 - client: โหลดข้อมูลด้วย `retryGet` (`lib/dashboard/retry-get.ts`) ห้ามใช้กับคำขอที่เปลี่ยนค่า (โยน error ถ้า method ไม่ใช่ GET)
 - แถบแท็บของหน้า: `components/dashboard/dashboard-tabs.tsx` (client) · รายการช่อง/role: `server-directory-list.tsx` หน้าละ 50
-- เทสต์ `music.integration.ts` ไม่ผ่านตั้งแต่ก่อนงานนี้ (มี `setup` ในรายการคำสั่งเพลง)
+- เทสต์ `music.integration.ts` ผ่านแล้วหลัง rebase (main แก้ไว้ใน `1c831eb`)
 
 <a id="dashboard-qa-2026-12-08"></a>
 
