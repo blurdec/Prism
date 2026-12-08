@@ -26,7 +26,8 @@
 | typecheck, lint, unit 220, integration 134, build | local | PASS |
 | 51 แท็บ × 1440/390px | local Chromium + fake Discord | PASS (200, ไม่มี JS error, ไม่ล้นจอ) |
 | กรอกฟอร์มและกด Save ในแท็บที่แก้ | local Chromium + fake Discord | PASS |
-| Vercel deploy และ scheduled run แรก | Production | ดู README work log |
+| Vercel deploy `1c831eb`, `e429a99` | Production | READY · `/api/dashboard/members` 401 เมื่อไม่ล็อกอิน · community-tick 401 กับ JWT ปลอม |
+| GitHub Action community-tick | GitHub Actions (`workflow_dispatch`) → Production | PASS: run `48004282134` ตอบ 200 ทุกงานทำงาน · รอบ `schedule` อัตโนมัติยังไม่เห็นใน 27 นาทีแรก |
 | ทดสอบกับ Discord จริง | — | NOT CONFIGURED: ยังไม่ได้ทดสอบ live |
 
 <a id="planned-commands-2026-12-05"></a>
