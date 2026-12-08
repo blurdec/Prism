@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     const rt: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
     // Each job is independent: one failing does not stop the others.
     const alerts = notificationBaseConfig()
-    const [ended, sent, deleted, shops, counters, liveAlerts] = await Promise.all([
+    const [ended, sent, deleted, shops, counters, , liveAlerts] = await Promise.all([
       finishDueGiveaways(rt).catch(() => null), runScheduled(rt).catch(() => null), runAutoDelete(rt).catch(() => null),
       syncShopStatuses(rt).catch(() => null), syncDiscordCounters(rt).catch(() => null), pruneInviteTracking(config).catch(() => null),
       alerts ? drainNotifications(alerts).catch(() => null) : null,
