@@ -15,6 +15,7 @@ export function PrismLogotype({ height = 24, className = '' }: { height?: number
       width={Math.round(height * LOGOTYPE_RATIO)}
       height={height}
       className={`prism-logotype ${className}`.trim()}
+      style={{ height }}
     />
   )
 }

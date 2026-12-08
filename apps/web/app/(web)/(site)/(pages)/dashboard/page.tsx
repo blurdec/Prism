@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BadgeCheck, LogIn, Plus } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BadgeCheck, Plus } from 'lucide-react'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale } from '@/lib/site-locale'
@@ -7,6 +7,7 @@ import { RetryButton } from '@/components/dashboard/retry-button'
 import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { ServerPicker } from '@/components/dashboard/server-picker'
+import { SignInGate } from '@/components/dashboard/sign-in-gate'
 import { getDashboard } from '@/lib/dashboard'
 import { readInviteResult } from '@/lib/discord/invite-result'
 
@@ -96,10 +97,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         )}
         {query.auth === 'failed' && <DashboardNotice title={t('เข้าสู่ระบบ Discord ไม่สำเร็จ', 'Discord sign-in failed')} error><p>{t('ลองเชื่อมต่อ Discord อีกครั้ง', 'Try signing in with Discord again.')}</p></DashboardNotice>}
         {status === 'signed-out' && (
-          <DashboardNotice title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}>
-            <p>{t('เข้าสู่ระบบเพื่อดูเซิร์ฟเวอร์ที่คุณเป็นเจ้าของหรือมีสิทธิ์จัดการ', 'Sign in to see the servers you own or manage.')}</p>
-            {signInUrl && <a className="button button-primary mt-4 min-h-11" href={localizePath(signInUrl, locale)}><LogIn size={16} aria-hidden="true" /> {t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>}
-          </DashboardNotice>
+          <SignInGate kicker={t('เข้าสู่ระบบ', 'Sign in')} title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}
+            text={t('เข้าสู่ระบบเพื่อดูเซิร์ฟเวอร์ที่คุณเป็นเจ้าของหรือมีสิทธิ์จัดการ', 'Sign in to see the servers you own or manage.')}
+            buttonLabel={t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')} href={signInUrl ? localizePath(signInUrl, locale) : null} />
         )}
         {status === 'error' && (
           <DashboardNotice title={data.errorKind === 'rate-limited' ? t('Discord จำกัดความถี่คำขอ', 'Discord is limiting requests')

@@ -39,7 +39,7 @@ export function DashboardTabs({ tabs, active, label }: { tabs: DashboardTab[]; a
         {tabs.map(tab => (
           <Link key={tab.id} href={tab.href} prefetch={false} aria-current={active === tab.id ? 'page' : undefined}
             className={'shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-2 text-sm transition-colors ' + (active === tab.id
-              ? 'border-indigo-300 font-semibold text-white' : 'border-transparent text-slate-400 hover:text-slate-200')}>
+              ? 'border-cyan-200 font-semibold text-white [border-image:linear-gradient(90deg,#7ff3ff,#ff7bd8)_1]' : 'border-transparent text-slate-400 hover:text-slate-200')}>
             {tab.label}
           </Link>
         ))}

@@ -37,6 +37,7 @@ import { ServerDirectory } from '@/components/dashboard/server-directory'
 import { MobileDashboardMenu } from '@/components/dashboard/mobile-dashboard-menu'
 import { LegacyDashboardLink } from '@/components/dashboard/legacy-dashboard-link'
 import { getDashboard } from '@/lib/dashboard'
+import { SignInGate } from '@/components/dashboard/sign-in-gate'
 import type { StaffModule } from '@/lib/community/settings'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
@@ -258,12 +259,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       <DashboardShell data={data} locale={locale} guildPage>
         <h1 className="sr-only">{t('แดชบอร์ด Prism', 'Prism dashboard')}</h1>
         {status === 'signed-out' && (
-          <DashboardNotice title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}>
-            <p>{t('เข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', 'Sign in with a Discord account that can manage this server.')}</p>
-            {data.loginUrl && <a href={localizePath(`${data.loginUrl}?returnTo=${encodeURIComponent(active.id === 'overview' ? serverPath : viewLink(active.id))}`, locale)} className="button button-primary mt-4 min-h-11">
-              <LogIn size={16} aria-hidden="true" /> {t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}
-            </a>}
-          </DashboardNotice>
+          <SignInGate kicker={t('เข้าสู่ระบบ', 'Sign in')} title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}
+            text={t('เข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', 'Sign in with a Discord account that can manage this server.')}
+            buttonLabel={t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}
+            href={data.loginUrl ? localizePath(`${data.loginUrl}?returnTo=${encodeURIComponent(active.id === 'overview' ? serverPath : viewLink(active.id))}`, locale) : null} />
         )}
         {status === 'forbidden' && <DashboardNotice title={t('เปิดเซิร์ฟเวอร์นี้ไม่ได้', 'This server isn’t available')} error>
           <p>{t('เลือกเซิร์ฟเวอร์จากรายการที่คุณมีสิทธิ์จัดการ', 'Choose a server from the list of servers you manage.')}</p>
@@ -278,7 +277,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
 
   const brand = (
     <Link href="/" className={styles.workspaceBrand} aria-label="Prism home">
-      <PrismLogotype height={22} />
+      <PrismLogotype height={26} />
     </Link>
   )
   const serverSwitch = (

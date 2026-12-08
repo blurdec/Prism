@@ -5,22 +5,22 @@
  * Values match the dashboard tokens in components/dashboard/dashboard.module.css.
  */
 body:has(.site-v2) {
-  --bg: #09090c;
-  --surface: #111216;
-  --raised: #16171c;
-  --text: #ececef;
-  --muted: #9d9ea8;
-  --faint: #85868f;
-  --border: oklch(1 0 0 / .07);
-  --ring: 0 0 0 1px oklch(1 0 0 / .08);
-  --ring-hover: 0 0 0 1px oklch(1 0 0 / .13);
-  --hover: oklch(1 0 0 / .04);
-  --selected: oklch(1 0 0 / .07);
-  --accent: #a5b4fc;
-  --cyan: #a5b4fc;
-  --teal: #a5b4fc;
-  --image-outline: oklch(1 0 0 / .1);
-  background: var(--bg);
+  --bg: #04060b;
+  --surface: #0b1020;
+  --raised: #10162a;
+  --text: #eef3ff;
+  --muted: #a3acc8;
+  --faint: #8590b0;
+  --border: #9fb4ff1c;
+  --ring: 0 0 0 1px #9fb4ff1f;
+  --ring-hover: 0 0 0 1px #9fb4ff40;
+  --hover: #9fb4ff0d;
+  --selected: #9fb4ff17;
+  --accent: #9fb4ff;
+  --cyan: #7ff3ff;
+  --teal: #7ff3ff;
+  --image-outline: #9fb4ff26;
+  background: radial-gradient(ellipse 50% 420px at 80% 0, #1b1d3a55, transparent 75%) no-repeat, var(--bg);
 }
 
 body:has(.site-v2) ::selection { background: #a5b4fc40; color: var(--text); }
@@ -156,3 +156,12 @@ html:root body .desktop-nav [aria-current=page]::after { transform: scaleX(1); b
   html:root body .desktop-nav a:hover { color: #f4f6ff; background: none; }
   html:root body .desktop-nav a:hover::after { transform: scaleX(1); }
 }
+
+/* ---------- FUI page head and panels (site-v2 pages) ---------- */
+.site-v2 .page-head { position: relative; }
+.site-v2 .page-head::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 120px; height: 1px; background: linear-gradient(90deg, #7ff3ff, #8c9bff 45%, #ff7bd8); box-shadow: 0 0 10px #8c9bff; }
+body:has(.site-v2) .eyebrow { color: #7ff3ff; font-family: var(--font-mono); font-size: .6875rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+html:root[lang=th] body:has(.site-v2) .eyebrow { letter-spacing: .04em; }
+body:has(.site-v2) .panel, .site-v2 :is(.product-plan, .product-docs-content > section) { background: linear-gradient(180deg, #0d1224f2, #090d1af2); box-shadow: var(--ring), inset 0 1px 0 #ffffff08; }
+body:has(.site-v2) .field { border-color: #9fb4ff2e; background: #060914; }
+body:has(.site-v2) .field:focus-visible { border-color: #7ff3ffaa; outline: none; box-shadow: 0 0 0 3px #7ff3ff1f; }

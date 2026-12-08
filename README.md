@@ -8,7 +8,7 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
-**8 ธันวาคม 2026 · นำดีไซน์ FUI ขึ้นเว็บจริง รอบ 1: โลโก้ ไอคอน หน้าโหลด Navbar** (commit บน `main` แล้ว push · Vercel deploy จาก main)
+**8 ธันวาคม 2026 · นำดีไซน์ FUI ขึ้นเว็บจริง (รอบ 1–5: โลโก้ หน้าโหลด Navbar หน้าแรก Log in แดชบอร์ด ฟอร์ม หน้าอื่น)** (commit บน `main` แล้ว push · Vercel deploy จาก main)
 - เจ้าของเลือกให้ port ดีไซน์จาก concept (`docs/previews/prism-fui-concept.html`) เข้า `apps/web` ทีละรอบ โดยคง Discord login, การบันทึกจริง และ TH/EN ไว้ ไม่ได้เอาไฟล์ mock ขึ้นแทน
 - โลโก้: `components/shell/prism-mark.tsx` เพิ่ม `PrismLogotype` (Michroma + แสงแฟลร์ จาก `public/brand/prism-logotype.svg`) ใช้แทน "Prism." ใน Navbar, footer และหัว sidebar แดชบอร์ด · `PrismMark` ใช้ `public/brand/prism-fui-mark.svg`
 - ไอคอน: `favicon.ico` (16/32/48), `prism-tab.png`, `icon.png`, `apple-touch-icon.png` ทำใหม่จากตัว P ของโลโก้บนพื้นเข้ม (ภาพ social card ที่อ่าน `apple-touch-icon.png` จะได้ไอคอนใหม่ด้วย)
@@ -19,7 +19,13 @@
 - รอบ 1.1 (ตามที่เจ้าของขอ): โลโก้หนาขึ้นให้น้ำหนักใกล้หัวข้อ "Message tools" ในแดชบอร์ด (Plus Jakarta Sans 650) ด้วย stroke 6 หน่วยสีเดียวกับตัวอักษรบน path ของ Michroma (`paint-order="stroke"`) ทั้ง logotype, mark, ไอคอน และไฟล์ใน `docs/previews/brand/`
 - รอบ 2 หน้าแรก: รูปคริสตัลใน hero เปลี่ยนเป็น `components/home/hero-field.tsx` (particle light-form + กรอบ tracking พิกัด, หยุดวาดเมื่อเลื่อนพ้นจอหรือแท็บถูกซ่อน) ใช้โค้ดวาดร่วมกับหน้าโหลดใน `components/shell/light-field.ts` · kicker ตัว mono, คำว่า "community." ไล่สี, การ์ด 6 เหตุผลมีมุมกรอบและเลข 01/06, FAQ ที่เปิดอยู่มีแถบไล่สี, เส้นแสงเหนือส่วนสุดท้าย (ท้าย `app/landing.css`)
 - ตรวจรอบ 2 (local): lint ผ่าน · typecheck ผ่าน · test 226/226 · build ผ่าน · Playwright ที่ 1440/1024/390 ไม่มี JS error ไม่ล้นแนวนอน
-- ขั้นต่อไป: รอบ 3 Log in/เลือกเซิร์ฟเวอร์ → รอบ 4 โครงแดชบอร์ด (ตัวเลือกเซิร์ฟเวอร์ใน sidebar ใต้โลโก้) → รอบ 5 ฟอร์มแดชบอร์ด
+- รอบ 3 Log in: เว็บจริงไม่มีหน้า Log in แยก (ปุ่ม Log in เปิด Discord popup) จึงทำสถานะ "ยังไม่เข้าสู่ระบบ" ของ `/dashboard` และ `/dashboard/[guildId]` เป็น `components/dashboard/sign-in-gate.tsx` (สนามอนุภาค Chladni ในวงเล็งพร้อม mark, ปุ่ม Sign in with Discord ลิงก์เดิมรวม `returnTo`) · การ์ดเลือกเซิร์ฟเวอร์มีมุมกรอบ เส้นไล่สีใต้หัวหน้า
+- รอบ 4 โครงแดชบอร์ด: โครงเดิมตรงกับ concept อยู่แล้ว (sidebar: โลโก้ → ตัวเลือกเซิร์ฟเวอร์ → เมนู, มือถือ: ปุ่มเมนู + ตัวเลือกเซิร์ฟเวอร์ใน top bar) จึงเปลี่ยนเฉพาะสไตล์: สีโทน FUI ใน token `--d-*` ของ `dashboard.module.css`, หัวกลุ่มเมนูตัว mono, รายการที่เลือกมีแถบไล่สี cyan→pink, หัวหน้ามี eyebrow cyan และเส้นไล่สี, แท็บที่เลือกขีดเส้นไล่สี, panel ไล่สีเข้ม
+- รอบ 5 ฟอร์ม: ช่องกรอก/select/checkbox/range ทุกฟอร์มในแดชบอร์ดใช้ `.field` และ accent สี cyan พร้อม focus ring เรืองแสง (ไม่ได้แตะ logic การบันทึก)
+- หน้าอื่นของเว็บ (Features, Commands, Docs, Status, FAQ, Plans, Privacy): token ของ `.site-v2` ใน `app/site.css` เปลี่ยนเป็นโทนเดียวกัน eyebrow ตัว mono cyan เส้นไล่สีใต้หัวหน้า
+- ตรวจรอบ 3–5 (local): lint ผ่าน · typecheck ผ่าน · test 226/226 · build ผ่าน · Playwright: สถานะยังไม่เข้าสู่ระบบ (ตั้ง env Discord ปลอมใน `next start`), รายชื่อเซิร์ฟเวอร์และ workspace ด้วยข้อมูลตัวอย่าง (แพตช์ชั่วคราวให้ `getDashboard` คืน `previewDashboard` ไม่ได้ commit) ที่ 1440/1024/390 และหน้า public 7 หน้าที่ 1440/390: ไม่มี JS error ไม่ล้นแนวนอน
+- ยังไม่ได้ตรวจ: แดชบอร์ดที่ล็อกอินจริงบน Production (ฟอร์มเต็มแสดงเฉพาะโหมด live)
+- ขั้นต่อไป: เจ้าของเปิด Production ตรวจหน้าแดชบอร์ดที่ล็อกอินแล้ว · ถ้าต้องการเปลี่ยนฟอนต์โลโก้ แก้ไฟล์ `public/brand/prism-logotype.svg`/`prism-fui-mark.svg` แล้วสร้างไอคอนใหม่
 
 **8 ธันวาคม 2026 · แก้ทุกข้อจากผลตรวจแดชบอร์ด (หน้าโหลดไม่ขึ้นแบบสุ่ม, ข้อความผิด, แท็บมือถือ, Prism Club, งานเก็บรายละเอียด)** (commit บนเครื่องเท่านั้น ยังไม่ push ยังไม่ deploy ยังไม่ได้ตรวจบน Production)
 - หน้าโหลดไม่ขึ้นแบบสุ่ม (502/503): bot อ่าน Discord ผ่าน `discordRead` ตัวเดียว (`lib/notifications/discord.ts` + `lib/discord/read-cache.ts`) ลองใหม่ 1 ครั้งเมื่อเจอ 429 ที่รอไม่เกิน 2 วินาที, 5xx หรือ timeout · cache 10 วินาทีเฉพาะบน Vercel และรวม request ที่ซ้ำกันเป็นครั้งเดียว · timeout 3 → 5 วินาที · 429/5xx ส่งเป็น `DiscordRequestError` แทนการคืน null (เดิม null ทำให้ขึ้น "Add Prism") · `button-roles.ts` และ `lib/safety/request.ts` เลิกใช้ reader ของตัวเองที่กลืน error · GET ของ 31 route map error ผ่าน `discordFailureResponse` (429 → `discord_rate_limited`, 5xx → 503 `discord_unavailable`)

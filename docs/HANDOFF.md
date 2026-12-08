@@ -10,6 +10,9 @@
 
 - ต้นแบบ: `docs/previews/prism-fui-concept.html` (mock ไม่ได้ต่อ API) ทำตามทีละรอบ: 1 แบรนด์/หน้าโหลด/Navbar (เสร็จ) · 2 หน้าแรก · 3 Log in · 4 โครงแดชบอร์ด · 5 ฟอร์มแดชบอร์ด
 - โลโก้ใช้ `<img>` ของไฟล์ SVG ใน `public/brand/` (ไม่ inline เพราะ gradient id ในไฟล์ชนกันถ้าใส่หลายที่) · ฟอนต์โลโก้ Michroma เป็นค่าเริ่มต้น เจ้าของยังไม่ได้ยืนยันฟอนต์สุดท้าย
+- รอบ 2–5 เสร็จแล้ว ตามรายละเอียดใน README · โค้ดวาดอนุภาคร่วม: `components/shell/light-field.ts` (หน้าโหลด + hero) · Chladni: `components/dashboard/sign-in-gate.tsx`
+- ตรวจ workspace แดชบอร์ดในเครื่องโดยไม่มี credential: ใส่บรรทัดชั่วคราวต้น `getDashboard` ให้ `return (await import('./preview')).previewDashboard(guildId, '/invite', locale)` เมื่อมี env ที่ตั้งเอง แล้วถอดออกก่อน commit · สถานะยังไม่เข้าสู่ระบบ: ตั้ง `DISCORD_APPLICATION_ID` (snowflake), `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI=http://localhost:PORT/api/auth/callback`, `DASHBOARD_SESSION_SECRET` (hex 64 ตัว) เป็นค่าปลอม
+- โลโก้หนาขึ้นด้วย stroke 6 หน่วยบน path (ไม่ใช่ฟอนต์ใหม่) ให้ใกล้น้ำหนัก Plus Jakarta Sans 650 ของหัวหน้าแดชบอร์ด
 - หน้าโหลดวาดด้วย canvas 2D เพื่อไม่ต้องเพิ่ม three.js ใน bundle ทุกหน้า · `role="status"` และปุ่ม Skip กดได้ (ของเดิมเป็น `pointer-events: none` ทั้งหน้า)
 
 <a id="dashboard-fixes-2026-12-08"></a>
