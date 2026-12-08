@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · ตรวจละเอียดหน้าแรก/หน้า login เทียบ concept (เจ้าของบอกยังไม่เหมือน)** (commit บน `main` แล้ว push)
+- วิธีตรวจ: สคริปต์ Playwright เทียบ computed style ทุก element ระหว่าง concept กับเว็บ (ขนาดตัว น้ำหนัก ระยะ ขอบ สี) ไม่ได้ดูด้วยตาอย่างเดียว · Production ภาษาอังกฤษตรงกับ concept แล้ว ต่างที่ภาษาไทย (cookie `prism-language=th`) และจุดเล็ก ๆ จาก CSS เดิม
+- แก้: หัวข้อการ์ด (h3) ใน "6 เหตุผล" และ Sound Lab เป็นตัวบางเพราะ Tailwind preflight + `h1,h2,h3{line-height:1.18}` ใน globals.css → คืนค่า default ของเบราว์เซอร์เฉพาะใน markup ของ concept (ใน `@layer base` ไม่ทับ utility ของแดชบอร์ด) · ระยะห่างป้าย mono (`p.m`) · panel ของ Sound Lab มี padding 28px เกินจาก `.panel` เดิม · ภาษาไทย: หัวข้อ hero สระ/วรรณยุกต์ชนกันและตัดบรรทัดแปลก → line-height สำหรับภาษาไทยและแบ่ง 3 บรรทัดแบบ concept ("ดูแลชุมชน / Discord / จากที่เดียว")
+- ตรวจแล้ว (local): style diff หน้าแรกและ /login เทียบ concept เหลือแค่ต่างกันเศษพิกเซลและปุ่มภาษา · ภาพภาษาไทย 1440/390 ไม่มีตัวอักษรถูกตัด · lint ผ่าน · typecheck ผ่าน · test 226/226 · build ผ่าน
+- ยังค้าง: รอบ C (Features, Commands, Docs, Status และหน้าอื่น) ใช้ markup ของ concept
+
 **8 ธันวาคม 2026 · ทำเว็บให้ตรงกับ concept แบบเป๊ะ (เจ้าของบอกว่ารอบก่อนไม่เหมือน, หน้าโหลดไม่ขึ้น, หน้า login ไม่ใช่)** (commit บน `main` แล้ว push)
 - แนวทางใหม่: ใช้ CSS/HTML/JS ของ `docs/previews/prism-fui-concept.html` ตรง ๆ แทนการตีความใหม่ · `app/fui.css` = CSS ของ concept ที่ scope ใต้ `.fui` ด้วยสคริปต์ (ตัด LOGO FONT และ router `[data-view]` ออก) · `components/fui/symbols.ts` = SVG sprite ของ concept (โลโก้ ไอคอน)
 - ทำแล้ว (รอบ A): `components/fui/fui-shell.tsx` (root `.fui` ที่ตั้ง `data-v`/`booting`, film grain, nav.top, ช่องค้นหา palette, footer.site) แทน Navigation/Footer เดิมใน `app/(web)/layout.tsx` · หน้าแรกเขียนใหม่ตาม concept: `components/fui/hero.tsx` (three.js 0.147 + UnrealBloom, HUD กรอบติดตาม, boot ที่เล่นทุกครั้งที่เปิดหน้าแรกพร้อมปุ่ม Skip/Replay), 6 เหตุผล, Sound Lab (`components/fui/sound-ring.tsx`), FAQ, CTA · หน้าใหม่ `/login` (`app/(web)/(site)/login/page.tsx`) ตาม concept ปุ่ม Continue with Discord ไป `/api/auth/discord?returnTo=` จริง (กรอง returnTo ให้เป็น path ในเว็บเท่านั้น) · ปุ่ม Log in ใน nav ไป `/login` · ลบ EntranceSplash/light-field/hero-field เดิม · เพิ่ม dependency `three@0.147.0`, `@types/three@0.147.0`

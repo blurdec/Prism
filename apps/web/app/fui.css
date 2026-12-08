@@ -1,4 +1,13 @@
 /* FUI design, copied from docs/previews/prism-fui-concept.html and scoped under .fui (scripted). */
+/* Browser defaults the concept relies on, restored over Tailwind's preflight inside concept markup only.
+   In layer base: above preflight, below Tailwind utilities, so real components keep their own spacing. */
+@layer base{.fui :where(.hero,.band,.cta,.auth,.page,nav.top,footer.site,.ttl) :where(h1,h2,h3,h4,h5,h6){font-weight:bold;font-family:inherit}
+.fui :where(.hero,.band,.cta,.auth,.page,nav.top,footer.site,.ttl) :where(p){margin-block:1em}
+.fui :where(.hero,.band,.cta,.auth,nav.top,footer.site) :where(button){padding:1px 6px}
+.fui :where(.hero,.band,.cta,.auth,nav.top,footer.site,.side,.bar2) :where(svg,img,canvas){vertical-align:baseline}}
+/* Old global CSS: headings at line-height 1.18 and a padded .panel. */
+.fui :where(.hero,.band,.cta,.auth,.page,.ttl) :where(h1,h2,h3,h4){line-height:inherit;text-wrap:wrap}
+.fui :where(.hero,.band,.cta,.auth) .panel{padding:0}
 .fui{color-scheme:dark;--bg:#04060b;--bg2:#0a0e1a;--card:#0b1020;--ink:#eef3ff;--dim:#929dbb;--mute:#6b779c;--line:#9fb4ff1c;--line2:#9fb4ff38;
 --cy:#7ff3ff;--bl:#8c9bff;--vi:#b48cff;--mg:#ff7bd8;--am:#ffd76a;--ok:#6cf0b0;--bad:#ff6b8a;--grad:linear-gradient(100deg,#7ff3ff,#8c9bff 45%,#b48cff 75%,#ff7bd8);
 --mono:"JetBrains Mono Variable","JetBrains Mono","IBM Plex Sans Thai",ui-monospace,monospace;--sans:"Plus Jakarta Sans Variable","Plus Jakarta Sans","IBM Plex Sans Thai",system-ui,sans-serif}
@@ -516,3 +525,9 @@ html.fui-booting{overflow:hidden}
 .fui[data-v=server] .command-search{min-height:58px;color:var(--mute);border-bottom:1px solid var(--line)}
 @media(max-width:700px){.fui .fui-sec > .bd{padding:16px}}
 .fui .panel .hd h3{font-weight:700}
+/* ---- Thai: the concept is English-only; Thai needs room above and below for vowels and tone marks ---- */
+.fui:lang(th) :is(h1,h2){letter-spacing:-.01em;line-height:1.24}
+.fui:lang(th) .hero h1{line-height:1.2}
+.fui:lang(th) .hero h1 span{display:block;white-space:nowrap}
+.fui:lang(th) :is(h3,.lead){letter-spacing:0}
+.fui:lang(th) .m{letter-spacing:.02em}
