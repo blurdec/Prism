@@ -249,6 +249,12 @@ footer.site p{margin:8px 0 0;color:var(--dim);font-size:14px}
 .sft{display:flex;align-items:center;gap:6px;padding:14px 16px;border-top:1px solid var(--line);flex:none;font-size:14px}.sft .av{width:34px;height:34px;font-size:12px}.sft .sp{flex:1}
 .sbt{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--dim);font-size:13px;cursor:pointer}.sbt:hover{color:var(--ink);background:#ffffff08}.sbt svg{width:16px;height:16px}
 .scrim{display:none}.burger{display:none}
+.swwrap{padding:14px 12px 10px;border-bottom:1px solid var(--line);flex:none}.sws{max-width:none;width:100%}.bar2 .swb{display:none}
+.bar2 .live{margin-left:auto}
+.set{container-type:inline-size}
+@container (max-width:560px){.row{grid-template-columns:minmax(0,1fr);gap:12px}.row .sel{width:100%;min-width:0}.row .tg{justify-self:start}}
+@media(max-width:1000px){.bar2 .swb{display:flex}.side .swwrap{display:none}}
+
 .side .logo{padding:0}
 .sw{display:flex;align-items:center;gap:12px;min-width:0;max-width:360px;flex:1 1 auto;padding:7px 12px 7px 7px;border:1px solid var(--line2);border-radius:14px;background:#ffffff05;text-align:left;transition:border-color .2s}.sw:hover{border-color:#9fb4ff55}.swt{min-width:0;flex:1}.swt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sw .ud{width:18px;height:18px;color:var(--dim);flex:none}
 .sw .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;background:#ffffff0d;color:var(--cy)}.sw .ic svg{width:20px;height:20px}
@@ -293,6 +299,7 @@ footer.site p{margin:8px 0 0;color:var(--dim);font-size:14px}
 .sv{display:flex;align-items:center;gap:8px;font-size:15px}.sv i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.sv i.g{background:var(--ok);box-shadow:0 0 8px var(--ok)}
 .g2.eq{grid-template-columns:repeat(2,minmax(0,1fr))}.g2.al{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
 .arow{display:flex;gap:8px;flex-wrap:wrap}.arow .sel{flex:1 1 200px}
+.rng{width:100%;accent-color:#7ff3ff;height:28px}
 .addq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.addq .fh{display:none}
 .dmsg{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:18px;font-size:14.5px}.dav{width:40px;height:40px;border-radius:50%;background:var(--grad)}.dmsg p{margin:4px 0;color:#dbe1f5}
 .dbot{font:600 10px var(--sans);padding:1px 5px;border-radius:4px;background:#5865f2;color:#fff;vertical-align:1px}
@@ -556,6 +563,7 @@ body[data-v=server] .lfont{left:auto;right:16px}
   <div class="app">
     <aside class="side" id="side" aria-label="Dashboard">
       <div class="shd"><a class="logo" href="#home"><svg class="lt" role="img" aria-label="Prism"><use href="#i-wm"/></svg></a><button class="ib sx" type="button" id="sclose" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="swwrap"><a class="sw sws" href="#dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg></span><span class="swt"><b>Prism Lounge</b><span>Switch server</span></span><svg class="ud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></a></div>
       <div class="sg" id="sg"></div>
       <div class="sft"><span class="av" style="background:linear-gradient(135deg,#7ff3ff,#b48cff)">MI</span><b>mira</b><span class="sp"></span><button class="sbt" type="button" data-toast="Language · not part of this concept"><svg><use href="#i-lang"/></svg>EN</button><a class="sbt" href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></svg>Log out</a></div>
     </aside>
@@ -563,7 +571,7 @@ body[data-v=server] .lfont{left:auto;right:16px}
     <div class="main">
       <div class="bar2">
         <button class="ib burger" type="button" id="sopen" aria-label="Open menu" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        <a class="sw" href="#dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg></span><span class="swt"><b>Prism Lounge</b><span>Switch server</span></span><svg class="ud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></a>
+        <a class="sw swb" href="#dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg></span><span class="swt"><b>Prism Lounge</b><span>Switch server</span></span><svg class="ud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></a>
         <span class="sp"></span>
         <span class="chip ok live"><i></i>Prism online · 264 ms</span>
       </div>
@@ -713,7 +721,7 @@ function music(){return `<div class="set"><div class="panel row"><div><h3>Music<
  <ol class="q">${[['Glass Horizon','03:58'],['Low Orbit','05:12'],['Afterglow Tape','02:47']].map(([n,d],i)=>`<li><span class="m">${String(i+2).padStart(2,'0')}</span><span>${n}</span><span>${d}</span></li>`).join('')}</ol>
  <div class="addq">${field(['x','Add a song','',0,'A song title or link.'])}<button class="btn sm pri" type="button" data-toast="Added to queue · sample">Add to queue</button></div>
  <div class="acts"><button class="btn sm" type="button" data-toast="Paused · sample">Pause</button><button class="btn sm" type="button" data-toast="Skipped · sample">Skip</button><button class="btn sm" type="button" data-toast="Queue refreshed · sample">Refresh queue</button><button class="btn sm" type="button" data-toast="Queue cleared · sample">Clear queue</button></div></div></div>
- <div class="set"><div class="panel row"><div><h3>DJ role</h3><p>Only this role can skip, remove and clear.</p></div>${sel(['@DJ','@Moderator','Everyone'],'DJ role')}</div><div class="panel row"><div><h3>Default volume</h3><p>Used when Prism joins a voice channel.</p></div>${sel(['72%','50%','100%'],'Default volume')}</div>
+ <div class="set"><div class="panel"><div class="hd"><h3>Playback</h3></div><div class="fgrid2" style="grid-template-columns:minmax(0,1fr)">${field(['s','DJ role',['@DJ','@Moderator','Everyone'],0,'Only this role can skip, remove and clear.'])}<div class="fd"><span class="fl">Default volume <b class="m" id="volv" style="color:var(--cy);font-weight:500;margin-left:6px">72%</b></span><input class="rng" type="range" min="0" max="100" value="72" aria-label="Default volume" oninput="document.getElementById('volv').textContent=this.value+'%'"><span class="fh">Used when Prism joins a voice channel.</span></div></div></div>
  <div class="panel"><div class="hd"><h3>Saved playlists</h3><span class="m" style="font-size:11px;color:var(--dim)">2 OF 10</span></div><ul class="chk">${[['Friday night',14],['Study beats',32]].map(([n,c])=>`<li><svg><use href="#i-ok"/></svg><span>${n} <span style="color:var(--dim)">· ${c} songs</span></span><span><button class="btn sm" type="button" data-toast="Edit · sample">Edit</button></span></li>`).join('')}</ul>
  <div class="fgrid2" style="grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line)">${[['sec','New playlist'],['x','Playlist name','Sunday chill'],['xa','Songs, one per line','Midnight Signal\nGlass Horizon'],['go','Save playlist']].map(field).join('')}</div></div></div></div>
  <p class="note">Tracks, queue and listeners are sample data.</p>`}
