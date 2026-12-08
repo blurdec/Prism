@@ -24,6 +24,8 @@
 - รอบ 5 ฟอร์ม: ช่องกรอก/select/checkbox/range ทุกฟอร์มในแดชบอร์ดใช้ `.field` และ accent สี cyan พร้อม focus ring เรืองแสง (ไม่ได้แตะ logic การบันทึก)
 - หน้าอื่นของเว็บ (Features, Commands, Docs, Status, FAQ, Plans, Privacy): token ของ `.site-v2` ใน `app/site.css` เปลี่ยนเป็นโทนเดียวกัน eyebrow ตัว mono cyan เส้นไล่สีใต้หัวหน้า
 - ตรวจรอบ 3–5 (local): lint ผ่าน · typecheck ผ่าน · test 226/226 · build ผ่าน · Playwright: สถานะยังไม่เข้าสู่ระบบ (ตั้ง env Discord ปลอมใน `next start`), รายชื่อเซิร์ฟเวอร์และ workspace ด้วยข้อมูลตัวอย่าง (แพตช์ชั่วคราวให้ `getDashboard` คืน `previewDashboard` ไม่ได้ commit) ที่ 1440/1024/390 และหน้า public 7 หน้าที่ 1440/390: ไม่มี JS error ไม่ล้นแนวนอน
+- push แล้ว: `main` ที่ `1b323b3` (รอบ 1), `2ef0527` (รอบ 2), `77db0b0` (รอบ 3–5) · Vercel Production (`prism-bot`) READY ทั้งสามรอบ
+- ตรวจบน Production (Playwright ไม่ล็อกอิน, 1440 และ 390): หน้าโหลดใหม่ขึ้น, หน้าแรกมี hero อนุภาค, `/brand/prism-logotype.svg` เป็นตัวหนา, `/dashboard` แสดงหน้าเข้าสู่ระบบแบบใหม่, `/features` ใช้สีใหม่ · ไม่มี JS error ไม่ล้นแนวนอน
 - ยังไม่ได้ตรวจ: แดชบอร์ดที่ล็อกอินจริงบน Production (ฟอร์มเต็มแสดงเฉพาะโหมด live)
 - ขั้นต่อไป: เจ้าของเปิด Production ตรวจหน้าแดชบอร์ดที่ล็อกอินแล้ว · ถ้าต้องการเปลี่ยนฟอนต์โลโก้ แก้ไฟล์ `public/brand/prism-logotype.svg`/`prism-fui-mark.svg` แล้วสร้างไอคอนใหม่
 
