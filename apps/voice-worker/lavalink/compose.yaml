@@ -1,0 +1,29 @@
+# Local Lavalink node for Prism (blurdec/Prism, apps/voice-worker).
+#   docker compose up -d
+# Then in apps/voice-worker/.env:
+#   LAVALINK_URL=http://127.0.0.1:2333
+#   LAVALINK_PASSWORD=<same as LAVALINK_PASSWORD below, default "prism-local">
+services:
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    container_name: prism-lavalink
+    restart: unless-stopped
+    environment:
+      - _JAVA_OPTIONS=-Xmx512m
+      - LAVALINK_SERVER_PASSWORD=${LAVALINK_PASSWORD:-prism-local}
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:-}
+    volumes:
+      - ./application.yml:/opt/Lavalink/application.yml:ro
+      - lavalink-plugins:/opt/Lavalink/plugins   # keeps downloaded plugins between restarts
+    ports:
+      - "127.0.0.1:${LAVALINK_PORT:-2333}:2333"  # local only; use "2333:2333" if the worker runs in another machine/container
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null -H \"Authorization: $$LAVALINK_SERVER_PASSWORD\" http://localhost:2333/v4/info"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  lavalink-plugins:

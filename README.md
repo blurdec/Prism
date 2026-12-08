@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · เพิ่ม Lavalink สำหรับทดสอบในเครื่อง** (branch `add-local-lavalink-compose` เปิดเป็น PR ยังไม่ merge)
+- เพิ่ม `apps/voice-worker/lavalink/` (`compose.yaml`, `application.yml`, `.gitignore`) สำหรับให้ผู้ร่วมทดสอบรัน Lavalink 4 ในเครื่อง พร้อม youtube-plugin 1.18.2, LavaSrc 4.8.3, SoundCloud ฟังที่ `127.0.0.1:2333` เท่านั้น ไม่มี secret ในไฟล์ (รหัสผ่านและค่า Spotify อ่านจาก env) แยกจาก `compose.yaml` หลัก ไม่เปลี่ยนการตัดสินใจเรื่องไม่รัน Lavalink ใน stack หลัก
+- เพิ่มหัวข้อ "Local Lavalink for testing" ใน `apps/voice-worker/README.md`
+- ผลตรวจ: รัน config เดียวกันด้วย `docker run` (Docker ของเครื่องที่ทดสอบสร้าง bridge network ใหม่ไม่ได้ จึงไม่ได้ทดสอบ `docker compose up`): Lavalink 4.2.2 ตอบ `/v4/info` มี sourceManagers `soundcloud`, `applemusic`, `youtube` · `scsearch:` ล้มเหลว ("Did not detect any supported formats") บนเครื่องทดสอบ ยังไม่ทราบสาเหตุ · ยังไม่ได้ต่อกับ Music Worker หรือเล่นเสียงจริงใน Discord
+- ขั้นต่อไป: ผู้ทดสอบรัน `docker compose up -d` ในโฟลเดอร์ `lavalink/` แล้วตรวจ `/play` กับ Music Worker จริง
+
 **8 ธันวาคม 2026 · แก้ปัญหาแดชบอร์ด 8 ข้อ และให้งานตามเวลาทำงานโดยไม่ต้องมี Member Worker** (commit บน main แล้ว push · ผล deploy และ scheduled run ดูหัวข้อ "ตรวจหลัง push" ด้านล่าง)
 - **งานตามเวลา**: เพิ่ม GitHub Action [`.github/workflows/community-tick.yml`](.github/workflows/community-tick.yml) เรียก `POST /api/webhooks/community-tick` ของ Production ทุก 5 นาที (และกดรันเองได้) ยืนยันตัวด้วย OIDC token ที่ GitHub เซ็นให้แต่ละรอบ **ไม่ต้องเก็บ secret ที่ไหน** เว็บตรวจลายเซ็น RS256 กับ JWKS ของ GitHub และตรวจ `aud=prism-community-tick`, `repository_id`, `job_workflow_ref` (ไฟล์นี้บน main), `ref=main`, event `schedule`/`workflow_dispatch` (`lib/community/scheduler-auth.ts`) · รับ `CRON_SECRET` (≥32 ตัวอักษร) สำหรับ scheduler อื่นได้ด้วย · เรียกจาก scheduler จะไม่เชื่อ header สถานะ gateway ของ Worker
   - ผล: giveaway จับรางวัล, scheduled messages/`/remind`, auto delete, shop status, counters, invite pruning และคิว live alerts ทำงานทุก ≤5 นาทีแม้ Worker ปิด (Worker เปิดอยู่ก็ยังเรียกทุกนาทีเหมือนเดิม) · Setup & permissions แสดง "Timed jobs every 5 minutes (scheduled GitHub Action)" แทนการเตือนว่า Worker ออฟไลน์ · YouTube นับว่ามี scheduler บน Production แล้ว · ข้อความในแดชบอร์ด/คู่มือเปลี่ยนจาก "ทุกนาที" เป็น "ภายในไม่กี่นาที"
