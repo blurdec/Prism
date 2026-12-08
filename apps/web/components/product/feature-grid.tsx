@@ -1,11 +1,9 @@
-import { ArrowRight } from 'lucide-react'
-import { dashboardFeatureGroups, type DashboardFeatureState } from '@/components/dashboard/feature-library-data'
+'use client'
 
-const statusLabels = {
-  available: 'Available',
-  setup: 'Requires setup',
-  planned: 'Planned',
-} satisfies Record<DashboardFeatureState, string>
+import { useState } from 'react'
+import { dashboardFeatureGroups, type DashboardFeatureState } from '@/components/dashboard/feature-library-data'
+import { useLocale } from '@/components/i18n/locale-provider'
+import { localize } from '@/lib/i18n'
 
 const publicModulePages: Record<string, string> = {
   commands: '/commands',
@@ -14,42 +12,40 @@ const publicModulePages: Record<string, string> = {
   tickets: '/features/tickets',
 }
 
+/** The concept's feature library: category segments, then a `.fgrid` of `.panel.feat` cards per group. */
 export function FeatureGrid() {
-  const groups = dashboardFeatureGroups.map(group => ({
-    ...group,
-    id: group.title.toLowerCase().replace(' & ', ' ').replaceAll(' ', '-'),
-  }))
+  const locale = useLocale()
+  const t = (th: string, en: string) => localize(locale, th, en)
+  const [category, setCategory] = useState('All')
+  const total = dashboardFeatureGroups.reduce((sum, group) => sum + group.features.length, 0)
+  const chip = (state: DashboardFeatureState) => state === 'available' ? <span className="chip ok"><i />{t('พร้อมใช้', 'Available')}</span>
+    : state === 'setup' ? <span className="chip"><i />{t('ต้องตั้งค่า', 'Requires setup')}</span>
+    : <span className="chip mu"><i />{t('กำลังพัฒนา', 'Planned')}</span>
 
   return (
     <>
-      <nav aria-label="Feature categories" className="product-feature-nav">
-        {groups.map(group => <a key={group.id} href={`#${group.id}`}>{group.title}</a>)}
-      </nav>
-      {groups.map(group => (
-        <section key={group.id} aria-labelledby={group.id} className="product-feature-group">
-          <h2 id={group.id}>{group.title}</h2>
-          <ul className="product-feature-grid">
-            {group.features.map(feature => {
-              const href = feature.href ?? (feature.view && publicModulePages[feature.view])
-              const content = <>
-                <h3>
-                  {feature.title}
-                  <span className="product-badge" data-status={feature.state}>{statusLabels[feature.state]}</span>
-                </h3>
-                <p>{feature.description}</p>
-              </>
-              return <li key={feature.title}>
-                {href ? (
-                  <a className="product-feature" href={href}>
-                    <ArrowRight size={16} className="product-feature-arrow" aria-hidden />
-                    {content}
-                  </a>
-                ) : <article className="product-feature">{content}</article>}
-              </li>
-            })}
-          </ul>
-        </section>
-      ))}
+      <div className="seg" role="group" aria-label={t('หมวดหมู่', 'Category')}>
+        {[{ title: 'All', count: total }, ...dashboardFeatureGroups.map(group => ({ title: group.title, count: group.features.length }))].map(item => (
+          <button key={item.title} type="button" className={item.title === category ? 'on' : undefined} aria-pressed={item.title === category} onClick={() => setCategory(item.title)}>
+            {item.title === 'All' ? t('ทั้งหมด', 'All') : item.title}<span>{item.count}</span>
+          </button>
+        ))}
+      </div>
+      <div style={{ marginTop: 36 }}>
+        {dashboardFeatureGroups.filter(group => category === 'All' || group.title === category).map(group => (
+          <div key={group.title} className="grp">
+            <h3>{group.title}</h3>
+            <div className="fgrid">
+              {group.features.map(feature => {
+                const href = feature.href ?? (feature.view && publicModulePages[feature.view])
+                const body = <><div className="t"><h3>{feature.title}</h3>{chip(feature.state)}</div><p>{feature.description}</p></>
+                return href ? <a key={feature.title} className="panel feat" href={href}>{body}</a> : <article key={feature.title} className="panel feat">{body}</article>
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
     </>
   )
 }
+

@@ -8,11 +8,10 @@ import '@fontsource/ibm-plex-sans-thai/700.css'
 import '../globals.css'
 import '../landing.css'
 import '../product.css'
-import '../site.css'
 import '../fui.css'
 import { LocaleProvider } from '@/components/i18n/locale-provider'
 import { PublicAnalytics } from '@/components/shell/public-analytics'
-import { FuiFooter, FuiNav, FuiRoot } from '@/components/fui/fui-shell'
+import { FuiAutoCrumb, FuiFooter, FuiNav, FuiRoot } from '@/components/fui/fui-shell'
 import { getLocale } from '@/lib/site-locale'
 import { localize } from '@/lib/i18n'
 import { pageMetadata, prismIcons } from '@/lib/site-metadata'
@@ -43,7 +42,7 @@ export default async function SiteLayout({ children }: LayoutProps) {
         <FuiRoot>
           <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
           <FuiNav />
-          <div className="site-body" id="main-content" tabIndex={-1}>{children}</div>
+          <div className="site-body" id="main-content" tabIndex={-1}><FuiAutoCrumb />{children}</div>
           <FuiFooter />
         </FuiRoot>
       </LocaleProvider>

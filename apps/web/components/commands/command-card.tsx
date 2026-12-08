@@ -3,8 +3,7 @@
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize } from '@/lib/i18n'
 import { useState } from 'react'
-import { Check, ChevronDown, Clock3, Copy, ShieldCheck } from 'lucide-react'
-import { AvailabilityBadge } from '@/components/product/availability'
+import { Check, Clock3, Copy, ShieldCheck } from 'lucide-react'
 import { actorBase, bitfield, type Command, type Permission } from './catalog'
 
 function PermissionRow({ label, permissions, empty }: { label: string; permissions: readonly Permission[]; empty: string }) {
@@ -25,7 +24,7 @@ function PermissionRow({ label, permissions, empty }: { label: string; permissio
   )
 }
 
-export function CommandCard({ command }: { command: Command }) {
+export function CommandCard({ command, tag }: { command: Command; tag?: string }) {
   const locale = useLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const example = typeof command.example === 'string' ? command.example : command.example[locale]
@@ -41,18 +40,13 @@ export function CommandCard({ command }: { command: Command }) {
   }
 
   return (
-    <details className="panel group overflow-hidden p-0! open:shadow-[0_0_0_1px_oklch(1_0_0/.14)]!">
-      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-4 py-4 transition-colors hover:bg-white/[0.055] focus-visible:outline focus-visible:-outline-offset-2 group-open:bg-white/[0.035] sm:items-center sm:px-5 [&::-webkit-details-marker]:hidden">
-        <span className="block min-w-0">
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <code className="wrap-anywhere font-mono text-base font-semibold leading-snug text-zinc-50">{command.name}</code>
-            <AvailabilityBadge status={command.status} locale={locale} />
-          </span>
-          <span className="muted mt-1.5 block text-sm leading-relaxed">{command.description[locale]}</span>
-        </span>
-        <ChevronDown size={19} className="mt-1 shrink-0 text-zinc-400 transition-transform group-open:rotate-180 group-open:text-zinc-200 motion-reduce:transition-none sm:mt-0" aria-hidden="true" />
+    <details className="panel fui-cmd group">
+      <summary className="cmd">
+        <div><code className="wrap-anywhere">{command.name}</code>{tag && <span className="tag">{tag.toUpperCase()}</span>}</div>
+        <p>{command.description[locale]}</p>
+        <span className={`chip${command.status === 'available' ? ' ok' : ''}`}><i />{command.status === 'available' ? t('พร้อมใช้', 'Available') : command.status === 'beta' ? 'Beta' : t('เร็ว ๆ นี้', 'Coming soon')}</span>
       </summary>
-      <div className="border-t border-(--border) px-4 pb-5 pt-4 sm:px-5">
+      <div className="fui-cmd-body border-t border-(--border) px-4 pb-5 pt-4 sm:px-5">
         <p className="text-sm font-semibold">{t('รูปแบบคำสั่ง', 'Syntax')} <code className="font-mono text-zinc-200">{command.syntax ?? command.name}</code></p>
         <p className="mt-3 text-sm font-semibold">{t('ตัวอย่าง', 'Example')}</p>
         <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-(--border) bg-black/40 py-2 pl-3 pr-2">

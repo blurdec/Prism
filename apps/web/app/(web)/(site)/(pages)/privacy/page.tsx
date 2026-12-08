@@ -3,6 +3,7 @@ import { getLocale } from '@/lib/site-locale'
 import { localize } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
 import { PrivacyContact } from './privacy-contact'
+import { accentTitle } from '@/components/fui/accent-title'
 
 const copy = {
   th: {
@@ -61,7 +62,7 @@ export default async function PrivacyPage() {
   return (
     <main className="page-shell max-w-[760px] pb-16">
       <header className="page-head">
-        <h1>{t.title}</h1>
+        <h1>{accentTitle(t.title)}</h1>
         <p>{t.intro}</p>
       </header>
       <div className="space-y-9">

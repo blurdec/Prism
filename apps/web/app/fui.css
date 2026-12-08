@@ -7,7 +7,7 @@
 .fui :where(.hero,.band,.cta,.auth,nav.top,footer.site,.side,.bar2) :where(svg,img,canvas){vertical-align:baseline}}
 /* Old global CSS: headings at line-height 1.18 and a padded .panel. */
 .fui :where(.hero,.band,.cta,.auth,.page,.ttl) :where(h1,h2,h3,h4){line-height:inherit;text-wrap:wrap}
-.fui :where(.hero,.band,.cta,.auth) .panel{padding:0}
+.fui :where(.hero,.band,.cta,.auth,.page) .panel{padding:0}
 .fui{color-scheme:dark;--bg:#04060b;--bg2:#0a0e1a;--card:#0b1020;--ink:#eef3ff;--dim:#929dbb;--mute:#6b779c;--line:#9fb4ff1c;--line2:#9fb4ff38;
 --cy:#7ff3ff;--bl:#8c9bff;--vi:#b48cff;--mg:#ff7bd8;--am:#ffd76a;--ok:#6cf0b0;--bad:#ff6b8a;--grad:linear-gradient(100deg,#7ff3ff,#8c9bff 45%,#b48cff 75%,#ff7bd8);
 --mono:"JetBrains Mono Variable","JetBrains Mono","IBM Plex Sans Thai",ui-monospace,monospace;--sans:"Plus Jakarta Sans Variable","Plus Jakarta Sans","IBM Plex Sans Thai",system-ui,sans-serif}
@@ -531,3 +531,51 @@ html.fui-booting{overflow:hidden}
 .fui:lang(th) .hero h1 span{display:block;white-space:nowrap}
 .fui:lang(th) :is(h3,.lead){letter-spacing:0}
 .fui:lang(th) .m{letter-spacing:.02em}
+/* ---- round C glue ---- */
+.fui .fui-cmd{padding:0}
+.fui .fui-cmd > summary{list-style:none;cursor:pointer}
+.fui .fui-cmd > summary::-webkit-details-marker{display:none}
+.fui .fui-cmd > summary:hover{background:#ffffff05}
+.fui .fui-cmd[open]{border-color:var(--line2)}
+.fui .fui-cmd-body{color:var(--dim);font-size:14px}
+.fui .fui-cmd-body code{font-family:var(--mono);color:#cfe0ff}
+.fui .fui-cmd-body .button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:#ffffff06;color:var(--ink);font-size:13px}
+.fui .ctools .field .fui-clear{width:30px;height:30px}
+.fui a.feat{color:inherit;transition:border-color .3s,transform .3s}
+.fui a.feat:hover{border-color:#9fb4ff55;transform:translateY(-2px)}
+.fui .art h1{font-size:clamp(30px,3.4vw,42px);margin:0 0 8px}
+.fui .art .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.fui .fui-ref{display:grid;gap:12px;margin:0 0 28px}
+/* ---- concept frame for pages that keep their own body (FAQ, Plans, Terms, Privacy, Leaderboard, Cards, feature details, invite setup) ---- */
+.fui .site-body:has(main.page) > .fui-autocrumb{display:none}
+.fui .fui-autocrumb{padding-top:28px}
+.fui .fui-autocrumb .crumb{margin-bottom:54px}
+.fui .site-body > main.page-shell{width:100%;max-width:1240px;margin:0 auto;padding:0 max(5vw,18px) 110px;position:relative}
+.fui .page-shell > header:first-of-type{display:block;position:relative;max-width:none;margin:0 0 40px;padding:0 0 36px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.fui .page-shell > header:first-of-type::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:1px;background:var(--grad)}
+.fui .page-shell > header:first-of-type h1{font:800 clamp(38px,5vw,60px)/1.02 var(--sans);letter-spacing:-.035em;margin:8px 0 0;color:var(--ink);max-width:none}
+.fui:lang(th) .page-shell > header:first-of-type h1{line-height:1.24;letter-spacing:-.01em}
+.fui .page-shell > header:first-of-type h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fui .page-shell > header:first-of-type > p:not(.eyebrow),.fui .page-shell > header:first-of-type > div > p:not(.eyebrow){color:var(--dim);font-size:17px;max-width:56ch;margin:14px 0 0}
+.fui .page-shell .eyebrow{display:flex;align-items:center;gap:8px;margin:0;font:500 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.fui .page-shell .eyebrow svg{width:13px;height:13px}
+.fui .page-shell .panel{background:linear-gradient(180deg,#0d1224e6,#080b16e6);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+.fui .page-shell .muted{color:var(--dim)}
+.fui .page-shell :is(h2,h3){color:var(--ink)}
+.fui .page-shell a.text-link,.fui .page-shell .text-link{color:var(--cy)}
+/* old buttons and inputs, everywhere inside .fui */
+.fui .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:#ffffff06;color:var(--ink);font:600 13.5px var(--sans);cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;white-space:nowrap;text-decoration:none}
+.fui .button:hover{border-color:#b9c6ff80;background:#ffffff0c}
+.fui .button:disabled{opacity:.55;cursor:not-allowed}
+.fui .button.button-primary{background:linear-gradient(100deg,#bff8ff,#c8c4ff);color:#0b0f1e;border:0;box-shadow:0 0 0 1px #ffffff30 inset,0 8px 34px -10px #8c9bffcc}
+.fui :is(input,select,textarea).field{display:block;min-height:44px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:#0b1020;color:var(--ink);font:15px var(--sans);box-shadow:none}
+.fui select.field{padding-block:0}
+.fui textarea.field{resize:vertical;min-height:88px}
+.fui :is(input,select,textarea).field:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+/* Colour tokens the older page bodies read (formerly site.css under .site-v2). */
+.fui{--surface:#0b1020;--raised:#10162a;--text:#eef3ff;--muted:#a3acc8;--faint:#8590b0;--border:#9fb4ff1c;--ring:0 0 0 1px #9fb4ff1f;--ring-hover:0 0 0 1px #9fb4ff40;--hover:#9fb4ff0d;--selected:#9fb4ff17;--accent:#9fb4ff;--cyan:#7ff3ff;--teal:#7ff3ff;--image-outline:#9fb4ff26}
+.fui .page-shell :is(section,article) > h2{font:700 clamp(22px,2.2vw,28px)/1.3 var(--sans);letter-spacing:-.015em;margin:36px 0 10px}
+.fui .page-shell :is(section,article) > p{color:var(--dim)}
+.fui .site-body main.page-shell.max-w-\[760px\]{max-width:1240px}
+.fui .site-body main.page-shell.max-w-\[760px\] > :not(header){max-width:760px}
+.fui .page-shell .panel :is(h2,h3){font:700 20px/1.3 var(--sans);letter-spacing:-.01em}

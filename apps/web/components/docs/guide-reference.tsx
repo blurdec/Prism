@@ -10,16 +10,15 @@ export function GuideReference({ entries }: { entries: Entry[] }) {
   const kinds = [...new Set(entries.map(entry => entry.kind))]
   const scope = kind ?? kinds[0]
 
-  return <section className="grid min-w-0 gap-3" aria-labelledby="guide-reference-title">
-    <h2 id="guide-reference-title">Feature reference</h2>
-    <div className="flex flex-wrap gap-2" aria-label="Reference category">
-      {kinds.map(item => <button key={item} className="button min-h-11" type="button"
-        aria-pressed={item === scope} onClick={() => setKind(item)}>{item}</button>)}
-    </div>
-    <dl className="grid gap-2">
-      {entries.filter(entry => entry.kind === scope).map(entry => <div key={entry.name} className="rounded-lg border border-white/10 p-3">
-        <dt className="break-words font-semibold">{entry.name}</dt>
-        <dd className="muted mt-1 text-sm">{entry.description}</dd>
+  return <section className="fui-ref" aria-labelledby="guide-reference-title">
+    <div className="cgh"><span id="guide-reference-title">Feature reference</span><span className="m">{entries.length}</span></div>
+    {kinds.length > 1 && <div className="seg" role="group" aria-label="Reference category">
+      {kinds.map(item => <button key={item} type="button" className={item === scope ? 'on' : undefined} aria-pressed={item === scope} onClick={() => setKind(item)}>{item}<span>{entries.filter(entry => entry.kind === item).length}</span></button>)}
+    </div>}
+    <dl className="clist">
+      {entries.filter(entry => entry.kind === scope).map(entry => <div key={entry.name} className="panel cmd">
+        <dt><code className="wrap-anywhere">{entry.name}</code><span className="tag">{entry.kind.toUpperCase()}</span></dt>
+        <dd style={{ margin: 0, color: '#c1cae3', fontSize: 14.5, gridColumn: 'span 2' }}>{entry.description}</dd>
       </div>)}
     </dl>
   </section>

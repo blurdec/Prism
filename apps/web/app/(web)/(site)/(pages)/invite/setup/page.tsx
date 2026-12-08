@@ -2,6 +2,7 @@ import Link from '@/components/i18n/link'
 import { getLocale } from '@/lib/site-locale'
 import { localize } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
+import { accentTitle } from '@/components/fui/accent-title'
 
 export async function generateMetadata() {
   const locale = await getLocale()
@@ -19,7 +20,7 @@ export default async function InviteSetupPage() {
     <main className="page-shell pb-16">
       <section className="page-head max-w-2xl border-b-0!">
         <p className="eyebrow">{t('ตั้งค่า Discord', 'Discord setup')}</p>
-        <h1>{t('ยังเปิดลิงก์เชิญ Prism ไม่ได้', 'The Prism invite is unavailable')}</h1>
+        <h1>{accentTitle(t('ยังเปิดลิงก์เชิญ Prism ไม่ได้', 'The Prism invite is unavailable'))}</h1>
         <p>{t('เวอร์ชันนี้ยังไม่มี Discord Application ID คุณสามารถดูแดชบอร์ดพรีวิวและลองใช้งานฟีเจอร์ตัวอย่างได้', 'The Discord Application ID hasn’t been set. You can explore the dashboard and try the preview features.')}</p>
         <div className="panel mt-6 p-4! text-sm">
           <h2 className="text-base font-semibold">{t('สำหรับผู้ดูแล Prism', 'For Prism maintainers')}</h2>

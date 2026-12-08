@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from '@/components/i18n/link'
 import { LanguageToggle } from '@/components/i18n/language-toggle'
 import { useLocale } from '@/components/i18n/locale-provider'
@@ -172,4 +172,22 @@ export function DrawerControls() {
     return () => { document.removeEventListener('click', click); document.removeEventListener('keydown', key); root.classList.remove('dopen') }
   }, [pathname])
   return null
+}
+
+const CRUMB_EXTRA: Item[] = [{ href: '/invite/setup', title: { th: 'ตั้งค่าหลังเชิญ', en: 'Setup after invite' }, kind: 'PAGE' }]
+
+/** "Home › Page" for public pages that don't draw their own concept breadcrumb (hidden by CSS when the page has one). */
+export function FuiAutoCrumb() {
+  const locale = useLocale()
+  const path = pagePath(usePathname())
+  if (path === '/' || path === '/login') return null
+  const trail = [...PAGES, ...CRUMB_EXTRA].filter(item => item.href !== '/' && (path === item.href || path.startsWith(item.href + '/')))
+    .sort((a, b) => a.href.length - b.href.length)
+  if (!trail.length) return null
+  return (
+    <div className="wrap fui-autocrumb"><div className="crumb">
+      <Link href="/">{localize(locale, 'หน้าแรก', 'Home')}</Link>
+      {trail.map((item, i) => <Fragment key={item.href}><span>›</span>{i === trail.length - 1 ? <span>{item.title[locale]}</span> : <Link href={item.href}>{item.title[locale]}</Link>}</Fragment>)}
+    </div></div>
+  )
 }

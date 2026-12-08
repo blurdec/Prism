@@ -8,7 +8,7 @@ import { localize } from '@/lib/i18n'
 export default function PageError({ reset }: { reset: () => void }) {
   const locale = useLocale()
 
-  return <main className="site-v2 page-shell py-12">
+  return <main className="page-shell py-12">
     <section className="panel mx-auto max-w-xl space-y-4" aria-labelledby="route-error">
       <h1 id="route-error" className="text-2xl font-semibold tracking-[-.02em]">{localize(locale, 'เปิดหน้านี้ไม่สำเร็จ', 'This page could not load')}</h1>
       <p className="muted">{localize(locale, 'ลองอีกครั้ง หรือกลับไปยังหน้าแรกของ Prism', 'Try again or return to the Prism homepage.')}</p>

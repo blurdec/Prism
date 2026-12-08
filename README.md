@@ -8,6 +8,13 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · รอบ C: ทุกหน้าใช้ดีไซน์ concept** (commit บน `main` แล้ว push)
+- Features (`components/product/feature-grid.tsx`: `.seg` + `.fgrid` + `.panel.feat`), Commands (`command-directory.tsx`/`command-card.tsx`: `.cgrid/.cats/.ctools/.cgh/.clist`, แถวคำสั่งเหมือน `.cmd` ของ concept กดแล้วกางรายละเอียดเดิม: syntax ตัวอย่าง สิทธิ์), Docs (`guide-page.tsx`/`docs-menu.tsx`/`guide-reference.tsx`: `.dgrid/.dnav/.art/.steps/.toc`), Status (`status-board.tsx`/`shard-board.tsx`: `.sum/.shards/.svc/.ticks/.legend` กับข้อมูลตรวจจริงจาก `/api/status`) เขียนใหม่ตาม markup ของ concept
+- หน้าอื่น (FAQ, Plans, Terms, Privacy, Leaderboard, Cards, features/music|rooms|tickets, invite/setup, 404, error) ใส่กรอบ concept: breadcrumb อัตโนมัติ (`FuiAutoCrumb` ใน `components/fui/fui-shell.tsx`), หัวหน้าแบบ `.ph1` (เส้นไล่สีใต้หัว), คำท้ายหัวข้อไล่สี (`components/fui/accent-title.tsx` ตัดคำไทยด้วย `Intl.Segmenter`), ปุ่ม/ช่องกรอก/panel แบบ concept
+- ลบ wrapper `.site-v2` และ `app/site.css` (ธีมเก่าที่ชนกับ concept) ย้ายตัวแปรสีไปไว้ที่ `.fui` ใน `app/fui.css`
+- ตรวจแล้ว (local): lint ผ่าน · typecheck ผ่าน · test 226/226 · build ผ่าน · ภาพ Features/Commands/Docs/Status เทียบ concept ที่ 1440/390 ตรงกัน · หน้าอื่นทั้ง 10 หน้าไม่มี JS error ไม่ล้นแนวนอนที่ 1440/390 · style diff หน้าแรกและ /login ยังเป็นศูนย์
+- ยังไม่ได้ตรวจ: Production หลัง deploy · แดชบอร์ดหลังล็อกอินจริง
+
 **8 ธันวาคม 2026 · ตรวจละเอียดหน้าแรก/หน้า login เทียบ concept (เจ้าของบอกยังไม่เหมือน)** (commit บน `main` แล้ว push)
 - วิธีตรวจ: สคริปต์ Playwright เทียบ computed style ทุก element ระหว่าง concept กับเว็บ (ขนาดตัว น้ำหนัก ระยะ ขอบ สี) ไม่ได้ดูด้วยตาอย่างเดียว · Production ภาษาอังกฤษตรงกับ concept แล้ว ต่างที่ภาษาไทย (cookie `prism-language=th`) และจุดเล็ก ๆ จาก CSS เดิม
 - แก้: หัวข้อการ์ด (h3) ใน "6 เหตุผล" และ Sound Lab เป็นตัวบางเพราะ Tailwind preflight + `h1,h2,h3{line-height:1.18}` ใน globals.css → คืนค่า default ของเบราว์เซอร์เฉพาะใน markup ของ concept (ใน `@layer base` ไม่ทับ utility ของแดชบอร์ด) · ระยะห่างป้าย mono (`p.m`) · panel ของ Sound Lab มี padding 28px เกินจาก `.panel` เดิม · ภาษาไทย: หัวข้อ hero สระ/วรรณยุกต์ชนกันและตัดบรรทัดแปลก → line-height สำหรับภาษาไทยและแบ่ง 3 บรรทัดแบบ concept ("ดูแลชุมชน / Discord / จากที่เดียว")

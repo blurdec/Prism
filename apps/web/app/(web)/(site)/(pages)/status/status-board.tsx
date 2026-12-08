@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, CircleAlert, Clock3, Database, Globe, KeyRound, Minus, Radio, RefreshCw, TriangleAlert, Webhook } from 'lucide-react'
+import { Check, CircleAlert, Database, Globe, KeyRound, Minus, Radio, RefreshCw, TriangleAlert, Webhook } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
@@ -92,115 +92,83 @@ export function StatusBoard() {
   const history = report?.history
   const counts = sample ? serviceIds.map((id) => sample.services[id].state) : []
 
+  const stateColor = { up: 'var(--ok)', degraded: 'var(--am)', down: 'var(--bad)', unconfigured: 'var(--dim)' } as const
   return (
     <>
-      <section className="panel flex flex-wrap items-center justify-between gap-5" aria-labelledby="status-summary" aria-busy={loading}>
-        <div className="flex min-w-0 items-start gap-3">
-          <div>
-            <h2 id="status-summary" className="text-lg font-semibold">{t('ผลตรวจล่าสุด', 'Latest check')}</h2>
-            <div role="status" className="muted mt-1 text-sm">
-              {failed && <p className="text-rose-200">{sample
-                ? t('อัปเดตผลตรวจไม่สำเร็จ กำลังแสดงผลล่าสุดที่ได้รับ', 'Could not refresh. Showing the last successful check.')
-                : t('โหลดผลตรวจไม่สำเร็จ ลองตรวจอีกครั้ง', 'Could not load status. Try checking again.')}</p>}
-              {loading && (sample ? t('กำลังอัปเดตผลตรวจ', 'Refreshing service status…') : t('กำลังตรวจบริการ', 'Checking services…'))}
-              {sample && <p><time dateTime={sample.checkedAt}>{sampleTime.format(new Date(sample.checkedAt))}</time>{' '}{t('(เวลาไทย)', '(Bangkok time)')}</p>}
-            </div>
-            {sample && (
-              <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                {liveStates.map((state) => <li key={state} className={states[state].text}>{states[state].label[locale]} {counts.filter((value) => value === state).length}</li>)}
-              </ul>
-            )}
-          </div>
+      <section className="panel sum" aria-labelledby="status-summary" aria-busy={loading}>
+        <div>
+          <h3 id="status-summary">{t('ผลตรวจล่าสุด', 'Latest check')}</h3>
+          <span className="m" role="status">
+            {failed ? (sample ? t('อัปเดตไม่สำเร็จ · แสดงผลล่าสุด', 'COULD NOT REFRESH · SHOWING LAST CHECK') : t('โหลดผลตรวจไม่สำเร็จ', 'COULD NOT LOAD STATUS'))
+              : loading && !sample ? t('กำลังตรวจบริการ…', 'CHECKING SERVICES…')
+              : sample ? <>{t('ตรวจล่าสุด ', 'LAST CHECK ')}<time dateTime={sample.checkedAt}>{sampleTime.format(new Date(sample.checkedAt)).toUpperCase()}</time>{t(' (เวลาไทย)', ' BANGKOK')}</> : null}
+          </span>
+          {sample && <div className="row">{liveStates.map(state => <span key={state} style={{ color: stateColor[state] }}>{states[state].label[locale]} {counts.filter(value => value === state).length}</span>)}</div>}
         </div>
-        <button className="button shrink-0" type="button" disabled={loading} onClick={() => void refresh()}>
-          <RefreshCw size={16} className={loading ? 'motion-safe:animate-spin' : undefined} aria-hidden /> {loading ? t('กำลังตรวจ', 'Checking…') : t('ตรวจอีกครั้ง', 'Check again')}
+        <button className="btn" type="button" disabled={loading} onClick={() => void refresh()}>
+          <RefreshCw size={16} className={loading ? 'motion-safe:animate-spin' : undefined} aria-hidden />{loading ? t('กำลังตรวจ', 'Checking…') : t('ตรวจอีกครั้ง', 'Check again')}
         </button>
       </section>
 
       <ShardBoard report={report?.shards} failed={failed} />
 
-      <section className="mt-9" aria-labelledby="service-status">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <section className="panel" style={{ marginTop: 14 }} aria-labelledby="service-status">
+        <div className="sum">
           <div>
-            <h2 id="service-status" className="text-xl font-semibold tracking-[-.015em]">{t('สถานะรายบริการ', 'Service status')}</h2>
-            <p className="muted mt-2 text-sm">
-              {history?.mode === 'demo' && <strong className="mr-1.5 text-amber-200">{t('ประวัติ 30 วันเป็นตัวอย่าง', 'Sample 30-day history.')}</strong>}
-              {history?.mode === 'demo'
-                ? t('ผลตรวจล่าสุดเป็นข้อมูลที่วัดจริง', 'The latest check shows live results.')
-                : history?.mode === 'unavailable'
-                  ? t('แหล่งประวัติ 30 วันยังไม่ตอบสนอง', 'The 30-day history is unavailable.')
-                  : t('ประวัติการตรวจ 30 วันตามเวลาไทย', '30-day history in Bangkok time.')}
+            <h3 id="service-status">{t('สถานะรายบริการ', 'Service status')}</h3>
+            <p className="note" style={{ fontSize: 14, color: 'var(--dim)', margin: 0 }}>
+              {history?.mode === 'demo' ? t('แถบแสดงประวัติ 30 วันแบบตัวอย่าง ผลตรวจล่าสุดเป็นข้อมูลจริง', 'Bars show a sample 30-day history. The latest check shows live results.')
+                : history?.mode === 'unavailable' ? t('แหล่งประวัติ 30 วันยังไม่ตอบสนอง', 'The 30-day history is unavailable.')
+                : t('ประวัติการตรวจ 30 วันตามเวลาไทย', '30-day history in Bangkok time.')}
             </p>
           </div>
-          <div className="muted flex flex-wrap gap-x-3 gap-y-1 text-xs" role="group" aria-label={t('ความหมายของแถบประวัติ', 'History color legend')}>
-            {dailyStates.map((state) => <Legend key={state} state={state} locale={locale} />)}
+          <div className="legend" role="group" aria-label={t('ความหมายของแถบประวัติ', 'History color legend')}>
+            {dailyStates.map(state => <Legend key={state} state={state} locale={locale} />)}
           </div>
         </div>
-        <div className="grid gap-3">
-          {serviceIds.map((id) => <ServiceRow key={id} id={id} locale={locale} probe={sample?.services[id]} days={history?.days} demo={history?.mode === 'demo'} />)}
-        </div>
-        <p className="muted mt-4 max-w-4xl text-xs leading-relaxed">
-          {t(
-            'ระบบตรวจอัตโนมัติทุก 30 วินาทีขณะเปิดหน้านี้ ระยะเวลาแฝงวัดจากเซิร์ฟเวอร์ Prism การทดสอบคำสั่ง Discord ที่ลงลายเซ็นและการเล่นเสียงใน Discord ใช้การตรวจแยกต่างหาก',
-            'Services are checked every 30 seconds while this page is visible. Latency is measured from the Prism server. Signed Discord commands and Discord voice playback require separate checks.',
-          )}
-        </p>
+        {serviceIds.map(id => <ServiceRow key={id} id={id} locale={locale} probe={sample?.services[id]} days={history?.days} demo={history?.mode === 'demo'} />)}
       </section>
+      <p className="note" style={{ marginTop: 16 }}>
+        {t('ระบบตรวจอัตโนมัติทุก 30 วินาทีขณะเปิดหน้านี้ ระยะเวลาแฝงวัดจากเซิร์ฟเวอร์ Prism การทดสอบคำสั่ง Discord ที่ลงลายเซ็นและการเล่นเสียงใน Discord ใช้การตรวจแยกต่างหาก',
+          'Services are checked every 30 seconds while this page is visible. Latency is measured from the Prism server. Signed Discord commands and Discord voice playback require separate checks.')}
+      </p>
     </>
   )
 }
 
+const tickColor: Record<HistoryState, string> = { up: 'var(--ok)', degraded: 'var(--am)', down: 'var(--bad)', unknown: '#ffffff22' }
+
 function Legend({ state, locale }: { state: HistoryState; locale: Locale }) {
-  return <span className="inline-flex items-center gap-1.5"><span className={`size-2 rounded-sm ${states[state].bar}`} aria-hidden />{states[state].label[locale]}</span>
+  return <span><i style={{ background: tickColor[state] }} aria-hidden />{states[state].label[locale]}</span>
 }
 
 function ServiceRow({ id, probe, days, demo, locale }: { id: ServiceId; probe?: Probe; days?: HistoryDay[]; demo: boolean; locale: Locale }) {
   const t = (th: string, en: string) => localize(locale, th, en)
   const { dayTime, percent } = format[locale]
-  const dateLabel = (date: string) => dayTime.format(new Date(date))
-  const { label, description, Icon } = services[id]
-  const status = probe ? states[probe.state] : null
-  const Marker = status?.Icon ?? Clock3
-  const known = days?.filter((day) => day.services[id] !== 'unknown') ?? []
-  const operational = known.filter((day) => day.services[id] === 'up').length
-
+  const { label, description } = services[id]
+  const known = days?.filter(day => day.services[id] !== 'unknown') ?? []
+  const operational = known.filter(day => day.services[id] === 'up').length
+  const chip = !probe ? 'mu' : probe.state === 'up' ? 'ok' : probe.state === 'down' ? 'bad' : probe.state === 'degraded' ? '' : 'mu'
+  const summary = known.length ? t(`ปกติ ${percent.format(operational / known.length)} (${operational}/${known.length} วัน)`, `Operational ${percent.format(operational / known.length)} (${operational}/${known.length} days)`) : t('ไม่มีวันรายงาน', 'No reported days')
   return (
-    <article className="panel grid min-w-0 gap-4 md:grid-cols-[1fr_minmax(250px,1fr)] md:items-center">
-      <div className="flex min-w-0 items-start gap-3">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-2 font-semibold"><Icon size={16} strokeWidth={2} absoluteStrokeWidth className="shrink-0 text-zinc-500" aria-hidden />{label[locale]}</h3>
-          <p className="muted mt-1 text-xs">{description[locale]}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs">
-            <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 ${status?.text ?? 'text-zinc-300'} ${status?.badge ?? 'bg-white/5'}`}><Marker size={13} aria-hidden />{status?.label[locale] ?? t('รอผลตรวจ', 'Awaiting check')}</span>
-            <span className="muted tabular-nums">{probe?.latencyMs != null ? `${probe.latencyMs} ms` : t('ไม่มีค่าเวลาแฝง', 'No latency data')}</span>
-          </div>
-          {probe?.reason && <p className="muted mt-2 text-xs">{reasons[probe.reason][locale]}</p>}
-        </div>
+    <div className="svc">
+      <div>
+        <h4>{label[locale]}</h4>
+        <p>{description[locale]}</p>
+        {probe?.reason && <p style={{ color: 'var(--am)' }}>{reasons[probe.reason][locale]}</p>}
       </div>
-      <div className="min-w-0">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="muted">{demo ? t('30 วัน · ตัวอย่าง', '30 days · sample') : t('ย้อนหลัง 30 วัน', 'Last 30 days')}</span>
-          <span className="tabular-nums text-zinc-300">{known.length
-            ? t(
-                `ปกติ ${percent.format(operational / known.length)} (${operational}/${known.length} วัน)`,
-                `Operational ${percent.format(operational / known.length)} (${operational}/${known.length} days)`,
-              )
-            : t('ไม่มีวันรายงาน', 'No reported days')}</span>
-        </div>
-        <div className="grid grid-cols-[repeat(30,minmax(0,1fr))] gap-0.5 sm:gap-1" aria-hidden>
-          {Array.from({ length: historySize }, (_, index) => {
-            const day = days?.[index]
-            const state = day?.services[id] ?? 'unknown'
-            return <span key={index} className={`h-5 rounded-xs sm:h-6 ${states[state].bar}`} title={day ? `${dateLabel(day.date)} · ${states[state].label[locale]}` : states[state].label[locale]} />
-          })}
-        </div>
-        {days && <details className="mt-2 text-xs">
-          <summary className="w-fit text-zinc-300 underline decoration-white/25 underline-offset-3">{t('ดูข้อมูลรายวัน', 'View daily history')}</summary>
-          <ul className="mt-2 grid max-h-40 gap-1 overflow-y-auto overscroll-contain sm:grid-cols-2">
-            {days.map((day) => <li key={day.date} className="muted"><time dateTime={day.date}>{dateLabel(day.date)}</time><span aria-hidden> · </span><span>{states[day.services[id]].label[locale]}</span></li>)}
-          </ul>
-        </details>}
+      <div className="ticks" role="img" aria-label={`${demo ? t('30 วัน · ตัวอย่าง', '30 days · sample') : t('ย้อนหลัง 30 วัน', 'Last 30 days')} · ${summary}`}>
+        {Array.from({ length: historySize }, (_, index) => {
+          const day = days?.[index]
+          const state = day?.services[id] ?? 'unknown'
+          return <i key={index} className={state === 'unknown' ? 'n' : state === 'up' ? undefined : 'd'} style={state === 'down' ? { background: 'var(--bad)' } : undefined}
+            title={day ? `${dayTime.format(new Date(day.date))} · ${states[state].label[locale]}` : states[state].label[locale]} />
+        })}
       </div>
-    </article>
+      <div className="lat">
+        <span className={`chip ${chip}`}><i />{probe ? states[probe.state].label[locale] : t('รอผลตรวจ', 'Awaiting check')}</span>
+        <div style={{ marginTop: 6, color: 'var(--dim)' }}>{probe?.latencyMs != null ? `${probe.latencyMs} ms` : t('ไม่มีค่าเวลาแฝง', 'No latency data')}</div>
+      </div>
+    </div>
   )
 }

@@ -6,6 +6,7 @@ import { AvailabilityBadge } from '@/components/product/availability'
 import { features as productFeatures } from '@/lib/product'
 import { features, type FeatureId } from './catalog'
 import styles from './feature-detail.module.css'
+import { accentTitle } from '@/components/fui/accent-title'
 
 const featureIds = Object.keys(features) as FeatureId[]
 
@@ -22,7 +23,7 @@ export function FeatureDetail({ locale, feature, children }: { locale: Locale; f
             <span><Icon size={17} aria-hidden="true" /> {label[locale]}</span>
             <AvailabilityBadge locale={locale} status={status} />
           </div>
-          <h1>{title[locale]}</h1>
+          <h1>{accentTitle(title[locale])}</h1>
           <p>{description[locale]}</p>
           <div className={styles.actions}>
             <Link href={localizePath(action.href, locale)} className="button button-primary">{action.label[locale]}<ArrowRight size={16} aria-hidden="true" /></Link>

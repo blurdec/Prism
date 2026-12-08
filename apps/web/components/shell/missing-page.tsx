@@ -3,7 +3,7 @@ import { ArrowLeft, Terminal } from 'lucide-react'
 import { localize, localizePath, type Locale } from '@/lib/i18n'
 
 export function MissingPage({ locale }: { locale: Locale }) {
-  return <main className="site-v2 page-shell py-16 sm:py-24">
+  return <main className="page-shell py-16 sm:py-24">
     <section className="mx-auto max-w-xl space-y-4">
       <p className="eyebrow">404</p>
       <h1 className="text-3xl font-semibold tracking-[-.03em] sm:text-4xl">{localize(locale, 'ไม่พบหน้าที่คุณกำลังหา', 'Page not found')}</h1>

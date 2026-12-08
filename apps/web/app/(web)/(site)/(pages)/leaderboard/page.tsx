@@ -8,6 +8,7 @@ import { readLeaderboard } from "@/lib/leaderboard/database";
 import type { PublicServer } from "@/lib/leaderboard/selection";
 import { rarityDetails } from "@/components/cards/catalog";
 import styles from "./leaderboard.module.css";
+import { accentTitle } from "@/components/fui/accent-title";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +72,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
     <main className={`page-shell ${styles.page}`}>
       <header className="page-head mb-0!">
         <p className="eyebrow">{t("อันดับของ Prism", "Prism leaderboard")}{isPreview && <span className={styles.previewBadge}>{t("ข้อมูลจำลอง", "Sample data")}</span>}</p>
-        <h1>{t("กระดานอันดับ", "Leaderboard")}</h1>
+        <h1>{accentTitle(t("กระดานอันดับ", "Leaderboard"))}</h1>
         <p>{t("ดูผู้นำด้านเครดิต เลเวล และกิจกรรมเสียง พร้อมการ์ดระดับสูงที่ค้นพบในแต่ละเซิร์ฟเวอร์", "See who leads in credits, levels, and voice activity, and discover which rare cards have appeared in each server.")}</p>
       </header>
 

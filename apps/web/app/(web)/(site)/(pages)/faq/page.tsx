@@ -5,6 +5,7 @@ import { Activity, ArrowDown, ArrowUpRight, BookOpen, Boxes, ChevronDown, Headph
 import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { pageMetadata } from '@/lib/site-metadata'
+import { accentTitle } from '@/components/fui/accent-title'
 
 const pageCopy = {
   th: { title: 'คำถามที่พบบ่อย', description: 'ตรวจสิทธิ์ที่ Prism ขอเมื่อเชิญบอท Discord ดูวิธีเปิดใช้ฟีเจอร์ และค้นหาช่องทางช่วยเหลือ' },
@@ -82,7 +83,7 @@ export default async function FaqPage() {
     <main className="page-shell pb-16 sm:pb-20">
       <header className="page-head">
         <p className="eyebrow">{t('ศูนย์ช่วยเหลือ Prism', 'Prism Help Center')}</p>
-        <h1>{pageCopy[locale].title}</h1>
+        <h1>{accentTitle(pageCopy[locale].title)}</h1>
         <p>
           {t('ตรวจสิทธิ์ที่ Prism ขอเมื่อเชิญบอท ดูว่าแต่ละฟีเจอร์เปิดใช้ได้อย่างไร และค้นหาช่องทางติดต่อเมื่อพบปัญหา', 'Review the bot’s permissions, learn how to enable features, and find help when something goes wrong.')}
         </p>

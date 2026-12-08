@@ -11,6 +11,7 @@ import {
   type Category, type Pack, type Rarity,
 } from "./catalog";
 import styles from "./card-codex.module.css";
+import { accentTitle } from "@/components/fui/accent-title";
 
 const packs = { holo: "Holo", prism: "Prism" } as const;
 const percent = {
@@ -38,7 +39,7 @@ export function CardCodex() {
     <main className={`page-shell ${styles.codex}`}>
       <header className={styles.pageHeader}>
         <div className="eyebrow"><Layers3 size={15} aria-hidden="true" /> Prism</div>
-        <h1>{t('คลังการ์ดสะสม', 'Card Codex')}</h1>
+        <h1>{accentTitle(t('คลังการ์ดสะสม', 'Card Codex'))}</h1>
         <p className="muted">{t('สำรวจการ์ดจากจักรวาล Prism และทดลองสะสมให้ครบทุกระดับความหายาก', 'Browse the Prism card catalog. Card ownership and pack opening are not available on the website.')}</p>
       </header>
 

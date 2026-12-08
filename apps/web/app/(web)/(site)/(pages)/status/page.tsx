@@ -1,5 +1,6 @@
 import { getLocale } from '@/lib/site-locale'
 import { pageMetadata } from '@/lib/site-metadata'
+import Link from '@/components/i18n/link'
 import { StatusBoard } from './status-board'
 
 const copy = {
@@ -24,15 +25,13 @@ export async function generateMetadata() {
 }
 
 export default async function StatusPage() {
-  const t = copy[await getLocale()]
+  const locale = await getLocale()
+  const t = copy[locale]
   return (
-    <main className="page-shell pb-16">
-      <header className="page-head">
-        <p className="eyebrow">{t.eyebrow}</p>
-        <h1>{t.title}</h1>
-        <p>{t.intro}</p>
-      </header>
+    <main className="page"><div className="wrap">
+      <div className="crumb"><Link href="/">{locale === 'th' ? 'หน้าแรก' : 'Home'}</Link><span>›</span><span>{locale === 'th' ? 'สถานะ' : 'Status'}</span></div>
+      <div className="ph1"><div><p className="m">PRISM STATUS</p><h1>{locale === 'th' ? <>สถานะ<span>ระบบ</span></> : <>System <span>status</span></>}</h1><p className="lead">{t.intro}</p></div></div>
       <StatusBoard />
-    </main>
+    </div></main>
   )
 }
