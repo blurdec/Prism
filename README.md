@@ -8,6 +8,14 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.7: ช่องตั้งค่าจริงจากแดชบอร์ดเดิม** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของขอให้เอาช่องกรอกของแดชบอร์ดเดิมมาใส่ ซ้ำกับของใหม่ให้ลบ ไม่ซ้ำและไม่รกให้ใส่: ดึงชื่อช่องจาก `apps/web/components/dashboard/*.tsx` (Toggle, NumberField, TextField, SelectField, ChannelPicker, Checklist และ `<label>`) มาเป็นแผนที่ `FIELDS` ในไฟล์ตัวอย่าง ครอบคลุม 43 แท็บ เช่น Raid protection, Anti-nuke, Server logs, Welcome/Goodbye/DM, Auto roles, Button roles, Reaction roles, Tickets, Levels, Events/Polls/Giveaways, Custom commands, Autoresponders, Shards, Profiles, Chambers, Shop status, Scheduled, Sticky, Auto delete & slowmode, Starboard, FAQ, Request composer, Staff + Backup
+- ลบของซ้ำจากแม่แบบเดิม: ช่อง "Channel" และ "Who can manage this" (สิทธิ์อยู่ที่หน้า Staff & managers แล้ว) · สวิตช์เปิด/ปิดหลักของโมดูลย้ายขึ้นหัวการ์ด ไม่ซ้ำกับช่องในฟอร์ม · หน้า Music คงช่อง DJ role/Default volume ของ concept และเพิ่ม Add a song + Playlists จากของเดิม
+- ช่องแบบใหม่: ตัวเลขพร้อมหน่วย, เลือกสี, วันเวลา, หลายตัวเลือกแบบปุ่ม pill, ปุ่มสั่งงาน (แสดง toast ว่าเป็นตัวอย่าง ไม่ส่งไป Discord) · แก้ค่าแล้วแถบ Save/Reset ขึ้น · มือถือเป็นคอลัมน์เดียว
+- ไม่ได้ใส่: Analytics, Ticket analytics, Invites, Command guide, Feature library, Prism Club, Setup & permissions (เป็นหน้ารายงาน ไม่มีช่องกรอก)
+- ตรวจ: Chromium + WebGL ทุกหน้าที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน รวม 6 แท็บที่มีฟอร์มยาว · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของคอมเมนต์ และเลือกฟอนต์โลโก้
+
 **8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.6: โครงแดชบอร์ดตามเว็บจริง** (branch `claude/inspiring-newton-r1grlt`)
 - เจ้าของส่งภาพแดชบอร์ดเว็บจริงบนมือถือ ขอให้จัดโครงซ้าย/ขวาแบบนั้น (สีอิสระ): sidebar มีหัว (โลโก้ + ปุ่มปิดบนมือถือ), เมนูตามกลุ่ม, ท้ายเป็นผู้ใช้ + ภาษา + ออกจากระบบ · แถบบนฝั่งขวามีปุ่มเมนู (มือถือ) + ปุ่มสลับเซิร์ฟเวอร์ (ไอคอน ชื่อ "Switch server" ลูกศรขึ้นลง) · หัวหน้ามีชื่อกลุ่ม, หัวข้อใหญ่, คำอธิบาย, ปุ่ม "Search dashboard" แล้วตามด้วยแท็บ
 - มือถือ (≤1000px): sidebar เป็น drawer เลื่อนจากซ้าย มีฉากมืดด้านหลัง ปิดด้วยปุ่ม X, แตะฉากหลัง, Esc หรือเลือกเมนู · เลิกใช้ dropdown เลือกหน้าแบบเดิม · การ์ดตัวเลขเป็น 2 คอลัมน์

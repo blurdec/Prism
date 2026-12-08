@@ -246,8 +246,8 @@ footer.site p{margin:8px 0 0;color:var(--dim);font-size:14px}
 .side{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#060914}
 .shd{display:flex;align-items:center;justify-content:space-between;gap:10px;height:72px;padding:0 18px;border-bottom:1px solid var(--line);flex:none}.sx{display:none}
 .sg{flex:1;overflow:auto;padding:6px 12px 20px;scrollbar-width:thin}
-.sft{display:flex;align-items:center;gap:10px;padding:14px 16px;border-top:1px solid var(--line);flex:none;font-size:14px}.sft .av{width:34px;height:34px;font-size:12px}.sft .sp{flex:1}
-.sbt{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--dim);font-size:13px;cursor:pointer}.sbt:hover{color:var(--ink);background:#ffffff08}.sbt svg{width:16px;height:16px}
+.sft{display:flex;align-items:center;gap:6px;padding:14px 16px;border-top:1px solid var(--line);flex:none;font-size:14px}.sft .av{width:34px;height:34px;font-size:12px}.sft .sp{flex:1}
+.sbt{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--dim);font-size:13px;cursor:pointer}.sbt:hover{color:var(--ink);background:#ffffff08}.sbt svg{width:16px;height:16px}
 .scrim{display:none}.burger{display:none}
 .side .logo{padding:0}
 .sw{display:flex;align-items:center;gap:12px;min-width:0;max-width:360px;flex:1 1 auto;padding:7px 12px 7px 7px;border:1px solid var(--line2);border-radius:14px;background:#ffffff05;text-align:left;transition:border-color .2s}.sw:hover{border-color:#9fb4ff55}.swt{min-width:0;flex:1}.swt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sw .ud{width:18px;height:18px;color:var(--dim);flex:none}
@@ -287,6 +287,20 @@ footer.site p{margin:8px 0 0;color:var(--dim);font-size:14px}
 .log li span:first-child{color:var(--mute)}
 @keyframes fade{from{opacity:0;transform:translateY(-6px)}}
 .set{display:grid;gap:14px}
+.fgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;padding:22px;align-items:start}
+.fd{display:grid;gap:7px;align-content:start;min-width:0;margin:0;padding:0;border:0}.fd.wide,.fsec,.ftg{grid-column:1/-1}
+.fl{font-size:13.5px;color:#c9d2ec;font-weight:500}.fh{font-size:12.5px;color:var(--mute)}
+.in{min-height:44px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:#0b1020;color:var(--ink);font:15px var(--sans)}textarea.in{resize:vertical;min-height:88px}
+.in:focus-visible,.sel:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+.fd .sel{min-width:0;width:100%}
+.fnum{display:flex;align-items:center;gap:8px}.fnum .in{max-width:140px}.fnum i{font-style:normal;color:var(--dim);font-size:14px}
+.fcol{display:flex;gap:8px}.fcol input[type=color]{width:44px;height:44px;padding:3px;border-radius:10px;border:1px solid var(--line2);background:#0b1020;flex:none}
+.fsec{margin:8px 0 -4px;padding-top:14px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.12em;color:var(--mute);font-weight:500}.fsec:first-child{margin-top:0;padding-top:0;border-top:0}
+.ftg{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;font-size:15px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pill{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#ffffff05;color:var(--dim);font-size:13.5px;cursor:pointer}.pill[aria-pressed=true]{border-color:#7ff3ff88;color:var(--ink);background:#7ff3ff14}
+.fgo{justify-content:start}
+@media(max-width:700px){.fgrid2{grid-template-columns:minmax(0,1fr);padding:18px 16px}}
+
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 20px}
 .row h3{margin:0;font-size:16px}.row p{margin:4px 0 0;color:var(--dim);font-size:14px}
 .tg{position:relative;width:48px;height:28px;border-radius:999px;border:1px solid var(--line2);background:#ffffff0a;cursor:pointer;flex:none;transition:background .2s}
@@ -303,7 +317,7 @@ footer.site p{margin:8px 0 0;color:var(--dim);font-size:14px}
 .lfont{position:fixed;left:16px;bottom:16px;z-index:90;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:12px;background:#0b1020e6;backdrop-filter:blur(10px);font:10.5px var(--mono);color:var(--dim);letter-spacing:.08em}
 .lfont select{background:#ffffff08;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:13px var(--sans)}
 body.booting .lfont{display:none}
-body[data-v=server] .lfont{left:auto;right:16px;bottom:auto;top:84px}
+body[data-v=server] .lfont{left:auto;right:16px}
 @media(max-width:1000px){.bar2 .sp{display:none}.sw{max-width:none}body[data-v=server] .lfont{top:auto;bottom:10px;right:10px}body.dopen .lfont{display:none}.side .sg button{min-height:46px;font-size:15.5px;gap:14px}.side .sg button svg{width:18px;height:18px}.k4{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 
 @media(max-width:720px){.wm{width:min(230px,58vw);margin-bottom:10px}.logo .lt{height:34px}.lfont{left:10px;bottom:10px}}
@@ -659,19 +673,85 @@ function overview(){return `<div class="k4"><div class="panel kpi"><span class="
  <div class="g2"><div class="panel"><div class="hd m"><span>EVENT STREAM</span><span>LIVE · SAMPLE</span></div><ul class="log" id="log"></ul></div>
  <div class="panel"><div class="hd m"><span>AI COMMUNITY SUMMARY // 7 DAYS</span><span>TOTALS ONLY</span></div><div class="ai">Activity rose for the fourth week in a row, led by evening voice sessions. Music requests doubled after the playlist feature went live, and two TikTok LIVE alerts drew the most replies. New joins outpaced leaves 38 to 9.<span class="m">WRITTEN FROM TOTALS · NO NAMES, IDS OR MESSAGES · SAMPLE</span></div></div></div>`}
 function music(){return `<div class="g2"><div class="panel"><div class="hd m"><span>NOW PLAYING · #lounge</span><span class="chip ok"><i></i>Connected</span></div><div class="np"><div><h3>Midnight Signal</h3><p class="note" style="font-size:15px;color:var(--dim)">Requested by mira · from a SoundCloud link</p></div><div class="prog m"><span>01:42</span><div class="rail"><i></i></div><span>04:31</span></div><div class="acts"><button class="btn sm" type="button" data-toast="Paused · sample">Pause</button><button class="btn sm" type="button" data-toast="Skipped · sample">Skip</button><button class="btn sm" type="button" data-toast="Queue shuffled · sample">Shuffle</button></div><ul class="q"><li><span class="m">02</span><span>Glass Horizon</span><span>03:58</span></li><li><span class="m">03</span><span>Low Orbit</span><span>05:12</span></li><li><span class="m">04</span><span>Afterglow Tape</span><span>02:47</span></li></ul></div></div>
- <div class="set"><div class="panel row"><div><h3>Music</h3><p>Let members use /play and the other music commands.</p></div>${tg(true,'Music')}</div><div class="panel row"><div><h3>DJ role</h3><p>Only this role can skip, remove and clear.</p></div>${sel(['@DJ','@Moderator','Everyone'],'DJ role')}</div><div class="panel row"><div><h3>Default volume</h3><p>Used when Prism joins a voice channel.</p></div>${sel(['72%','50%','100%'],'Default volume')}</div></div></div><p class="note">Tracks, queue and listeners are sample data.</p>`}
+ <div class="set"><div class="panel row"><div><h3>Music</h3><p>Let members use /play and the other music commands.</p></div>${tg(true,'Music')}</div><div class="panel row"><div><h3>DJ role</h3><p>Only this role can skip, remove and clear.</p></div>${sel(['@DJ','@Moderator','Everyone'],'DJ role')}</div><div class="panel row"><div><h3>Default volume</h3><p>Used when Prism joins a voice channel.</p></div>${sel(['72%','50%','100%'],'Default volume')}</div></div></div><div class="panel fgrid2" style="margin-top:14px">${[['sec','Queue'],['x','Add a song','',0,'A song title or link.'],['go','Add to queue'],['sec','Playlists'],['x','Playlist name','Friday night'],['xa','Songs, one per line','Midnight Signal\nGlass Horizon'],['go','Save playlist']].map(field).join('')}</div><p class="note">Tracks, queue and listeners are sample data.</p>`}
 function alerts(){const R=[['TikTok','#ff7bd8','@mira.live','#live','Live now'],['Twitch','#b48cff','nightowl_tv','#streams','Offline'],['YouTube','#ff6b8a','Studio Mira','#uploads','Offline'],['TikTok','#ff7bd8','@kai.plays','#live','Offline']];
  return `<div class="panel"><div class="hd"><span class="m">ACCOUNTS · ${R.length} OF 15</span><button class="btn sm pri" type="button" data-toast="Add account · not part of this concept">Add account</button></div><table class="tbl"><thead><tr><th>PLATFORM</th><th>ACCOUNT</th><th class="hide">CHANNEL</th><th>STATE</th><th>ON</th></tr></thead><tbody>${R.map(([p,c,a,ch,s],i)=>`<tr><td><span class="plat"><i style="background:${c}"></i>${p}</span></td><td>${esc(a)}</td><td class="hide m" style="color:var(--ink)">${ch}</td><td>${s==='Live now'?'<span class="chip bad"><i></i>Live now</span>':'<span class="chip mu">Offline</span>'}</td><td>${tg(i<3,'Alert for '+a)}</td></tr>`).join('')}</tbody></table></div>
  <div class="set" style="margin-top:14px"><div class="panel row"><div><h3>Message template</h3><p><code style="font-family:var(--mono);color:var(--cy)">{streamer} is live on {platform}: {title} {url}</code></p></div><button class="btn sm" type="button" data-toast="Test post sent once, labelled [TEST] · sample">Send test</button></div></div><p class="note" style="margin-top:12px">Accounts are sample data.</p>`}
-function generic(p){const d=featDesc(p.tabs[tab]);return `<div class="set"><div class="panel row"><div><h3>${esc(p.tabs[tab])}</h3><p>${esc(d)}</p></div>${tg(tab%2===0,p.tabs[tab])}</div><div class="panel row"><div><h3>Channel</h3><p>Where Prism posts for this module.</p></div>${sel(['#general','#announcements','#mod-log','#welcome'],'Channel')}</div><div class="panel row"><div><h3>Who can manage this</h3><p>Members with Manage Server, plus the roles you choose in Staff &amp; managers.</p></div>${sel(['Manage Server only','@Moderator','@Staff'],'Who can manage')}</div></div><p class="note" style="margin-top:12px">Settings shown with sample values.</p>`}
+/* real dashboard fields (from apps/web/components/dashboard), sample values */
+const CH=['#general','#announcements','#mod-log','#welcome','#live','#lounge'],RO=['@Member','@Moderator','@Staff','@DJ','@Verified'],VC=['Voice · Join to create','Voice · Lounge','Voice · Members'];
+const GREET=k=>[...(k==='dm'?[]:[['ch','Destination channel']]),['s','Copy from a saved embed',['None','Welcome card','Rules card']],['s','Message format',['Embed','Plain text']],['x','Embed title',k==='bye'?'See you, {user}':'Welcome to {server}'],['xa','Message',k==='bye'?'{user} left the server.':'Hi {user}, glad you’re here. Read #rules to get started.'],['col','Accent color','#8c9bff'],['x','Banner image URL','https://…'],['x','Footer','Member #{count}']];
+const FIELDS={
+'Discord channels':[['s','Action',['Create a channel','Rename','Move to a category','Lock sending','Delete']],['ch','Channel'],['x','Name','new-channel'],['s','Channel type',['Text','Voice','Category']],['s','Category',['No category','Community','Voice rooms','Support']],['go','Apply in Discord']],
+'Discord roles':[['s','Action',['Create a role','Rename','Change color','Assign to a member','Delete']],['r','Role'],['x','Name','Event Team'],['col','Color','#b48cff'],['x','Discord member ID','',0,'17–20 digits. Turn on Developer Mode, right-click the member and choose Copy ID.'],['go','Apply in Discord']],
+'Bot profile':[['x','Server nickname','Prism'],['xa','Server bio','Your community’s helper. Type / to see what I can do.'],['f','Avatar for this server'],['go','Update profile']],
+'Server setup':[['x','Name for Discord','Prism Lounge'],['s','Channel name language',['English','ไทย (Thai)']],['s','Separator',['・  (a・b)','|  (a|b)','─  (a─b)','-  (a-b)']],['s','Channel names',['Full (tickets)','Short (tckt)']],['go','Preview setup']],
+'Discord counters':[['t','Enable channel counter',1],['s','Counter channel',VC],['x','Name prefix','Members: ']],
+'Activity log':[['s','Activity type',['All activity','Moderation','Settings changes','Music','Live alerts']],['s','Date range',['Last 7 days','Last 30 days','Last 90 days']],['x','Actor Discord ID',''],['go','Filter']],
+'Staff & managers':[['r','Role'],['c','Modules',['Moderation','Welcome','Tickets','Levels','Live alerts','Music','Shards'],[0,2,4]],['sec','Backup'],['b','Download backup'],['b','Restore from a file']],
+'Anti-spam':[['t','Block spam with Discord AutoMod',1],['n','Mentions allowed per message',5]],
+'Raid protection':[['t','Score new members and act on high-risk joins',1],['n','Flag joins with a risk score of at least',70],['n','Minimum account age',7,'days','0 turns the age check off.'],['s','Action for flagged joins',['Time out','Record only','Kick','Ban']],['n','Timeout length',60,'minutes'],['sec','Join burst'],['n','Joins',10],['n','Within',30,'seconds'],['t','Pause invites automatically during a join burst',1],['n','Automatic lockdown length',15,'minutes']],
+'Anti-nuke':[['t','Turn on Anti-nuke',1],['ch','Alert channel'],['n','Changes',3],['n','Within',60,'seconds'],['c','Count these changes',['Channel deletions','Role deletions','Bans','Kicks','New webhooks'],[0,1,2]],['c','Trusted roles',RO,[2]]],
+'Honeypot alerts':[['t','Enable honeypot alerts',0],['ch','Watched channel'],['ch','Staff alert channel']],
+'Protected roles':[['c','Roles that moderation never acts on',RO,[1,2]]],
+'Moderation cases':[['sec','Automatic escalation'],['n','Warnings',3],['n','Within',30,'days'],['s','Action',['Timeout','Kick','Ban']],['n','Timeout length',60,'minutes'],['sec','Find cases'],['x','Member ID',''],['x','Moderator ID',''],['s','Type',['All types','Warning','Timeout','Kick','Ban']]],
+'Member actions':[['x','Discord member ID','',0,'17–20 digits.'],['s','Action',['Timeout','Kick','Ban']],['s','Duration',['10 minutes','1 hour','1 day','7 days','28 days','Remove timeout']],['xa','Audit reason','Repeated spam in #general'],['go','Run action']],
+'Server logs':[['ch','Log channel'],['t','Message edits and deletions',1],['t','Members joining and leaving',1],['t','Member role changes',0],['t','Channels created, renamed, moved, or deleted',1],['n','Keep log records for',30,'days']],
+'Welcome messages':GREET('in'),'Goodbye messages':GREET('bye'),'Welcome DMs':GREET('dm'),
+'Refract · Auto roles':[['t','Give roles when a member joins',1],['c','Roles',RO,[0]],['n','Delay',0,'minutes','0 gives roles as soon as a member joins.'],['t','Also give roles to bots',0],['t','Hold roles for joins flagged by raid protection',1],['n','Hold for',10,'minutes']],
+'Button roles':[['ch','Discord channel'],['s','Panel style',['Buttons (one role)','Dropdown menu (up to 25 roles)']],['c','Roles in the menu',RO,[3,4]],['xa','Panel message','Pick the roles you want.'],['go','Publish panel']],
+'Reactions & roles':[['sec','Reaction roles'],['ch','Channel'],['x','Message link or ID','',0,'Right-click the message in Discord and choose Copy Message Link.'],['x','Reaction','U+2705'],['r','Role'],['sec','Auto reactions'],['ch','Channel'],['x','Reaction','U+2B50']],
+'Verification':[['ch','Discord channel'],['r','Role given after verifying'],['xa','Panel message','Press the button to verify and unlock the server.'],['go','Publish panel']],
+'Tickets':[['t','Turn on tickets',1],['s','Ticket category',['Support','Tickets']],['r','Staff role'],['ch','Log channel (optional)'],['x','Panel title','Need help?'],['x','Button label','Open a ticket'],['xa','Panel message','Open a private ticket and our staff will reply here.'],['sec','Transcripts'],['t','Save a transcript when a ticket closes',1],['n','Keep transcripts for',30,'days'],['t','Delete the channel after the transcript is saved',0]],
+'Light · Levels':[['t','Members earn Light (XP) for chatting',1],['n','Light per message, from',15],['n','to',25],['n','Cooldown',60,'seconds','A member earns Light at most once per cooldown.'],['t','Award Light for voice participation',1],['n','Light per voice minute',5],['t','Announce level-ups',1],['ch','Announcement channel'],['sec','Reward roles'],['n','Level',10],['r','Role'],['t','Keep earlier reward roles',1],['c','Channels that never earn Light',CH,[2]]],
+'Events':[['x','Event name','Movie night'],['x','Location','https://…',0,'A place or link outside Discord.'],['dt','Starts'],['dt','Ends'],['xa','Description','Bring snacks.'],['go','Create event']],
+'Polls':[['ch','Channel'],['x','Question','What should we play Friday?'],['n','Open for',24,'hours','768 hours is 32 days, Discord’s maximum.'],['t','Allow more than one answer',0],['go','Post poll']],
+'Suggestions':[['ch','Panel channel'],['x','Note for the member','Thanks! Staff will review it soon.'],['go','Publish panel']],
+'Giveaways':[['ch','Channel'],['x','Prize','Discord Nitro'],['n','Winners',1],['n','Runs for',1440,'minutes','1440 minutes is one day; up to 30 days.'],['r','Required role (optional)'],['go','Start giveaway']],
+'Rays · Custom commands':[['x','Name','rules'],['x','Description','Show the server rules',0,'Shown under the command in Discord’s / menu.'],['xa','Reply','Be kind. No spam. Have fun.'],['t','Only the member who used it sees the reply',0],['r','Also give a role (optional)'],['c','Allowed channels',CH,[]],['c','Allowed roles',RO,[]]],
+'Rays · Autoresponders':[['t','Automation is on',1],['s','When a message',['Contains','Is exactly','Starts with','Ends with']],['x','Trigger','good morning'],['s','Reply style',['Plain message','Embed (card with title and color)']],['xa','Reply','Morning! ☀️'],['n','Cooldown per channel',30,'seconds','0 replies every time.'],['c','Only in these channels',CH,[0]]],
+'Shards':[['t','Turn on Shards',1],['n','Daily reward',250,'','Claimable once per day; resets at midnight Bangkok time.'],['n','Work pays from',50],['n','to',150],['n','Work cooldown',60,'minutes'],['t','Allow games (coin flip and dice)',1],['n','Highest bet',500],['sec','Adjust a balance'],['x','Member ID',''],['n','Amount',0,'','Use a negative number to take Shards away.'],['x','Reason','Event prize'],['go','Apply']],
+'Profiles & Facets':[['t','Turn on profiles',1],['sec','New facet'],['x','Name','Night Owl'],['x','Emoji','🦉'],['x','Description','Active after midnight'],['t','Unlock automatically at a Light level',1],['n','Level',5],['go','Add facet']],
+'Chambers':[['t','Turn on Chambers',1],['s','Lobby voice channel',VC],['s','Category for Chambers',['Voice rooms','Community']],['x','Chamber name','{user}’s room'],['n','Member limit',0,'','0 means no limit.']],
+'Announcement embeds':[['s','Template',['New announcement','Rules card','Event card']],['ch','Channel'],['x','Embed title','Server update'],['xa','Message','We’ve added new roles. Check #roles.'],['col','Accent color','#7ff3ff'],['x','Banner image URL','https://…'],['x','Footer','Prism Lounge'],['go','Publish']],
+'Shop status':[['t','Enable scheduled renames',0],['ch','Status channel'],['x','Time zone','Asia/Bangkok'],['tm','Opening time','10:00'],['tm','Closing time','22:00'],['x','Open channel name','🟢-open'],['x','Closed channel name','🔴-closed']],
+'Scheduled messages & reminders':[['ch','Channel'],['xa','Message','Weekly reminder: movie night is Friday!'],['dt','Send at (your time)'],['s','Repeat',['Once','Every day','Every week']],['sec','Reminders'],['t','Let members set reminders with /remind',1],['n','Reminders per member',5]],
+'Sticky messages':[['ch','Channel'],['xa','Message','Please read the pinned rules before posting.'],['n','Cooldown',30,'seconds'],['dt','Stop reposting at (optional)']],
+'Auto delete & slowmode':[['sec','Auto delete'],['ch','Channel'],['n','Delete after',24,'hours'],['t','Keep pinned messages',1],['sec','Slow mode'],['ch','Channel'],['n','Delay',0,'seconds','0 turns slow mode off. 21,600 seconds is 6 hours.']],
+'Starboard':[['t','Turn on Starboard',1],['ch','Starboard channel'],['x','Emoji','⭐'],['n','Reactions needed',3],['c','Channels that never reach the starboard',CH,[2]]],
+'Discord FAQ':[['ch','Discord channel'],['x','Question','How do I get roles?'],['xa','Answer','Go to #roles and press the buttons.'],['go','Add question']],
+'Request composer':[['s','Request type',['Feature request','Bug report','Custom work']],['x','Reference','Order or ticket number'],['n','Amount in Thai baht',0],['xa','Request details','Describe what you need.'],['go','Preview message']]};
+const MASTER=/^(Turn on|Enable|Members earn|Give roles when|Automation is on|Score new|Block spam)/;
+const ff=(lab,inner,hint,cls='')=>`<label class="fd ${cls}"><span class="fl">${esc(lab)}</span>${inner}${hint?`<span class="fh">${esc(hint)}</span>`:''}</label>`;
+const opt=a=>a.map(o=>`<option>${esc(o)}</option>`).join('');
+function field([t,l,a,b,h]){
+ if(t==='sec')return `<h4 class="fsec m">${esc(l.toUpperCase())}</h4>`;
+ if(t==='t')return `<div class="fd ftg"><span>${esc(l)}</span>${tg(!!a,l)}</div>`;
+ if(t==='n')return ff(l,`<span class="fnum"><input class="in" type="number" value="${a}" aria-label="${esc(l)}">${b?`<i>${esc(b)}</i>`:''}</span>`,h);
+ if(t==='ch')return ff(l,`<select class="sel">${opt(CH)}</select>`);
+ if(t==='r')return ff(l,`<select class="sel">${opt(['Choose a role',...RO])}</select>`);
+ if(t==='s')return ff(l,`<select class="sel">${opt(a)}</select>`,h);
+ if(t==='x')return ff(l,`<input class="in" value="${esc(a||'')}" placeholder="${a===''?'Enter…':''}">`,h);
+ if(t==='xa')return ff(l,`<textarea class="in" rows="3">${esc(a||'')}</textarea>`,h,'wide');
+ if(t==='col')return ff(l,`<span class="fcol"><input type="color" value="${a}" aria-label="${esc(l)}"><input class="in" value="${a}" aria-label="${esc(l)} hex"></span>`);
+ if(t==='dt')return ff(l,`<input class="in" type="datetime-local" value="2026-12-12T20:00">`);
+ if(t==='tm')return ff(l,`<input class="in" type="time" value="${a}">`);
+ if(t==='f')return ff(l,`<input class="in" type="file" accept="image/*">`,'PNG, JPG or GIF.');
+ if(t==='c')return `<fieldset class="fd wide"><legend class="fl">${esc(l)}</legend><div class="pills">${a.map((o,i)=>`<button type="button" class="pill" aria-pressed="${(b||[]).includes(i)}">${esc(o)}</button>`).join('')}</div></fieldset>`;
+ if(t==='b')return `<div class="fd"><button class="btn sm" type="button" data-toast="${esc(l)} · sample">${esc(l)}</button></div>`;
+ if(t==='go')return `<div class="fd wide fgo"><button class="btn pri" type="button" data-toast="${esc(l)} · sample, nothing sent to Discord">${esc(l)}</button></div>`;
+ return ''}
+function formFor(name){const F=FIELDS[name];if(!F)return null;const m=F[0][0]==='t'&&MASTER.test(F[0][1])?F[0]:null,rest=m?F.slice(1):F;
+ return `<div class="set"><div class="panel row"><div><h3>${esc(name)}</h3><p>${esc(featDesc(name))}</p></div>${m?tg(!!m[2],m[1]):''}</div>${rest.length?`<div class="panel fgrid2">${rest.map(field).join('')}</div>`:''}</div><p class="note" style="margin-top:12px">Fields match the live dashboard. Values are samples.</p>`}
+function generic(p){const fm=formFor(p.tabs[tab]);if(fm)return fm;const d=featDesc(p.tabs[tab]);return `<div class="set"><div class="panel row"><div><h3>${esc(p.tabs[tab])}</h3><p>${esc(d)}</p></div>${tg(tab%2===0,p.tabs[tab])}</div><div class="panel row"><div><h3>Channel</h3><p>Where Prism posts for this module.</p></div>${sel(['#general','#announcements','#mod-log','#welcome'],'Channel')}</div><div class="panel row"><div><h3>Who can manage this</h3><p>Members with Manage Server, plus the roles you choose in Staff &amp; managers.</p></div>${sel(['Manage Server only','@Moderator','@Staff'],'Who can manage')}</div></div><p class="note" style="margin-top:12px">Settings shown with sample values.</p>`}
 function renderS(){const p=PAGES.find(x=>x.id===page)||PAGES[0];
  $$('#sg button').forEach(b=>b.classList.toggle('on',b.dataset.p===p.id));
  const body=p.n==='Overview'&&tab===0?overview():p.n==='Music'?music():p.n==='Live alerts'?alerts():generic(p);
  const ds=p.n==='Overview'?'Health, setup and recent activity for Prism Lounge.':featDesc(p.n);
  $('#content').innerHTML=`<div class="ttl"><p class="eb">${esc(p.g)}</p><h1>${esc(p.n)}</h1><p class="ds">${esc(ds)}</p><button class="sdb" type="button" data-pal><svg><use href="#i-search"/></svg>Search dashboard</button></div>${p.tabs.length>1?`<div class="tabs" role="tablist">${p.tabs.map((t,i)=>`<button type="button" role="tab" aria-selected="${i===tab}" class="${i===tab?'on':''}" data-t="${i}">${esc(t)}</button>`).join('')}</div>`:''}${body}`;
  if($('#log')){for(let i=0;i<6;i++)pushEv()}if($('#area'))drawArea($('#area'));}
-$('#content').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=+t.dataset.t;renderS();return}const s=e.target.closest('.tg');if(s){s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true');setDirty(true)}});
-$('#content').addEventListener('change',e=>{if(e.target.matches('select'))setDirty(true)});
+$('#content').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=+t.dataset.t;renderS();return}const s=e.target.closest('.tg');if(s){s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true');setDirty(true)};const pl=e.target.closest('.pill');if(pl){pl.setAttribute('aria-pressed',pl.getAttribute('aria-pressed')!=='true');setDirty(true)}});
+$('#content').addEventListener('change',e=>{if(e.target.matches('select,input,textarea'))setDirty(true)});
+$('#content').addEventListener('input',e=>{if(e.target.matches('input,textarea'))setDirty(true)});
 const setDirty=v=>{dirty=v;$('#savebar').classList.toggle('on',v)};
 $('#save').addEventListener('click',()=>{setDirty(false);toast('Saved · sample')});$('#reset').addEventListener('click',()=>{setDirty(false);renderS()});
 
