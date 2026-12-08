@@ -78,6 +78,9 @@ test('restore writes only the valid modules and keeps the others stored', { skip
   const sql = postgres(testDatabase!, { max: 1 })
   t.after(() => sql.end())
   const keep = { ...defaultSafety().raidProtection, enabled: true }
+  // Another test in this file adds live alert accounts; start without them so a rerun on the same database passes.
+  await sql`delete from prism_notifications.twitch_rules where guild_id = ${guildId}`
+  await sql`delete from prism_notifications.external_rules where guild_id = ${guildId}`
   await sql`insert into prism.guilds (guild_id, name, settings_json) values (${guildId}, 'Test', ${sql.json({ raidProtection: keep })})
     on conflict (guild_id) do update set settings_json = excluded.settings_json`
   const commandWrites: string[] = []

@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · ทดสอบแดชบอร์ดแบบล็อกอินในเครื่อง และไล่ตรวจทั้ง 51 แท็บ** (commit บน main และ push แล้ว · ไม่มีการเปลี่ยนโค้ดแอป)
+- เพิ่ม `apps/web/tests/fixtures/prism-core.sql` สร้างตารางหลัก `prism.*` (ที่สร้างไว้นอกรีโป) จากคอลัมน์ที่โค้ดใช้ **ใช้กับ Postgres ในเครื่อง/CI เท่านั้น ห้าม apply บน Production** ตอนนี้ migration ทั้ง 34 ไฟล์ apply บน DB เปล่าได้ครบ
+- เพิ่ม `apps/web/scripts/local/` (ดู README ในโฟลเดอร์): fake Discord API, preload ส่งคำขอ Discord ไปที่ fake, สร้าง session cookie, สคริปต์เปิดทุกแท็บ และสคริปต์กรอกฟอร์มแล้วกด Save/Publish ทุกแท็บ
+- แก้ test ที่ตามโค้ดไม่ทัน: backup (ล้างบัญชี live alerts ก่อนเริ่ม จึงรันซ้ำบน DB เดิมได้) และ music (`/setup` ลงทะเบียนพร้อมคำสั่งเพลงตั้งแต่ `8585817`)
+- ผลตรวจ: lint, typecheck ผ่าน · unit 214/214 · integration 133/133 (Postgres 16 ในเครื่อง รันซ้ำสองรอบบน DB เดิมผ่าน) · build ผ่าน
+- ไล่เปิด 51 แท็บที่ 1440px และ 390px: ตอบ 200 ไม่มี JS error ไม่ล้นจอ · กรอกและกด Save/Publish ทุกแท็บกับ fake Discord: บันทึกได้แทบทุกแท็บ
+- **พบปัญหา ยังไม่แก้**: (1) ชื่อบัญชีท้ายแถบซ้ายถูกบีบเหลือตัวเดียว (2) แผง Slowmode แคบ ข้อความช่วยเหลือขึ้นเป็นคอลัมน์ยาว (3) Guides → Commands ยังเขียนว่าคำสั่งอยู่ใน roadmap และติด Beta ทุกคำสั่ง (4) Auto roles/Server logs/Raids ตอบ "Check the highlighted settings" โดยไม่มีอะไรถูกไฮไลต์และไม่บอกเหตุผล (5) หลายหน้าต้องพิมพ์ Discord member ID เอง (6) รายการบทบาทใน Auto roles ถูกตัดที่ 5 รายการ (7) Music: เปิดแล้วกด Save แผงคิวยังบอกว่าปิดอยู่จนกว่าจะรีโหลด (8) Live alerts → Twitch บอกว่าบันทึกได้แม้ไม่มี credential แต่กด Save แล้วได้ "Live notifications are not configured"
+- ขั้นต่อไป: แก้ข้อ 1–8 แล้ว push · งานตามเวลา (giveaway, scheduled messages, auto delete, counters, คิว live alerts) ยังต้องมี scheduler: เจ้าของตั้ง `CRON_SECRET` บน Vercel (หรือให้ Vercel token) แล้วจึงเพิ่ม GitHub Actions ที่เรียก tick ทุก 5 นาทีได้
+
 **7 ธันวาคม 2026 · ยืนยัน Production หลังลบ /demo · ตรวจแดชบอร์ดที่ล็อกอินยังทำไม่ได้** (แก้เฉพาะ work log)
 - Vercel `prism-bot` Production: `0a6af97` (ลบ /demo) READY และ `6a03d9b` (commit ล่าสุดของ main) READY, alias `prism-bot-community.vercel.app` ชี้ deploy นี้ (`dpl_D8NYUhoyS1eapFSDXC4ELapjNZbF`)
 - `curl` ที่ `/demo`, `/th/demo`, `/en/demo` ได้ 301 ไป `https://prism-bot-community.vercel.app/`

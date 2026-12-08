@@ -21,7 +21,8 @@ function store(outcomes: ({ state: string; result: string | null; playing: boole
 
 test('music commands are registered only while Settings → Music is on, and other saves keep them', () => {
   const names = (settings: ReturnType<typeof defaultCommunity>) => desiredGuildCommands(settings).map(command => command.name)
-  const music = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave']
+  // /setup posts the music panel; it is registered with the music commands (see desiredGuildCommands).
+  const music = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave', 'setup']
   assert.deepEqual(names(defaultCommunity()), [])
   const stored = readCommunity({ musicEnabled: true })
   assert.deepEqual(names(stored), music)
