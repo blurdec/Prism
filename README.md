@@ -8,6 +8,16 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · นำดีไซน์ FUI ขึ้นเว็บจริง รอบ 1: โลโก้ ไอคอน หน้าโหลด Navbar** (commit บน `main` แล้ว push · Vercel deploy จาก main)
+- เจ้าของเลือกให้ port ดีไซน์จาก concept (`docs/previews/prism-fui-concept.html`) เข้า `apps/web` ทีละรอบ โดยคง Discord login, การบันทึกจริง และ TH/EN ไว้ ไม่ได้เอาไฟล์ mock ขึ้นแทน
+- โลโก้: `components/shell/prism-mark.tsx` เพิ่ม `PrismLogotype` (Michroma + แสงแฟลร์ จาก `public/brand/prism-logotype.svg`) ใช้แทน "Prism." ใน Navbar, footer และหัว sidebar แดชบอร์ด · `PrismMark` ใช้ `public/brand/prism-fui-mark.svg`
+- ไอคอน: `favicon.ico` (16/32/48), `prism-tab.png`, `icon.png`, `apple-touch-icon.png` ทำใหม่จากตัว P ของโลโก้บนพื้นเข้ม (ภาพ social card ที่อ่าน `apple-touch-icon.png` จะได้ไอคอนใหม่ด้วย)
+- หน้าโหลด: `components/shell/entrance-splash.tsx` + `app/entrance-splash.css` เขียนใหม่เป็น particle light-form บน canvas 2D (ไม่ใช้ WebGL/three.js) มี HUD วงแหวน, boot log, logotype, แถบ progress, ปุ่ม Skip · ยังเล่นครั้งเดียวต่อ session (`sessionStorage 'prism-splash'`) ขั้นต่ำ 1.8 วินาที สูงสุด 5.6 วินาที และหยุดวาดหลังปิด · มือถือโลโก้เล็กลงและซ่อน boot log
+- Navbar: ท้าย `app/site.css` ลิงก์เป็นตัว mono ตัวใหญ่ (เฉพาะ EN) มีเส้นไล่สี cyan→pink ใต้หน้าที่เลือก และเส้นแสงใต้ header
+- ตรวจแล้ว (local): `npm run lint` ผ่าน · `npm run typecheck` ผ่าน · `npm test` 226/226 · `npm run build` ผ่าน · `next start` + Playwright ที่ 1440 และ 390: หน้าโหลดขึ้นแล้วปิดเอง, หน้าที่ 2 ไม่ขึ้นซ้ำ, ไม่มี JS error (มีแค่ 404 ของ Vercel Analytics ที่ไม่มีในเครื่อง)
+- ยังไม่ได้ตรวจ: หัว sidebar แดชบอร์ดบน Production (ต้องล็อกอิน) · ผล deploy บน Vercel
+- ขั้นต่อไป: รอบ 2 หน้าแรก (hero particle, 6 เหตุผลแบบไม่มีรูป, Sound Lab, FAQ) → รอบ 3 Log in/เลือกเซิร์ฟเวอร์ → รอบ 4 โครงแดชบอร์ด (ตัวเลือกเซิร์ฟเวอร์ใน sidebar ใต้โลโก้) → รอบ 5 ฟอร์มแดชบอร์ด
+
 **8 ธันวาคม 2026 · แก้ทุกข้อจากผลตรวจแดชบอร์ด (หน้าโหลดไม่ขึ้นแบบสุ่ม, ข้อความผิด, แท็บมือถือ, Prism Club, งานเก็บรายละเอียด)** (commit บนเครื่องเท่านั้น ยังไม่ push ยังไม่ deploy ยังไม่ได้ตรวจบน Production)
 - หน้าโหลดไม่ขึ้นแบบสุ่ม (502/503): bot อ่าน Discord ผ่าน `discordRead` ตัวเดียว (`lib/notifications/discord.ts` + `lib/discord/read-cache.ts`) ลองใหม่ 1 ครั้งเมื่อเจอ 429 ที่รอไม่เกิน 2 วินาที, 5xx หรือ timeout · cache 10 วินาทีเฉพาะบน Vercel และรวม request ที่ซ้ำกันเป็นครั้งเดียว · timeout 3 → 5 วินาที · 429/5xx ส่งเป็น `DiscordRequestError` แทนการคืน null (เดิม null ทำให้ขึ้น "Add Prism") · `button-roles.ts` และ `lib/safety/request.ts` เลิกใช้ reader ของตัวเองที่กลืน error · GET ของ 31 route map error ผ่าน `discordFailureResponse` (429 → `discord_rate_limited`, 5xx → 503 `discord_unavailable`)
 - ฝั่ง browser: `lib/dashboard/retry-get.ts` ลอง GET ใหม่สูงสุด 3 ครั้งเมื่อได้ 429/502/503/504 หรือ network error (รอตาม Retry-After ไม่เกิน 5 วินาที) ใช้ใน `useDashboardData` และ panel ที่โหลดเอง 10 จุด · ใช้กับ GET เท่านั้น

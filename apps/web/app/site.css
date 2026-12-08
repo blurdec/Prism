@@ -134,3 +134,25 @@ body:has(.site-v2) .footer { border-top-color: var(--border); }
 .site-v2 .guide-outline a { color: var(--faint); }
 @media (hover: hover) { .site-v2 .guide-outline a:hover { color: var(--text); } }
 
+
+/* ---------- FUI header (all public pages) ---------- */
+html:root body .site-header { border-bottom: 1px solid #c9d4f01a; background: #05060bd6; }
+html:root body .site-header::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #7ff3ff66 30%, #ffffffaa 50%, #ff7bd866 70%, transparent);
+  opacity: .55;
+}
+html:root body .site-header .wordmark { gap: 0; }
+html:root body .desktop-nav a { position: relative; border-radius: 0; background: none; }
+html:root[lang=en] body .desktop-nav a { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+html:root body .desktop-nav a::after {
+  content: ""; position: absolute; left: 11px; right: 11px; bottom: 2px; height: 1px;
+  background: linear-gradient(90deg, #7ff3ff, #ff7bd8); transform: scaleX(0); transform-origin: left;
+  transition: transform 220ms var(--ease-out, ease);
+}
+html:root body .desktop-nav [aria-current=page] { color: #f4f6ff; background: none; }
+html:root body .desktop-nav [aria-current=page]::after { transform: scaleX(1); box-shadow: 0 0 8px #8c9bff; }
+@media (hover: hover) {
+  html:root body .desktop-nav a:hover { color: #f4f6ff; background: none; }
+  html:root body .desktop-nav a:hover::after { transform: scaleX(1); }
+}

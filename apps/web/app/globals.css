@@ -56,6 +56,8 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
 .site-nav { max-width: 1290px; margin-inline: auto; padding: 0 32px; height: 68px; display: flex; align-items: center; gap: 17px; justify-content: space-between; }
 .wordmark { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; letter-spacing: .045em; }
 .wordmark .brand-period { color: var(--cyan); }
+.prism-logotype { display: block; width: auto; max-width: none; flex: none; }
+.wordmark .prism-logotype { height: 26px; }
 .brand-icon {
   display: grid;
   place-items: center;

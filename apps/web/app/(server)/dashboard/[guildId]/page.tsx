@@ -40,7 +40,7 @@ import { getDashboard } from '@/lib/dashboard'
 import type { StaffModule } from '@/lib/community/settings'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
-import { PrismMark } from '@/components/shell/prism-mark'
+import { PrismLogotype } from '@/components/shell/prism-mark'
 import { InviteTrackingPanel } from '@/components/dashboard/invite-tracking-panel'
 import { ReactionsPanel } from '@/components/dashboard/reactions-panel'
 import { DiscordCountersPanel } from '@/components/dashboard/discord-counters-panel'
@@ -278,8 +278,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
 
   const brand = (
     <Link href="/" className={styles.workspaceBrand} aria-label="Prism home">
-      <span className={styles.workspaceBrandMark}><PrismMark size={26} /></span>
-      <span>Prism<span className="text-cyan-200">.</span></span>
+      <PrismLogotype height={22} />
     </Link>
   )
   const serverSwitch = (
