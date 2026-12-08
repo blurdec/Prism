@@ -39,8 +39,8 @@ export function DashboardSearch({ serverPath, sections }: { serverPath: string; 
 
   return (
     <>
-      <button ref={trigger} type="button" className="button min-h-11" onClick={open} aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog">
-        <Search size={17} aria-hidden /> Search dashboard
+      <button ref={trigger} type="button" className="sdb" onClick={open} aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog">
+        <svg aria-hidden="true"><use href="#i-search" /></svg>Search settings<kbd className="m fui-kbd">⌘K</kbd>
       </button>
       <dialog ref={dialog} className="command-dialog" aria-label="Search dashboard"
         onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}

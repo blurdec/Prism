@@ -1,10 +1,3 @@
-'use client'
-
-import { useEffect, useRef } from 'react'
-import { LogIn } from 'lucide-react'
-import { PrismMark } from '@/components/shell/prism-mark'
-import styles from './dashboard.module.css'
-
 const MODES: [number, number][] = [[3, 5], [2, 7], [4, 6], [1, 4], [5, 7], [3, 8]]
 
 /** Sand on a vibrating plate: particles gather on the still (nodal) lines of a Chladni pattern. */
@@ -76,28 +69,4 @@ export function startCymatics(canvas: HTMLCanvasElement, label: HTMLElement | nu
   setMode(0)
   if (reduced) { size(); settle() } else raf = requestAnimationFrame(loop)
   return () => { visible = false; if (raf) cancelAnimationFrame(raf); resize.disconnect(); io.disconnect() }
-}
-
-export function SignInGate({ title, text, buttonLabel, href, kicker }: { title: string; text: string; buttonLabel: string; href?: string | null; kicker: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const mode = useRef<HTMLSpanElement>(null)
-  useEffect(() => canvas.current ? startCymatics(canvas.current, mode.current) : undefined, [])
-
-  return (
-    <section className={styles.gate} aria-labelledby="sign-in-title">
-      <div className={styles.gateReticle} aria-hidden="true">
-        <canvas ref={canvas} className={styles.gateField} />
-        <span className={styles.gateRing} />
-        <span className={styles.gateMark}><PrismMark size={64} /></span>
-        <span className={styles.gateMode} ref={mode}>MODE 3:5 · RESONANT</span>
-      </div>
-      <div className={styles.gateCopy}>
-        <p className={styles.gateKicker}>{kicker}</p>
-        <h2 id="sign-in-title">{title}</h2>
-        <p className="muted">{text}</p>
-        {href && <a className="button button-primary min-h-11" href={href}><LogIn size={16} aria-hidden="true" /> {buttonLabel}</a>}
-        <p className={styles.gateFoot} aria-hidden="true">AUTH · DISCORD OAUTH2 · SCOPE identify guilds</p>
-      </div>
-    </section>
-  )
 }

@@ -13,11 +13,10 @@ export function LoadingPanel({ area }: { area: keyof typeof labels }) {
   const locale = useLocale()
 
   return (
-    <main className="page-shell py-10">
-      <div className="panel flex min-h-36 items-center gap-3 text-indigo-100" role="status">
-        <LoaderCircle size={19} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-        <p className="text-lg font-semibold">{labels[area][locale]}</p>
+    <main className="page"><div className="wrap">
+      <div className="panel fui-notice" role="status">
+        <div className="hd"><h3><LoaderCircle size={16} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />{labels[area][locale]}</h3><span className="chip cy"><i />LOADING</span></div>
       </div>
-    </main>
+    </div></main>
   )
 }

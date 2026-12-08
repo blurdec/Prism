@@ -1,13 +1,11 @@
-import { ArrowRight, ArrowUpRight, BadgeCheck, Plus } from 'lucide-react'
+import { redirect } from 'next/navigation'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { getLocale } from '@/lib/site-locale'
 import { localize, localizePath } from '@/lib/i18n'
 import { RetryButton } from '@/components/dashboard/retry-button'
-import { DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
-import styles from '@/components/dashboard/dashboard.module.css'
+import { DashboardNotice, FuiAccount } from '@/components/dashboard/dashboard-shell'
 import { ServerPicker } from '@/components/dashboard/server-picker'
-import { SignInGate } from '@/components/dashboard/sign-in-gate'
 import { getDashboard } from '@/lib/dashboard'
 import { readInviteResult } from '@/lib/discord/invite-result'
 
@@ -43,80 +41,72 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const invitedGuild = verifiedInvite && data.mode === 'live' && data.viewer
     ? guilds.find(guild => guild.id === verifiedInvite.guildId && guild.botPresence === 'installed')
     : undefined
+  // Signed-out visitors go to the concept's sign-in page, which returns here after Discord.
+  if (status === 'signed-out' && loginUrl) redirect(localizePath(`/login?returnTo=${encodeURIComponent(embedView ? '/message-studio' : '/dashboard')}`, locale))
   const orderedGuilds = invitedGuild ? [invitedGuild, ...guilds.filter(guild => guild.id !== invitedGuild.id)] : guilds
 
   return (
-    <DashboardShell data={data} locale={locale}>
-      <header className={styles.chooserHeader}>
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-[-.02em] sm:text-3xl">{embedView ? t('ตัวแก้ไข Embed', 'Embed editor') : t('จัดการเซิร์ฟเวอร์', 'Manage your servers')}</h1>
-            <p className="muted mt-1.5 max-w-xl text-[15px] leading-relaxed">{embedView
-                ? t('เลือกเซิร์ฟเวอร์เพื่อสร้าง บันทึก หรือส่ง Embed ผ่าน Prism', 'Choose a server to compose, save, or send an embed with Prism.')
-                : t('เลือกเซิร์ฟเวอร์ Discord ที่คุณมีสิทธิ์จัดการ เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server you manage to view activity and configure Prism.')}</p>
-          </div>
-          <div id="invite-bot" className="scroll-mt-24">
-            <a className="button button-primary min-h-11" href={inviteUrl}><Plus size={17} aria-hidden="true" /> {t('เชิญ Prism เข้า Discord', 'Invite Prism to Discord')} <ArrowUpRight size={15} aria-hidden="true" /></a>
-          </div>
+    <main className="page"><div className="wrap">
+      <div className="crumb"><Link href="/">{t('หน้าแรก', 'Home')}</Link><span>›</span><span>{t('แดชบอร์ดแอดมิน', 'Admin dashboard')}</span></div>
+      <div className="ph1">
+        <div>
+          <p className="m">{embedView ? 'EMBED EDITOR' : 'ADMIN DASHBOARD'}</p>
+          <h1>{embedView ? <>{t('ตัวแก้', 'Embed')} <span>{t('Embed', 'editor')}</span></> : <>{t('จัดการ', 'Manage your')} <span>{t('เซิร์ฟเวอร์', 'servers')}</span></>}</h1>
+          <p className="lead">{embedView
+            ? t('เลือกเซิร์ฟเวอร์เพื่อสร้าง บันทึก หรือส่ง Embed ผ่าน Prism', 'Choose a server to compose, save, or send an embed with Prism.')
+            : t('เลือกเซิร์ฟเวอร์ Discord ที่คุณมีสิทธิ์จัดการ เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server you manage to view activity and configure Prism.')}</p>
         </div>
-      </header>
-
-      <div className="mt-5 space-y-4 sm:mt-6">
-        {invitationFailed && (
-          <DashboardNotice title={t('ยืนยันการเชิญบอทไม่สำเร็จ', 'We couldn’t verify the invite')} error>
-            <p>{t('เปิดหน้าการเชิญใน Discord อีกครั้ง', 'Reopen the invite in Discord and try again.')}</p>
-            <a className="button mt-4 min-h-11" href={inviteUrl}><Plus size={17} aria-hidden="true" /> {t('เชิญ Prism เข้า Discord', 'Invite Prism to Discord')}</a>
-          </DashboardNotice>
-        )}
-        {invitedGuild ? (
-          <section className={`${styles.inviteResult} flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 sm:p-5`} aria-labelledby="invitation-result">
-            <div className="flex min-w-0 items-start gap-3">
-              <BadgeCheck size={23} aria-hidden="true" className="mt-0.5 shrink-0 text-cyan-200" />
-              <div className="min-w-0">
-                <h2 id="invitation-result" className="text-lg font-semibold">{t('เชิญ Prism เข้าเซิร์ฟเวอร์แล้ว', 'Prism joined your server')}</h2>
-                <p className="mt-1 break-words text-sm text-cyan-50">{invitedGuild.name}</p>
-              </div>
-            </div>
-            <Link className="button button-primary min-h-11" href={`/dashboard/${invitedGuild.id}${embedView ? '?view=embeds' : ''}`}>{t('เปิดเซิร์ฟเวอร์ที่เชิญ', 'Open the server dashboard')} <ArrowRight size={17} aria-hidden="true" /></Link>
-          </section>
-        ) : verifiedInvite ? (
-          <DashboardNotice title={t('Discord ยืนยันการเชิญ Prism แล้ว', 'Discord confirmed your invite')}>
-            <p>{data.mode === 'preview' ? t('เชื่อมต่อ Discord และ Supabase เพื่อเปิดแดชบอร์ดของเซิร์ฟเวอร์จริง', 'The live dashboard requires an active Discord and Supabase connection.')
-              : status === 'signed-out' ? t('เข้าสู่ระบบด้วย Discord เพื่อเปิดเซิร์ฟเวอร์ที่คุณมีสิทธิ์จัดการ', 'Sign in with Discord to open the servers you manage.')
-                : t('เปิดเซิร์ฟเวอร์จากรายการที่บัญชีนี้มีสิทธิ์จัดการ', 'Choose a server that this account can manage.')}</p>
-          </DashboardNotice>
-        ) : invitationReturned && !invitationFailed ? (
-          <DashboardNotice title={t('ตรวจสอบผลการเชิญใน Discord', 'Check the invite in Discord')}>
-            <p>{t('หากคุณเพิ่งส่งคำขอเชิญ ให้ตรวจสอบว่า Prism ปรากฏในรายชื่อสมาชิกของเซิร์ฟเวอร์', 'If you just invited Prism, check the server’s member list.')}</p>
-          </DashboardNotice>
-        ) : null}
-        {query.auth === 'unavailable' && (
-          <DashboardNotice title={t('ยังไม่เปิดเข้าสู่ระบบ Discord', 'Discord sign-in is unavailable')} error>
-            <p>{t('Prism ยังไม่ได้เชื่อมแอป Discord ตอนนี้คุณทดลองตั้งค่าได้จากเซิร์ฟเวอร์ตัวอย่างด้านล่าง', 'Discord sign-in is currently unavailable. Please try again later.')}</p>
-          </DashboardNotice>
-        )}
-        {query.auth === 'failed' && <DashboardNotice title={t('เข้าสู่ระบบ Discord ไม่สำเร็จ', 'Discord sign-in failed')} error><p>{t('ลองเชื่อมต่อ Discord อีกครั้ง', 'Try signing in with Discord again.')}</p></DashboardNotice>}
-        {status === 'signed-out' && (
-          <SignInGate kicker={t('เข้าสู่ระบบ', 'Sign in')} title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}
-            text={t('เข้าสู่ระบบเพื่อดูเซิร์ฟเวอร์ที่คุณเป็นเจ้าของหรือมีสิทธิ์จัดการ', 'Sign in to see the servers you own or manage.')}
-            buttonLabel={t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')} href={signInUrl ? localizePath(signInUrl, locale) : null} />
-        )}
-        {status === 'error' && (
-          <DashboardNotice title={data.errorKind === 'rate-limited' ? t('Discord จำกัดความถี่คำขอ', 'Discord is limiting requests')
-            : data.errorKind === 'discord-unavailable' ? t('Discord ไม่ตอบสนองชั่วคราว', 'Discord is temporarily unavailable')
-            : t('โหลดรายชื่อเซิร์ฟเวอร์ไม่สำเร็จ', 'Couldn’t load your servers')} error>
-            <p>{data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}</p>
-            <RetryButton retryAfter={data.retryAfter} label={t('ลองอีกครั้ง', 'Try again')}
-              waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
-          </DashboardNotice>
-        )}
-        {status === 'empty' && guilds.length === 0 && (
-          <DashboardNotice title={t('ยังไม่มีเซิร์ฟเวอร์ที่จัดการได้', 'No servers to manage')}><p>{t('เข้าสู่ระบบด้วยบัญชีที่เป็นเจ้าของเซิร์ฟเวอร์ หรือขอสิทธิ์จัดการเซิร์ฟเวอร์จากทีมของคุณ', 'Sign in with an account that owns a server or ask your team for the Manage Server permission.')}</p></DashboardNotice>
-        )}
-        {guilds.length > 0 && (
-          <ServerPicker guilds={orderedGuilds} locale={locale} inviteUrl={inviteUrl} embedView={embedView} invitedGuildId={invitedGuild?.id} />
-        )}
+        {data.viewer && data.mode === 'live' ? <FuiAccount viewer={data.viewer} locale={locale} />
+          : <a id="invite-bot" className="btn pri" href={inviteUrl}><svg><use href="#i-add" /></svg>{t('เชิญ Prism เข้า Discord', 'Add to Discord')}</a>}
       </div>
-    </DashboardShell>
+
+      {invitationFailed && (
+        <DashboardNotice title={t('ยืนยันการเชิญบอทไม่สำเร็จ', 'We couldn’t verify the invite')} error>
+          <p>{t('เปิดหน้าการเชิญใน Discord อีกครั้ง', 'Reopen the invite in Discord and try again.')}</p>
+          <a className="btn sm" href={inviteUrl}>{t('เชิญ Prism เข้า Discord', 'Invite Prism to Discord')}</a>
+        </DashboardNotice>
+      )}
+      {invitedGuild ? (
+        <DashboardNotice title={t('เชิญ Prism เข้าเซิร์ฟเวอร์แล้ว', 'Prism joined your server')}>
+          <p className="[overflow-wrap:anywhere]">{invitedGuild.name}</p>
+          <Link className="btn sm pri" href={`/dashboard/${invitedGuild.id}${embedView ? '?view=embeds' : ''}`}>{t('เปิดเซิร์ฟเวอร์ที่เชิญ', 'Open the server dashboard')}</Link>
+        </DashboardNotice>
+      ) : verifiedInvite ? (
+        <DashboardNotice title={t('Discord ยืนยันการเชิญ Prism แล้ว', 'Discord confirmed your invite')}>
+          <p>{data.mode === 'preview' ? t('เชื่อมต่อ Discord และ Supabase เพื่อเปิดแดชบอร์ดของเซิร์ฟเวอร์จริง', 'The live dashboard requires an active Discord and Supabase connection.')
+            : status === 'signed-out' ? t('เข้าสู่ระบบด้วย Discord เพื่อเปิดเซิร์ฟเวอร์ที่คุณมีสิทธิ์จัดการ', 'Sign in with Discord to open the servers you manage.')
+              : t('เปิดเซิร์ฟเวอร์จากรายการที่บัญชีนี้มีสิทธิ์จัดการ', 'Choose a server that this account can manage.')}</p>
+        </DashboardNotice>
+      ) : invitationReturned && !invitationFailed ? (
+        <DashboardNotice title={t('ตรวจสอบผลการเชิญใน Discord', 'Check the invite in Discord')}>
+          <p>{t('หากคุณเพิ่งส่งคำขอเชิญ ให้ตรวจสอบว่า Prism ปรากฏในรายชื่อสมาชิกของเซิร์ฟเวอร์', 'If you just invited Prism, check the server’s member list.')}</p>
+        </DashboardNotice>
+      ) : null}
+      {(query.auth === 'unavailable' || (status === 'signed-out' && !signInUrl)) && (
+        <DashboardNotice title={t('ยังไม่เปิดเข้าสู่ระบบ Discord', 'Discord sign-in is unavailable')} error>
+          <p>{t('ตอนนี้ยังเข้าสู่ระบบด้วย Discord ไม่ได้ ลองใหม่ภายหลัง', 'Discord sign-in is currently unavailable. Please try again later.')}</p>
+        </DashboardNotice>
+      )}
+      {query.auth === 'failed' && <DashboardNotice title={t('เข้าสู่ระบบ Discord ไม่สำเร็จ', 'Discord sign-in failed')} error><p>{t('ลองเชื่อมต่อ Discord อีกครั้ง', 'Try signing in with Discord again.')}</p></DashboardNotice>}
+      {status === 'error' && (
+        <DashboardNotice title={data.errorKind === 'rate-limited' ? t('Discord จำกัดความถี่คำขอ', 'Discord is limiting requests')
+          : data.errorKind === 'discord-unavailable' ? t('Discord ไม่ตอบสนองชั่วคราว', 'Discord is temporarily unavailable')
+          : t('โหลดรายชื่อเซิร์ฟเวอร์ไม่สำเร็จ', 'Couldn’t load your servers')} error>
+          <p>{data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}</p>
+          <RetryButton retryAfter={data.retryAfter} label={t('ลองอีกครั้ง', 'Try again')}
+            waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
+        </DashboardNotice>
+      )}
+      {status === 'empty' && guilds.length === 0 && (
+        <DashboardNotice title={t('ยังไม่มีเซิร์ฟเวอร์ที่จัดการได้', 'No servers to manage')}><p>{t('เข้าสู่ระบบด้วยบัญชีที่เป็นเจ้าของเซิร์ฟเวอร์ หรือขอสิทธิ์จัดการเซิร์ฟเวอร์จากทีมของคุณ', 'Sign in with an account that owns a server or ask your team for the Manage Server permission.')}</p></DashboardNotice>
+      )}
+      {guilds.length > 0 && (
+        <ServerPicker guilds={orderedGuilds} locale={locale} inviteUrl={inviteUrl} embedView={embedView} invitedGuildId={invitedGuild?.id} />
+      )}
+      <p className="note" style={{ marginTop: 18 }}>
+        {data.mode === 'preview' ? t('เซิร์ฟเวอร์เป็นข้อมูลตัวอย่าง', 'Servers are sample data.')
+          : <>{t('ไม่เห็นเซิร์ฟเวอร์ของคุณ?', 'Missing a server?')} <a href={inviteUrl} className="underline">{t('เชิญ Prism เข้า Discord', 'Invite Prism to Discord')}</a></>}
+      </p>
+    </div></main>
   )
 }

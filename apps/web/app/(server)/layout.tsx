@@ -8,6 +8,8 @@ import '@fontsource/ibm-plex-sans-thai/700.css'
 import '../globals.css'
 import '../landing.css'
 import '../product.css'
+import '../fui.css'
+import { FuiRoot } from '@/components/fui/fui-shell'
 import { LocaleProvider } from '@/components/i18n/locale-provider'
 import { localize } from '@/lib/i18n'
 import { getLocale } from '@/lib/site-locale'
@@ -26,8 +28,10 @@ export default async function ServerLayout({ children }: { children: ReactNode }
     <html lang={locale}>
       <body>
         <LocaleProvider locale={locale}>
-          <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
-          {children}
+          <FuiRoot>
+            <a className="skip-link" href="#main-content">{localize(locale, 'ข้ามไปเนื้อหา', 'Skip to content')}</a>
+            {children}
+          </FuiRoot>
         </LocaleProvider>
       </body>
     </html>

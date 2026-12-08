@@ -13,6 +13,7 @@
 - รอบ 2–5 เสร็จแล้ว ตามรายละเอียดใน README · โค้ดวาดอนุภาคร่วม: `components/shell/light-field.ts` (หน้าโหลด + hero) · Chladni: `components/dashboard/sign-in-gate.tsx`
 - ตรวจ workspace แดชบอร์ดในเครื่องโดยไม่มี credential: ใส่บรรทัดชั่วคราวต้น `getDashboard` ให้ `return (await import('./preview')).previewDashboard(guildId, '/invite', locale)` เมื่อมี env ที่ตั้งเอง แล้วถอดออกก่อน commit · สถานะยังไม่เข้าสู่ระบบ: ตั้ง `DISCORD_APPLICATION_ID` (snowflake), `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI=http://localhost:PORT/api/auth/callback`, `DASHBOARD_SESSION_SECRET` (hex 64 ตัว) เป็นค่าปลอม
 - โลโก้หนาขึ้นด้วย stroke 6 หน่วยบน path (ไม่ใช่ฟอนต์ใหม่) ให้ใกล้น้ำหนัก Plus Jakarta Sans 650 ของหัวหน้าแดชบอร์ด
+- รอบ "เป๊ะตาม concept" (A, B เสร็จ; C ค้าง): ใช้ CSS ของ concept ตรง ๆ ใน `app/fui.css` (สร้างด้วยสคริปต์ scope ใต้ `.fui` + CSS glue ท้ายไฟล์) · `.fui` root ถือ `data-v` = home/login/page/server และ class `booting`/`dopen` · แดชบอร์ด workspace ใช้ลิงก์ `<a>` ใน `.sg`/`.tabs` (selector ของ concept เปลี่ยนเป็น `:is(button,a)`) · Chladni ย้ายไป `components/fui/cymatics.ts`
 - หน้าโหลดวาดด้วย canvas 2D เพื่อไม่ต้องเพิ่ม three.js ใน bundle ทุกหน้า · `role="status"` และปุ่ม Skip กดได้ (ของเดิมเป็น `pointer-events: none` ทั้งหน้า)
 
 <a id="dashboard-fixes-2026-12-08"></a>

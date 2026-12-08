@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Fragment, Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { DashboardSearch } from '@/components/dashboard/dashboard-search'
 import { LiveOverview } from '@/components/dashboard/live-overview'
@@ -7,10 +7,12 @@ import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { localize, localizePath } from '@/lib/i18n'
 import { getLocale } from '@/lib/site-locale'
-import { ChevronsUpDown, ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
-import { DashboardAccount, DashboardNotice, DashboardShell } from '@/components/dashboard/dashboard-shell'
+import { DashboardNotice, FuiAvatar } from '@/components/dashboard/dashboard-shell'
+import { DrawerControls } from '@/components/fui/fui-shell'
+import { LanguageToggle } from '@/components/i18n/language-toggle'
 import { RetryButton } from '@/components/dashboard/retry-button'
 import styles from '@/components/dashboard/dashboard.module.css'
 import { ActivityLog } from '@/components/dashboard/activity-log'
@@ -30,18 +32,14 @@ import { NeedsAttention, OverviewActivity, PermissionAudit } from '@/components/
 import { ReadinessReport } from '@/components/dashboard/readiness-report'
 import { CommunitySummary } from '@/components/dashboard/community-summary'
 import { ServerSetupWizard } from '@/components/dashboard/server-setup-wizard'
-import { ServerMark } from '@/components/dashboard/server-mark'
 import { RequestComposer } from '@/components/dashboard/request-composer'
 import { CommandDirectory } from '@/components/commands/command-directory'
 import { ServerDirectory } from '@/components/dashboard/server-directory'
-import { MobileDashboardMenu } from '@/components/dashboard/mobile-dashboard-menu'
 import { LegacyDashboardLink } from '@/components/dashboard/legacy-dashboard-link'
 import { getDashboard } from '@/lib/dashboard'
-import { SignInGate } from '@/components/dashboard/sign-in-gate'
 import type { StaffModule } from '@/lib/community/settings'
 import { GreetingEditor } from '@/components/dashboard/greeting-editor'
 import { isGreetingKind } from '@/lib/greetings/template'
-import { PrismLogotype } from '@/components/shell/prism-mark'
 import { InviteTrackingPanel } from '@/components/dashboard/invite-tracking-panel'
 import { ReactionsPanel } from '@/components/dashboard/reactions-panel'
 import { DiscordCountersPanel } from '@/components/dashboard/discord-counters-panel'
@@ -255,88 +253,92 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
 
   if (!selectedGuild || !data.viewer) {
+    if (status === 'signed-out' && data.loginUrl) redirect(localizePath(`/login?returnTo=${encodeURIComponent(active.id === 'overview' ? serverPath : viewLink(active.id))}`, locale))
     return (
-      <DashboardShell data={data} locale={locale} guildPage>
+      <main id="main-content" tabIndex={-1} className="page"><div className="wrap">
+        <div className="crumb"><Link href="/">{t('หน้าแรก', 'Home')}</Link><span>›</span><Link href="/dashboard">{t('แดชบอร์ดแอดมิน', 'Admin dashboard')}</Link></div>
         <h1 className="sr-only">{t('แดชบอร์ด Prism', 'Prism dashboard')}</h1>
-        {status === 'signed-out' && (
-          <SignInGate kicker={t('เข้าสู่ระบบ', 'Sign in')} title={t('เชื่อมต่อบัญชี Discord', 'Connect your Discord account')}
-            text={t('เข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', 'Sign in with a Discord account that can manage this server.')}
-            buttonLabel={t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}
-            href={data.loginUrl ? localizePath(`${data.loginUrl}?returnTo=${encodeURIComponent(active.id === 'overview' ? serverPath : viewLink(active.id))}`, locale) : null} />
-        )}
+        {status === 'signed-out' && <DashboardNotice title={t('ยังไม่เปิดเข้าสู่ระบบ Discord', 'Discord sign-in is unavailable')} error>
+          <p>{t('ตอนนี้ยังเข้าสู่ระบบด้วย Discord ไม่ได้ ลองใหม่ภายหลัง', 'Discord sign-in is currently unavailable. Please try again later.')}</p>
+        </DashboardNotice>}
         {status === 'forbidden' && <DashboardNotice title={t('เปิดเซิร์ฟเวอร์นี้ไม่ได้', 'This server isn’t available')} error>
           <p>{t('เลือกเซิร์ฟเวอร์จากรายการที่คุณมีสิทธิ์จัดการ', 'Choose a server from the list of servers you manage.')}</p>
+          <Link className="btn sm" href="/dashboard">{t('เซิร์ฟเวอร์ทั้งหมด', 'All servers')}</Link>
         </DashboardNotice>}
         {status === 'error' && <DashboardNotice title={errorTitle} error>
           <p>{data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}</p>
           {retry}
         </DashboardNotice>}
-      </DashboardShell>
+      </div></main>
     )
   }
 
-  const brand = (
-    <Link href="/" className={styles.workspaceBrand} aria-label="Prism home">
-      <PrismLogotype height={26} />
+  const switchIcon = selectedGuild.iconUrl ? { background: `center/cover url(${JSON.stringify(selectedGuild.iconUrl)})` } : undefined
+  const serverSwitch = (variant: 'sws' | 'swb') => (
+    <Link href="/dashboard" className={`sw ${variant}`} title={selectedGuild.name}>
+      <span className="ic" style={switchIcon} aria-hidden="true">{!switchIcon && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="4" y="4" width="16" height="7" rx="2" /><rect x="4" y="13" width="16" height="7" rx="2" /></svg>}</span>
+      <span className="swt min-w-0"><b className="truncate">{selectedGuild.name}</b><span>{t('เปลี่ยนเซิร์ฟเวอร์', 'Switch server')}</span></span>
+      <svg className="ud" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4" /></svg>
     </Link>
   )
-  const serverSwitch = (
-    <Link href="/dashboard" className={styles.serverSwitch} title={selectedGuild.name}>
-      <ServerMark iconUrl={selectedGuild.iconUrl} compact />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{selectedGuild.name}</span>
-        <span className={styles.serverSwitchHint}>Switch server</span>
-      </span>
-      <ChevronsUpDown size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden className="shrink-0 opacity-60" />
-    </Link>
-  )
-  const navigation = shownPages.map(group => (
-    <div key={group.title} className={styles.navigationGroup}>
-      <p className={styles.navigationHeading}>{group.title}</p>
-      <ul className="space-y-0.5">
-        {group.items.map(({ label, icon: Icon, tabs }) => (
-          <li key={label}>
-            <Link href={viewLink(tabs[0]!)} prefetch={false} aria-current={tabs.includes(active.id) ? 'page' : undefined}
-              className={styles.sectionLink}>
-              <Icon size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden className="shrink-0" />{label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  ))
   const tabs = activePage && activePage.tabs.length > 1 && (
     <DashboardTabs label={activePage.label + ' tabs'} active={active.id} tabs={activePage.tabs.map(id => ({
       id, href: viewLink(id), label: tabLabels[id] ?? sections.find(section => section.id === id)?.label ?? id,
     }))} />
   )
-  const account = !preview && <DashboardAccount viewer={data.viewer} locale={locale} />
+  const lead = active.id === 'overview' ? `Health, setup and recent activity for ${selectedGuild.name}.`
+    : active.id === 'analytics' ? 'Discord counts, member growth and Prism activity over the last 7 days.' : null
 
   return (
-    <div className={styles.workspace}>
+    <div className="app">
+      <DrawerControls />
       <LegacyDashboardLink path={serverPath} views={shownSections.map(item => item.id)} />
-      <header className={styles.mobileWorkspaceBar}>
-        <MobileDashboardMenu header={brand} account={account}>{navigation}</MobileDashboardMenu>
-        {serverSwitch}
-      </header>
-      <aside className={styles.guildSidebar} aria-label="Server controls">
-        {brand}
-        {serverSwitch}
-        <nav className={styles.guildNav} aria-label="Dashboard sections">
-          {navigation}
+      <aside className="side" id="side" aria-label="Dashboard">
+        <div className="shd">
+          <Link className="logo" href="/"><svg className="lt" role="img" aria-label="Prism"><use href="#i-wm" /></svg></Link>
+          <button className="ib sx" type="button" id="sclose" aria-label={t('ปิดเมนู', 'Close menu')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </div>
+        <div className="swwrap">{serverSwitch('sws')}</div>
+        <nav className="sg" aria-label="Dashboard sections">
+          {shownPages.map(group => (
+            <Fragment key={group.title}>
+              <h4>{group.title}</h4>
+              {group.items.map(({ label, icon: Icon, tabs: pageTabs }) => {
+                const on = pageTabs.includes(active.id)
+                return <Link key={label} href={viewLink(pageTabs[0]!)} prefetch={false} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
+                  <Icon strokeWidth={1.6} aria-hidden />{label}
+                </Link>
+              })}
+            </Fragment>
+          ))}
         </nav>
-        {!preview && <div className={styles.sidebarAccount}><DashboardAccount viewer={data.viewer} locale={locale} compact /></div>}
+        {!preview && <div className="sft">
+          <FuiAvatar viewer={data.viewer} />
+          <b className="truncate" title={data.viewer.name}>{data.viewer.name}</b>
+          <span className="sp" />
+          <LanguageToggle className="sbt" />
+          <form method="post" action={localizePath('/api/auth/logout', locale)} style={{ display: 'contents' }}>
+            <button className="sbt" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10" /></svg>{t('ออกจากระบบ', 'Log out')}</button>
+          </form>
+        </div>}
       </aside>
-      <main id="main-content" tabIndex={-1} className={styles.workspaceContent}>
-        <header className={styles.pageHeader}>
-          <div className="min-w-0">
-            <p className={styles.pageEyebrow}>{activeGroup?.title}</p>
-            <h1 className={styles.pageTitle}>{activePage?.label ?? active.label}</h1>
-            {active.id === 'overview' && <p className={styles.pageLead}>Health, setup and recent activity for {selectedGuild.name}.</p>}
-            {active.id === 'analytics' && <p className={styles.pageLead}>Discord counts, member growth and Prism activity over the last 7 days.</p>}
-          </div>
+      <div className="scrim" id="scrim" />
+      <div className="main">
+        <div className="bar2">
+          <button className="ib burger" type="button" id="sopen" aria-label={t('เปิดเมนู', 'Open menu')} aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+          {serverSwitch('swb')}
+          <span className="sp" />
+          {preview ? <span className="chip mu live"><i />{t('ตัวอย่าง · ข้อมูลจำลอง', 'Preview · sample data')}</span>
+            : status === 'error' ? <span className="chip bad live"><i />{t('เชื่อมต่อขัดข้อง', 'Connection issue')}</span>
+            : <span className="chip ok live"><i />{t('Prism ออนไลน์', 'Prism online')}</span>}
+        </div>
+      <main id="main-content" tabIndex={-1} className="content">
+        <div className="ttl">
+          <p className="eb">{activeGroup?.title}</p>
+          <h1>{activePage?.label ?? active.label}</h1>
+          {lead ? <p className="ds">{lead}</p> : <div className="fui-ttl-gap" />}
           <DashboardSearch serverPath={serverPath} sections={shownSections.map(({ id, label }) => ({ view: id, label }))} />
-        </header>
+        </div>
         {tabs}
         {status === 'error' && <p className="mb-4 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-100" role="alert">
           {data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}{' '}
@@ -558,6 +560,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           </DashboardNotice>
         )}
       </main>
+      </div>
     </div>
   )
 }

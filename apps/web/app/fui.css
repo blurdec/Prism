@@ -279,11 +279,11 @@
 .fui .sw b{display:block;font-size:14px}
 .fui .sw span{font-size:12px;color:var(--dim)}
 .fui .sg h4{margin:16px 10px 6px;font:500 10.5px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
-.fui .sg button{display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border-radius:9px;border:0;background:transparent;color:#aeb8d4;font-size:14px;cursor:pointer;text-align:left}
-.fui .sg button svg{width:16px;height:16px;flex:none;opacity:.8}
-.fui .sg button:hover{background:#ffffff08;color:var(--ink)}
-.fui .sg button.on{background:linear-gradient(90deg,#8c9bff26,#8c9bff08);color:var(--ink);box-shadow:inset 2px 0 0 var(--cy)}
-.fui .sg button.on svg{color:var(--cy);opacity:1}
+.fui .sg :is(button,a){display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border-radius:9px;border:0;background:transparent;color:#aeb8d4;font-size:14px;cursor:pointer;text-align:left}
+.fui .sg :is(button,a) svg{width:16px;height:16px;flex:none;opacity:.8}
+.fui .sg :is(button,a):hover{background:#ffffff08;color:var(--ink)}
+.fui .sg :is(button,a).on{background:linear-gradient(90deg,#8c9bff26,#8c9bff08);color:var(--ink);box-shadow:inset 2px 0 0 var(--cy)}
+.fui .sg :is(button,a).on svg{color:var(--cy);opacity:1}
 .fui .main{min-width:0;position:relative}
 .fui .bar2{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;height:72px;padding:0 28px;border-bottom:1px solid var(--line);background:#04060bd9;backdrop-filter:blur(12px)}
 .fui .bar2 .crumb{margin:0}
@@ -297,8 +297,8 @@
 .fui .sdb svg{width:18px;height:18px;color:var(--dim)}
 .fui .ttl h1{font-size:clamp(30px,3.2vw,40px);margin:6px 0 0}
 .fui .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow-x:auto}
-.fui .tabs button{min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--dim);font-size:14px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
-.fui .tabs button.on{color:var(--ink);border-color:var(--cy)}
+.fui .tabs :is(button,a){min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--dim);font-size:14px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.fui .tabs :is(button,a).on{color:var(--ink);border-color:var(--cy)}
 .fui .k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .fui .kpi{padding:18px}
 .fui .kpi b{display:block;font:700 clamp(28px,2.6vw,36px)/1.1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:8px 0 4px}
@@ -391,8 +391,8 @@
 .fui .savebar.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 @media(max-width:1000px){.fui .bar2 .sp{display:none}
 .fui .sw{max-width:none}
-.fui .side .sg button{min-height:46px;font-size:15.5px;gap:14px}
-.fui .side .sg button svg{width:18px;height:18px}
+.fui .side .sg :is(button,a){min-height:46px;font-size:15.5px;gap:14px}
+.fui .side .sg :is(button,a) svg{width:18px;height:18px}
 .fui .k4{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media(max-width:720px){.fui .wm{width:min(230px,58vw);margin-bottom:10px}
@@ -466,3 +466,53 @@ html.fui-booting{overflow:hidden}
 .fui .fui-lang svg{width:17px;height:17px}
 .fui[data-v=page] .site-body{padding-top:68px}
 .fui .site-body:focus{outline:none}
+/* ---- dashboard glue: real components dressed in the concept's controls ---- */
+.fui[data-v=page] .site-body:has(> .page){padding-top:0}
+.fui .fui-notice{margin-bottom:16px;padding:0}
+.fui .fui-notice .hd h3{display:flex;align-items:center;gap:8px;margin:0;font-size:16px}
+.fui .fui-notice .bd{display:grid;gap:12px;justify-items:start;padding:16px;color:var(--dim);font-size:14px}
+.fui .fui-notice .bd p{margin:0}
+.fui .fui-sfind{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.fui .fui-sfind .field{flex:0 1 420px}
+.fui .srv.fui-picked{border-color:#6cf0b088;box-shadow:0 0 0 1px #6cf0b044}
+.fui .sw .swt{display:grid;min-width:0}
+.fui .side .sg a svg{width:16px;height:16px}
+.fui .sft .sbt:disabled{opacity:.6}
+.fui .fui-ttl-gap{height:18px}
+.fui .sdb .fui-kbd{margin-left:8px;padding:1px 6px;border:1px solid var(--line2);border-radius:6px;color:var(--mute)}
+.fui .fui-tabs{position:relative}
+.fui .fui-tabs .tabs{scrollbar-width:none}
+.fui .fui-tabs .tabs::-webkit-scrollbar{display:none}
+.fui .fui-fade{position:absolute;top:0;bottom:1px;width:32px;pointer-events:none;opacity:0;transition:opacity .2s}
+.fui .fui-fade.l{left:0;background:linear-gradient(90deg,#04060b,transparent)}
+.fui .fui-fade.r{right:0;background:linear-gradient(-90deg,#04060b,transparent)}
+.fui .fui-fade[data-on=true]{opacity:1}
+.fui .fui-plead{margin:0 0 20px;color:var(--dim);font-size:15px;max-width:70ch}
+.fui .fui-sec{margin-bottom:18px;overflow:visible;padding:0}
+.fui .fui-sec > .bd{padding:18px 20px 20px}
+.fui .fui-sdesc{margin:0 0 16px;font-size:13.5px;color:var(--mute);max-width:70ch}
+.fui[data-v=server] .content .panel{overflow:visible}
+.fui[data-v=server] .muted{color:var(--dim)}
+.fui[data-v=server] .content h2,.fui[data-v=server] .content h3{letter-spacing:-.01em}
+.fui[data-v=server] .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:#ffffff06;color:var(--ink);font:600 13.5px var(--sans);cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;white-space:nowrap}
+.fui[data-v=server] .button:hover{border-color:#b9c6ff80;background:#ffffff0c}
+.fui[data-v=server] .button:disabled{opacity:.55;cursor:not-allowed}
+.fui[data-v=server] .button.button-primary{background:linear-gradient(100deg,#bff8ff,#c8c4ff);color:#0b0f1e;border:0;box-shadow:0 0 0 1px #ffffff30 inset,0 8px 34px -10px #8c9bffcc}
+.fui[data-v=server] .button.button-primary:hover{box-shadow:0 0 0 1px #ffffff60 inset,0 10px 44px -8px #9fd8ffcc}
+.fui[data-v=server] :is(input,select,textarea).field{display:block;min-height:44px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:#0b1020;color:var(--ink);font:15px var(--sans);box-shadow:none}
+.fui[data-v=server] select.field{padding-block:0}
+.fui[data-v=server] textarea.field{resize:vertical;min-height:88px}
+.fui[data-v=server] :is(input,select,textarea).field:focus-visible{outline:2px solid var(--cy);outline-offset:1px;border-color:var(--line2)}
+.fui[data-v=server] .content label{color:#c9d2ec}
+.fui[data-v=server] .content input[type=checkbox]:not(.fui-raw){appearance:none;-webkit-appearance:none;position:relative;width:44px;height:26px;margin:0;border-radius:999px;border:1px solid var(--line2);background:#ffffff0a;cursor:pointer;flex:none;vertical-align:middle;transition:background .2s,border-color .2s}
+.fui[data-v=server] .content input[type=checkbox]:not(.fui-raw)::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#8f9bb8;transition:transform .25s,background .25s}
+.fui[data-v=server] .content input[type=checkbox]:not(.fui-raw):checked{background:#7ff3ff2a;border-color:#7ff3ff88}
+.fui[data-v=server] .content input[type=checkbox]:not(.fui-raw):checked::after{transform:translateX(18px);background:var(--cy);box-shadow:0 0 12px var(--cy)}
+.fui[data-v=server] .content input[type=checkbox]:not(.fui-raw):focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.fui[data-v=server] .content input[type=checkbox]:not(.fui-raw):disabled{opacity:.5;cursor:not-allowed}
+.fui[data-v=server] .content input[type=radio]{accent-color:var(--cy)}
+.fui[data-v=server] .command-dialog{border:1px solid var(--line2);border-radius:16px;background:linear-gradient(180deg,#0d1224f7,#080b16f7);box-shadow:0 30px 90px -20px #000}
+.fui[data-v=server] .command-dialog::backdrop{background:#02040acc;backdrop-filter:blur(6px)}
+.fui[data-v=server] .command-search{min-height:58px;color:var(--mute);border-bottom:1px solid var(--line)}
+@media(max-width:700px){.fui .fui-sec > .bd{padding:16px}}
+.fui .panel .hd h3{font-weight:700}

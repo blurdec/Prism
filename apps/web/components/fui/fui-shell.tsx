@@ -13,6 +13,7 @@ function viewFor(pathname: string) {
   const path = pagePath(pathname)
   if (path === '/') return 'home'
   if (path === '/login') return 'login'
+  if (/^\/dashboard\/[^/]+/.test(path)) return 'server'
   return 'page'
 }
 
@@ -147,4 +148,28 @@ export function FuiFooter() {
       <div className="flinks">{FOOTER.map(item => <Link key={item.href} href={item.href}>{item.title[locale]}</Link>)}</div>
     </div></footer>
   )
+}
+
+/** Opens and closes the dashboard sidebar drawer (the concept's body.dopen) on narrow screens. */
+export function DrawerControls() {
+  const pathname = usePathname()
+  useEffect(() => {
+    const root = document.getElementById('fui-root')
+    if (!root) return
+    const set = (open: boolean) => {
+      root.classList.toggle('dopen', open)
+      document.getElementById('sopen')?.setAttribute('aria-expanded', String(open))
+      if (open) document.getElementById('sclose')?.focus()
+    }
+    const click = (event: MouseEvent) => {
+      const target = event.target as Element
+      if (target.closest('#sopen')) set(true)
+      else if (target.closest('#sclose, #scrim, .side .sg a, .side .sws')) set(false)
+    }
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape' && root.classList.contains('dopen')) { set(false); document.getElementById('sopen')?.focus() } }
+    document.addEventListener('click', click)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('click', click); document.removeEventListener('keydown', key); root.classList.remove('dopen') }
+  }, [pathname])
+  return null
 }

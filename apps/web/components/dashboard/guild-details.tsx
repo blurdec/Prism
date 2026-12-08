@@ -1,7 +1,6 @@
 import { Check, CircleHelp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
-import styles from './dashboard.module.css'
 import { MobileCollapse } from './mobile-collapse'
 
 export function GuildSection({ id, title, description, children, compact = false, mobileSummary, primary = false }: {
@@ -15,20 +14,20 @@ export function GuildSection({ id, title, description, children, compact = false
 }) {
   if (primary) {
     return (
-      <section id={id} aria-label={title} className={`${styles.pageSection} scroll-mt-24`}>
-        <p className={styles.pageLead}>{description}</p>
+      <section id={id} aria-label={title} className="fui-psec scroll-mt-24">
+        <p className="fui-plead">{description}</p>
         <div className="space-y-5">{children}</div>
       </section>
     )
   }
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={`panel ${styles.consolePanel} ${styles.card} scroll-mt-24`}>
-      <header className={compact ? 'mb-3 sm:mb-4' : 'mb-4'}>
-        <h2 id={`${id}-title`} className={styles.cardTitle}>{title}</h2>
-        <p className={`${styles.cardDescription} ${compact ? 'max-sm:hidden' : ''}`}>{description}</p>
-      </header>
-      {mobileSummary === undefined ? <div className="space-y-4">{children}</div>
-        : <MobileCollapse summary={mobileSummary} label={title}>{children}</MobileCollapse>}
+    <section id={id} aria-labelledby={`${id}-title`} className="panel fui-sec scroll-mt-24">
+      <div className="hd"><h3 id={`${id}-title`}>{title}</h3></div>
+      <div className="bd">
+        <p className={`fui-sdesc ${compact ? 'max-sm:hidden' : ''}`}>{description}</p>
+        {mobileSummary === undefined ? <div className="space-y-4">{children}</div>
+          : <MobileCollapse summary={mobileSummary} label={title}>{children}</MobileCollapse>}
+      </div>
     </section>
   )
 }

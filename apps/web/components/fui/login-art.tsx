@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { startCymatics } from '@/components/dashboard/sign-in-gate'
+import { startCymatics } from './cymatics'
 
 /* Left half of the concept's sign-in screen: rotating reticle around a Chladni particle field. */
 export function LoginArt() {

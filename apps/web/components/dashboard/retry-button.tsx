@@ -8,7 +8,7 @@ import { useEffect, useState, useTransition } from 'react'
  * Reloads the server data without spamming Discord: disabled while the page reloads and, when Discord sent Retry-After,
  * until that many seconds have passed. Labels come from the server so they follow the page locale.
  */
-export function RetryButton({ retryAfter, label, waitLabel, loadingLabel, className = 'button mt-4 min-h-11' }: {
+export function RetryButton({ retryAfter, label, waitLabel, loadingLabel, className = 'btn sm' }: {
   retryAfter?: number | null
   label: string
   /** Shown while counting down; "{seconds}" is replaced with the remaining seconds. */
