@@ -1,0 +1,54 @@
+server:
+  port: 2333
+  address: 0.0.0.0
+
+lavalink:
+  plugins:
+    - dependency: "dev.lavalink.youtube:youtube-plugin:1.18.2"   # github.com/lavalink-devs/youtube-source
+      snapshot: false
+    - dependency: "com.github.topi314.lavasrc:lavasrc-plugin:4.8.3"   # github.com/topi314/LavaSrc
+      repository: "https://maven.lavalink.dev/releases"
+  server:
+    password: ${LAVALINK_SERVER_PASSWORD}
+    sources:
+      youtube: false        # replaced by youtube-plugin
+      soundcloud: true
+      bandcamp: false
+      twitch: false
+      vimeo: false
+      http: false
+      local: false          # set true only if you use Prism's audio catalog (mount ./media too)
+
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: true
+    clients:
+      - MUSIC
+      - ANDROID_VR
+      - WEB
+      - WEBEMBEDDED
+  lavasrc:
+    providers:              # how Spotify / Apple Music songs find audio
+      - 'ytsearch:"%ISRC%"'
+      - "ytsearch:%QUERY%"
+    sources:
+      spotify: false        # set true + fill SPOTIFY_* in .env (needs a Spotify app; owner needs Premium)
+      applemusic: true
+      deezer: false
+      yandexmusic: false
+      flowerytts: false
+      youtube: false
+    spotify:
+      clientId: "${SPOTIFY_CLIENT_ID:}"
+      clientSecret: "${SPOTIFY_CLIENT_SECRET:}"
+      countryCode: "TH"
+    applemusic:
+      countryCode: "TH"
+
+logging:
+  level:
+    root: INFO
+    lavalink: INFO

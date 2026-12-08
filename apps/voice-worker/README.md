@@ -27,6 +27,17 @@ Run exactly one copy of this stack per bot token. Two copies would answer every 
 
 The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Compose does not run Lavalink: set `LAVALINK_URL=http://<host>:2333` and `LAVALINK_PASSWORD` for your own node, for example one on Tailscale, and run the workers on a machine that can reach it (on the same tailnet); use TLS outside a trusted network. That node must enable SoundCloud (and hold the same `/media` files if you use the catalog). Prism searches SoundCloud and plays local catalog files only; links and other sources are refused. `/play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
 
+## Local Lavalink for testing
+
+`lavalink/` holds a ready-to-run Lavalink node for local tests (not part of the main Compose stack). It runs Lavalink 4 with the YouTube and LavaSrc plugins and SoundCloud on, and listens on `127.0.0.1:2333` only.
+
+```bash
+cd lavalink
+docker compose up -d        # first start downloads the plugins; wait for "healthy"
+```
+
+Then set `LAVALINK_URL=http://127.0.0.1:2333` and `LAVALINK_PASSWORD=prism-local` in the worker's `.env` (to change the password, put `LAVALINK_PASSWORD=...` in `lavalink/.env`, which is git-ignored). Spotify is off by default: turn on `spotify` in `lavalink/application.yml` and set `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` in `lavalink/.env` if you have a Spotify app. If the worker itself runs in Docker, `127.0.0.1` points at the worker container: change the port mapping to `"2333:2333"` and use the host's address.
+
 ## Songs by name and by link
 
 `/play` takes a song and artist (searched on YouTube, then SoundCloud) or a link from YouTube, YouTube Music,
