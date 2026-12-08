@@ -1,10 +1,20 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { discordOAuthConfig } from '@/lib/dashboard/config'
+import { readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 
 export const dynamic = 'force-dynamic'
-export function GET(request: NextRequest) {
+
+/** Whether the visitor is signed in, and (from the shared 2-minute identity cache) their Discord name and avatar for the nav. */
+export async function GET(request: NextRequest) {
   const config = discordOAuthConfig()
-  const signedIn = !!config && !!readSession(config, request.cookies.get(cookieName(config, 'session'))?.value)
-  return NextResponse.json({ signedIn }, { headers: { 'Cache-Control': 'no-store' } })
+  const session = config ? readSession(config, request.cookies.get(cookieName(config, 'session'))?.value) : null
+  let viewer: { name: string; avatarUrl: string | null } | null = null
+  if (session) {
+    try {
+      const { viewer: identity } = await readDiscordIdentity(session.accessToken)
+      viewer = { name: identity.name, avatarUrl: identity.avatarUrl }
+    } catch { /* Signed in, but Discord didn't answer: the nav shows a generic avatar. */ }
+  }
+  return NextResponse.json({ signedIn: !!session, viewer }, { headers: { 'Cache-Control': 'no-store, private' } })
 }

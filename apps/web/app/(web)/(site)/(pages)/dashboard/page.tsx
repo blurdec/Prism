@@ -47,14 +47,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <main className="page"><div className="wrap">
-      <div className="crumb"><Link href="/">{t('หน้าแรก', 'Home')}</Link><span>›</span><span>{t('แดชบอร์ดแอดมิน', 'Admin dashboard')}</span></div>
+      <div className="crumb"><Link href="/">{t('หน้าแรก', 'Home')}</Link><span>›</span><span>{t('แดชบอร์ด', 'Dashboard')}</span></div>
       <div className="ph1">
         <div>
           <p className="m">{embedView ? 'EMBED EDITOR' : 'ADMIN DASHBOARD'}</p>
-          <h1>{embedView ? <>{t('ตัวแก้', 'Embed')} <span>{t('Embed', 'editor')}</span></> : <>{t('จัดการ', 'Manage your')} <span>{t('เซิร์ฟเวอร์', 'servers')}</span></>}</h1>
+          <h1>{embedView ? <>{t('ตัวแก้ ', 'Embed ')}<span>{t('Embed', 'editor')}</span></> : <>{t('จัดการ', 'Manage your ')}<span>{t('เซิร์ฟเวอร์', 'servers')}</span></>}</h1>
           <p className="lead">{embedView
             ? t('เลือกเซิร์ฟเวอร์เพื่อสร้าง บันทึก หรือส่ง Embed ผ่าน Prism', 'Choose a server to compose, save, or send an embed with Prism.')
-            : t('เลือกเซิร์ฟเวอร์ Discord ที่คุณมีสิทธิ์จัดการ เพื่อดูสถิติและตั้งค่า Prism', 'Choose a Discord server you manage to view activity and configure Prism.')}</p>
+            : t('เลือกเซิร์ฟเวอร์ที่มี Prism อยู่แล้วเพื่อเปิดแดชบอร์ด หรือเชิญ Prism เข้าเซิร์ฟเวอร์ที่คุณดูแล', 'Open a server that already has Prism, or invite Prism to another server you manage.')}</p>
         </div>
         {data.viewer && data.mode === 'live' ? <FuiAccount viewer={data.viewer} locale={locale} />
           : <a id="invite-bot" className="btn pri" href={inviteUrl}><svg><use href="#i-add" /></svg>{t('เชิญ Prism เข้า Discord', 'Add to Discord')}</a>}

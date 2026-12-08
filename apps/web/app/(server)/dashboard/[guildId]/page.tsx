@@ -198,6 +198,31 @@ const tabLabels: Partial<Record<Section['id'], string>> = {
   'discord-faq': 'Discord FAQ', 'request-composer': 'Request composer', features: 'Feature library', 'bot-profile': 'Bot profile',
 }
 
+// Thai names for the sidebar, tabs and titles; English stays the source label (and the ?view= ids never change).
+const thaiLabels: Record<string, string> = {"Server": "เซิร์ฟเวอร์","Moderation": "ดูแลความปลอดภัย","Members": "สมาชิก","Community": "ชุมชน","Messages": "ข้อความ","Help": "ช่วยเหลือ","Overview": "ภาพรวม","Setup & permissions": "ตั้งค่าและสิทธิ์","Server setup": "จัดโครงเซิร์ฟเวอร์","Activity log": "บันทึกกิจกรรม","Staff & managers": "ทีมงานและผู้จัดการ","Protection": "การป้องกัน","Cases & actions": "เคสและการลงโทษ","Server logs": "บันทึกเซิร์ฟเวอร์","Welcome & goodbye": "ต้อนรับและอำลา","Roles": "ยศ","Verification": "ยืนยันตัวตน","Invites": "คำเชิญ","Music": "เพลง","Tickets": "ทิกเก็ต","Levels": "เลเวล","Events & polls": "อีเวนต์และโพล","Commands & replies": "คำสั่งและตอบกลับ","Shards": "Shards","Profiles & Facets": "โปรไฟล์และ Facets","Chambers": "Chambers","Prism Club": "Prism Club","Live alerts": "แจ้งเตือนไลฟ์","Announcements": "ประกาศ","Message tools": "เครื่องมือข้อความ","Guides": "คู่มือ","Analytics & insights": "สถิติและข้อมูลเชิงลึก","Bot profile": "โปรไฟล์บอท","Feature library": "คลังฟีเจอร์","Discord channels": "ห้อง Discord","Discord counters": "ตัวนับ Discord","Discord roles": "ยศ Discord","Button roles": "ยศจากปุ่ม","Reactions & roles": "รีแอคชันและยศ","Anti-spam": "กันสแปม","Raid protection": "กันเรด","Member actions": "จัดการสมาชิก","Moderation cases": "เคสการลงโทษ","Protected roles": "ยศที่ได้รับการยกเว้น","Anti-nuke": "กันการทำลายเซิร์ฟเวอร์","Honeypot alerts": "กับดักบอท","Welcome messages": "ข้อความต้อนรับ","Goodbye messages": "ข้อความอำลา","Welcome DMs": "DM ต้อนรับ","Refract · Auto roles": "Refract · ยศอัตโนมัติ","Live alerts & embeds": "แจ้งเตือนไลฟ์และ Embed","Announcement embeds": "Embed ประกาศ","Shop status": "สถานะร้าน","Command guide": "คู่มือคำสั่ง","Request composer": "ตัวช่วยเขียนคำขอ","Discord FAQ": "FAQ ใน Discord","Starboard": "Starboard","Scheduled messages & reminders": "ข้อความตั้งเวลาและการเตือน","Auto delete & slowmode": "ลบอัตโนมัติและ Slowmode","Ticket analytics": "สถิติทิกเก็ต","Light · Levels": "Light · เลเวล","Events": "อีเวนต์","Polls": "โพล","Suggestions": "ข้อเสนอแนะ","Giveaways": "กิฟอะเวย์","Rays · Custom commands": "Rays · คำสั่งกำหนดเอง","Rays · Autoresponders": "Rays · ตอบกลับอัตโนมัติ","Sticky messages": "ข้อความปักหมุด","Summary": "สรุป","Analytics": "สถิติ","Permissions": "สิทธิ์","Channels": "ห้อง","Templates": "เทมเพลต","Counters": "ตัวนับ","Raids": "เรด","Honeypot": "กับดักบอท","Cases": "เคส","Welcome": "ต้อนรับ","Goodbye": "อำลา","Welcome DM": "DM ต้อนรับ","Auto roles": "ยศอัตโนมัติ","Reaction roles": "ยศจากรีแอคชัน","Custom commands": "คำสั่งกำหนดเอง","Autoresponders": "ตอบกลับอัตโนมัติ","Embed editor": "ตัวแก้ Embed","Scheduled": "ตั้งเวลา","Sticky": "ปักหมุด","Auto delete": "ลบอัตโนมัติ","Commands": "คำสั่ง"}
+
+const pageLeads: Record<string, [string, string]> = {"Overview": ["สุขภาพเซิร์ฟเวอร์ สิ่งที่ต้องตั้งค่า และกิจกรรมล่าสุดของ {name}", "Health, setup and recent activity for {name}."],
+   "Setup & permissions": ["ตรวจว่าแต่ละโมดูลพร้อมใช้ไหม ยศและสิทธิ์ของ Prism ครบหรือยัง", "Check each module is ready to go live, and that Prism has the roles and permissions it needs."],
+   "Server setup": ["สร้างหมวด ห้อง และยศจากเทมเพลต ดูตัวอย่างก่อนยืนยันทุกครั้ง", "Build categories, channels and roles from a template, with a preview before anything changes."],
+   "Activity log": ["ทุกการเปลี่ยนแปลงที่ Prism บันทึกไว้ในเซิร์ฟเวอร์นี้", "Every change Prism has recorded in this server."],
+   "Staff & managers": ["ให้ทีมงานจัดการบางโมดูลได้โดยไม่ต้องเป็นแอดมิน", "Let staff run chosen modules without making them admins."],
+   "Protection": ["กันสแปม เรด และการทำลายเซิร์ฟเวอร์ก่อนเกิดขึ้น", "Stop spam, raids and destructive changes before they land."],
+   "Cases & actions": ["ลงโทษสมาชิกและดูประวัติเคสทั้งหมดในที่เดียว", "Act on members and review every case in one place."],
+   "Server logs": ["เลือกเหตุการณ์ที่จะบันทึกและห้องที่จะส่งไป", "Choose which events to log and where they go."],
+   "Welcome & goodbye": ["ทักทายสมาชิกใหม่และบอกลาคนที่ออกไป ในห้องหรือทาง DM", "Greet new members and see off leavers, in a channel or by DM."],
+   "Roles": ["แจกยศอัตโนมัติ หรือให้สมาชิกเลือกเองจากปุ่มและรีแอคชัน", "Hand out roles automatically, or let members pick them with buttons and reactions."],
+   "Verification": ["ให้สมาชิกกดยอมรับกฎก่อนได้ยศและเห็นห้องทั้งหมด", "Members accept the rules before they get a role and see the rest of the server."],
+   "Invites": ["ดูว่าใครชวนใครเข้ามา และลิงก์ไหนถูกใช้มากที่สุด", "See who invited whom, and which links get used."],
+   "Music": ["ตั้งค่าเพลงในห้องเสียงและควบคุมคิวที่กำลังเล่น", "Set up voice music and control what’s playing."],
+   "Tickets": ["ทิกเก็ตช่วยเหลือ ทีมที่ดูแล และสถิติการตอบกลับ", "Support tickets, who handles them, and how fast they get answered."],
+   "Levels": ["XP จากการคุย และยศที่ได้เมื่อเลเวลอัป", "XP from chatting, and the roles members earn as they level up."],
+   "Events & polls": ["จัดอีเวนต์ โพล ข้อเสนอแนะ และกิฟอะเวย์", "Run events, polls, suggestions and giveaways."],
+   "Commands & replies": ["สร้างคำสั่งของเซิร์ฟเวอร์เอง และตอบกลับเมื่อเจอคำที่กำหนด", "Make your own commands, and reply automatically to chosen words."],
+   "Live alerts": ["โพสต์ทันทีเมื่อ Twitch, YouTube หรือ TikTok เริ่มไลฟ์", "Post the moment a Twitch, YouTube or TikTok stream goes live."],
+   "Announcements": ["เขียน Embed ประกาศ บันทึกแบบร่าง และส่งเข้าห้องที่เลือก", "Write announcement embeds, save drafts and send them to a channel."],
+   "Message tools": ["ตั้งเวลาส่ง ปักหมุด ลบอัตโนมัติ และ Starboard", "Scheduled posts, sticky messages, auto delete and the starboard."],
+   "Guides": ["คำสั่งทั้งหมด คำถามที่พบบ่อย และคลังฟีเจอร์", "Every command, common questions and the feature library."]}
+
 // Views a Prism Manager role can open (Wave 3 staff management), by staff module.
 const managerViews: Record<string, StaffModule> = {
   tickets: 'tickets', levels: 'levels', events: 'community', polls: 'community', giveaways: 'community',
@@ -215,6 +240,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   const needsDatabase = ['overview', 'analytics', 'music'].includes(requested.id)
   const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
+  const L = (label: string) => locale === 'th' ? thaiLabels[label] ?? label : label
   const data = await getDashboard(guildId, locale, needsDatabase)
   // Managers see only the modules their role grants; admins see everything.
   const granted = data.managerModules ?? null
@@ -282,31 +308,32 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     </Link>
   )
   const tabs = activePage && activePage.tabs.length > 1 && (
-    <DashboardTabs label={activePage.label + ' tabs'} active={active.id} tabs={activePage.tabs.map(id => ({
-      id, href: viewLink(id), label: tabLabels[id] ?? sections.find(section => section.id === id)?.label ?? id,
+    <DashboardTabs label={t(`แท็บ${L(activePage.label)}`, activePage.label + ' tabs')} active={active.id} tabs={activePage.tabs.map(id => ({
+      id, href: viewLink(id), label: L(tabLabels[id] ?? sections.find(section => section.id === id)?.label ?? id),
     }))} />
   )
-  const lead = active.id === 'overview' ? `Health, setup and recent activity for ${selectedGuild.name}.`
-    : active.id === 'analytics' ? 'Discord counts, member growth and Prism activity over the last 7 days.' : null
+  const leadCopy = active.id === 'analytics' ? ['จำนวนจาก Discord การเติบโตของสมาชิก และกิจกรรม Prism ใน 7 วันล่าสุด', 'Discord counts, member growth and Prism activity over the last 7 days.'] as const
+    : activePage && pageLeads[activePage.label]
+  const lead = leadCopy ? t(leadCopy[0], leadCopy[1]).replace('{name}', selectedGuild.name) : null
 
   return (
     <div className="app">
       <DrawerControls />
       <LegacyDashboardLink path={serverPath} views={shownSections.map(item => item.id)} />
-      <aside className="side" id="side" aria-label="Dashboard">
+      <aside className="side" id="side" aria-label={t('แดชบอร์ด', 'Dashboard')}>
         <div className="shd">
           <Link className="logo" href="/"><svg className="lt" role="img" aria-label="Prism"><use href="#i-wm" /></svg></Link>
           <button className="ib sx" type="button" id="sclose" aria-label={t('ปิดเมนู', 'Close menu')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         </div>
         <div className="swwrap">{serverSwitch('sws')}</div>
-        <nav className="sg" aria-label="Dashboard sections">
+        <nav className="sg" aria-label={t('ส่วนของแดชบอร์ด', 'Dashboard sections')}>
           {shownPages.map(group => (
             <Fragment key={group.title}>
-              <h4>{group.title}</h4>
+              <h4>{L(group.title)}</h4>
               {group.items.map(({ label, icon: Icon, tabs: pageTabs }) => {
                 const on = pageTabs.includes(active.id)
                 return <Link key={label} href={viewLink(pageTabs[0]!)} prefetch={false} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
-                  <Icon strokeWidth={1.6} aria-hidden />{label}
+                  <Icon strokeWidth={1.6} aria-hidden />{L(label)}
                 </Link>
               })}
             </Fragment>
@@ -334,10 +361,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </div>
       <main id="main-content" tabIndex={-1} className="content">
         <div className="ttl">
-          <p className="eb">{activeGroup?.title}</p>
-          <h1>{activePage?.label ?? active.label}</h1>
+          <p className="eb">{activeGroup && L(activeGroup.title)}</p>
+          <h1>{L(activePage?.label ?? active.label)}</h1>
           {lead ? <p className="ds">{lead}</p> : <div className="fui-ttl-gap" />}
-          <DashboardSearch serverPath={serverPath} sections={shownSections.map(({ id, label }) => ({ view: id, label }))} />
+          <DashboardSearch serverPath={serverPath} sections={shownSections.map(({ id, label }) => ({ view: id, label: L(label), keywords: label }))} />
         </div>
         {tabs}
         {status === 'error' && <p className="mb-4 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-100" role="alert">
@@ -346,7 +373,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             label={t('ลองอีกครั้ง', 'Try again')} waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
         </p>}
         {(active.id === 'channels' || active.id === 'roles') && (
-          <GuildSection primary id={active.id} title={active.label}
+          <GuildSection primary id={active.id} title={L(active.label)}
             description={active.id === 'channels' ? 'Find channels Prism and your account can see.' : 'Inspect roles configured in Discord.'}>
             <ServerDirectory guildId={selectedGuild.id} viewerId={data.viewer.id} view={active.id} />
           </GuildSection>
@@ -399,7 +426,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'activity' && <GuildSection primary id="activity" title="Activity log" description="Review recorded Prism events for this server.">
           {!preview && <Suspense fallback={<p role="status">Loading recorded activity…</p>}><ActivityLog guildId={selectedGuild.id} serverPath={serverPath} query={query} /></Suspense>}
         </GuildSection>}
-        {active.id === 'request-composer' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'request-composer' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Prepare an order, support or payment request to copy into Discord.">
           <RequestComposer />
           <Link className="button min-h-11 w-fit" href="/docs/community-tools">Read the community tools guide</Link>
@@ -424,7 +451,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description="Warnings, timeouts, kicks, and bans with the reason, moderator, and time. Actions from Member actions are recorded here automatically.">
           {!preview && <CasesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {(active.id === 'server-logs' || active.id === 'join-roles' || active.id === 'immunity' || active.id === 'raid') && <GuildSection primary id={active.id} title={active.label}
+        {(active.id === 'server-logs' || active.id === 'join-roles' || active.id === 'immunity' || active.id === 'raid') && <GuildSection primary id={active.id} title={L(active.label)}
           description={{
             'server-logs': 'Post message, member, role, and channel events to a channel you choose. Requires the Member Worker.',
             'join-roles': 'Refract gives new members one or more roles when they join, immediately or after a delay. Requires the Member Worker.',
@@ -437,7 +464,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           <AutoModEditor key={selectedGuild.id} guildId={selectedGuild.id} />
           <Link className="button" href="/docs/anti-spam">Read the AutoMod setup guide</Link>
         </GuildSection>}
-        {isGreetingKind(active.id) && <GuildSection primary id={active.id} title={active.label}
+        {isGreetingKind(active.id) && <GuildSection primary id={active.id} title={L(active.label)}
           description={active.id === 'welcome-dm' ? 'Send a private welcome message when a new member joins.' :
             active.id === 'welcome' ? 'Choose how Prism welcomes new members in Discord.' : 'Choose what Prism posts when a member leaves.'}>
           <GreetingEditor key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} guildName={selectedGuild.name} kind={active.id} />
@@ -446,7 +473,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'embeds' && embedSection}
         {active.id === 'notifications' && notificationSection}
         {active.id === 'club' && <ClubComparison locale={locale} />}
-        {active.id === 'invite-tracking' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'invite-tracking' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Review active invite links and recorded member joins.">
           <nav className="flex flex-wrap gap-2" aria-label="Invite reports">
             <Link className="button min-h-11" aria-current={tab === 'links' ? 'page' : undefined} href={serverPath + '?view=invite-tracking&tab=links'}>Link usage</Link>
@@ -455,27 +482,27 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && (tab === 'links' ? <InviteInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />
             : <InviteTrackingPanel key={selectedGuild.id} guildId={selectedGuild.id} />)}
         </GuildSection>}
-        {active.id === 'reaction-roles' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'reaction-roles' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Offer reaction roles on a message or let Prism add reactions automatically in chosen channels.">
           {!preview && <ReactionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'discord-faq' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'discord-faq' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Publish common questions and answers to a Discord channel.">
           {!preview && <FaqPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'shop-status' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'shop-status' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Rename a Discord channel automatically at weekly opening and closing times.">
           {!preview && <ShopStatusPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'discord-counters' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'discord-counters' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Display live server counts in Discord channel names.">
           {!preview && <DiscordCountersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'honeypot' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'honeypot' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Send private staff alerts when someone posts in a designated decoy channel.">
           {!preview && <HoneypotPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'suggestions' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'suggestions' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Collect member suggestions and custom forms in Discord and review submissions here.">
           {!preview && <SuggestionsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
           {!preview && <section className="grid min-w-0 gap-4 border-t border-white/10 pt-6" aria-labelledby="forms-heading">
@@ -484,7 +511,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             <FormsPanel key={selectedGuild.id} guildId={selectedGuild.id} />
           </section>}
         </GuildSection>}
-        {active.id === 'ticket-insights' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'ticket-insights' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Review ticket volume, the current queue and how long tickets take to close.">
           {!preview && <TicketInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
           <Link className="button min-h-11 w-fit" href="/docs/tickets">Read the ticket reporting guide</Link>
@@ -497,7 +524,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description="Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Requires the Member Worker.">
           {!preview && <LevelsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {(active.id === 'events' || active.id === 'polls' || active.id === 'giveaways') && <GuildSection primary id={active.id} title={active.label}
+        {(active.id === 'events' || active.id === 'polls' || active.id === 'giveaways') && <GuildSection primary id={active.id} title={L(active.label)}
           description={{
             events: 'Create Discord scheduled events and see who is interested.',
             polls: 'Post a native Discord poll. Each member votes once.',
@@ -505,7 +532,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           }[active.id]}>
           {!preview && <CommunityPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
-        {(active.id === 'custom-commands' || active.id === 'autoresponders') && <GuildSection primary id={active.id} title={active.label}
+        {(active.id === 'custom-commands' || active.id === 'autoresponders') && <GuildSection primary id={active.id} title={L(active.label)}
           description={active.id === 'custom-commands' ? 'Add server slash commands that reply with your text and can give a role.'
             : 'Reply to messages that match a trigger, or give a role. Requires the Member Worker and the Message Content intent.'}>
           {!preview && <AutomationPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
@@ -523,7 +550,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description="Joining the lobby voice channel creates a private voice Chamber for that member. Empty Chambers are removed. Requires the Member Worker.">
           {!preview && <ChambersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {(active.id === 'starboard' || active.id === 'scheduled' || active.id === 'auto-delete') && <GuildSection primary id={active.id} title={active.label}
+        {(active.id === 'starboard' || active.id === 'scheduled' || active.id === 'auto-delete') && <GuildSection primary id={active.id} title={L(active.label)}
           description={{
             starboard: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.',
             scheduled: 'Post a message later or on a repeat, and let members set reminders with /remind. Prism sends what is due every few minutes.',
@@ -540,22 +567,22 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles. Requires the Member Worker.">
           {!preview && <AntiNukePanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'bot-profile' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'bot-profile' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Set Prism’s nickname, bio, avatar, and banner for this Discord server.">
           {!preview && <BotProfileEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
-        {active.id === 'sticky-messages' && <GuildSection primary id={active.id} title={active.label}
+        {active.id === 'sticky-messages' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Keep an important message near the bottom of an active Discord channel.">
           {!preview && <StickyEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'music' && (
-          settings ? <GuildSection primary id={active.id} title={active.label}
+          settings ? <GuildSection primary id={active.id} title={L(active.label)}
             description="Turn music on or off, control the live queue and keep saved playlists. Voice playback requires the Music Worker.">
             <GuildSettings key={selectedGuild.id + ':music'} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
             {/* Keyed on the saved switch: turning music on above refreshes the page, and the queue reloads with it. */}
             {!preview && <MusicControlsPanel key={`${selectedGuild.id}:music-controls:${settings.musicEnabled}`} guildId={selectedGuild.id} />}
             <Link className="button" href="/docs/music">Read the setup guide</Link>
-          </GuildSection> : <DashboardNotice title={active.label}><p>Prism hasn’t loaded settings for this server yet.</p>
+          </GuildSection> : <DashboardNotice title={L(active.label)}><p>Prism hasn’t loaded settings for this server yet.</p>
             <Link href="/docs/music" className="mt-3 inline-block text-indigo-200 underline">Check setup and availability</Link>
           </DashboardNotice>
         )}

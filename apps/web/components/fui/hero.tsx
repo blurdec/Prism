@@ -93,8 +93,6 @@ export function FuiHero({ text }: { text: HeroText }) {
     const skip = () => { bootStart = performance.now() - bootT }
     const skipButton = skipRef.current
     skipButton?.addEventListener('click', skip)
-    const replay = () => { scrollTo(0, 0); startBoot() }
-    document.addEventListener('fui:replay', replay)
 
     let mx = 0, my = 0
     const coord = $<HTMLElement>('[data-b=coord]')
@@ -197,7 +195,6 @@ export function FuiHero({ text }: { text: HeroText }) {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
       hero.removeEventListener('pointermove', onMove)
       skipButton?.removeEventListener('click', skip)
-      document.removeEventListener('fui:replay', replay)
       root.classList.remove('booting'); document.documentElement.classList.remove('fui-booting')
       if (ok) { R.dispose(); comp.dispose?.() }
     }
@@ -233,8 +230,4 @@ export function FuiHero({ text }: { text: HeroText }) {
       <div className="hb wrap m" aria-hidden="true"><span><i className="mouse" />{text.scroll}</span><span data-b="coord">x: 0000 y: 0000</span><span>PRISM.CORE · LIVE</span></div>
     </header>
   )
-}
-
-export function ReplayBoot({ label }: { label: string }) {
-  return <button className="btn" type="button" onClick={() => document.dispatchEvent(new Event('fui:replay'))}>{label}</button>
 }

@@ -2,10 +2,13 @@ import Link from '@/components/i18n/link'
 import { getLocale } from '@/lib/site-locale'
 import { localize, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
-import { FuiHero, ReplayBoot } from '@/components/fui/hero'
+import { FuiHero } from '@/components/fui/hero'
 import { SoundRing } from '@/components/fui/sound-ring'
+import { previewDashboard } from '@/lib/dashboard/preview'
+import { readSupportInvite } from '@/lib/discord/support-invite'
+import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 
-/* Layout and copy follow docs/previews/prism-fui-concept.html (HOME). */
+/* Layout and copy follow docs/previews/prism-fui-concept.html (HOME), plus the earlier home's dashboard demo and community sections in the same style. */
 export default async function Home() {
   const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
@@ -25,6 +28,16 @@ export default async function Home() {
     [t('ลองก่อนติดตั้งได้ไหม?', 'Can I try it before installing?'), t('ได้ Sound Lab ในหน้านี้ใช้ข้อมูลตัวอย่าง ลองได้โดยไม่ต้องเข้าสู่ระบบ Discord', 'Yes. The Sound Lab on this page runs on sample data. None of it needs a Discord login.')],
     [t('Prism ใช้ฟรีไหม?', 'Is Prism free?'), t('แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro อยู่ในแผนและยังไม่ได้กำหนดขีดจำกัด', 'The Free plan includes the core features as they become available. Prism Pro is planned, and its limits haven’t been decided yet.')],
   ]
+
+  const demo = previewDashboard('1100000000000000001', null, locale)
+  const stats = demo.stats
+  const number = new Intl.NumberFormat(locale)
+  const clock = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'Asia/Bangkok' })
+  const kpis: [string, string | undefined][] = [
+    [t('สมาชิกที่มี XP', 'MEMBERS WITH XP'), stats?.membersWithXp], [t('ทิกเก็ตที่เปิดอยู่', 'OPEN TICKETS'), stats?.openTickets],
+    [t('แจ้งเตือนไลฟ์', 'LIVE ALERTS'), stats?.activeAlerts], [t('กระเป๋าเครดิต', 'CREDIT WALLETS'), stats?.wallets],
+  ]
+  const support = readSupportInvite()
 
   return <div>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
@@ -64,6 +77,37 @@ export default async function Home() {
       </div>
     </section>
 
+    {stats && <section className="band" aria-labelledby="dt">
+      <div className="wrap">
+        <div className="head"><div><p className="m">DASHBOARD // SAMPLE SERVER</p><h2 id="dt">{t('ลองดู', 'Explore the')} <span>{t('แดชบอร์ด Prism', 'Prism dashboard')}</span></h2></div><Link className="more" href="/dashboard">{t('เปิดแดชบอร์ด', 'Open Dashboard')} →</Link></div>
+        <div className="k4">{kpis.map(([label, value]) => (
+          <div key={label} className="panel kpi"><span className="m">{label}</span><b>{number.format(Number(value ?? 0))}</b><span className="d">{t('ข้อมูลตัวอย่าง', 'sample data')}</span></div>
+        ))}</div>
+        <div className="g2 al fui-demo">
+          <div className="panel"><div className="hd m"><span>{t('กิจกรรมล่าสุด', 'RECENT ACTIVITY')}</span><span className="chip">{t('ตัวอย่าง', 'Sample')}</span></div>
+            <ul className="log">{stats.activity.map(entry => <li key={entry.id}><span>{clock.format(new Date(entry.createdAt))}</span><span>{entry.label}</span></li>)}</ul></div>
+          <div className="panel fui-demo-side"><div className="hd m"><span>{t('ตั้งค่าได้จากเว็บ', 'SET UP FROM THE WEB')}</span></div>
+            <ul className="fui-ticks">{[t('เพลงและห้องเสียง', 'Music and voice'), t('ทิกเก็ตช่วยเหลือและประวัติ', 'Support tickets and transcripts'), t('แจ้งเตือนไลฟ์ Twitch, YouTube, TikTok', 'Twitch, YouTube and TikTok alerts'), t('เลเวล ยศ และข้อความต้อนรับ', 'Levels, roles and welcome messages')].map(item => <li key={item}><svg aria-hidden="true"><use href="#i-ok" /></svg>{item}</li>)}</ul>
+            <Link className="btn" href="/dashboard">{t('เลือกเซิร์ฟเวอร์ของคุณ', 'Pick your server')} →</Link></div>
+        </div>
+      </div>
+    </section>}
+
+    <section className="band" aria-labelledby="ct2">
+      <div className="wrap split">
+        <div><p className="m">IN YOUR CHANNELS</p><h2 id="ct2">Prism <span className="fui-keep">{t('ในชุมชนของคุณ', 'in your community')}</span></h2>
+          <p className="fui-copy">{t('แจ้งเตือนไลฟ์และการ์ดเพลงโพสต์ลงห้องของคุณโดยตรง มีคำถามหรือไอเดีย คุยกับทีม Prism ได้เลย', 'Live alerts and music cards post straight into your channels. Questions or ideas? Talk to the Prism team.')}</p>
+          {support ? <DiscordSupportLink href={support} className="btn">{t('เข้าร่วมชุมชน', 'Join the community')}</DiscordSupportLink> : <Link className="btn" href="/docs/support">{t('ศูนย์ช่วยเหลือ', 'Support center')}</Link>}</div>
+        <div className="panel"><div className="hd m"><span># prism-hub</span><span className="chip">{t('ตัวอย่าง', 'Sample')}</span></div>
+          <div className="dmsg"><span className="dav" /><div><b>Prism</b> <span className="dbot">APP</span> <span className="dmf">19:02</span>
+            <p>{t('มีนาเริ่มไลฟ์แล้ว', 'Mina just went live')}</p>
+            <div className="demb"><b>{t('คืนนี้ฟังเพลงและคุยกับคนในเซิร์ฟเวอร์', 'Late-night music and chat with the server')}</b><p>Twitch · {t('หมวด Music', 'Category Music')}</p><span className="dmf">twitch.tv/mina</span></div></div></div>
+          <div className="dmsg"><span className="dav" /><div><b>Prism</b> <span className="dbot">APP</span> <span className="dmf">19:05 · /play</span>
+            <div className="demb fui-demb-music"><b>{t('กำลังเล่น', 'Now playing')} · Afterglow</b><p>{t('ขอโดย mira · คิวถัดไป 2 เพลง', 'Requested by mira · 2 more in queue')}</p><div className="prog m"><span>1:24</span><div className="rail"><i /></div><span>3:18</span></div></div></div></div>
+        </div>
+      </div>
+    </section>
+
     <section className="band" aria-labelledby="ft">
       <div className="wrap split">
         <div><p className="m">QUERY LOG</p><h2 id="ft">{t('คำถาม', 'Frequently asked')} <span>{t('ที่พบบ่อย', 'questions')}</span></h2><Link className="more" href="/faq">{t('ดู FAQ ทั้งหมด', 'See all FAQs')} →</Link></div>
@@ -77,7 +121,7 @@ export default async function Home() {
       <div className="wrap">
         <p className="m">READY // AWAITING INVITE</p>
         <h2 id="ct">{t('เริ่มตั้งค่า Prism', 'Set up Prism for')} <span>{t('สำหรับเซิร์ฟเวอร์ของคุณ', 'your server')}</span></h2>
-        <div className="acts"><Link className="btn pri" href="/invite"><svg><use href="#i-add" /></svg>{t('เพิ่มใน Discord', 'Add to Discord')}</Link><Link className="btn" href="/docs">{t('คู่มือเริ่มต้น', 'Getting started')}</Link><ReplayBoot label={t('เล่นหน้าโหลดอีกครั้ง', 'Replay boot')} /></div>
+        <div className="acts"><Link className="btn pri" href="/invite"><svg><use href="#i-add" /></svg>{t('เพิ่มใน Discord', 'Add to Discord')}</Link><Link className="btn" href="/docs">{t('คู่มือเริ่มต้น', 'Getting started')}</Link></div>
       </div>
     </section>
   </div>

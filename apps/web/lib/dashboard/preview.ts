@@ -45,7 +45,8 @@ function previewStats(guild: DashboardGuild, locale: Locale): DashboardStats {
 }
 
 export function previewDashboard(guildId: string | undefined, inviteUrl: string | null, locale: Locale = defaultLocale): DashboardData {
-  const guilds = demoGuilds.map(({ id, name }) => ({ id, name: name[locale], iconUrl: null }))
+  // The last demo server has no Prism yet, so the chooser shows both groups (manage / invite first).
+  const guilds = demoGuilds.map(({ id, name }, index) => ({ id, name: name[locale], iconUrl: null, botPresence: index === demoGuilds.length - 1 ? 'not-installed' as const : 'installed' as const }))
   const selectedGuild = guilds.find(guild => guild.id === guildId) ?? null
   return {
     mode: 'preview', status: guildId && !selectedGuild ? 'forbidden' : 'ready',

@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · รอบ D: ปรับตามคำขอเจ้าของ (nav ตอนล็อกอิน, แยกกลุ่มเซิร์ฟเวอร์, ข้อความแดชบอร์ด)** (commit บน `main` แล้ว push)
+- เอาปุ่ม "เล่นหน้าโหลดอีกครั้ง" ออกจากหน้าแรก · เอาเส้นสีฟ้าด้านซ้ายของรายการที่เลือกออกทุกที่ (sidebar แดชบอร์ด, หมวดคำสั่ง, เมนูคู่มือ) เหลือแค่พื้นสีจาง
+- Navbar ตอนล็อกอินแล้ว: ปุ่ม "แดชบอร์ด" + ชิปรูป/ชื่อ Discord มีเมนู (เซิร์ฟเวอร์ของฉัน, เพิ่ม Prism, ออกจากระบบ) แทน "เข้าสู่ระบบ / เพิ่มใน Discord" · `/api/auth/session` คืน `viewer {name, avatarUrl}` จาก cache ตัวตน 2 นาทีเดิม (`readDiscordIdentity`) ไม่ยิง Discord ทุกหน้า
+- หน้าเลือกเซิร์ฟเวอร์แยกกลุ่มเหมือนเดิม: "พร้อมจัดการ" (มี Prism) · "เชิญ Prism ก่อน" · "ยังตรวจสอบไม่ได้" มีจำนวนและคำอธิบายแต่ละกลุ่ม · ข้อมูลตัวอย่างให้เซิร์ฟเวอร์สุดท้ายเป็น "ยังไม่มีบอท" เพื่อเห็นทั้งสองกลุ่ม
+- หน้าแรก: เอาส่วนจากหน้าแรกแบบเดิมที่แบบใหม่ไม่มีกลับมาในดีไซน์ concept: "ลองดูแดชบอร์ด Prism" (ตัวเลข/กิจกรรมตัวอย่าง) และ "Prism ในชุมชนของคุณ" (ตัวอย่างข้อความ Discord + ลิงก์ชุมชน) · ส่วนที่ซ้ำ (6 เหตุผล, Sound Lab, FAQ, CTA) คงไว้ชุดเดียว
+- แดชบอร์ด: sidebar, กลุ่ม, หัวหน้า, แท็บ, ช่องค้นหา เป็นภาษาไทยเมื่อเลือกไทย (`?view=` เดิม) · ทุกหน้ามีคำอธิบายใต้หัวข้อ · แท็บบนมือถือไม่บีบติดกันแล้ว
+- ตรวจแล้ว (local): lint ผ่าน · typecheck ผ่าน · test 226/226 · build ผ่าน · ภาพหน้าเลือกเซิร์ฟเวอร์/เมนูบัญชี/แดชบอร์ด/หน้าแรก TH+EN ที่ 1440/390 (ใช้ข้อมูล preview + จำลองคำตอบ session) ไม่มี JS error ไม่ล้นแนวนอน
+- ยังค้าง: เนื้อหาในแผงตั้งค่าของแดชบอร์ด (เช่น Server status, ฟอร์มแต่ละโมดูล) ยังเป็นภาษาอังกฤษ ต้องแปลรายคอมโพเนนต์ใน `components/dashboard/*` · ยังไม่ได้ตรวจกับบัญชี Discord จริงบน Production
+
 **8 ธันวาคม 2026 · รอบ C: ทุกหน้าใช้ดีไซน์ concept** (commit บน `main` แล้ว push)
 - Features (`components/product/feature-grid.tsx`: `.seg` + `.fgrid` + `.panel.feat`), Commands (`command-directory.tsx`/`command-card.tsx`: `.cgrid/.cats/.ctools/.cgh/.clist`, แถวคำสั่งเหมือน `.cmd` ของ concept กดแล้วกางรายละเอียดเดิม: syntax ตัวอย่าง สิทธิ์), Docs (`guide-page.tsx`/`docs-menu.tsx`/`guide-reference.tsx`: `.dgrid/.dnav/.art/.steps/.toc`), Status (`status-board.tsx`/`shard-board.tsx`: `.sum/.shards/.svc/.ticks/.legend` กับข้อมูลตรวจจริงจาก `/api/status`) เขียนใหม่ตาม markup ของ concept
 - หน้าอื่น (FAQ, Plans, Terms, Privacy, Leaderboard, Cards, features/music|rooms|tickets, invite/setup, 404, error) ใส่กรอบ concept: breadcrumb อัตโนมัติ (`FuiAutoCrumb` ใน `components/fui/fui-shell.tsx`), หัวหน้าแบบ `.ph1` (เส้นไล่สีใต้หัว), คำท้ายหัวข้อไล่สี (`components/fui/accent-title.tsx` ตัดคำไทยด้วย `Intl.Segmenter`), ปุ่ม/ช่องกรอก/panel แบบ concept

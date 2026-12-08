@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from '@/components/i18n/link'
 import { LanguageToggle } from '@/components/i18n/language-toggle'
 import { useLocale } from '@/components/i18n/locale-provider'
-import { localize, pagePath, type Locale } from '@/lib/i18n'
+import { localize, localizePath, pagePath, type Locale } from '@/lib/i18n'
 import { FUI_SPRITE } from './symbols'
 
 /** The view name the FUI stylesheet keys off (body[data-v] in the concept). */
@@ -92,6 +92,54 @@ const NAV = [
   { href: '/status', icon: 'i-pulse', title: { th: 'สถานะ', en: 'Status' } },
 ] as const
 
+type NavViewer = { name: string; avatarUrl: string | null } | null
+
+/** Signed-in state for the nav; the route answers from the dashboard's 2-minute identity cache. */
+function useSessionViewer() {
+  const [me, setMe] = useState<{ signedIn: boolean; viewer: NavViewer } | null>(null)
+  useEffect(() => {
+    let live = true
+    fetch('/api/auth/session', { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
+      .then(data => { if (live && data && typeof data.signedIn === 'boolean') setMe({ signedIn: data.signedIn, viewer: data.viewer ?? null }) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [])
+  return me
+}
+
+/** Avatar + name chip with a small menu: dashboard, servers, sign out. */
+function NavAccount({ viewer, locale }: { viewer: NavViewer; locale: Locale }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  const name = viewer?.name ?? 'Discord'
+  return (
+    <div className="fui-me" ref={root}>
+      <button type="button" className="fui-mebtn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(v => !v)}
+        aria-label={localize(locale, `บัญชี ${name}`, `Account: ${name}`)}>
+        <span className="av" aria-hidden="true" style={{ background: viewer?.avatarUrl ? `center/cover url(${JSON.stringify(viewer.avatarUrl)})` : 'linear-gradient(135deg,#7ff3ff,#b48cff)' }}>{viewer?.avatarUrl ? '' : [...name][0]?.toUpperCase()}</span>
+        <span className="fui-mename">{name}</span>
+        <svg className="fui-mechev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open && <div className="fui-memenu" role="menu">
+        <div className="fui-mehd"><b>{name}</b><span className="m">{localize(locale, 'เข้าสู่ระบบด้วย Discord', 'SIGNED IN · DISCORD')}</span></div>
+        <Link role="menuitem" href="/dashboard" onClick={() => setOpen(false)}><svg><use href="#i-grid" /></svg>{localize(locale, 'เซิร์ฟเวอร์ของฉัน', 'My servers')}</Link>
+        <Link role="menuitem" href="/invite" onClick={() => setOpen(false)}><svg><use href="#i-add" /></svg>{localize(locale, 'เพิ่ม Prism ในเซิร์ฟเวอร์', 'Add Prism to a server')}</Link>
+        <form method="post" action={localizePath('/api/auth/logout', locale)}>
+          <button role="menuitem" type="submit"><svg><use href="#i-out" /></svg>{localize(locale, 'ออกจากระบบ', 'Sign out')}</button>
+        </form>
+      </div>}
+    </div>
+  )
+}
+
 export function FuiNav() {
   const locale = useLocale()
   const path = pagePath(usePathname())
@@ -106,6 +154,7 @@ export function FuiNav() {
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('keydown', onKey) }
   }, [])
   const returnTo = path === '/' || path === '/login' ? '/dashboard' : path
+  const me = useSessionViewer()
 
   return <>
     <nav className={`top${solid ? ' solid' : ''}`} aria-label={localize(locale, 'เมนูหลัก', 'Main')}>
@@ -121,8 +170,13 @@ export function FuiNav() {
         </div>
         <div className="right">
           <button className="ib" type="button" aria-label={localize(locale, 'ค้นหา', 'Search')} onClick={() => setPal(true)}><svg><use href="#i-search" /></svg></button>
-          <Link className="btn" href={`/login?returnTo=${encodeURIComponent(returnTo)}`}><svg><use href="#i-in" /></svg>{localize(locale, 'เข้าสู่ระบบ', 'Log in')}</Link>
-          <Link className="btn pri" href="/invite"><svg><use href="#i-add" /></svg>{localize(locale, 'เพิ่มใน Discord', 'Add to Discord')}</Link>
+          {me?.signedIn ? <>
+            <Link className="btn pri fui-dash" href="/dashboard"><svg><use href="#i-grid" /></svg>{localize(locale, 'แดชบอร์ด', 'Dashboard')}</Link>
+            <NavAccount viewer={me.viewer} locale={locale} />
+          </> : <>
+            <Link className="btn" href={`/login?returnTo=${encodeURIComponent(returnTo)}`}><svg><use href="#i-in" /></svg>{localize(locale, 'เข้าสู่ระบบ', 'Log in')}</Link>
+            <Link className="btn pri" href="/invite"><svg><use href="#i-add" /></svg>{localize(locale, 'เพิ่มใน Discord', 'Add to Discord')}</Link>
+          </>}
           <LanguageToggle className="ib lang fui-lang" />
         </div>
       </div>
