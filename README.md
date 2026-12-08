@@ -8,6 +8,16 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.8: ทุกหน้าตามโครงแดชบอร์ดเดิม + แก้กรอบบน hero** (branch `claude/inspiring-newton-r1grlt`)
+- แก้บั๊ก: class `.in` ของช่องกรอกใหม่ (3.7) ไปชนกับ `.hcopy .in` และ `.form .in` ทำให้ข้อความ hero หน้าแรกและฟอร์ม Log in มีกรอบเหมือนช่องกรอก เปลี่ยนชื่อเป็น `.inp` แล้ว
+- เจ้าของขอให้หน้าใหม่เหมือนหน้าเดิม (ส่งภาพ Live alerts) ซ้ำให้ลบ ไม่ซ้ำให้ใส่ และให้เช็คทุกหน้า:
+  - Live alerts: เลือกแพลตฟอร์ม → delivery overview ต่อบัญชี (Edit) → Edit notification (Tracked accounts n/5 + Add account/Send test/Remove, ช่องบัญชีพร้อมคำแนะนำต่อแพลตฟอร์ม, ห้อง Discord, Message above the embed, Embed title/description, ตัวแปรกดแทรก, Embed accent, Enable live alerts, YouTube: Also announce new uploads, Save alert) + Discord message preview · ลบตาราง "Accounts 4 of 15" และ Message template เดิมเพราะซ้ำ
+  - Overview: Server status (Bot gateway, Discord API, Member Worker + Members/Visible channels/Roles), Needs attention, Roles and permissions, Recent changes by admins, Live alert deliveries, AI summary + Create summary · คงกราฟ 14 วัน · ลบ Quick Setup (main ลบ `quick-setup.tsx` ไปแล้ว) และการ์ดตัวเลขที่ซ้ำ
+  - Music: สวิตช์ Music, Live queue (Now playing, คิว, Add a song, Pause/Skip/Refresh/Clear queue), Saved playlists + New playlist · คง DJ role/Default volume
+  - หน้ารายงานที่เดิมเป็นแม่แบบว่าง: Setup & permissions (Go-live readiness + Embed channel access), Analytics (Member growth), Ticket analytics (Reporting period, Daily totals, CSV), Invites (Inviter ranking + Link usage), Prism Club (ตารางเทียบ), Command guide, Feature library
+- ตรวจ: Chromium + WebGL เปิดครบ 51 แท็บของแดชบอร์ดที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน ไม่มีแท็บว่าง, สลับแพลตฟอร์ม Live alerts ได้, hero มือถือไม่มีกรอบแล้ว · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของคอมเมนต์ และเลือกฟอนต์โลโก้ · ก่อนย้ายเข้า `apps/web` ต้อง merge `origin/main` (มี commit ใหม่ที่ branch นี้ยังไม่มี)
+
 **8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.7: ช่องตั้งค่าจริงจากแดชบอร์ดเดิม** (branch `claude/inspiring-newton-r1grlt`)
 - เจ้าของขอให้เอาช่องกรอกของแดชบอร์ดเดิมมาใส่ ซ้ำกับของใหม่ให้ลบ ไม่ซ้ำและไม่รกให้ใส่: ดึงชื่อช่องจาก `apps/web/components/dashboard/*.tsx` (Toggle, NumberField, TextField, SelectField, ChannelPicker, Checklist และ `<label>`) มาเป็นแผนที่ `FIELDS` ในไฟล์ตัวอย่าง ครอบคลุม 43 แท็บ เช่น Raid protection, Anti-nuke, Server logs, Welcome/Goodbye/DM, Auto roles, Button roles, Reaction roles, Tickets, Levels, Events/Polls/Giveaways, Custom commands, Autoresponders, Shards, Profiles, Chambers, Shop status, Scheduled, Sticky, Auto delete & slowmode, Starboard, FAQ, Request composer, Staff + Backup
 - ลบของซ้ำจากแม่แบบเดิม: ช่อง "Channel" และ "Who can manage this" (สิทธิ์อยู่ที่หน้า Staff & managers แล้ว) · สวิตช์เปิด/ปิดหลักของโมดูลย้ายขึ้นหัวการ์ด ไม่ซ้ำกับช่องในฟอร์ม · หน้า Music คงช่อง DJ role/Default volume ของ concept และเพิ่ม Add a song + Playlists จากของเดิม
