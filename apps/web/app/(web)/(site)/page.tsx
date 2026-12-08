@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { ArrowRight, BookOpen, LayoutDashboard, LifeBuoy, Plus, UserPlus } from 'lucide-react'
 import { AvailabilityBadge } from '@/components/product/availability'
@@ -10,6 +9,7 @@ import { previewDashboard } from '@/lib/dashboard/preview'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { HomeMusicPlayer } from '@/components/home/home-music-player'
 import { DiscordPreview } from '@/components/home/discord-preview'
+import { HeroField } from '@/components/home/hero-field'
 import { ProductShowcase } from '@/components/product/showcase'
 import { DiscordSupportLink } from '@/components/shell/discord-support-link'
 
@@ -42,11 +42,15 @@ export default async function Home() {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
     <section className="home-hero page-shell" aria-labelledby="home-title">
       <div className="home-hero-copy">
+        <p className="home-kicker home-kicker-hud">{t('ระบบชุมชน Discord', 'Discord community system')}</p>
         <h1 id="home-title">{t('ดูแลชุมชน Discord', 'Run your Discord')} <span>{t('จากที่เดียว', 'community.')}</span></h1>
         <p>{t('Prism คือบอท Discord ที่ตั้งค่าและดูแลได้จากเบราว์เซอร์', 'Prism is a Discord bot you set up and run from the browser.')}</p>
         <div className="home-actions">{invite}<a href={href('/dashboard')} className="button"><LayoutDashboard size={17} aria-hidden />{t('เปิดแดชบอร์ด', 'Open Dashboard')}</a></div>
       </div>
-      <div className="home-hero-art" aria-hidden="true"><Image unoptimized src="/brand/prism-original.png" alt="" width="1280" height="1004" fetchPriority="high" decoding="async" /></div>
+      <div className="home-hero-art" aria-hidden="true">
+        <HeroField />
+        <div className="home-hero-hud"><span>PX/DATA · PRISM.CORE</span><span>SPECTRAL BLOOM · 06 MODULES</span><span>TRACKING · LOCK 0.998</span></div>
+      </div>
     </section>
 
     <section className="home-section home-why page-shell" aria-labelledby="why-title">
