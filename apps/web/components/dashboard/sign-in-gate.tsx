@@ -8,7 +8,7 @@ import styles from './dashboard.module.css'
 const MODES: [number, number][] = [[3, 5], [2, 7], [4, 6], [1, 4], [5, 7], [3, 8]]
 
 /** Sand on a vibrating plate: particles gather on the still (nodal) lines of a Chladni pattern. */
-function startCymatics(canvas: HTMLCanvasElement, label: HTMLElement | null) {
+export function startCymatics(canvas: HTMLCanvasElement, label: HTMLElement | null) {
   const g = canvas.getContext('2d')
   if (!g) return () => {}
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches

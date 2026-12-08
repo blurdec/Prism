@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**8 ธันวาคม 2026 · ทำเว็บให้ตรงกับ concept แบบเป๊ะ (เจ้าของบอกว่ารอบก่อนไม่เหมือน, หน้าโหลดไม่ขึ้น, หน้า login ไม่ใช่)** (commit บน `main` แล้ว push)
+- แนวทางใหม่: ใช้ CSS/HTML/JS ของ `docs/previews/prism-fui-concept.html` ตรง ๆ แทนการตีความใหม่ · `app/fui.css` = CSS ของ concept ที่ scope ใต้ `.fui` ด้วยสคริปต์ (ตัด LOGO FONT และ router `[data-view]` ออก) · `components/fui/symbols.ts` = SVG sprite ของ concept (โลโก้ ไอคอน)
+- ทำแล้ว (รอบ A): `components/fui/fui-shell.tsx` (root `.fui` ที่ตั้ง `data-v`/`booting`, film grain, nav.top, ช่องค้นหา palette, footer.site) แทน Navigation/Footer เดิมใน `app/(web)/layout.tsx` · หน้าแรกเขียนใหม่ตาม concept: `components/fui/hero.tsx` (three.js 0.147 + UnrealBloom, HUD กรอบติดตาม, boot ที่เล่นทุกครั้งที่เปิดหน้าแรกพร้อมปุ่ม Skip/Replay), 6 เหตุผล, Sound Lab (`components/fui/sound-ring.tsx`), FAQ, CTA · หน้าใหม่ `/login` (`app/(web)/(site)/login/page.tsx`) ตาม concept ปุ่ม Continue with Discord ไป `/api/auth/discord?returnTo=` จริง (กรอง returnTo ให้เป็น path ในเว็บเท่านั้น) · ปุ่ม Log in ใน nav ไป `/login` · ลบ EntranceSplash/light-field/hero-field เดิม · เพิ่ม dependency `three@0.147.0`, `@types/three@0.147.0`
+- ตรวจแล้ว (local): lint ผ่าน · typecheck ผ่าน · test 226/226 · build ผ่าน · Playwright (WebGL swiftshader) เทียบภาพกับ concept ที่ 1440/390: หน้าโหลด หน้าแรก และ /login ตรงกับ concept ไม่มี JS error ไม่ล้นแนวนอน
+- ยังค้าง: รอบ B แดชบอร์ด (เลือกเซิร์ฟเวอร์ + workspace) ใช้ markup ของ concept · รอบ C Features/Commands/Docs/Status และหน้าอื่นใช้ markup ของ concept (ตอนนี้หน้าเหล่านี้ยังเป็นเนื้อหาเดิมใต้ nav ใหม่ breadcrumb เดิมหายไป)
+
 **8 ธันวาคม 2026 · นำดีไซน์ FUI ขึ้นเว็บจริง (รอบ 1–5: โลโก้ หน้าโหลด Navbar หน้าแรก Log in แดชบอร์ด ฟอร์ม หน้าอื่น)** (commit บน `main` แล้ว push · Vercel deploy จาก main)
 - เจ้าของเลือกให้ port ดีไซน์จาก concept (`docs/previews/prism-fui-concept.html`) เข้า `apps/web` ทีละรอบ โดยคง Discord login, การบันทึกจริง และ TH/EN ไว้ ไม่ได้เอาไฟล์ mock ขึ้นแทน
 - โลโก้: `components/shell/prism-mark.tsx` เพิ่ม `PrismLogotype` (Michroma + แสงแฟลร์ จาก `public/brand/prism-logotype.svg`) ใช้แทน "Prism." ใน Navbar, footer และหัว sidebar แดชบอร์ด · `PrismMark` ใช้ `public/brand/prism-fui-mark.svg`

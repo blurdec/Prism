@@ -1,104 +1,84 @@
-import type { ReactNode } from 'react'
-import { ArrowRight, BookOpen, LayoutDashboard, LifeBuoy, Plus, UserPlus } from 'lucide-react'
-import { AvailabilityBadge } from '@/components/product/availability'
-import type { Availability } from '@/lib/product'
+import Link from '@/components/i18n/link'
 import { getLocale } from '@/lib/site-locale'
 import { localize, localizePath } from '@/lib/i18n'
 import { siteUrl } from '@/lib/site-metadata'
-import { previewDashboard } from '@/lib/dashboard/preview'
-import { readSupportInvite } from '@/lib/discord/support-invite'
-import { HomeMusicPlayer } from '@/components/home/home-music-player'
-import { DiscordPreview } from '@/components/home/discord-preview'
-import { HeroField } from '@/components/home/hero-field'
-import { ProductShowcase } from '@/components/product/showcase'
-import { DiscordSupportLink } from '@/components/shell/discord-support-link'
+import { FuiHero, ReplayBoot } from '@/components/fui/hero'
+import { SoundRing } from '@/components/fui/sound-ring'
 
+/* Layout and copy follow docs/previews/prism-fui-concept.html (HOME). */
 export default async function Home() {
   const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
-  const href = (path: string) => localizePath(path, locale)
-  const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: new URL(href('/'), siteUrl).href, inLanguage: locale }
-  const demoGuildId = '1100000000000000001'
-  const { stats, settings, selectedGuild } = previewDashboard(demoGuildId, null, locale)
-  const support = readSupportInvite()
-  const invite = <a href={href('/invite')} className="button button-primary"><UserPlus size={17} aria-hidden />{t('เพิ่มใน Discord', 'Add to Discord')}</a>
-  const more = (path: string, label: string) => <a href={href(path)} className="home-link">{label}<ArrowRight size={16} aria-hidden /></a>
-  const link = (path: string, label: string) => <a href={href(path)}>{label}</a>
-  const questions: [string, ReactNode][] = [
-    [t('Prism คืออะไร?', 'What is Prism?'), t('บอท Discord สำหรับเซิร์ฟเวอร์ชุมชน มีแจ้งเตือนไลฟ์ เพลงในห้องเสียง การ์ดสะสม จัดห้อง และทิกเก็ตช่วยเหลือ ตั้งค่าได้จากแดชบอร์ดบนเว็บ บางฟีเจอร์ยังเป็นเบต้าหรืออยู่ระหว่างพัฒนา ดูสถานะได้ที่หน้าฟีเจอร์', 'A Discord bot for community servers, with live alerts, voice music, a card collection, room setup and support tickets that you set up from a web dashboard. Some of these are in beta or still in development; the features page marks which.')],
-    [t('ต้องให้สิทธิ์ Administrator ไหม?', 'Does Prism need Administrator?'), <>{t('ไม่ต้อง ใบเชิญขอเฉพาะสิทธิ์ที่ฟีเจอร์ใช้ เช่น ส่งข้อความ เข้าห้องเสียง และจัดการห้องกับบทบาท และ Discord จะแสดงทุกสิทธิ์ให้ตรวจก่อนอนุญาต ดูคำอธิบายแต่ละสิทธิ์ได้ที่', 'No. The invite asks only for what Prism’s features use, such as sending messages, joining voice channels, and managing channels and roles, and Discord lists every permission before you approve. The')} {link('/faq#bot-permissions', t('หน้าคำถามที่พบบ่อย', 'FAQ page'))}{t('', ' explains each one.')}</>],
-    [t('ลองก่อนติดตั้งได้ไหม?', 'Can I try it before installing?'), t('ได้ Sound Lab และตัวอย่างแดชบอร์ดในหน้านี้ใช้ข้อมูลจำลอง ลองได้โดยไม่ต้องเข้าสู่ระบบ Discord', 'Yes. The Sound Lab and dashboard preview on this page run on sample data. Neither needs a Discord login.')],
-    [t('Prism ใช้ฟรีไหม?', 'Is Prism free?'), <>{t('แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro และรางวัลจากการโหวตอยู่ในแผน และยังไม่ได้กำหนดขีดจำกัดของแต่ละแผน ดู', 'The Free plan includes the core features as they become available. Prism Pro and voting rewards are planned, and their limits haven’t been decided yet. See')} {link('/plans', t('แผนการใช้งาน', 'plans'))}{t('', '.')}</>],
+  const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: new URL(localizePath('/', locale), siteUrl).href, inLanguage: locale }
+
+  const why: [string, string, 'Beta' | 'Available'][] = [
+    [t('บอทเพลง', 'Music bot'), t('เปิดเพลงในห้องเสียงจากชื่อเพลง หรือลิงก์ YouTube, Spotify, Apple Music, SoundCloud', 'Play music in voice by song name, or from a YouTube, Spotify, Apple Music or SoundCloud link.'), 'Beta'],
+    [t('แจ้งเตือนไลฟ์ TikTok', 'TikTok LIVE alerts'), t('แจ้งทันทีเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube', 'Instant go-live posts for TikTok, Twitch and YouTube.'), 'Beta'],
+    [t('การ์ดสะสมและกาชา', 'Card collecting'), t('สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ', 'Draw cards in Discord, with every drop rate public on the web.'), 'Available'],
+    [t('เลเวลและรางวัล', 'Levels and rewards'), t('สมาชิกเก็บ XP จากการคุย เลเวลอัปแล้วได้ยศอัตโนมัติ', 'Members earn XP by chatting and unlock roles as they level up.'), 'Beta'],
+    [t('กิฟอะเวย์ โพล และอีเวนต์', 'Giveaways, polls and events'), t('จัดกิจกรรมให้ชุมชนคึกคักได้จากแดชบอร์ด', 'Run the things that keep a server lively, straight from the dashboard.'), 'Beta'],
+    [t('คำสั่งและตอบกลับอัตโนมัติ', 'Custom commands'), t('สร้างคำสั่งของเซิร์ฟเวอร์เอง และตั้งให้บอทตอบเมื่อเจอคำที่กำหนด', 'Make your own server commands and auto-replies to chosen words.'), 'Beta'],
   ]
-  const standouts: [string, string, Availability | null][] = [
-    [t('บอทเพลง', 'Music bot'), t('เปิดเพลงในห้องเสียงจากชื่อเพลง หรือลิงก์ YouTube, Spotify, Apple Music, SoundCloud', 'Play music in voice by song name, or from a YouTube, Spotify, Apple Music or SoundCloud link.'), 'beta'],
-    [t('แจ้งเตือนไลฟ์ TikTok', 'TikTok LIVE alerts'), t('แจ้งทันทีเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube', 'Instant go-live posts for TikTok, Twitch and YouTube.'), 'beta'],
-    [t('การ์ดสะสมและกาชา', 'Card collecting'), t('สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ', 'Draw cards in Discord, with every drop rate public on the web.'), 'available'],
-    [t('เลเวลและรางวัล', 'Levels and rewards'), t('สมาชิกเก็บ XP จากการคุย เลเวลอัปแล้วได้ยศอัตโนมัติ', 'Members earn XP by chatting and unlock roles as they level up.'), 'beta'],
-    [t('กิฟอะเวย์ โพล และอีเวนต์', 'Giveaways, polls and events'), t('จัดกิจกรรมให้ชุมชนคึกคักได้จากแดชบอร์ด', 'Run the things that keep a server lively, straight from the dashboard.'), 'beta'],
-    [t('คำสั่งและตอบกลับอัตโนมัติ', 'Custom commands'), t('สร้างคำสั่งของเซิร์ฟเวอร์เอง และตั้งให้บอทตอบเมื่อเจอคำที่กำหนด', 'Make your own server commands and auto-replies to chosen words.'), 'beta'],
+  const qa: [string, string][] = [
+    [t('Prism คืออะไร?', 'What is Prism?'), t('บอท Discord สำหรับเซิร์ฟเวอร์ชุมชน มีแจ้งเตือนไลฟ์ เพลงในห้องเสียง การ์ดสะสม จัดห้อง และทิกเก็ตช่วยเหลือ ตั้งค่าได้จากแดชบอร์ดบนเว็บ บางฟีเจอร์ยังเป็นเบต้าหรืออยู่ระหว่างพัฒนา', 'A Discord bot for community servers, with live alerts, voice music, a card collection, room setup and support tickets that you set up from a web dashboard. Some of these are in beta or still in development.')],
+    [t('ต้องให้สิทธิ์ Administrator ไหม?', 'Does Prism need Administrator?'), t('ไม่ต้อง ใบเชิญขอเฉพาะสิทธิ์ที่ฟีเจอร์ใช้ และ Discord จะแสดงทุกสิทธิ์ให้ตรวจก่อนอนุญาต', 'No. The invite asks only for what Prism’s features use, and Discord lists every permission before you approve.')],
+    [t('ลองก่อนติดตั้งได้ไหม?', 'Can I try it before installing?'), t('ได้ Sound Lab ในหน้านี้ใช้ข้อมูลตัวอย่าง ลองได้โดยไม่ต้องเข้าสู่ระบบ Discord', 'Yes. The Sound Lab on this page runs on sample data. None of it needs a Discord login.')],
+    [t('Prism ใช้ฟรีไหม?', 'Is Prism free?'), t('แผน Free มีฟีเจอร์หลักเมื่อเปิดให้บริการ ส่วน Prism Pro อยู่ในแผนและยังไม่ได้กำหนดขีดจำกัด', 'The Free plan includes the core features as they become available. Prism Pro is planned, and its limits haven’t been decided yet.')],
   ]
-  return <main className="home">
+
+  return <div>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, '\\u003c') }} />
-    <section className="home-hero page-shell" aria-labelledby="home-title">
-      <div className="home-hero-copy">
-        <p className="home-kicker home-kicker-hud">{t('ระบบชุมชน Discord', 'Discord community system')}</p>
-        <h1 id="home-title">{t('ดูแลชุมชน Discord', 'Run your Discord')} <span>{t('จากที่เดียว', 'community.')}</span></h1>
-        <p>{t('Prism คือบอท Discord ที่ตั้งค่าและดูแลได้จากเบราว์เซอร์', 'Prism is a Discord bot you set up and run from the browser.')}</p>
-        <div className="home-actions">{invite}<a href={href('/dashboard')} className="button"><LayoutDashboard size={17} aria-hidden />{t('เปิดแดชบอร์ด', 'Open Dashboard')}</a></div>
+    <FuiHero text={{
+      kicker: t('ระบบชุมชน DISCORD', 'DISCORD COMMUNITY SYSTEM'),
+      title: t('ดูแลชุมชน Discord', 'Run your Discord'), titleAccent: t('จากที่เดียว', 'community.'),
+      lead: t('Prism คือบอท Discord ที่ตั้งค่าและดูแลได้จากเบราว์เซอร์', 'Prism is a Discord bot you set up and run from the browser.'),
+      add: t('เพิ่มใน Discord', 'Add to Discord'), dashboard: t('เปิดแดชบอร์ด', 'Open Dashboard'), skip: t('ข้าม', 'Skip'),
+      quick: { music: t('เพลงในห้องเสียง', 'Voice music'), alerts: t('แจ้งเตือนไลฟ์', 'Live alerts'), cards: t('การ์ดสะสม', 'Card drops') },
+      scroll: t('เลื่อนลง', 'SCROLL DOWN'),
+    }} />
+
+    <section className="band" aria-labelledby="wt">
+      <div className="wrap">
+        <div className="head"><div><p className="m">WHY PRISM // 06</p><h2 id="wt">{t('6 เหตุผลที่ควรใช้', 'Six reasons to add')} <span>Prism</span></h2></div><Link className="more" href="/features">{t('ดูฟีเจอร์ทั้งหมด', 'See every feature')} →</Link></div>
+        <ol className="why">{why.map(([title, text, status], i) => (
+          <li key={title}><div className="n"><b>{String(i + 1).padStart(2, '0')}</b><span className={`chip${status === 'Available' ? ' ok' : ''}`}><i />{status === 'Available' ? t('พร้อมใช้', 'Available') : t('เบต้า', 'Beta')}</span></div><h3>{title}</h3><p>{text}</p></li>
+        ))}</ol>
       </div>
-      <div className="home-hero-art" aria-hidden="true">
-        <HeroField />
-        <div className="home-hero-hud"><span>PX/DATA · PRISM.CORE</span><span>SPECTRAL BLOOM · 06 MODULES</span><span>TRACKING · LOCK 0.998</span></div>
+    </section>
+
+    <section className="band" aria-labelledby="lt">
+      <div className="wrap">
+        <div className="head"><div><p className="m">PRISM SOUND LAB // VOICE</p><h2 id="lt">Prism <span>Sound Lab</span></h2></div><Link className="more" href="/docs/music">{t('คู่มือเพลง', 'Music guide')} →</Link></div>
+        <div className="lab">
+          <div className="panel"><div className="hd m"><span>SPECTRUM // <b>LIVE</b></span><span>48 kHz · VOL 72%</span></div>
+            <SoundRing pauseLabel={t('หยุดภาพเสียง', 'Pause visualizer')} playLabel={t('เล่นภาพเสียง', 'Play visualizer')} /></div>
+          <div className="panel"><div className="hd m"><span>NOW PLAYING · #lounge</span><span>QUEUE 03</span></div>
+            <div className="np">
+              <div><h3>Midnight Signal</h3><p className="note" style={{ fontSize: 15, color: 'var(--dim)' }}>{t('ขอโดย mira · จากลิงก์ SoundCloud', 'Requested by mira · from a SoundCloud link')}</p></div>
+              <div className="prog m"><span>01:42</span><div className="rail"><i /></div><span>04:31</span></div>
+              <ul className="q"><li><span className="m">02</span><span>Glass Horizon</span><span>03:58</span></li><li><span className="m">03</span><span>Low Orbit</span><span>05:12</span></li><li><span className="m">04</span><span>Afterglow Tape</span><span>02:47</span></li></ul>
+              <div className="cmdz"><code>/play</code><code>/queue</code><code>/skip</code><code>/volume</code><code>/join</code><code>/leave</code></div>
+              <p className="note">{t('เพลงและผู้ฟังเป็นข้อมูลตัวอย่าง', 'Tracks and listeners are sample data.')}</p>
+            </div></div>
+        </div>
       </div>
     </section>
 
-    <section className="home-section home-why page-shell" aria-labelledby="why-title">
-      <header className="home-why-head">
-        <p className="home-kicker">{t('ทำไมต้อง Prism', 'Why Prism')}</p>
-        <h2 id="why-title">{t('6 เหตุผลที่ควรใช้ Prism', 'Six reasons to add Prism')}</h2>
-      </header>
-      <ol className="home-why-list">{standouts.map(([title, text, status], i) => <li key={title}>
-        <span className="home-why-num" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
-        <h3>{title}{status && <AvailabilityBadge status={status} locale={locale} />}</h3>
-        <p>{text}</p>
-      </li>)}</ol>
-      {more('/features', t('ดูฟีเจอร์ทั้งหมด', 'See every feature'))}
-    </section>
-
-    <section className="home-section page-shell" id="music-player" aria-labelledby="home-music-title">
-      <header className="home-heading"><h2 id="home-music-title">Prism Sound Lab</h2>{more('/docs/music', t('คู่มือเพลง', 'Music guide'))}</header>
-      <HomeMusicPlayer />
-    </section>
-
-    {stats && settings && <section className="home-section page-shell" aria-labelledby="dashboard-title">
-      <header className="home-heading">
-        <div><h2 id="dashboard-title">{t('ลองใช้แดชบอร์ด Prism', 'Explore the Prism dashboard')}</h2><p>{t('ข้อมูลตัวอย่างจากเซิร์ฟเวอร์จำลอง ลองสลับแท็บและแก้การตั้งค่าได้', 'Sample data from a demo server. Switch tabs and try the settings.')}</p></div>
-        {more('/dashboard', t('เปิดแดชบอร์ด', 'Open Dashboard'))}
-      </header>
-      <ProductShowcase stats={stats} settings={settings} guildId={demoGuildId} serverName={selectedGuild?.name ?? 'Prism'} />
-    </section>}
-
-    <section className="home-section home-split page-shell" aria-labelledby="community-title">
-      <div className="home-split-copy">
-        <h2 id="community-title">{t('Prism ในชุมชนของคุณ', 'Prism in your community')}</h2>
-        <p>{t('แจ้งเตือนไลฟ์และการ์ดเพลงโพสต์ลงห้องของคุณโดยตรง มีคำถามหรือไอเดีย คุยกับทีม Prism ได้เลย', 'Live alerts and music cards post straight into your channels. Questions or ideas? Talk to the Prism team.')}</p>
-        {support ? <DiscordSupportLink href={support} className="button">{t('เข้าร่วมชุมชน', 'Join the community')}</DiscordSupportLink> : <a href={href('/docs/support')} className="button"><LifeBuoy size={17} aria-hidden />{t('ศูนย์ช่วยเหลือ', 'Support center')}</a>}
+    <section className="band" aria-labelledby="ft">
+      <div className="wrap split">
+        <div><p className="m">QUERY LOG</p><h2 id="ft">{t('คำถาม', 'Frequently asked')} <span>{t('ที่พบบ่อย', 'questions')}</span></h2><Link className="more" href="/faq">{t('ดู FAQ ทั้งหมด', 'See all FAQs')} →</Link></div>
+        <div>{qa.map(([q, a], i) => (
+          <details key={q} open={i === 0}><summary><span className="i">Q.0{i + 1}</span><span>{q}</span><span className="x" aria-hidden="true">+</span></summary><p>{a}</p></details>
+        ))}</div>
       </div>
-      <DiscordPreview locale={locale} />
     </section>
 
-    <section className="home-section home-split page-shell" aria-labelledby="home-faq-title">
-      <div className="home-split-copy">
-        <h2 id="home-faq-title">{t('คำถามที่พบบ่อย', 'Frequently asked questions')}</h2>
-        {more('/faq', t('ดู FAQ ทั้งหมด', 'See all FAQs'))}
+    <section className="cta" aria-labelledby="ct">
+      <div className="wrap">
+        <p className="m">READY // AWAITING INVITE</p>
+        <h2 id="ct">{t('เริ่มตั้งค่า Prism', 'Set up Prism for')} <span>{t('สำหรับเซิร์ฟเวอร์ของคุณ', 'your server')}</span></h2>
+        <div className="acts"><Link className="btn pri" href="/invite"><svg><use href="#i-add" /></svg>{t('เพิ่มใน Discord', 'Add to Discord')}</Link><Link className="btn" href="/docs">{t('คู่มือเริ่มต้น', 'Getting started')}</Link><ReplayBoot label={t('เล่นหน้าโหลดอีกครั้ง', 'Replay boot')} /></div>
       </div>
-      <div className="home-faq">{questions.map(([question, answer]) => <details key={question}><summary>{question}<Plus size={18} aria-hidden /></summary><p>{answer}</p></details>)}</div>
     </section>
-
-    <section className="home-final page-shell" aria-labelledby="home-final-title">
-      <h2 id="home-final-title">{t('เริ่มตั้งค่า Prism สำหรับเซิร์ฟเวอร์ของคุณ', 'Set up Prism for your server')}</h2>
-      <div className="home-actions">{invite}<a href={href('/docs')} className="button"><BookOpen size={17} aria-hidden />{t('คู่มือเริ่มต้น', 'Getting started')}</a></div>
-    </section>
-  </main>
+  </div>
 }
