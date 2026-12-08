@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { discordOAuthConfig } from '@/lib/dashboard/config'
-import { exchangeDiscordCode } from '@/lib/dashboard/discord'
+import { exchangeDiscordCode, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, dashboardRedirect, nowSeconds, privateRedirect, readAttempt, seal, SESSION_TTL, setCookie } from '@/lib/dashboard/session'
 import { inviteOrigin } from '@/lib/discord/invite'
 import { popupResult } from '@/lib/discord/popup-result'
@@ -37,8 +37,10 @@ export async function GET(request: NextRequest) {
   try {
     const { accessToken, expiresIn } = await exchangeDiscordCode(config, code, attempt.verifier)
     const maxAge = Math.min(expiresIn, SESSION_TTL)
+    // Also warms the identity cache the dashboard reads next; a Discord hiccup here only leaves the nav without a name.
+    const viewer = await readDiscordIdentity(accessToken).then(({ viewer }) => ({ name: viewer.name, avatarUrl: viewer.avatarUrl }), () => undefined)
     const response = makeResponse(false)
-    setCookie(response, config, 'session', seal(config, 'session', { accessToken, expiresAt: nowSeconds() + maxAge }), maxAge)
+    setCookie(response, config, 'session', seal(config, 'session', { accessToken, expiresAt: nowSeconds() + maxAge, ...(viewer ? { viewer } : {}) }), maxAge)
     return response
   } catch {
     return makeResponse(true)

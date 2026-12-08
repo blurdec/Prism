@@ -8,7 +8,15 @@ import { DASHBOARD_PATH, isSnowflake, type DiscordOAuthConfig } from './config'
 export { nowSeconds, OAUTH_TTL } from '../discord/oauth'
 export const SESSION_TTL = 8 * 60 * 60
 
-type Session = { accessToken: string; expiresAt: number }
+// viewer: the Discord name and avatar read at sign-in, so the site nav can show them without asking Discord again.
+export type SessionViewer = { name: string; avatarUrl: string | null }
+type Session = { accessToken: string; expiresAt: number; viewer?: SessionViewer }
+
+function sessionViewer(value: unknown): SessionViewer | undefined {
+  if (!value || typeof value !== 'object' || !('name' in value) || typeof value.name !== 'string' || !value.name || value.name.length > 100) return undefined
+  const avatar = 'avatarUrl' in value ? value.avatarUrl : null
+  return { name: value.name, avatarUrl: typeof avatar === 'string' && avatar.startsWith('https://cdn.discordapp.com/avatars/') ? avatar : null }
+}
 type OAuthAttempt = { state: string; verifier: string; expiresAt: number; locale: Locale; popup?: boolean; returnTo?: string }
 type InviteResult = { guildId: string; expiresAt: number }
 type CookieKind = 'oauth' | 'session' | 'invite-result'
@@ -62,7 +70,8 @@ export function readSession(config: SessionCookieConfig, cookie?: string): Sessi
   const session = open(config, 'session', cookie)
   if (!unexpired(session) || !('accessToken' in session) || typeof session.accessToken !== 'string'
     || !/^[a-z\d._~-]{1,1024}$/i.test(session.accessToken)) return null
-  return { accessToken: session.accessToken, expiresAt: session.expiresAt }
+  const viewer = 'viewer' in session ? sessionViewer(session.viewer) : undefined
+  return { accessToken: session.accessToken, expiresAt: session.expiresAt, ...(viewer ? { viewer } : {}) }
 }
 
 export function readInviteResultCookie(config: SessionCookieConfig, cookie: string | undefined) {

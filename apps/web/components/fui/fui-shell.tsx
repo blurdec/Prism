@@ -119,21 +119,21 @@ function NavAccount({ viewer, locale }: { viewer: NavViewer; locale: Locale }) {
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
-  const name = viewer?.name ?? 'Discord'
+  const name = viewer?.name ?? localize(locale, 'บัญชี Discord', 'Discord account')
   return (
     <div className="fui-me" ref={root}>
       <button type="button" className="fui-mebtn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(v => !v)}
         aria-label={localize(locale, `บัญชี ${name}`, `Account: ${name}`)}>
-        <span className="av" aria-hidden="true" style={{ background: viewer?.avatarUrl ? `center/cover url(${JSON.stringify(viewer.avatarUrl)})` : 'linear-gradient(135deg,#7ff3ff,#b48cff)' }}>{viewer?.avatarUrl ? '' : [...name][0]?.toUpperCase()}</span>
-        <span className="fui-mename">{name}</span>
+        <span className={`av${viewer?.avatarUrl ? ' fui-img' : ''}`} aria-hidden="true" style={{ background: viewer?.avatarUrl ? `center/cover url(${JSON.stringify(viewer.avatarUrl)})` : 'linear-gradient(135deg,#7ff3ff,#b48cff)' }}>{viewer?.avatarUrl ? '' : viewer ? [...name][0]?.toUpperCase() : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></svg>}</span>
+        <span className="fui-mename" title={name}>{viewer ? name : localize(locale, 'บัญชี', 'Account')}</span>
         <svg className="fui-mechev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && <div className="fui-memenu" role="menu">
         <div className="fui-mehd"><b>{name}</b><span className="m">{localize(locale, 'เข้าสู่ระบบด้วย Discord', 'SIGNED IN · DISCORD')}</span></div>
-        <Link role="menuitem" href="/dashboard" onClick={() => setOpen(false)}><svg><use href="#i-grid" /></svg>{localize(locale, 'เซิร์ฟเวอร์ของฉัน', 'My servers')}</Link>
+        <Link role="menuitem" href="/dashboard" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>{localize(locale, 'เซิร์ฟเวอร์ของฉัน', 'My servers')}</Link>
         <Link role="menuitem" href="/invite" onClick={() => setOpen(false)}><svg><use href="#i-add" /></svg>{localize(locale, 'เพิ่ม Prism ในเซิร์ฟเวอร์', 'Add Prism to a server')}</Link>
         <form method="post" action={localizePath('/api/auth/logout', locale)}>
-          <button role="menuitem" type="submit"><svg><use href="#i-out" /></svg>{localize(locale, 'ออกจากระบบ', 'Sign out')}</button>
+          <button role="menuitem" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4M10 16l-4-4 4-4M6 12h10" /></svg>{localize(locale, 'ออกจากระบบ', 'Sign out')}</button>
         </form>
       </div>}
     </div>
@@ -171,7 +171,7 @@ export function FuiNav() {
         <div className="right">
           <button className="ib" type="button" aria-label={localize(locale, 'ค้นหา', 'Search')} onClick={() => setPal(true)}><svg><use href="#i-search" /></svg></button>
           {me?.signedIn ? <>
-            <Link className="btn pri fui-dash" href="/dashboard"><svg><use href="#i-grid" /></svg>{localize(locale, 'แดชบอร์ด', 'Dashboard')}</Link>
+            <Link className="btn pri fui-dash" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>{localize(locale, 'แดชบอร์ด', 'Dashboard')}</Link>
             <NavAccount viewer={me.viewer} locale={locale} />
           </> : <>
             <Link className="btn" href={`/login?returnTo=${encodeURIComponent(returnTo)}`}><svg><use href="#i-in" /></svg>{localize(locale, 'เข้าสู่ระบบ', 'Log in')}</Link>

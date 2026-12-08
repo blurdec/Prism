@@ -582,22 +582,30 @@ html.fui-booting{overflow:hidden}
 /* No cyan edge bar on selected items (user request): keep the tint only. */
 .fui :is(.sg :is(button,a).on,.cats button.on,.dnav a.on){box-shadow:none}
 /* Signed-in nav: Dashboard pill + account chip and menu. */
+/* The right column grows to fit its controls (a long Discord name) instead of letting them overlap; the links shift a little. */
+@media(min-width:701px){.fui nav.top .wrap{grid-template-columns:minmax(auto,1fr) auto minmax(max-content,1fr)}}
+.fui .right>*{flex:none}
 .fui .fui-me{position:relative}
-.fui .fui-mebtn{display:flex;align-items:center;gap:8px;height:42px;padding:0 10px 0 4px;border-radius:999px;border:1px solid var(--line2);background:#ffffff06;color:var(--ink);cursor:pointer;font:600 13px var(--sans);transition:border-color .2s,background .2s}
-.fui .fui-mebtn:hover,.fui .fui-mebtn[aria-expanded=true]{border-color:#b9c6ff80;background:#ffffff0c}
+.fui .fui-mebtn{display:flex;align-items:center;gap:8px;height:42px;padding:0 10px 0 4px;border-radius:999px;border:1px solid var(--line2);background:#ffffff06;color:var(--ink);cursor:pointer;font:600 14px var(--sans);-webkit-tap-highlight-color:transparent;transition:border-color .2s,background .2s}
+.fui .fui-mebtn[aria-expanded=true]{border-color:#b9c6ff80;background:#ffffff0c}
 .fui .fui-mebtn .av{width:32px;height:32px;font-size:12px}
-.fui .fui-mename{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fui .fui-mebtn .av svg{width:16px;height:16px}
+.fui .av.fui-img{outline:1px solid oklch(1 0 0 / .1);outline-offset:-1px}
+.fui .fui-mename{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fui .fui-mechev{width:14px;height:14px;color:var(--dim);transition:transform .2s}
 .fui .fui-mebtn[aria-expanded=true] .fui-mechev{transform:rotate(180deg)}
-.fui .fui-memenu{position:absolute;right:0;top:calc(100% + 8px);z-index:80;min-width:240px;padding:6px;border-radius:14px;border:1px solid var(--line2);background:#0b0f1ef2;backdrop-filter:blur(16px);box-shadow:0 24px 60px -20px #000c;animation:fuiMenu .16s ease-out;transform-origin:top right}
+.fui .fui-memenu{position:absolute;right:0;top:calc(100% + 8px);z-index:80;min-width:240px;max-width:min(300px,calc(100vw - 24px));padding:6px;border-radius:16px;border:1px solid var(--line2);background:#0b0f1ef2;backdrop-filter:blur(16px);box-shadow:0 24px 60px -20px #000c;animation:fuiMenu .16s ease-out;transform-origin:top right}
 @keyframes fuiMenu{from{opacity:0;transform:translateY(-4px) scale(.98)}}
-.fui .fui-mehd{display:grid;gap:2px;padding:10px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){.fui .fui-memenu{animation:none}}
+.fui .fui-mehd{display:grid;gap:2px;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;min-width:0}
 .fui .fui-mehd b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fui .fui-memenu :is(a,button){display:flex;width:100%;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;border:0;background:none;color:var(--ink);font:500 14px var(--sans);text-align:left;cursor:pointer}
-.fui .fui-memenu :is(a,button):hover{background:#ffffff0d}
-.fui .fui-memenu svg{width:16px;height:16px;color:var(--dim)}
-.fui .fui-memenu form{margin:0;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
-@media(max-width:700px){.fui .fui-mename,.fui .fui-mechev{display:none}.fui .fui-mebtn{padding:0 4px}.fui .right .fui-dash{padding:0 14px}}
+.fui .fui-memenu :is(a,button){display:flex;width:100%;min-height:40px;align-items:center;gap:10px;padding:0 12px;border-radius:9px;border:0;background:none;color:var(--ink);font:500 14px var(--sans);text-align:left;cursor:pointer}
+.fui .fui-memenu svg{width:16px;height:16px;color:var(--dim);flex:none}
+.fui .fui-memenu form{margin:4px 0 0;border-top:1px solid var(--line);padding-top:4px}
+@media (hover:hover){.fui .fui-mebtn:hover{border-color:#b9c6ff80;background:#ffffff0c}.fui .fui-memenu :is(a,button):hover{background:#ffffff0d}.fui .fui-memenu :is(a,button):hover svg{color:var(--ink)}}
+.fui .fui-memenu :is(a,button):focus-visible{background:#ffffff0d;outline:2px solid var(--cy);outline-offset:-2px}
+@media(max-width:1200px){.fui .fui-mename,.fui .fui-mechev{display:none}.fui .fui-mebtn{padding:0 4px}}
+@media(max-width:700px){.fui .right .fui-dash{padding:0 14px}}
 /* Server chooser groups. */
 .fui .fui-sgroup{margin-top:28px}
 .fui .fui-sgroup:first-of-type{margin-top:8px}

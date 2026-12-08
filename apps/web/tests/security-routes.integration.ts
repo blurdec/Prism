@@ -52,6 +52,10 @@ test('session verification rejects expired, malformed, or cross-origin and cross
   assert.equal(readSession(config, seal(config, 'session', { accessToken: '', expiresAt: nowSeconds() + 600 })), null)
   assert.equal(readSession({ ...config, origin: 'https://example.test' }, active), null)
   assert.equal(readSession(config, seal(config, 'oauth', { state, verifier, locale: 'en', expiresAt: nowSeconds() + 600 })), null)
+  const named = (viewer: unknown) => readSession(config, seal(config, 'session', { accessToken: token, expiresAt: nowSeconds() + 600, viewer } as never))?.viewer
+  assert.deepEqual(named({ name: 'mira', avatarUrl: 'https://cdn.discordapp.com/avatars/1/a.webp' }), { name: 'mira', avatarUrl: 'https://cdn.discordapp.com/avatars/1/a.webp' })
+  assert.deepEqual(named({ name: 'mira', avatarUrl: 'https://evil.test/a.png' }), { name: 'mira', avatarUrl: null })
+  assert.equal(named({ name: '' }), undefined)
 })
 
 test('OAuth exchanges the authorization code with the matching verifier and sets a protected session', async t => {
@@ -92,12 +96,14 @@ test('OAuth exchanges the authorization code with the matching verifier and sets
   const response = await completeLogin(new NextRequest(origin + '/api/auth/callback?' + parameters, {
     headers: { Cookie: `${attemptCookie.name}=${attemptCookie.value}` },
   }))
-  assert.equal(fetchStub.mock.callCount(), 1)
+  // Token exchange, then the identity read (user + guilds) whose name and avatar the nav shows.
+  assert.equal(fetchStub.mock.callCount(), 3)
   assert.equal(response.headers.get('location'), origin + '/dashboard')
   const session = response.cookies.get(cookieName(auth, 'session'))
   assert.ok(session?.httpOnly && session.secure && session.sameSite === 'lax')
   assert.equal(session.maxAge, 8 * 60 * 60)
   const signedIn = readSession(auth, session.value)
+  assert.deepEqual(signedIn?.viewer, { name: 'fixture', avatarUrl: null })
   assert.ok(signedIn)
   const { viewer, guilds } = await readDiscordIdentity(signedIn.accessToken)
   assert.equal(viewer.name, 'fixture')

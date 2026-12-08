@@ -42,14 +42,14 @@ export async function GET(request: NextRequest) {
   try {
     const { accessToken, expiresIn, guildId } = await exchangeDiscordCode({ clientId, clientSecret, redirectUri: `${origin}${INVITE_CALLBACK_PATH}` }, attempt.code, attempt.verifier)
     if (guildId !== attempt.guildId) return makeResponse()
-    const { guilds } = await readDiscordIdentity(accessToken)
+    const { guilds, viewer } = await readDiscordIdentity(accessToken)
     if (!guilds.some(guild => guild.id === guildId)) return makeResponse()
 
     const config = inviteCookieConfig(origin)
     if (!config) return makeResponse('unverified', guildId)
     const response = makeResponse('verified', guildId)
     const sessionAge = Math.min(expiresIn, SESSION_TTL)
-    setCookie(response, config, 'session', seal(config, 'session', { accessToken, expiresAt: nowSeconds() + sessionAge }), sessionAge)
+    setCookie(response, config, 'session', seal(config, 'session', { accessToken, expiresAt: nowSeconds() + sessionAge, viewer: { name: viewer.name, avatarUrl: viewer.avatarUrl } }), sessionAge)
     setCookie(response, config, 'invite-result', seal(config, 'invite-result', { guildId, expiresAt: nowSeconds() + OAUTH_TTL }), OAUTH_TTL)
     return response
   } catch {

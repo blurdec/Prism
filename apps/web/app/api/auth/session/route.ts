@@ -5,12 +5,13 @@ import { cookieName, readSession } from '@/lib/dashboard/session'
 
 export const dynamic = 'force-dynamic'
 
-/** Whether the visitor is signed in, and (from the shared 2-minute identity cache) their Discord name and avatar for the nav. */
+/** Whether the visitor is signed in, and their Discord name and avatar for the nav: stored in the session at sign-in, or (older sessions) from the identity cache. */
 export async function GET(request: NextRequest) {
   const config = discordOAuthConfig()
   const session = config ? readSession(config, request.cookies.get(cookieName(config, 'session'))?.value) : null
   let viewer: { name: string; avatarUrl: string | null } | null = null
-  if (session) {
+  if (session?.viewer) viewer = session.viewer
+  else if (session) {
     try {
       const { viewer: identity } = await readDiscordIdentity(session.accessToken)
       viewer = { name: identity.name, avatarUrl: identity.avatarUrl }
