@@ -73,6 +73,85 @@
 - เพิ่ม `prism-bot-community.vercel.app` ใน allowlist ของ environment `prism` แล้วไล่เปิด 35 หน้าสาธารณะ (desktop 1440px และมือถือ 390px) ทุกหน้าตอบ 200 ไม่มี JS error และไม่ล้นแนวนอน `/invite` ส่งต่อไป Discord ซึ่ง sandbox ไม่อนุญาต
 - พบ: `/dashboard` มีทั้ง breadcrumb "Home > Admin dashboard" และลิงก์ "← Prism home" ซ้ำกัน · Sound Lab บนหน้าแรกมีปุ่ม Play สองปุ่ม (บนวิดีโอและแถบควบคุม)
 - **ยังไม่ได้ตรวจ**: หน้าเซิร์ฟเวอร์และทุกแท็บใน `/dashboard/[guildId]` เพราะต้องล็อกอิน Discord ขั้นต่อไป: ตรวจจากเซสชันที่รันบนเครื่องเจ้าของซึ่งใช้ Claude in Chrome ที่ล็อกอินไว้แล้ว
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.9: ตัวเลือกเซิร์ฟเวอร์ใน sidebar + จอ iPad** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของส่งภาพจาก iPad: ย้ายปุ่มสลับเซิร์ฟเวอร์ไปไว้ใน sidebar ใต้โลโก้ เหนือกลุ่ม Server/Overview (จอกว้างกว่า 1000px) · จอแคบยังอยู่แถบบนข้างปุ่ม ☰ ตามเว็บจริงบนมือถือ
+- คอลัมน์ขวาของ Music บนจอ iPad ข้อความ DJ role/Default volume ถูกบีบเหลือคำละบรรทัด: รวมเป็นการ์ด "Playback" ช่องเรียงบนลงล่าง, Default volume เป็นแถบเลื่อนแสดง % · แถวตั้งค่าแบบ `.row` ทุกหน้าใช้ container query ถ้าการ์ดแคบกว่า 560px ให้วางช่องใต้คำอธิบาย
+- ตรวจ: หน้า Music ที่ 1180×820, 1024×768, 1440×900, 390×844 และครบ 51 แท็บที่ 1440/390 ไม่มี error ไม่มีการเลื่อนแนวนอน · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของคอมเมนต์ / ภาพแดชบอร์ด blockd และเลือกฟอนต์โลโก้
+
+**8 ธันวาคม 2026 · ดูเรฟ blockd.online (ยังไม่แก้ไฟล์)** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของส่งลิงก์แดชบอร์ด blockd.online มาเป็นเรฟ: เพิ่ม host `blockd.online` ใน environment `prism` แล้ว แต่หน้า `/dashboard/<id>` redirect ไป `/login` (ต้องล็อกอิน Discord) จึงเห็นแค่หน้าแรกและหน้า login สาธารณะ
+- ถัดไป: รอเจ้าของส่งภาพหน้าจอแดชบอร์ด blockd ที่ล็อกอินแล้ว และบอกว่าชอบส่วนไหน
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.8: ทุกหน้าตามโครงแดชบอร์ดเดิม + แก้กรอบบน hero** (branch `claude/inspiring-newton-r1grlt`)
+- แก้บั๊ก: class `.in` ของช่องกรอกใหม่ (3.7) ไปชนกับ `.hcopy .in` และ `.form .in` ทำให้ข้อความ hero หน้าแรกและฟอร์ม Log in มีกรอบเหมือนช่องกรอก เปลี่ยนชื่อเป็น `.inp` แล้ว
+- เจ้าของขอให้หน้าใหม่เหมือนหน้าเดิม (ส่งภาพ Live alerts) ซ้ำให้ลบ ไม่ซ้ำให้ใส่ และให้เช็คทุกหน้า:
+  - Live alerts: เลือกแพลตฟอร์ม → delivery overview ต่อบัญชี (Edit) → Edit notification (Tracked accounts n/5 + Add account/Send test/Remove, ช่องบัญชีพร้อมคำแนะนำต่อแพลตฟอร์ม, ห้อง Discord, Message above the embed, Embed title/description, ตัวแปรกดแทรก, Embed accent, Enable live alerts, YouTube: Also announce new uploads, Save alert) + Discord message preview · ลบตาราง "Accounts 4 of 15" และ Message template เดิมเพราะซ้ำ
+  - Overview: Server status (Bot gateway, Discord API, Member Worker + Members/Visible channels/Roles), Needs attention, Roles and permissions, Recent changes by admins, Live alert deliveries, AI summary + Create summary · คงกราฟ 14 วัน · ลบ Quick Setup (main ลบ `quick-setup.tsx` ไปแล้ว) และการ์ดตัวเลขที่ซ้ำ
+  - Music: สวิตช์ Music, Live queue (Now playing, คิว, Add a song, Pause/Skip/Refresh/Clear queue), Saved playlists + New playlist · คง DJ role/Default volume
+  - หน้ารายงานที่เดิมเป็นแม่แบบว่าง: Setup & permissions (Go-live readiness + Embed channel access), Analytics (Member growth), Ticket analytics (Reporting period, Daily totals, CSV), Invites (Inviter ranking + Link usage), Prism Club (ตารางเทียบ), Command guide, Feature library
+- ตรวจ: Chromium + WebGL เปิดครบ 51 แท็บของแดชบอร์ดที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน ไม่มีแท็บว่าง, สลับแพลตฟอร์ม Live alerts ได้, hero มือถือไม่มีกรอบแล้ว · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของคอมเมนต์ และเลือกฟอนต์โลโก้ · ก่อนย้ายเข้า `apps/web` ต้อง merge `origin/main` (มี commit ใหม่ที่ branch นี้ยังไม่มี)
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.7: ช่องตั้งค่าจริงจากแดชบอร์ดเดิม** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของขอให้เอาช่องกรอกของแดชบอร์ดเดิมมาใส่ ซ้ำกับของใหม่ให้ลบ ไม่ซ้ำและไม่รกให้ใส่: ดึงชื่อช่องจาก `apps/web/components/dashboard/*.tsx` (Toggle, NumberField, TextField, SelectField, ChannelPicker, Checklist และ `<label>`) มาเป็นแผนที่ `FIELDS` ในไฟล์ตัวอย่าง ครอบคลุม 43 แท็บ เช่น Raid protection, Anti-nuke, Server logs, Welcome/Goodbye/DM, Auto roles, Button roles, Reaction roles, Tickets, Levels, Events/Polls/Giveaways, Custom commands, Autoresponders, Shards, Profiles, Chambers, Shop status, Scheduled, Sticky, Auto delete & slowmode, Starboard, FAQ, Request composer, Staff + Backup
+- ลบของซ้ำจากแม่แบบเดิม: ช่อง "Channel" และ "Who can manage this" (สิทธิ์อยู่ที่หน้า Staff & managers แล้ว) · สวิตช์เปิด/ปิดหลักของโมดูลย้ายขึ้นหัวการ์ด ไม่ซ้ำกับช่องในฟอร์ม · หน้า Music คงช่อง DJ role/Default volume ของ concept และเพิ่ม Add a song + Playlists จากของเดิม
+- ช่องแบบใหม่: ตัวเลขพร้อมหน่วย, เลือกสี, วันเวลา, หลายตัวเลือกแบบปุ่ม pill, ปุ่มสั่งงาน (แสดง toast ว่าเป็นตัวอย่าง ไม่ส่งไป Discord) · แก้ค่าแล้วแถบ Save/Reset ขึ้น · มือถือเป็นคอลัมน์เดียว
+- ไม่ได้ใส่: Analytics, Ticket analytics, Invites, Command guide, Feature library, Prism Club, Setup & permissions (เป็นหน้ารายงาน ไม่มีช่องกรอก)
+- ตรวจ: Chromium + WebGL ทุกหน้าที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน รวม 6 แท็บที่มีฟอร์มยาว · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของคอมเมนต์ และเลือกฟอนต์โลโก้
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.6: โครงแดชบอร์ดตามเว็บจริง** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของส่งภาพแดชบอร์ดเว็บจริงบนมือถือ ขอให้จัดโครงซ้าย/ขวาแบบนั้น (สีอิสระ): sidebar มีหัว (โลโก้ + ปุ่มปิดบนมือถือ), เมนูตามกลุ่ม, ท้ายเป็นผู้ใช้ + ภาษา + ออกจากระบบ · แถบบนฝั่งขวามีปุ่มเมนู (มือถือ) + ปุ่มสลับเซิร์ฟเวอร์ (ไอคอน ชื่อ "Switch server" ลูกศรขึ้นลง) · หัวหน้ามีชื่อกลุ่ม, หัวข้อใหญ่, คำอธิบาย, ปุ่ม "Search dashboard" แล้วตามด้วยแท็บ
+- มือถือ (≤1000px): sidebar เป็น drawer เลื่อนจากซ้าย มีฉากมืดด้านหลัง ปิดด้วยปุ่ม X, แตะฉากหลัง, Esc หรือเลือกเมนู · เลิกใช้ dropdown เลือกหน้าแบบเดิม · การ์ดตัวเลขเป็น 2 คอลัมน์
+- เพิ่มไอคอนเฉพาะให้เมนูที่เคยเป็นจุดธรรมดา (17 รายการ) · ย้ายกล่อง LOGO FONT ไม่ให้ทับ sidebar
+- ตรวจ: Chromium + WebGL ทุกหน้าที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน, เปิด/ปิด drawer และเลือกเมนูบนมือถือได้ · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของคอมเมนต์ และเลือกฟอนต์โลโก้
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.5: ตัวเลือกฟอนต์โลโก้** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของขอลองเปลี่ยนฟอนต์โลโก้: เพิ่มตัวเลือก "LOGO FONT" มุมซ้ายล่างของไฟล์ตัวอย่าง สลับได้ 10 แบบ (Michroma ค่าเริ่มต้น, Unbounded Light, Syne, Marcellus, Cormorant Unicase, Forum, Italiana, Fraunces Light, Playfair Display, Bodoni Moda) ทุกแบบเป็น SIL OFL จาก `@fontsource` และแปลงเป็น path แล้ว จำค่าที่เลือกไว้ใน localStorage
+- ตัดออกเพราะแปลงเป็น path ไม่สำเร็จ (ตัวอักษรหาย): Cinzel, Gloock, Orbitron, Tenor Sans, Prata, Instrument Serif
+- `docs/previews/brand/prism-logotype.svg` และ `prism-mark.svg` เป็นแบบ Michroma
+- ตรวจ: Chromium + WebGL ทุกหน้าที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน และสลับฟอนต์ได้จริง · อัปเดต artifact ส่วนตัวแล้ว
+- แก้เพิ่ม: โลโก้บนหน้าโหลดในมือถือ (กว้างไม่เกิน 720px) ลดจาก 78vw เหลือ 58vw (สูงสุด 230px) ตามที่เจ้าของบอกว่าใหญ่ไป · ตรวจที่ 390×844 แล้ว
+- ถัดไป: เจ้าของเลือกฟอนต์ แล้วลบตัวเลือกออก ใช้แบบเดียว
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.4: โลโก้ตัวอักษร serif + ประกายดาว** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของไม่ชอบ "beam P" (3.2) และแบบดาวในวงแหวน + ตัวอักษรเส้นเรียบ (3.3) จึงเปลี่ยนตามเรฟใหม่ (IKIGAI, CELESTIAL, ECLYPS): คำว่า PRISM ตัว serif คอนทราสต์สูง (Bodoni Moda 400, SIL OFL, แปลงเป็น path แล้วไม่ต้องโหลดฟอนต์) ตัว I เป็นประกายดาว 4 แฉกสูงกว่าตัวอักษร มีเส้นแสงสเปกตรัมสั้นตัดกลางดาว สีมุก + แสงเรือง และประกายเล็กมุมขวาบน
+- ใช้ที่ navbar, หัวฟอร์ม Log in, sidebar แดชบอร์ด, footer และหน้าโหลด · favicon เป็นตัว P + ประกาย · ไฟล์ `docs/previews/brand/prism-logotype.svg`, `prism-mark.svg` (ลบไฟล์ beam ของ 3.2 แล้ว)
+- ตรวจ: Chromium + WebGL ทุกหน้าที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของยืนยันโลโก้ แล้วค่อยย้ายเข้า `apps/web`
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.2: โลโก้ใหม่** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของขอโลโก้ใหม่เพราะของเดิมไม่เข้ากับเว็บ: ออกแบบ "beam P" เป็นตัว P จากเส้นแสง ก้านสีขาว (แสงขาว) แตกเป็นแถบสเปกตรัม 3 สี (ฟ้า ม่วงคราม ชมพู) ปลายเปิด มีแสงเรือง ไม่มีรูปทรงปริซึม
+- ใช้แทนภาพเดิมทุกจุดในไฟล์ตัวอย่าง (navbar, หัวฟอร์ม Log in, sidebar แดชบอร์ด, footer) + เพิ่มเหนือคำว่า PRISM บนหน้าโหลด + favicon · ไฟล์แยก `docs/previews/brand/prism-beam-mark.svg` (มีแสงเรือง) และ `prism-beam-mark-flat.svg`
+- ยังไม่ได้แทน `apps/web/public/brand/prism-circular-mark.webp` ในเว็บจริง
+- ตรวจ: Chromium + WebGL หน้าโหลดและ Log in ที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของยืนยันโลโก้ แล้วค่อยย้ายเข้า `apps/web` (PrismMark, favicon, OG image)
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3.1: แก้ตำแหน่งโลโก้** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของบอกว่าโลโก้ภาพบนหน้าโหลดและกลางวงเรติเคิลหน้า Log in ดูไม่เข้ากัน: หน้าโหลดเปลี่ยนเป็นตัวอักษร "PRISM" ระยะห่างกว้าง + "COMMUNITY SYSTEM", หน้า Log in เปลี่ยนเป็นสนามอนุภาค cymatic (ลาย Chladni เปลี่ยนโหมดทุก ~4 วินาที, เคารพ reduced motion) โลโก้ภาพยังอยู่ที่ navbar และหัวฟอร์ม
+- แก้เพิ่ม: ป้ายพิกัดบน HUD ไม่ทับกันแล้ว, ปุ่ม Skip บนมือถือย้ายไปกลางล่าง, ภาพหน้า Log in บนมือถือไม่โดน navbar บัง
+- ลิงก์ Instagram ที่เจ้าของส่งมาเปิดจาก environment นี้ไม่ได้ (เครือข่ายไม่อนุญาต และต้องล็อกอิน) จึงยังไม่ได้ใช้เป็นเรฟ
+- ตรวจ: Chromium + WebGL หน้าโหลดและ Log in ที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน · อัปเดต artifact ส่วนตัวแล้ว
+- ถัดไป: รอเจ้าของคอมเมนต์ แล้วค่อยย้ายเข้า `apps/web`
+
+**8 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 3: หลายหน้า + Login + Dashboard** (branch `claude/inspiring-newton-r1grlt`)
+- ตามที่เจ้าของสั่ง: ใช้โลโก้เดิม (`public/brand/prism-circular-mark.webp` ฝังในไฟล์) + ชื่อ "Prism." แบบเว็บจริง, Navbar เหมือนเว็บจริง (Features, Commands, Docs, Status, ค้นหา, Log in, Add to Discord, ภาษา) กดแล้วไปอีกหน้า (hash route ในไฟล์เดียว), "Six reasons" เหลือแค่ตัวเลข+ข้อความ ไม่มีรูป
+- หน้าใหม่: Features (ตัวกรอง 6 หมวด ข้อความจากเว็บจริง), Commands (ค้นหา/กรองหมวดและสถานะ), Docs (Getting started), Status (การ์ดเช็กล่าสุด, shard, บริการ 5 ตัว), Log in (Discord OAuth จำลอง), เลือกเซิร์ฟเวอร์, แดชบอร์ดเซิร์ฟเวอร์ (sidebar 6 กลุ่ม 25 หน้าเหมือน `app/(server)/dashboard/[guildId]/page.tsx`, แท็บ, Overview/Music/Live alerts ออกแบบเฉพาะ, หน้าอื่นใช้แม่แบบตั้งค่า, แถบ Save เมื่อมีการแก้), ช่องค้นหาแบบ command palette
+- ตรวจ: Chromium + WebGL ที่ 1440×900 และ 390×844 ทุกหน้า ไม่มี error ไม่มีการเลื่อนแนวนอน · เผยแพร่ artifact ส่วนตัว (ลิงก์เดิม)
+- ถัดไป: รอเจ้าของคอมเมนต์ แล้วค่อยย้ายเข้า `apps/web`
+
+**7 ธันวาคม 2026 · ตัวอย่าง FUI รอบ 2** (branch `claude/inspiring-newton-r1grlt`)
+- เจ้าของบอกว่ารอบแรกไม่สวย จึงทำ `docs/previews/prism-fui-concept.html` ใหม่ทั้งไฟล์จากเฟรมของคลิปเรฟ (ผีเสื้อโฮโลแกรมที่มีกล่อง tracking พร้อมพิกัด, ดอกลิลลี่กับเส้นสแกน, แผง FUI ของ Behance และภาพปกของ Vimeo "FUI ECHO") โดยอนุญาต host `v1.pinimg.com`, `mir-s3-cdn-cf.behance.net`, `vimeo.com`, `player.vimeo.com`, `i.vimeocdn.com`, `f.vimeocdn.com`, `vod-adaptive-ak.vimeocdn.com` ใน environment `prism` แล้ว (ดึงวิดีโอ Vimeo ไม่ได้เพราะติดหน้าตรวจ JS ได้แค่ภาพปก)
+- รอบนี้มีแสงอนุภาค WebGL (three.js 0.147 + bloom) สีฟ้าอมม่วงไปชมพูแบบเว็บปัจจุบัน หน้าโหลดจะรวมอนุภาคเป็นรูปทรงแสงแล้วกลายเป็น hero มีกล่อง tracking พร้อมพิกัดที่เกาะอนุภาคจริง, grain, scanline และโลโก้วงแหวน 6 สี ส่วนล่างมี glyph เคลื่อนไหว, วงสเปกตรัมเพลง, แดชบอร์ดตัวอย่าง, FAQ
+- ตรวจ: Chromium + WebGL (swiftshader) ที่ 1440×900 และ 390×844 ไม่มี error ไม่มีการเลื่อนแนวนอน · เผยแพร่เป็น artifact ส่วนตัว
+- ถัดไป: รอเจ้าของคอมเมนต์ แล้วค่อยย้ายเข้า `apps/web`
+
+**7 ธันวาคม 2026 · ตัวอย่างดีไซน์เว็บใหม่แนว FUI (ยังไม่แตะโค้ดเว็บ)** (branch `claude/inspiring-newton-r1grlt`)
+- ไฟล์ตัวอย่างหน้าเดียว [`docs/previews/prism-fui-concept.html`](docs/previews/prism-fui-concept.html): หน้าโหลดแบบ boot sequence (เรติเคิลหมุน ลำแสงขาวแยกเป็นสเปกตรัม 6 สี, log โหลดโมดูล, ปุ่มข้าม), โลโก้ใหม่ (วงแหวน + ลำแสงเข้า 1 เส้น ออก 4 สี ไม่มีรูปทรงปริซึม), hero เป็นแกนแสงแนวตั้ง + จานอนุภาค + callout A–D, ส่วนโมดูล 6 ข้อ, Sound Lab, ตัวอย่างแดชบอร์ด, FAQ ใช้ข้อความเดิมจากหน้าแรก
+- ตรวจ: เปิดด้วย Chromium ที่ 1440×900 และ 390×844 ไม่มี error ใน console ไม่มีการเลื่อนแนวนอน
+- ถัดไป: รอเจ้าของเลือกทิศทาง แล้วค่อยย้ายเข้า `apps/web` (`app/(web)/(site)/page.tsx`, `entrance-splash.css`, `landing.css`, ไฟล์โลโก้ใน `public/brand`)
 
 **7 ธันวาคม 2026 · บอทเพลงเล่นได้ทุกเซิร์ฟเวอร์ที่บอทอยู่** (commit บน main ตามที่เจ้าของสั่ง)
 - `PRISM_MUSIC_GUILD_IDS` ไม่บังคับแล้ว เว้นว่างไว้ Worker จะรับคำขอ `/music` ของทุกเซิร์ฟเวอร์ที่บอทอยู่ ณ ตอนนั้น (อ่านรายชื่อใหม่ทุกรอบที่เช็กคิว) เซิร์ฟเวอร์ที่เพิ่งเชิญบอทใช้งานได้ทันทีโดยไม่ต้องรีสตาร์ท ถ้าใส่ค่าไว้ จะจำกัดให้เล่นเฉพาะเซิร์ฟเวอร์ในรายการ และไม่จำกัดจำนวนที่ 25 แล้ว
