@@ -626,3 +626,19 @@ html.fui-booting{overflow:hidden}
 .fui .fui-demb-music .prog{margin-top:10px;font-size:11px}
 .fui .fui-keep{display:inline-block}
 .fui .tabs :is(button,a){flex:none}
+/* Mobile menu: below 700px the bar hides its links, Log in and language toggle, so this panel carries them. */
+.fui .fui-mbtn{display:none;color:var(--ink)}
+.fui .fui-mnav{border-top:1px solid var(--line);background:#04060bf2}
+.fui .fui-mnav[hidden]{display:none}
+.fui nav.top .fui-mnav .wrap{height:auto;display:flex;align-items:stretch;flex-direction:column;gap:2px;padding-top:10px;padding-bottom:16px}
+.fui .fui-mnav a:not(.btn),.fui .fui-msearch{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;border-radius:10px;font-size:16px;color:#c3cbe3}
+.fui .fui-msearch{width:100%;margin-bottom:6px;border:1px solid var(--line2);background:#ffffff05;color:var(--dim);font:inherit;font-size:15px;cursor:pointer;text-align:left}
+.fui .fui-mnav :is(a:not(.btn),.fui-msearch) svg{width:18px;height:18px;color:var(--dim)}
+.fui .fui-mnav a.on{color:var(--ink);background:#ffffff0d;box-shadow:inset 2px 0 0 var(--cy)}
+.fui .fui-mnav-foot{display:flex;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.fui .fui-mnav-foot .btn{flex:1}
+.fui .fui-mnav-foot svg{width:17px;height:17px}
+@media(hover:hover){.fui .fui-mnav a:not(.btn):hover{color:var(--ink);background:#ffffff08}}
+@media(max-width:700px){.fui .right .fui-mbtn{display:grid}.fui .right .fui-sbtn{display:none}.fui nav.top .logo .lt{height:32px}.fui nav.top .right .btn.pri{padding:0 14px}}
+@media(max-width:360px){.fui nav.top .wrap{gap:12px}.fui nav.top .logo .lt{height:28px}.fui nav.top .right .btn.pri{padding:0 12px}.fui nav.top .right .btn.pri:not(.fui-dash) svg{display:none}}
+@media(max-width:700px){.fui nav.top .right .btn.pri.fui-dash{width:44px;padding:0;gap:0;font-size:0}.fui nav.top .right .fui-dash svg{width:18px;height:18px}}

@@ -155,9 +155,28 @@ export function FuiNav() {
   }, [])
   const returnTo = path === '/' || path === '/login' ? '/dashboard' : path
   const me = useSessionViewer()
+  // Below 700px the links, Log in and language toggle are hidden from the bar; this menu carries them.
+  const [menuAt, setMenuAt] = useState<string | null>(null)
+  const menuOpen = menuAt === path
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const menuPanel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { setMenuAt(null); menuButton.current?.focus() } }
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!menuPanel.current?.contains(target) && !menuButton.current?.contains(target)) setMenuAt(null)
+    }
+    const onResize = () => { if (window.innerWidth > 700) setMenuAt(null) }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    window.addEventListener('resize', onResize)
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); window.removeEventListener('resize', onResize) }
+  }, [menuOpen])
+  const closeMenu = () => setMenuAt(null)
 
   return <>
-    <nav className={`top${solid ? ' solid' : ''}`} aria-label={localize(locale, 'เมนูหลัก', 'Main')}>
+    <nav className={`top${solid || menuOpen ? ' solid' : ''}${menuOpen ? ' fui-mopen' : ''}`} aria-label={localize(locale, 'เมนูหลัก', 'Main')}>
       <div className="wrap">
         <Link className="logo" href="/" aria-label={localize(locale, 'Prism หน้าแรก', 'Prism home')}><svg className="lt" role="img" aria-label="Prism"><use href="#i-wm" /></svg></Link>
         <div className="links">
@@ -169,7 +188,7 @@ export function FuiNav() {
           ))}
         </div>
         <div className="right">
-          <button className="ib" type="button" aria-label={localize(locale, 'ค้นหา', 'Search')} onClick={() => setPal(true)}><svg><use href="#i-search" /></svg></button>
+          <button className="ib fui-sbtn" type="button" aria-label={localize(locale, 'ค้นหา', 'Search')} onClick={() => setPal(true)}><svg><use href="#i-search" /></svg></button>
           {me?.signedIn ? <>
             <Link className="btn pri fui-dash" href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>{localize(locale, 'แดชบอร์ด', 'Dashboard')}</Link>
             <NavAccount viewer={me.viewer} locale={locale} />
@@ -178,6 +197,30 @@ export function FuiNav() {
             <Link className="btn pri" href="/invite"><svg><use href="#i-add" /></svg>{localize(locale, 'เพิ่มใน Discord', 'Add to Discord')}</Link>
           </>}
           <LanguageToggle className="ib lang fui-lang" />
+          <button className="ib fui-mbtn" type="button" ref={menuButton} aria-expanded={menuOpen} aria-controls="fui-mnav"
+            aria-label={menuOpen ? localize(locale, 'ปิดเมนู', 'Close menu') : localize(locale, 'เปิดเมนู', 'Open menu')}
+            onClick={() => setMenuAt(menuOpen ? null : path)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div className="fui-mnav" id="fui-mnav" ref={menuPanel} hidden={!menuOpen}>
+        <div className="wrap">
+          <button type="button" className="fui-msearch" onClick={() => { closeMenu(); setPal(true) }}>
+            <svg><use href="#i-search" /></svg>{localize(locale, 'ค้นหาหน้าและฟีเจอร์', 'Search pages and features')}
+          </button>
+          {NAV.map(item => (
+            <Link key={item.href} href={item.href} onClick={closeMenu} className={path === item.href || path.startsWith(item.href + '/') ? 'on' : undefined}
+              aria-current={path === item.href ? 'page' : undefined}>
+              <svg><use href={`#${item.icon}`} /></svg>{item.title[locale]}
+            </Link>
+          ))}
+          <div className="fui-mnav-foot">
+            {!me?.signedIn && <Link className="btn" href={`/login?returnTo=${encodeURIComponent(returnTo)}`} onClick={closeMenu}><svg><use href="#i-in" /></svg>{localize(locale, 'เข้าสู่ระบบ', 'Log in')}</Link>}
+            <LanguageToggle className="btn fui-mlang" onSwitch={closeMenu} />
+          </div>
         </div>
       </div>
     </nav>
