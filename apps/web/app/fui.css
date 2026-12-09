@@ -120,6 +120,8 @@
 .fui.booting nav.top,.fui.booting .hcopy,.fui.booting .hl,.fui.booting .hb,.fui.booting .hr{opacity:0;transform:translateY(14px);pointer-events:none}
 .fui:not(.booting) .boot{opacity:0}
 .fui:not(.booting) .skip{visibility:hidden}
+/* Repeat visit in the same session: show the finished hero at once, no intro fade. */
+.fui.boot-seen .boot,.fui.boot-seen nav.top,.fui.boot-seen .hcopy,.fui.boot-seen .hl,.fui.boot-seen .hb,.fui.boot-seen .hr{transition:none}
 .fui section.band{position:relative;padding:clamp(80px,10vw,140px) 0}
 .fui .head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:44px}
 .fui .more{display:inline-flex;gap:8px;align-items:center;color:var(--cy);font-size:14px;padding:12px 0}

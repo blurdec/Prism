@@ -6,6 +6,7 @@ import Link from '@/components/i18n/link'
 /* Ported from docs/previews/prism-fui-concept.html (HERO LIGHT-FORM). Keep the two in step. */
 
 const ease = (k: number) => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+const BOOT_SEEN = 'prism-boot-seen'
 
 function formPos(s: number, t0: number, j: number, k: number, time: number): [number, number, number, number] {
   const t = (t0 + time * 0.025 * (0.5 + k)) % 1, th = s * 6.2832, e = ((s * 7.31) % 1 - 0.5) * 1.25
@@ -82,14 +83,18 @@ export function FuiHero({ text }: { text: HeroText }) {
       return [(v3.x * .5 + .5) * W, (-v3.y * .5 + .5) * H]
     }
 
-    let asm = 0, bootStart = 0, booting = false
+    // The intro plays once per browser session; later visits land on the finished hero.
+    let asm = 0, bootStart = 0, booting = false, snap = false
     const bootT = RM ? 600 : 3800, pos = { x: 0, y: 0, s: .82 }, t0 = performance.now()
     const blog = $<HTMLUListElement>('.blog'), bpct = $<HTMLElement>('[data-b=pct]'), bbar = $<HTMLElement>('[data-b=bar]'), bref = $<HTMLElement>('[data-b=ref]'), bstat = $<HTMLElement>('[data-b=stat]')
     const startBoot = () => {
       booting = true; root.classList.add('booting'); document.documentElement.classList.add('fui-booting')
       bootStart = performance.now(); asm = 0; TG.forEach(t => { t.seed = null })
     }
-    const finishBoot = () => { booting = false; asm = 1; root.classList.remove('booting'); document.documentElement.classList.remove('fui-booting') }
+    const finishBoot = () => {
+      booting = false; asm = 1; root.classList.remove('booting'); document.documentElement.classList.remove('fui-booting')
+      try { sessionStorage.setItem(BOOT_SEEN, '1') } catch {}
+    }
     const skip = () => { bootStart = performance.now() - bootT }
     const skipButton = skipRef.current
     skipButton?.addEventListener('click', skip)
@@ -146,7 +151,8 @@ export function FuiHero({ text }: { text: HeroText }) {
         if (blog) [...blog.children].forEach((li, i) => li.classList.toggle('in', k > i / LOG.length * .85))
         if (k >= 1) finishBoot()
       }
-      const tx = booting ? 0 : (wide ? 1.25 : 0), ty = booting ? .1 : (wide ? .12 : .95), ts = booting ? .9 : (wide ? 1.22 : .66), f = RM ? 1 : .035
+      const tx = booting ? 0 : (wide ? 1.25 : 0), ty = booting ? .1 : (wide ? .12 : .95), ts = booting ? .9 : (wide ? 1.22 : .66), f = RM || snap ? 1 : .035
+      snap = false
       pos.x += (tx - pos.x) * f; pos.y += (ty - pos.y) * f; pos.s += (ts - pos.s) * f
       if (ok) {
         mat.uniforms.uTime.value = time; mat.uniforms.uAsm.value = booting ? asm : 1; ringMat.opacity = (booting ? asm : 1) * .38
@@ -156,7 +162,11 @@ export function FuiHero({ text }: { text: HeroText }) {
     }
 
     const ro = new ResizeObserver(size)
-    startBoot()
+    let seen = false
+    try { seen = sessionStorage.getItem(BOOT_SEEN) === '1' } catch {}
+    if (seen) { asm = 1; snap = true; root.classList.add('boot-seen'); finishBoot()
+      // Drop the no-transition class once the finished state has painted, so nav and hover transitions work again.
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) root.classList.remove('boot-seen') })) } else startBoot()
 
     ;(async () => {
       try {
@@ -195,7 +205,7 @@ export function FuiHero({ text }: { text: HeroText }) {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
       hero.removeEventListener('pointermove', onMove)
       skipButton?.removeEventListener('click', skip)
-      root.classList.remove('booting'); document.documentElement.classList.remove('fui-booting')
+      root.classList.remove('booting', 'boot-seen'); document.documentElement.classList.remove('fui-booting')
       if (ok) { R.dispose(); comp.dispose?.() }
     }
   }, [])

@@ -16,7 +16,7 @@ export default async function Home() {
 
   const why: [string, string, 'Beta' | 'Available'][] = [
     [t('บอทเพลง', 'Music bot'), t('เปิดเพลงในห้องเสียงจากชื่อเพลง หรือลิงก์ YouTube, Spotify, Apple Music, SoundCloud', 'Play music in voice by song name, or from a YouTube, Spotify, Apple Music or SoundCloud link.'), 'Beta'],
-    [t('แจ้งเตือนไลฟ์ TikTok', 'TikTok LIVE alerts'), t('แจ้งทันทีเมื่อเริ่มไลฟ์บน TikTok, Twitch และ YouTube', 'Instant go-live posts for TikTok, Twitch and YouTube.'), 'Beta'],
+    [t('แจ้งเตือนไลฟ์', 'Live alerts'), t('โพสต์ลงห้อง Discord เมื่อเริ่มไลฟ์บน Twitch, YouTube หรือ TikTok', 'Post to Discord when you go live on Twitch, YouTube or TikTok.'), 'Beta'],
     [t('การ์ดสะสมและกาชา', 'Card collecting'), t('สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ', 'Draw cards in Discord, with every drop rate public on the web.'), 'Available'],
     [t('เลเวลและรางวัล', 'Levels and rewards'), t('สมาชิกเก็บ XP จากการคุย เลเวลอัปแล้วได้ยศอัตโนมัติ', 'Members earn XP by chatting and unlock roles as they level up.'), 'Beta'],
     [t('กิฟอะเวย์ โพล และอีเวนต์', 'Giveaways, polls and events'), t('จัดกิจกรรมให้ชุมชนคึกคักได้จากแดชบอร์ด', 'Run the things that keep a server lively, straight from the dashboard.'), 'Beta'],
