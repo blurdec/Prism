@@ -8,12 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
-**9 ธันวาคม 2026 · ภาพเปิดหน้าแรกเล่นครั้งเดียวต่อ session, แก้คำโฆษณาแจ้งเตือนไลฟ์** (commit บน `main` ในเครื่อง ยังไม่ push)
+**9 ธันวาคม 2026 · ภาพเปิดหน้าแรกเล่นครั้งเดียวต่อ session, แก้คำโฆษณาแจ้งเตือนไลฟ์** (push แล้ว `76e5cac` · Production READY · เข้าหน้าแรกซ้ำบน Production แสดง hero ทันที และการ์ดขึ้น "Live alerts")
 - `components/fui/hero.tsx`: ภาพเปิด 3.8 วินาทีเคยเล่นทุกครั้งที่เข้าหน้าแรก ตอนนี้จำใน `sessionStorage` (`prism-boot-seen`) เมื่อเล่นจบหรือกด Skip ครั้งต่อไปใน session เดียวกันแสดง hero ที่เสร็จแล้วทันที · `fui.css` เพิ่ม `.fui.boot-seen` ปิด transition ชั่วคราวให้ไม่มีภาพจางเข้า แล้วเอา class ออกหลังวาดเสร็จ 2 เฟรม
 - หน้าแรก การ์ด "TikTok LIVE alerts · Instant go-live posts" เปลี่ยนเป็น "Live alerts · Post to Discord when you go live on Twitch, YouTube or TikTok" ตรงกับ `lib/product.ts` และ docs (YouTube ตรวจเป็นรอบ, TikTok ต้องมี relay ที่อนุญาต จึงไม่ใช่ "ทันที")
 - ยังไม่แก้: ข้อความเพลงอ้างลิงก์ Spotify แต่ `apps/voice-worker/lavalink/application.yml` ตั้ง `spotify: false` ต้องถามเจ้าของว่าเครื่องจริงเปิดไว้หรือไม่
 - ตรวจแล้ว: lint, typecheck ผ่าน · `npm test` 226/226 · build ผ่าน · เปิด localhost เข้าหน้าแรกครั้งแรกเล่นภาพเปิดจนจบ ครั้งที่สองแสดง hero ทันที · เปิด `/dashboard` ตอนล็อกอินบน Production ผ่าน Chrome ของเจ้าของ ไม่มีบัญชีหรือปุ่มเชิญซ้ำแล้ว
-- ขั้นต่อไป: push แล้วเข้าหน้าแรกบน Production สองครั้ง
+- ขั้นต่อไป: รอเจ้าของยืนยันเรื่อง Spotify บนเครื่องจริง
 
 **9 ธันวาคม 2026 · เอาปุ่ม "Add to Discord" ออกจากหัว `/dashboard`** (push แล้ว `d85dc4b` · Production READY · เปิดดูตอนล็อกอินแล้วถูกต้อง)
 - ปัญหา: ปุ่มเชิญที่หัวหน้าซ้ำกับทางเชิญอื่นในหน้าเดียวกัน คือการ์ดเซิร์ฟเวอร์ที่ยังไม่มี Prism ใน server picker (กดแล้วเชิญเข้าเซิร์ฟเวอร์นั้น) และลิงก์ "Missing a server? Invite Prism to Discord" ท้ายหน้า (เจ้าของแจ้ง)
