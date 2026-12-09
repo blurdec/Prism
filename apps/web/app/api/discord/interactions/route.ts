@@ -22,6 +22,7 @@ import { toolReply } from '@/lib/community/tool-replies'
 import { finishSuggestion, openSuggestion } from '@/lib/community/suggestions-discord'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
+import { buildHelp } from '@/lib/discord/help-server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -40,6 +41,7 @@ export async function POST(request: Request) {
     applicationId: process.env.DISCORD_APPLICATION_ID,
     schedule: after,
     edit: editOriginal,
+    help: config && dashboard ? (payload, view, locale) => buildHelp(config, dashboard.origin, payload, view, locale) : undefined,
     changeRole: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeButtonRole(config, secret, input) : undefined,
     changeMenu: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeMenuRoles(config, secret, input) : undefined,
     forms: community ? {

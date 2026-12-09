@@ -3,6 +3,7 @@ import { isSnowflake, type Interaction, type InteractionTarget, type MessageBody
 import { type Locale } from '../i18n'
 import { suggestionPrefix, type suggestionModal } from '../community/suggestion-signing'
 import { expandShortCommand } from './short-commands'
+import { HELP_MENU_ID } from './help'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
@@ -62,6 +63,8 @@ type Options = {
     open: (customId: string, payload: Record<string, unknown>) => Promise<string | Record<string, unknown>>
     finish: (customId: string, payload: Record<string, unknown>) => Promise<string>
   }
+  // /help as an embed of this server's commands; `view` is a category from its menu (null for the overview).
+  help?: (payload: Record<string, unknown>, view: string | null, locale: Locale) => Promise<MessageBody>
   suggestions?: {
     open: (customId: string, payload: Record<string, unknown>) => ReturnType<typeof suggestionModal> | null
     finish: (customId: string, payload: Record<string, unknown>) => Promise<string>
@@ -188,7 +191,28 @@ export async function handleInteraction(request: Request, options: Options): Pro
 
   if (interaction.type === 2 && interaction.commandType === 1) {
     if (interaction.command === 'ping') return publicReply(copy.pong)
-    if (interaction.command === 'help') return privateReply(copy.help)
+    if (interaction.command === 'help') {
+      const help = options.help
+      if (!help || !recordPayload) return privateReply(copy.help)
+      options.schedule(async () => {
+        const body = await help(recordPayload, null, locale).catch(() => null)
+        await options.edit(interaction, body ?? { content: copy.help, allowed_mentions: { parse: [] } }).catch(() => {})
+      })
+      return json({ type: 5, data: { flags: 64 } })
+    }
+  }
+
+  // The /help category menu redraws the same private message (deferred update).
+  if (interaction.type === 3 && interaction.componentType === 3 && interaction.customId === HELP_MENU_ID) {
+    const help = options.help
+    const values = record(recordPayload?.data)?.values
+    const view = Array.isArray(values) && typeof values[0] === 'string' && /^[a-z]{1,20}$/.test(values[0]) ? values[0] : null
+    if (!help || !recordPayload) return privateReply(copy.help)
+    options.schedule(async () => {
+      const body = await help(recordPayload, view === 'home' ? null : view, locale).catch(() => null)
+      if (body) await options.edit(interaction, body).catch(() => {})
+    })
+    return json({ type: 6 })
   }
 
   const builtIn = ['ping', 'help', 'prism-status']

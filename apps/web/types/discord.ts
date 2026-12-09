@@ -11,13 +11,26 @@ export type Interaction =
   | (InteractionTarget & { type: 4 })
   | (InteractionTarget & { type: 5; customId: string; components: unknown[] })
 
+export type MessageButton = { type: 2; style: 1 | 2; label: string; custom_id: string }
+export type LinkButton = { type: 2; style: 5; label: string; url: string }
+export type StringSelect = {
+  type: 3; custom_id: string; placeholder?: string
+  options: { label: string; value: string; description?: string; default?: boolean }[]
+}
+export type MessageEmbed = {
+  title?: string; description?: string; color?: number; url?: string
+  fields?: { name: string; value: string; inline?: boolean }[]
+  footer?: { text: string }
+}
+
 export type MessageBody = {
   content: string
   allowed_mentions: { parse: [] }
+  embeds?: MessageEmbed[]
   // An empty list removes a message's buttons (a finished blackjack round).
   components?: {
     type: 1
-    components: { type: 2; style: 1 | 2; label: string; custom_id: string }[]
+    components: (MessageButton | LinkButton | StringSelect)[]
   }[]
 }
 

@@ -1,6 +1,7 @@
 // Sets Prism's global slash commands to /help, /ping and /status.
 // This replaces every global command of the application, so an old /neon-status disappears from Discord.
 // Per-server commands (/play, /rank, /setup, ...) are not touched: the dashboard manages those when you save.
+// Same list as lib/discord/global-commands.ts (which /help uses to repair an outdated set); change both together.
 // Run from apps/web: DISCORD_APPLICATION_ID=... DISCORD_BOT_TOKEN=... node scripts/register-global-commands.mjs
 const applicationId = process.env.DISCORD_APPLICATION_ID
 const token = process.env.DISCORD_BOT_TOKEN?.trim()
