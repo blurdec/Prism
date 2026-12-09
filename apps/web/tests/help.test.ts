@@ -48,10 +48,10 @@ test('without Discord’s list it shows names, not broken mentions', () => {
   assert.match(body.embeds![0]!.footer!.text, /couldn’t be read/)
 })
 
-test('detects an outdated global command set (old bot name in /help)', () => {
+test('detects an outdated global command set (another bot’s name in /help)', () => {
   assert.equal(globalCommandsMatch(globalCommands), true)
-  assert.equal(globalCommandsMatch(globalCommands.map(command => command.name === 'help' ? { ...command, description: 'Show NEON command help' } : command)), false)
-  assert.equal(globalCommandsMatch([...globalCommands, { name: 'neon-status', description: 'x' }]), false)
+  assert.equal(globalCommandsMatch(globalCommands.map(command => command.name === 'help' ? { ...command, description: 'Show the old bot’s command help' } : command)), false)
+  assert.equal(globalCommandsMatch([...globalCommands, { name: 'old-status', description: 'x' }]), false)
 })
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')

@@ -68,6 +68,6 @@ Saved .env (readable only by you).
 3. Start everything:  docker compose up -d --build
    Check:             docker compose logs --tail=50 members music
 
-4. Optional, once: register /help, /ping and /prism-status (removes the old /neon-status):
+4. Optional, once: register /help, /ping and /status (replaces any older global commands):
      cd ../web && DISCORD_APPLICATION_ID=<app id> DISCORD_BOT_TOKEN=<token> node scripts/register-global-commands.mjs
 EOF

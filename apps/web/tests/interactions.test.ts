@@ -156,14 +156,6 @@ test('opens a modal as the initial response and validates the modal submission',
   assert.equal(scheduled.length, 0)
 })
 
-test('the old Neon status command and buttons are no longer answered', async () => {
-  const { options } = context()
-  const legacy = await handleInteraction(makeRequest(JSON.stringify({ ...command, data: { ...command.data, name: 'neon-status' } })), options)
-  assert.match((await legacy.json()).data.content, /ยังไม่รองรับ/)
-  const button = await handleInteraction(makeRequest(JSON.stringify({ ...command, type: 3, data: { component_type: 2, custom_id: 'neon:status:refresh' } })), options)
-  assert.match((await button.json()).data.content, /ยังไม่รองรับ/)
-})
-
 test('Wave 3 database commands are deferred privately, then the reply is edited in without pings', async () => {
   const { options, scheduled, edits } = context()
   const calls: string[] = []

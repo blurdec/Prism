@@ -6,6 +6,11 @@
 
 <a id="fui-port-2026-12-08"></a>
 
+## 9 ธันวาคม 2026 · เอาชื่อบอทเดิมออกจากทั้งรีโป
+
+- ลบเทสต์คำสั่ง status เดิมและ `tests/schema-references.test.ts`, เปลี่ยนชื่อ migration `20261205000100_*` เป็น `prism_drop_legacy_views` (เนื้อหาเหลือ `select 1`) และเขียนเอกสารใหม่โดยไม่ใช้ชื่อเดิม
+- นอกรีโปยังเหลือ: ตาราง/ฟังก์ชันชื่อเดิมใน `public` ของ Supabase Production, ตัวแปร site URL ชื่อเดิมใน Vercel, ประวัติ git และ `supabase_migrations.schema_migrations` รอเจ้าของยืนยันก่อนลบ
+
 ## 8 ธันวาคม 2026 · Port ดีไซน์ FUI เข้าเว็บจริง
 
 - ต้นแบบ: `docs/previews/prism-fui-concept.html` (mock ไม่ได้ต่อ API) ทำตามทีละรอบ: 1 แบรนด์/หน้าโหลด/Navbar (เสร็จ) · 2 หน้าแรก · 3 Log in · 4 โครงแดชบอร์ด · 5 ฟอร์มแดชบอร์ด
@@ -124,12 +129,12 @@
 
 <a id="slash-only-single-stack-2026-12-05"></a>
 
-## 5 ธันวาคม 2026 · Slash commands อย่างเดียว, ลบ Neon, รวม Worker เป็น stack เดียว
+## 5 ธันวาคม 2026 · Slash commands อย่างเดียว, ลบชื่อบอทเดิม, รวม Worker เป็น stack เดียว
 
 - Worker: `src/commands.ts` ไม่มี `parseCommand`/`prefix` แล้ว, `readMusicQueueUrl` บังคับมีค่า · `src/index.ts` ลบ `MessageCreate`/`handleMessage`, intents เหลือ `Guilds` + `GuildVoiceStates` · `musicQueueEmbed` ไม่รับ prefix · ลบ `musicRequestEmbed` (ใช้เฉพาะ prefix reply)
-- Web: `components/commands/catalog.ts` เหลือเฉพาะ `/music *` · `lib/discord/handler.ts` ไม่รับ `neon-status` และ `neon:status:*` (ตอบ unsupported) · `lib/notifications/config.ts` `schedulerConfigured` = `CRON_SECRET` หรือ relay token ≥ 32 ตัว
+- Web: `components/commands/catalog.ts` เหลือเฉพาะ `/music *` · `lib/discord/handler.ts` ไม่รับ คำสั่ง status เดิม และ ปุ่ม status เดิม (ตอบ unsupported) · `lib/notifications/config.ts` `schedulerConfigured` = `CRON_SECRET` หรือ relay token ≥ 32 ตัว
 - ใหม่: `apps/voice-worker/setup.sh`, `apps/web/scripts/register-global-commands.mjs` (PUT global commands ทับทั้งหมด ไม่แตะ guild commands)
-- Vercel: `NEON_PUBLIC_SITE_URL` ไม่มีโค้ดอ่านแล้ว (ค่า default ใน `lib/site-metadata.ts` เป็น URL เดียวกัน, status ใช้ `STATUS_WEB_ORIGIN`) ลบได้
+- Vercel: ตัวแปร site URL ชื่อเก่า ไม่มีโค้ดอ่านแล้ว (ค่า default ใน `lib/site-metadata.ts` เป็น URL เดียวกัน, status ใช้ `STATUS_WEB_ORIGIN`) ลบได้
 
 <a id="moodenglink-2026-12-05"></a>
 
@@ -361,7 +366,7 @@
 | สิ่งที่เรียกงาน retry และ YouTube | **ไม่มี**: ต้องมี scheduler เรียก `/api/notifications/drain` แต่ไม่มี cron ในรีโปและ Production ไม่มี `CRON_SECRET` | — |
 | ผลส่งล่าสุดต่อบัญชี | มีแล้ว | `lib/notifications/delivery-history.ts` |
 | Needs setup ถ้ายังไม่ตั้ง credential | มีแล้ว (Needs attention: Live alert providers not configured) | `lib/dashboard/needs-attention.ts` |
-| `neon.social_alerts` กับ `prism_notifications` | `neon` ถูกลบแล้ว · `prism.social_alerts` เป็นตารางเก่าที่ตัวส่งไม่อ่าน ตัวนับ Active alerts อ่าน `prism_notifications` | — |
+| view `social_alerts` เดิม กับ `prism_notifications` | schema ชื่อเดิม ถูกลบแล้ว · `prism.social_alerts` เป็นตารางเก่าที่ตัวส่งไม่อ่าน ตัวนับ Active alerts อ่าน `prism_notifications` | — |
 
 ทำในรอบนี้:
 
@@ -473,16 +478,16 @@
 
 ## 5 ธันวาคม 2026 · แดชบอร์ด: ทำตามการตัดสินใจหลังงาน C
 
-เจ้าของตอบ 4 ข้อ: 1 เอา DJ role ออก, 2 เอา `neon` ออก, 3 ซ่อน Owned cards, 4 ห้ามแตะ `yod_*` (เป็นอีกโปรเจกต์)
+เจ้าของตอบ 4 ข้อ: 1 เอา DJ role ออก, 2 เอา schema ชื่อเดิม ออก, 3 ซ่อน Owned cards, 4 ห้ามแตะ `yod_*` (เป็นอีกโปรเจกต์)
 
 | ข้อ | ทำแล้ว | ตรวจแบบ | ผล |
 | --- | --- | --- | --- |
 | DJ role | ลบช่องจาก `guild-settings.tsx` (live และ preview), `djRoleId` ออกจาก `types/dashboard.ts`, `settings.ts` (API ไม่รับคีย์นี้แล้ว, `readSettings` ข้ามค่าเดิมที่ค้างใน `settings_json`), `preview.ts`; แก้ข้อความใน dashboard page, showcase, feature library, quick setup, navigation, features catalog, FAQ, หน้า features/music และ commands catalog | local | PASS |
-| `neon` | migration ใหม่ `supabase/migrations/20261205000100_prism_drop_neon_views.sql` ลบ view 9 ตัว, domain `neon.snowflake`, schema `neon` (restrict) · ก่อนหน้านี้ตรวจแล้วว่าไม่มี view/คอลัมน์/ฟังก์ชันอื่นพึ่งพา และไม่มีโค้ดในรีโปใช้ | live | PASS: ครั้งแรก Supabase MCP ถามยืนยันแล้วหมดเวลา เจ้าของสั่งรันใหม่ รันสำเร็จ ตรวจแล้วว่า schema `neon` ไม่มีแล้ว, ตาราง `prism.*` 9 ตารางอยู่ครบ, EXPLAIN คำสั่ง Overview ผ่าน |
+| schema ชื่อเดิม | migration ใหม่ `supabase/migrations/20261205000100_prism_drop_legacy_views.sql` ลบ view 9 ตัว, domain snowflake เดิม, schema ชื่อเดิม (restrict) · ก่อนหน้านี้ตรวจแล้วว่าไม่มี view/คอลัมน์/ฟังก์ชันอื่นพึ่งพา และไม่มีโค้ดในรีโปใช้ | live | PASS: ครั้งแรก Supabase MCP ถามยืนยันแล้วหมดเวลา เจ้าของสั่งรันใหม่ รันสำเร็จ ตรวจแล้วว่า schema ชื่อเดิม ไม่มีแล้ว, ตาราง `prism.*` 9 ตารางอยู่ครบ, EXPLAIN คำสั่ง Overview ผ่าน |
 | Owned cards | เอาออกจากแถวตัวเลขใน `activity-chart.tsx` (เหลือ 3 ช่อง) ค่า `ownedCards` ยังคำนวณในข้อมูลเพื่อเปิดกลับเมื่อ card packs ทำเสร็จ | local | PASS |
 | `yod_*` | ไม่แตะ | live (นับ schema) | ยังอยู่ 3 schema |
 
-งานต่อ: ไม่มีสำหรับรอบนี้ (ถ้ามีระบบนอกรีโปเคยอ่าน `neon.*` ต้องเปลี่ยนไปอ่าน `prism.*`)
+งานต่อ: ไม่มีสำหรับรอบนี้ (ถ้ามีระบบนอกรีโปเคยอ่าน view ชื่อเดิม ต้องเปลี่ยนไปอ่าน `prism.*`)
 
 ผลตรวจ local: lint, typecheck, unit 168, integration 85 (+1 ข้าม), build ผ่าน
 
@@ -492,7 +497,7 @@
 
 | แผง | บันทึกได้จริง? | ข้อมูลมาจากไหน | ปัญหา | แก้แล้ว/ต้องตัดสินใจ |
 |---|---|---|---|---|
-| Overview / Analytics | อ่านอย่างเดียว | `prism.*` (เดิมผ่าน view `neon.*`), `prism_notifications.*` | Games นับ `game_start` ที่ไม่มีใครเขียน, Open tickets นับ `closing` ที่ไม่มีจริง, Music (tracks) ไม่มีแหล่งข้อมูล (แสดง "ยังไม่มีข้อมูล" ถูกแล้ว), Owned cards เป็น 0 เสมอเพราะ card packs ยัง Planned | แก้ Games/Open tickets · ตัดสินใจ: Owned cards |
+| Overview / Analytics | อ่านอย่างเดียว | `prism.*` (เดิมผ่าน view ชื่อเดิม), `prism_notifications.*` | Games นับ `game_start` ที่ไม่มีใครเขียน, Open tickets นับ `closing` ที่ไม่มีจริง, Music (tracks) ไม่มีแหล่งข้อมูล (แสดง "ยังไม่มีข้อมูล" ถูกแล้ว), Owned cards เป็น 0 เสมอเพราะ card packs ยัง Planned | แก้ Games/Open tickets · ตัดสินใจ: Owned cards |
 | Settings → Music | ได้ (`prism.guilds.settings_json`) | — | บันทึกไม่ได้ถ้ายังไม่มีแถวกิลด์ (UPDATE เปล่า) · `musicEnabled` ใช้แค่หน้า readiness · DJ role ไม่มีใครอ่าน แต่ข้อความบอกว่าบังคับใช้ | แก้: upsert, อธิบายสวิตช์ตามจริง, ปิดช่อง DJ role ในโหมด live · ตัดสินใจ: DJ role |
 | Live alerts | ได้ | `prism_notifications.*` | — | — |
 | Embeds, Embed presets | ได้ | `prism_embeds.*` | — | — |
@@ -508,14 +513,14 @@
 | Ticket / Invite insights | อ่านอย่างเดียว | `prism.tickets`, Discord invites | — | — |
 | Feature library | — | `feature-library-data.ts` | Planned 7 รายการตรวจแล้วว่ายังไม่มีโค้ด · คำอธิบาย Music & DJ role เกินจริง | แก้คำอธิบาย |
 
-สคีมา: ทุกตาราง `prism_*` ที่โค้ดใช้มี migration · ตารางหลัก `prism.*` (guilds, wallets, member_levels, transactions, tickets, cards, user_cards, social_alerts, audit_logs) ไม่มี `create table` ในรีโป (มีแค่ `alter`) และ `neon.*` เป็น view `select ... from prism.<table>` ที่ไม่มี migration ในรีโป ไม่ได้สร้างหรือลบสคีมาใด ๆ
+สคีมา: ทุกตาราง `prism_*` ที่โค้ดใช้มี migration · ตารางหลัก `prism.*` (guilds, wallets, member_levels, transactions, tickets, cards, user_cards, social_alerts, audit_logs) ไม่มี `create table` ในรีโป (มีแค่ `alter`) และ view ชื่อเดิม เป็น view `select ... from prism.<table>` ที่ไม่มี migration ในรีโป ไม่ได้สร้างหรือลบสคีมาใด ๆ
 
-แก้ในโค้ด: `lib/dashboard/database.ts`, `overview-insights.ts`, `lib/leaderboard/database.ts` อ่าน `prism.*` ตรง (`::text` แทน `::neon.snowflake`), `updateGuildDashboardSettings` เป็น upsert พร้อมชื่อกิลด์, `tests/schema-references.test.ts` กันโค้ดกลับไปพึ่ง view `neon.*`, `guild-settings.tsx` ปิด DJ role ในโหมด live และไม่ส่งค่า DJ role ตอนบันทึก, `feature-library-data.ts` แก้คำอธิบาย Music
+แก้ในโค้ด: `lib/dashboard/database.ts`, `overview-insights.ts`, `lib/leaderboard/database.ts` อ่าน `prism.*` ตรง (`::text` แทน `::` แบบเดิม), `updateGuildDashboardSettings` เป็น upsert พร้อมชื่อกิลด์, `tests/schema-references.test.ts` กันโค้ดกลับไปพึ่ง view ชื่อเดิม, `guild-settings.tsx` ปิด DJ role ในโหมด live และไม่ส่งค่า DJ role ตอนบันทึก, `feature-library-data.ts` แก้คำอธิบาย Music
 
 ต้องให้เจ้าของตัดสินใจ:
 
 1. DJ role: เพิ่มให้ Music Worker อ่าน `djRoleId` จากฐานข้อมูล หรือเอาช่องออก
-2. View `neon.*`: หลังรอบนี้ไม่มีโค้ดในรีโปใช้แล้ว จะคงไว้หรือลบด้วย migration ใหม่ (ถ้ามีระบบนอกรีโปใช้อยู่ อย่าลบ)
+2. View view ชื่อเดิม: หลังรอบนี้ไม่มีโค้ดในรีโปใช้แล้ว จะคงไว้หรือลบด้วย migration ใหม่ (ถ้ามีระบบนอกรีโปใช้อยู่ อย่าลบ)
 3. Owned cards ใน Overview เป็น 0 จนกว่า card packs จะทำ จะซ่อนไว้ก่อนหรือแสดง 0 ต่อ
 4. Supabase project เดียวกันมีตาราง 21 ตารางในสคีมา `yod_*` (ไม่ใช่ Prism) ที่ปิด RLS ซึ่ง anon key อ่านเขียนได้ ไม่ได้แก้เพราะไม่ใช่งานนี้และเปิด RLS โดยไม่มี policy จะทำให้แอปนั้นใช้ไม่ได้
 
@@ -1054,14 +1059,14 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 
 ## 3 ธันวาคม 2026 · Overview: Needs attention และสรุปสถานะ
 
-ก่อนเริ่มตรวจแล้วว่า `main` และ Vercel Production อยู่ที่ commit `cf7dcae` เดียวกัน Vercel Production มีค่าตั้ง Discord OAuth, Bot และฐานข้อมูล แต่ไม่มี `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` และค่าตั้งของ Twitch, YouTube, TikTok และ `CRON_SECRET` (ตรวจเฉพาะชื่อคีย์) ใน Supabase ตาราง `prism_notifications`, `neon.audit_logs`, `prism_greetings.member_activity` และ `prism_status.gateway_snapshot` ยังไม่มีแถวข้อมูล
+ก่อนเริ่มตรวจแล้วว่า `main` และ Vercel Production อยู่ที่ commit `cf7dcae` เดียวกัน Vercel Production มีค่าตั้ง Discord OAuth, Bot และฐานข้อมูล แต่ไม่มี `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN` และค่าตั้งของ Twitch, YouTube, TikTok และ `CRON_SECRET` (ตรวจเฉพาะชื่อคีย์) ใน Supabase ตาราง `prism_notifications`, `audit_logs` (ผ่าน view เดิม), `prism_greetings.member_activity` และ `prism_status.gateway_snapshot` ยังไม่มีแถวข้อมูล
 
 | สถานะ | ส่วนงาน | รายละเอียด |
 | --- | --- | --- |
 | local + pushed | Needs attention | `components/dashboard/overview-cards.tsx` และ `lib/dashboard/needs-attention.ts` รวม 5 แหล่ง ได้แก่ Gateway (`/status`), relay token ของ Member Worker (`?view=welcome`), กฎ AutoMod ที่ปิด (`?view=anti-spam`), ผู้ให้บริการ Live alerts (`?view=notifications`) และสิทธิ์ของ Prism (`?view=setup`) ถ้าอ่านข้อมูลไม่ได้จะแสดง Not reported, Needs setup หรือ Can't check ถ้าไม่พบปัญหาจะแสดงว่าปกติ |
 | local + pushed | ตรวจสิทธิ์ | `lib/dashboard/role-hierarchy.ts` ย้ายกฎลำดับยศที่ `discord-resources.ts` ใช้อยู่ออกมาเป็นโมดูลกลาง `lib/dashboard/permission-audit.ts` ตรวจสิทธิ์ที่ Prism ขาด, ยศทั่วไปที่อยู่เหนือยศ Prism, ยศ Administrator ที่มีมากกว่า 3 และยศบอทอื่นที่มีสิทธิ์เสี่ยง หน้า Setup & permissions แสดงรายการเต็ม ส่วน Overview แสดงจำนวนจาก `getPermissionAudit` ตัวเดียวกัน |
-| local + pushed | Recent changes by admins | อ่าน `neon.audit_logs` เฉพาะกิลด์นั้น 5 รายการล่าสุดที่มี actor และเป็นเหตุการณ์ dashboard, moderation, decorator, automod หรือ settings แสดงชื่อจาก Discord member และใช้ ID เมื่อหาชื่อไม่ได้ ตอนนี้มีเพียงการบันทึก Settings ที่เขียนลง audit log การเปลี่ยน Roles, Channels, AutoMod และ Embed ยังไม่ได้บันทึก |
-| local + pushed | ผลส่งแจ้งเตือน | อ่าน rule ล่าสุดของแต่ละบัญชีพร้อม delivery ล่าสุดจาก `prism_notifications` (Twitch และ External) ตัวเลข `activeAlerts` ใน `database.ts` เปลี่ยนมานับ rule ที่เปิดใน `prism_notifications` เพราะ `neon.social_alerts` เป็น view ของ `prism.social_alerts` ที่ตัวส่งไม่ได้อ่าน |
+| local + pushed | Recent changes by admins | อ่าน `audit_logs` (ผ่าน view เดิม) เฉพาะกิลด์นั้น 5 รายการล่าสุดที่มี actor และเป็นเหตุการณ์ dashboard, moderation, decorator, automod หรือ settings แสดงชื่อจาก Discord member และใช้ ID เมื่อหาชื่อไม่ได้ ตอนนี้มีเพียงการบันทึก Settings ที่เขียนลง audit log การเปลี่ยน Roles, Channels, AutoMod และ Embed ยังไม่ได้บันทึก |
+| local + pushed | ผลส่งแจ้งเตือน | อ่าน rule ล่าสุดของแต่ละบัญชีพร้อม delivery ล่าสุดจาก `prism_notifications` (Twitch และ External) ตัวเลข `activeAlerts` ใน `database.ts` เปลี่ยนมานับ rule ที่เปิดใน `prism_notifications` เพราะ view `social_alerts` เดิม เป็น view ของ `prism.social_alerts` ที่ตัวส่งไม่ได้อ่าน |
 | local + pushed | Members | คงตัวเลขประมาณจาก Discord เมื่อมี relay token จะแสดง joins/leaves 7 วัน UTC จาก `member_activity` ซึ่งใช้ primary key `(guild_id, event_key)` กันเหตุการณ์ซ้ำ ถ้ายังไม่มี token จะบอกให้ตั้ง token บน Vercel และ Worker แล้วเปิด Server Members Intent ยังไม่แสดง retention |
 | PASS | ตรวจในเครื่อง | Node 24.23.0: lint, typecheck, build, unit 58 (+10) และ integration 39 (+3) ผ่าน ครอบคลุมกรณีไม่มีข้อมูล อ่านข้อมูลไม่ได้ ไม่ได้ตั้งค่า และกิลด์ที่ผู้ใช้ไม่มีสิทธิ์ (ไม่ query) SQL ใหม่ทดลองรันบน Supabase ด้วย SELECT แบบอ่านอย่างเดียว และรันกับ PostgreSQL ในเครื่องที่ใช้ migrations ของรีโป |
 | PASS | เบราว์เซอร์ในเครื่อง | Chrome ที่ 320, 390 และ 1280px ด้วย Discord API จำลอง สองชุดข้อมูล (มีปัญหา/ปกติ) ไม่มีส่วนล้นแนวนอนหรือ console error drawer มือถือเปิดได้ และลิงก์จากการ์ดพาไปหน้าที่ถูกต้อง ข้อมูลของกิลด์อื่นและเหตุการณ์ ticket ไม่ถูกแสดง |
@@ -1089,7 +1094,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 | NOT CONFIGURED | การแจ้งเตือนไลฟ์ | มีตัวแก้กฎต่อบัญชีแล้ว ยังขาดชุดค่าตั้ง EventSub, YouTube scheduler และ TikTok relay บน Vercel ต้องทดสอบกับห้องทดสอบแยกตามแพลตฟอร์ม |
 | NOT CONFIGURED | สถิติและคำสั่งที่ยังไม่มีแหล่งข้อมูล | Member Insights ใช้เหตุการณ์ที่ Worker ส่งมาเท่านั้น Worker จำกัดการส่งต่อกิลด์และอาจข้ามเหตุการณ์ในช่วงที่คนเข้ามาก ยังใช้สรุปจำนวนเข้าออกทั้งหมดไม่ได้ เก็บปริมาณเหตุการณ์ที่ข้ามและออกแบบคิวก่อนเพิ่ม automation จำนวนมาก ข้อมูลข้อความ/ระยะเวลาเสียงและคำสั่งยังต้องมีตัวเก็บจริง |
 
-**PR ที่เปิดอยู่ก่อนรอบนี้** ตรวจ #1 ชุดบอทหลายระบบ, #2 robots, #4 Message Studio, #7 เปลี่ยนชื่อ Neon และ #8 Web Analytics ทั้งห้ารายการ GitHub รายงาน mergeable=false ขณะตรวจ และทุกตัวเป็น draft ยกเว้น #2 ตรวจ diff รายส่วนก่อนนำมาใช้ โดยเฉพาะ #1 สำหรับ Ticket/Voice, #7 กับ compatibility views, #4 และ #8 ที่ทับกับระบบบน main การทดสอบจริงยังต้องมีเซิร์ฟเวอร์ที่ติดตั้งบอทและบัญชีที่มีสิทธิ์เหมาะสม
+**PR ที่เปิดอยู่ก่อนรอบนี้** ตรวจ #1 ชุดบอทหลายระบบ, #2 robots, #4 Message Studio, #7 เปลี่ยนชื่อบอทเดิม และ #8 Web Analytics ทั้งห้ารายการ GitHub รายงาน mergeable=false ขณะตรวจ และทุกตัวเป็น draft ยกเว้น #2 ตรวจ diff รายส่วนก่อนนำมาใช้ โดยเฉพาะ #1 สำหรับ Ticket/Voice, #7 กับ compatibility views, #4 และ #8 ที่ทับกับระบบบน main การทดสอบจริงยังต้องมีเซิร์ฟเวอร์ที่ติดตั้งบอทและบัญชีที่มีสิทธิ์เหมาะสม
 
 **ลำดับที่เสนอหลัง Audit** (1) เชื่อม Member Worker และตรวจ Welcome/Goodbye/DM แบบต้นทางถึงปลายทาง (2) ปรับ Overview และ Server Analytics เดิมให้เห็นสุขภาพระบบ สถานะเพลง เหตุการณ์ล่าสุด และช่วงเวลาที่มีข้อมูล จากนั้นเพิ่ม Auto Role โดยใช้กฎลำดับยศเดิม (3) Staff & Moderation เพิ่มเคส เหตุผล ผู้รับผิดชอบและประวัติ แล้วเชื่อม Ticket/Transcript ที่จำกัดผู้เปิดดู (4) Automation รวม triggers/conditions/actions โดยใช้กฎ Welcome และ Live เดิม เพิ่ม Events/Polls (5) เชื่อม Music Control และ Private Voice Rooms หลังทดสอบ Worker/Lavalink (6) Member Profile/Badge/XP และ Economy ใช้ตารางเดิม เพิ่มการป้องกันให้รางวัลซ้ำและ leaderboard ที่ใช้ข้อมูลจริง เปิดทีละส่วนหลัง build, lint, typecheck และ integration ผ่าน
 
@@ -1104,7 +1109,7 @@ Polls, Events, Giveaways และ XP มีโค้ดบน main แล้ว
 | 2026-12-04 | หน้าแรกรอบสาม: แผง Activity overview | ป้ายช่วงวันที่ไม่มีกรอบและ View daily totals มีลูกศรหมุนแทน marker เดิม มีผลกับแดชบอร์ดจริงด้วย ตรวจครบเหมือนรอบสองและ build ผ่าน · เปิด PR เพื่อ merge และ deploy ผล Production บันทึกในรายการถัดไป |
 | 2026-12-04 | หน้าแรกรอบสอง: ตัดส่วนและรวมสไตล์ | branch `claude/clever-tesla-nyg7wc` ยังไม่เปิด PR/deploy · ตัดหัวข้อฟีเจอร์ ส่วน community/Discord mock FAQ และแท็บตัวอย่างแดชบอร์ด เหลือแผง Analytics บรรทัดสิทธิ์ย้ายไปใต้ CTA ท้ายหน้า Sound Lab ใช้พื้น ขอบ มุม และสีเลือกเดียวกับแผงแดชบอร์ด สีในหน้าแรกใช้ token ใน `globals.css` ลบ component และ CSS เมนูที่ไม่ใช้ Typecheck, lint, unit 142, integration 72 (+1 ข้าม) และ build ผ่าน ตรวจ Chromium บน `next start` · งานต่อ: เปิด PR และตรวจ Vercel Preview บนมือถือจริง |
 | 2026-12-04 | ลดส่วนเกินบนหน้าแรก | branch `claude/clever-tesla-nyg7wc` ยังไม่เปิด PR/deploy · ตัดป้ายบรรยายซ้ำ แถบตัวเลข แท็บ Overview กรอบซ้อน และข้อความขั้นตอนปลอมใน splash ฟีเจอร์ใช้ฟิลด์ `summary` ใหม่ใน `lib/product.ts` บนหน้าแรก ลบ component และ CSS หน้าแรกที่ไม่ได้ใช้ Typecheck, lint, unit 142, integration 72 (+1 ข้ามเพราะไม่มีฐานข้อมูลทดสอบ) และ build ผ่าน ตรวจ Chromium ที่ 1440/820/390px · งานต่อ: เปิด PR แล้วตรวจ Vercel Preview บนมือถือจริง ส่วนเดโมที่ใช้ร่วมกับ `/demo` ยังมีกรอบซ้อนด้านใน |
-| 2026-12-04 | Rebrand ส่วนที่เหลือ (แทน PR #7) | คุกกี้ Dashboard และ invite-state เป็น `prism-*` (ต้องล็อกอินใหม่หนึ่งครั้งหลัง deploy), คีย์ localStorage ของ demo wallet และ `prism:dashboard:*` อ่านคีย์ `neon` เดิมแล้วย้ายเมื่อบันทึก, pack id `prism`, `PRISM_PRIVACY_CONTACT_EMAIL` อ่าน `NEON_` สำรอง lint, typecheck, unit 142, integration 72 (+1 ข้าม) ผ่าน งานต่อคือ merge แล้วล็อกอินบน Production ใหม่ เริ่มที่ `apps/web/lib/dashboard/session.ts` ดู [README](../README.md#สถานะงานและงานค้าง) |
+| 2026-12-04 | Rebrand ส่วนที่เหลือ (แทน PR #7) | คุกกี้ Dashboard และ invite-state เป็น `prism-*` (ต้องล็อกอินใหม่หนึ่งครั้งหลัง deploy), คีย์ localStorage ของ demo wallet และ `prism:dashboard:*` อ่านคีย์ schema ชื่อเดิม เดิมแล้วย้ายเมื่อบันทึก, pack id `prism`, `PRISM_PRIVACY_CONTACT_EMAIL` อ่านชื่อเดิมสำรอง lint, typecheck, unit 142, integration 72 (+1 ข้าม) ผ่าน งานต่อคือ merge แล้วล็อกอินบน Production ใหม่ เริ่มที่ `apps/web/lib/dashboard/session.ts` ดู [README](../README.md#สถานะงานและงานค้าง) |
 | 2026-12-04 | จัดระเบียบ branch และ PR | ลบ branch ที่ merge แล้ว 16 อันหลังตรวจว่าหัว branch ตรงกับ commit ที่ PR merge ปิด PR #1, #2, #4, #8 และลบ branch ของ PR เหล่านั้นกับ `codex/prism-button-roles` หลังเทียบทีละบรรทัดกับ main เหลือ PR #7 ซึ่งควรทำใหม่จาก main ดู [README](../README.md#สถานะงานและงานค้าง) |
 | 2026-12-04 | Wave 4 · Go-live readiness | ตัวตรวจความพร้อม 19 โมดูลในหน้า Setup จากสิทธิ์ ยศ ห้อง Interactions endpoint, intents และ Member Worker จริง อ่านอย่างเดียว ทุกการตรวจผ่าน ขั้นต่อไปคือเปิดด้วยบัญชีแอดมินในกิลด์ทดสอบ [รายละเอียด](#wave-4-readiness) |
 | 2026-12-03 | Wave 3 · Server tools | Shards, Profiles + Facets, Chambers, Starboard, Scheduled/`/remind`, Auto delete + Slowmode, Staff managers และ Anti-nuke (แจ้งเตือน) ทุกการตรวจผ่าน Music control ข้ามเพราะ Lavalink ยังไม่ตั้งค่า ขั้นต่อไปคือเชื่อม Member Worker แล้วทดสอบในกิลด์ทดสอบ [รายละเอียด](#wave-3-server-tools) |

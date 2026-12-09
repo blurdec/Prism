@@ -103,7 +103,7 @@ test('admin changes are scoped to the guild, limited to five and exclude member-
   assert.doesNotMatch(String(calls[0]!.values[1]), /ticket/)
 })
 
-test('account deliveries read the dispatcher queue, not neon.social_alerts', async () => {
+test('account deliveries read the dispatcher queue, not the retired social_alerts view', async () => {
   const { sql, calls } = fakeSql([
     { platform: 'twitch', source: 'one', enabled: true, state: 'sent', updated_at: '2026-12-03T01:00:00Z' },
     { platform: 'youtube', source: 'UCx', enabled: true, state: 'failed', updated_at: '2026-12-03T00:00:00Z' },

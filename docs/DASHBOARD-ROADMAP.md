@@ -38,7 +38,7 @@
 
 - Workspace มี 18 มุมมองและเมนูเลื่อนบนมือถือแล้ว แต่หน้า Overview ยังเป็นกราฟหรือข้อความพร้อมลิงก์ และหน้า Setup ตรวจเฉพาะห้องสำหรับ Embed เริ่มที่ [หน้า Guild Dashboard](../apps/web/app/%28server%29/dashboard/%5BguildId%5D/page.tsx) และ [Channel Access Check](../apps/web/components/dashboard/channel-access-check.tsx)
 - Live alerts รองรับ 5 บัญชีต่อแพลตฟอร์ม แต่ใช้ตัวเลือกทีละบัญชีและให้กรอก ID ห้อง Discord เอง มีสถานะความพร้อมของผู้ให้บริการและสถานะสมัคร Twitch บางส่วน ยังขาดผลส่งล่าสุดรายบัญชี เริ่มที่ [Notification Editor](../apps/web/components/dashboard/notification-editor.tsx)
-- Activity log อ่านเหตุการณ์ล่าสุด 8 รายการโดยเลือกประเภทและเวลา ยังไม่มีตัวกรอง ผู้ดำเนินการ และหน้าถัดไปใน UI ตัวเลข Active alerts เคยอ่านจาก `neon.social_alerts` เมื่อ 3 ธ.ค. 2026 ตรวจแล้วพบว่าเป็น view ของ `prism.social_alerts` ที่ตัวส่งไม่ได้อ่าน จึงเปลี่ยนไปนับจาก `prism_notifications` (ดู [HANDOFF](HANDOFF.md#overview-needs-attention)) [Dashboard database](../apps/web/lib/dashboard/database.ts)
+- Activity log อ่านเหตุการณ์ล่าสุด 8 รายการโดยเลือกประเภทและเวลา ยังไม่มีตัวกรอง ผู้ดำเนินการ และหน้าถัดไปใน UI ตัวเลข Active alerts เคยอ่านจาก view `social_alerts` เดิม เมื่อ 3 ธ.ค. 2026 ตรวจแล้วพบว่าเป็น view ของ `prism.social_alerts` ที่ตัวส่งไม่ได้อ่าน จึงเปลี่ยนไปนับจาก `prism_notifications` (ดู [HANDOFF](HANDOFF.md#overview-needs-attention)) [Dashboard database](../apps/web/lib/dashboard/database.ts)
 - หน้า Tickets มีส่วนตั้งค่า แต่ยังค้างวงจรการใช้งานจริงและ Transcript ตาม [บันทึกส่งต่องาน](HANDOFF.md)
 
 ## ลำดับการพัฒนา

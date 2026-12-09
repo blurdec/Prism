@@ -45,5 +45,5 @@ The integration tests exercise actual Next.js handlers with synthetic credential
 
 - Set the Discord application ID, Ed25519 public key, client secret, allowed OAuth callback URLs, and an independent session key. Replacing the session key requires users to sign in again.
 - Configure Supabase and the voice worker before enabling live dashboard data or advertising live audio. The repo does not include the production database migrations.
-- Publish the verified Prism listing and community invite. Set `PRISM_TOP_GG_URL` and `PRISM_SUPPORT_DISCORD_URL`, then redeploy. Set a working `PRISM_PRIVACY_CONTACT_EMAIL` (the old `NEON_` names are still read) or a maintained support invite for privacy requests.
+- Publish the verified Prism listing and community invite. Set `PRISM_TOP_GG_URL` and `PRISM_SUPPORT_DISCORD_URL`, then redeploy. Set a working `PRISM_PRIVACY_CONTACT_EMAIL` (the old variable names are still read) or a maintained support invite for privacy requests.
 - Configure the status history provider to display measured 30-day history. Treat browser performance samples as lab observations until production field data is available.
