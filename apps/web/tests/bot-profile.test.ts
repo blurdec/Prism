@@ -19,3 +19,21 @@ test('server bot profile rejects remote URLs, invalid image data, and oversized 
   const jpeg = Buffer.from([255, 216, 255, 224, 255, 217]).toString('base64')
   assert.deepEqual(parseBotProfileChange({ banner: 'data:image/jpeg;base64,' + jpeg }), { banner: 'data:image/jpeg;base64,' + jpeg })
 })
+
+test('bot name style accepts supported IDs and RGB colors while rejecting malformed changes', () => {
+  const nameStyle = { fontId: 14, effectId: 2, colors: [0, 0xffffff] }
+  assert.deepEqual(parseBotProfileChange({ nameStyle }), { nameStyle })
+  assert.deepEqual(parseBotProfileChange({ nameStyle: null }), { nameStyle: null })
+  for (const value of [
+    { ...nameStyle, fontId: 999 },
+    { ...nameStyle, effectId: 999 },
+    { ...nameStyle, colors: [0, 0x1000000] },
+    { ...nameStyle, colors: [] },
+    { ...nameStyle, colors: [0, 1, 2] },
+    { ...nameStyle, colors: ['#111111'] },
+    { ...nameStyle, colors: [1.5] },
+    { ...nameStyle, global: true },
+  ]) assert.equal(parseBotProfileChange({ nameStyle: value }), null)
+  assert.equal(parseBotProfileChange({ nameStyle, avatar: null }), null)
+  assert.equal(parseBotProfileChange({ nameStyle, bio: 'This save is separate' }), null)
+})

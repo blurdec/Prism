@@ -1,6 +1,10 @@
 import { isRecord } from '@/lib/notifications/template'
 
-export type BotProfileChange = Partial<Record<'nick' | 'bio' | 'avatar' | 'banner', string | null>>
+import { parseBotNameStyle, type BotNameStyle } from './bot-name-style'
+
+export type BotProfileChange = Partial<Record<'nick' | 'bio' | 'avatar' | 'banner', string | null>> & {
+  nameStyle?: BotNameStyle | null
+}
 export const maxProfileImageBytes = 1024 * 1024
 export const maxProfileRequestBytes = Math.ceil(maxProfileImageBytes / 3) * 4 + 2048
 
@@ -20,6 +24,12 @@ function validImage(value: string) {
 export function parseBotProfileChange(value: unknown): BotProfileChange | null {
   if (!isRecord(value)) return null
   const keys = Object.keys(value)
+  if ('nameStyle' in value) {
+    if (keys.length !== 1) return null
+    if (value.nameStyle === null) return { nameStyle: null }
+    const nameStyle = parseBotNameStyle(value.nameStyle)
+    return nameStyle ? { nameStyle } : null
+  }
   if (!keys.length || keys.some(key => key !== 'nick' && key !== 'bio' && key !== 'avatar' && key !== 'banner')
     || (('avatar' in value || 'banner' in value) && keys.length !== 1)) return null
 

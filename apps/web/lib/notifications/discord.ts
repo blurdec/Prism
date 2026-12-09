@@ -32,8 +32,8 @@ export function discordFetch(config: DiscordBotConfig, path: string, init?: Requ
 const readCache = createReadCache<unknown>({ ttlMs: process.env.VERCEL ? 10_000 : 0 })
 
 /** Bot GET with a short shared cache and one retry. 403/404 read as null; other failures throw DiscordRequestError. */
-export async function discordRead(config: DiscordBotConfig, path: string): Promise<unknown> {
-  return readCache.read(config.discordBotId + path, async () => {
+export async function discordRead(config: DiscordBotConfig, path: string, { fresh = false } = {}): Promise<unknown> {
+  const load = async () => {
     let response: Response
     try {
       response = await withDiscordRetry(() => discordFetch(config, path))
@@ -43,7 +43,8 @@ export async function discordRead(config: DiscordBotConfig, path: string): Promi
     if (response.status === 403 || response.status === 404) return null
     if (!response.ok) throw new DiscordRequestError(response.status, response.status === 429 ? retryAfterSeconds(response.headers) : null)
     return response.json() as Promise<unknown>
-  })
+  }
+  return fresh ? load() : readCache.read(config.discordBotId + path, load)
 }
 
 export async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string) {

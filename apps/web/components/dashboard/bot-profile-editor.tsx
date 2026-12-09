@@ -2,7 +2,9 @@
 
 import { ImageIcon, UserRound } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { SampleBadge } from './form-kit'
+import { BotNameStyleEditor, botNameDraft, botNamePreview } from './bot-name-style-editor'
+import type { BotNameStyle } from '@/lib/dashboard/bot-name-style'
+import { localize, type Locale } from '@/lib/i18n'
 import type { BotProfileChange } from '@/lib/dashboard/bot-profile'
 import { retryGet } from '@/lib/dashboard/retry-get'
 
@@ -31,7 +33,7 @@ async function inspect(file: File, field: ImageField): Promise<Picked> {
   return { file, url, width, height, problem }
 }
 
-type Profile = { nick: string; bio: string | null; hasAvatar: boolean; hasBanner: boolean; canChangeNickname: boolean }
+type Profile = { nick: string; bio: string | null; nameStyle: BotNameStyle | null; hasAvatar: boolean; hasBanner: boolean; canChangeNickname: boolean }
 const endpoint = '/api/dashboard/bot-profile'
 
 function dataUrl(file: File) {
@@ -43,7 +45,8 @@ function dataUrl(file: File) {
   })
 }
 
-export function BotProfileEditor({ guildId }: { guildId: string }) {
+export function BotProfileEditor({ guildId, locale }: { guildId: string; locale: Locale }) {
+  const t = (th: string, en: string) => localize(locale, th, en)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
@@ -51,6 +54,7 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
   const [retry, setRetry] = useState(0)
   const [nick, setNick] = useState('')
   const [bio, setBio] = useState('')
+  const [nameDraft, setNameDraft] = useState(() => botNameDraft(null))
   const [picked, setPicked] = useState<Record<ImageField, Picked | null>>({ avatar: null, banner: null })
 
   useEffect(() => {
@@ -59,7 +63,12 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
       .then(async response => {
         const body = await response.json()
         if (!response.ok) throw new Error(body.error || 'Could not load the server profile.')
-        if (!controller.signal.aborted) { setProfile(body); setNick(body.nick ?? ''); setBio(body.bio ?? '') }
+        if (!controller.signal.aborted) {
+          setProfile(body)
+          setNick(body.nick ?? '')
+          setBio(body.bio ?? '')
+          setNameDraft(botNameDraft(body.nameStyle ?? null))
+        }
       })
       .catch(error => {
         if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Could not load the server profile.')
@@ -80,7 +89,8 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
       })
       const body = await response.json()
       if (!response.ok) throw new Error(body.error || 'Discord did not update the profile.')
-      setProfile(body)
+      setProfile(current => 'nameStyle' in changes ? body : { ...body, nameStyle: current?.nameStyle ?? body.nameStyle })
+      if ('nameStyle' in changes) setNameDraft(botNameDraft(body.nameStyle))
       setStatus(done)
       after?.()
     } catch (error) {
@@ -120,7 +130,7 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
   }
 
   if (!profile && !error) return <p className="muted text-sm" role="status">Loading Prism’s profile from Discord…</p>
-  const previewName = nick.trim() || profile?.nick || 'Prism'
+  const previewName = nick.trim() || 'Prism'
   return <div className="grid gap-4">
     <p className="muted max-w-3xl text-sm leading-relaxed">These settings change how Prism appears in this server only. Its global name, avatar and bio stay the same everywhere else.</p>
     {error && <div className="grid gap-2">
@@ -130,17 +140,21 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
     {status && <p className="text-sm text-emerald-300" role="status">{status}</p>}
     {profile && <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
       <div className="grid min-w-0 gap-4">
+        <BotNameStyleEditor locale={locale} name={previewName} draft={nameDraft} saved={profile.nameStyle} busy={busy} onChange={setNameDraft}
+          onSave={nameStyle => void save(() => ({ nameStyle }), nameStyle
+            ? t('บันทึกรูปแบบชื่อใน Discord แล้ว', 'Name style saved in Discord.')
+            : t('คืนรูปแบบชื่อเริ่มต้นแล้ว', 'Restored the default name style.'))} />
         <form onSubmit={saveText} className="min-w-0 rounded-xl border border-white/10 p-4">
           <fieldset disabled={busy} className="grid min-w-0 gap-3">
-            <legend className="mb-1 text-sm font-semibold">Name and bio</legend>
+            <legend className="mb-1 text-sm font-semibold">{t('ชื่อและคำแนะนำตัว', 'Name and bio')}</legend>
             <div className="grid gap-1 text-sm">
-              <label htmlFor="bot-nick">Server nickname</label>
+              <label htmlFor="bot-nick">{t('ชื่อเล่นในเซิร์ฟเวอร์', 'Server nickname')}</label>
               <input id="bot-nick" className="field min-h-11 w-full" value={nick} onChange={event => setNick(event.target.value)} disabled={!profile.canChangeNickname}
                 maxLength={32} placeholder="e.g. Prism FM" aria-describedby="bot-nick-hint" />
               <span id="bot-nick-hint" className="muted text-xs">{profile.canChangeNickname ? 'Up to 32 characters. Leave empty to use the name “Prism”.' : 'Give Prism the Change Nickname permission in Discord to edit this.'}</span>
             </div>
             <div className="grid gap-1 text-sm">
-              <span className="flex justify-between gap-2"><label htmlFor="bot-bio">Server bio</label><span className="muted text-xs" aria-hidden>{bio.length}/190</span></span>
+              <span className="flex justify-between gap-2"><label htmlFor="bot-bio">{t('คำแนะนำตัว', 'Server bio')}</label><span className="muted text-xs" aria-hidden>{bio.length}/190</span></span>
               <textarea id="bot-bio" className="field w-full resize-y" rows={3} value={bio} onChange={event => setBio(event.target.value)} maxLength={190}
                 placeholder="e.g. Music, live alerts and cards for our community. Type /help to start." aria-describedby="bot-bio-hint" />
               <span id="bot-bio-hint" className="muted text-xs leading-relaxed">{profile.bio === null
@@ -148,7 +162,7 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
                 : 'Up to 190 characters.'}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="button button-primary min-h-11 w-fit">{busy ? 'Saving…' : 'Save nickname and bio'}</button>
+              <button type="submit" className="button button-primary min-h-11 w-fit">{busy ? t('กำลังบันทึก…', 'Saving…') : t('บันทึกชื่อและคำแนะนำตัว', 'Save nickname and bio')}</button>
               {profile.bio !== '' && <button type="button" className="button min-h-11"
                 onClick={() => { if (window.confirm('Remove Prism’s server bio? The bot’s global bio will show instead.')) void save(() => ({ bio: null }), 'Cleared the server bio.', () => setBio('')) }}>Clear bio</button>}
             </div>
@@ -177,8 +191,8 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
           })}
         </div>
       </div>
-      <aside className="min-w-0" aria-label="Profile preview">
-        <p className="mb-2 flex items-center gap-2 text-xs"><SampleBadge label="Preview" /><span className="muted">Not saved until you press a save or upload button.</span></p>
+      <aside className="order-first min-w-0 lg:order-last lg:sticky lg:top-20 lg:self-start" aria-label={t('ตัวอย่างโปรไฟล์', 'Profile preview')}>
+        <p className="mb-2 text-sm font-semibold">{t('ตัวอย่างโปรไฟล์', 'Profile preview')}</p>
         <div className="overflow-hidden rounded-xl border border-white/10 bg-[#111214]">
           <div className="grid aspect-[5/2] place-items-center bg-gradient-to-br from-violet-500/30 to-cyan-400/20 bg-cover bg-center"
             style={picked.banner ? { backgroundImage: `url(${JSON.stringify(picked.banner.url)})` } : undefined}>
@@ -189,11 +203,12 @@ export function BotProfileEditor({ guildId }: { guildId: string }) {
               style={picked.avatar ? { backgroundImage: `url(${JSON.stringify(picked.avatar.url)})` } : undefined}>
               {!picked.avatar && <UserRound size={28} aria-hidden className="text-white/70" />}
             </div>
-            <p className="mt-2 break-words text-lg font-semibold">{previewName}</p>
+            <p className="mt-2 break-words text-lg font-semibold"><span style={botNamePreview(nameDraft)}>{previewName}</span></p>
             <p className="muted text-xs">BOT</p>
             <p className="mt-3 whitespace-pre-wrap break-words text-sm">{bio.trim() || <span className="muted">{profile.bio === null ? 'Current bio isn’t shown by Discord.' : 'No server bio. The global bio shows instead.'}</span>}</p>
           </div>
         </div>
+        <p className="muted mt-2 text-xs">{t('ตัวอย่างฟอนต์และเอฟเฟกต์อาจต่างจากที่เห็นใน Discord', 'Fonts and effects are approximate in this preview.')}</p>
       </aside>
     </div>}
   </div>

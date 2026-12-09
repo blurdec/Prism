@@ -77,7 +77,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Giveaways', description: 'One entry per member, a single fair draw, reroll, and automatic ending with the Member Worker.', state: 'setup', view: 'giveaways' },
     { title: 'Rays · Custom commands', description: 'Create up to ten slash commands with custom replies, optional role rewards, and access by channel or role.', state: 'setup', view: 'custom-commands' },
     { title: 'Rays · Autoresponders', description: 'Reply to messages that match a trigger or give a role. Requires the Member Worker and the Message Content intent.', state: 'setup', view: 'autoresponders' },
-    { title: 'Bot profile', description: 'Customize Prism’s nickname, bio, avatar, and banner for this Discord server.', state: 'setup', view: 'bot-profile' },
+    { title: 'Bot profile', description: 'Customize Prism’s nickname, name colors and effects, bio, avatar, and banner for this Discord server.', state: 'setup', view: 'bot-profile' },
     { title: 'Sticky messages', description: 'Automatically repost a channel message after members chat. Requires the Member Worker.', state: 'setup', view: 'sticky-messages' },
     { title: 'Shards', description: 'Daily and work rewards, coin flip and dice, card packs with /cards draw kept in each member’s collection, /cards trade between members (card for card, Shards or gift), staff adjustments and a full transaction history with duplicate protection.', state: 'setup', view: 'shards' },
     { title: 'Profiles & Facets', description: 'Members show a profile with /profile. Award Facets (badges) or unlock them at a Light level.', state: 'setup', view: 'profiles' },

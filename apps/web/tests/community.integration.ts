@@ -211,10 +211,54 @@ test('Bot Profile patches only Prism’s current member and preserves Discord pe
   assert.equal((await updateBotProfile(write(profile, 'POST', { nick: 'Prism FM' }, 'manager'))).status, 403)
   const saved = await updateBotProfile(write(profile, 'POST', { bio: 'Community bot' }, 'manager'))
   assert.equal(saved.status, 200)
-  assert.deepEqual(await saved.json(), { nick: '', bio: 'Community bot', hasAvatar: false, hasBanner: false, canChangeNickname: false })
+  assert.deepEqual(await saved.json(), { nick: '', bio: 'Community bot', nameStyle: null, hasAvatar: false, hasBanner: false, canChangeNickname: false })
   assert.equal(patches, 1)
 })
 
+
+test('Bot Profile maps a name style to the current guild member and checks the Discord response', async t => {
+  const route = '/api/dashboard/bot-profile'
+  const style = { fontId: 14, effectId: 2, colors: [0x7744cc, 0x33ddfe] }
+  const updates: unknown[] = []
+  let stored: { font_id: number; effect_id: number; colors: number[] } | null = null
+  let acceptStyle = true
+  let echoStyle = false
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname
+    if (path.endsWith(`/guilds/${guildId}/members/@me`)) {
+      assert.equal(init?.method, 'PATCH')
+      const patch = JSON.parse(String(init?.body))
+      updates.push(patch)
+      if (acceptStyle) stored = patch.display_name_colors === null ? null
+        : { font_id: patch.display_name_font_id, effect_id: patch.display_name_effect_id, colors: patch.display_name_colors }
+      return Response.json(echoStyle ? { display_name_styles: stored } : {})
+    }
+    if (path.endsWith(`/guilds/${guildId}/members/${botId}`)) {
+      return Response.json({ roles: ['1400000000000000007'], display_name_styles: stored })
+    }
+    const response = discord(url, '32')
+    assert.ok(response)
+    return response
+  })
+
+  const saved = await updateBotProfile(write(route, 'POST', { nameStyle: style }, 'style'))
+  assert.equal(saved.status, 200)
+  assert.deepEqual((await saved.json()).nameStyle, style)
+  assert.deepEqual(updates[0], { display_name_font_id: 14, display_name_effect_id: 2, display_name_colors: style.colors })
+  const fetched = await readBotProfile(new NextRequest(origin + route + '?guildId=' + guildId, { headers: { Cookie: cookie('style') } }))
+  assert.equal(fetched.status, 200)
+  assert.deepEqual((await fetched.json()).nameStyle, style)
+
+  echoStyle = true
+  acceptStyle = false
+  assert.equal((await updateBotProfile(write(route, 'POST', { nameStyle: { ...style, fontId: 8 } }, 'style'))).status, 502)
+  assert.equal((await updateBotProfile(write(route, 'POST', { nameStyle: null }, 'style'))).status, 502)
+  acceptStyle = true
+  const reset = await updateBotProfile(write(route, 'POST', { nameStyle: null }, 'style'))
+  assert.equal(reset.status, 200)
+  assert.equal((await reset.json()).nameStyle, null)
+  assert.deepEqual(updates.at(-1), { display_name_font_id: null, display_name_effect_id: null, display_name_colors: null })
+})
 
 test('insights require server management and invite summaries do not return codes', async t => {
   const ticketUrl = origin + '/api/dashboard/ticket-insights?guildId=' + guildId

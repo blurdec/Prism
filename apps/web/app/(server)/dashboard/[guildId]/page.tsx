@@ -157,7 +157,8 @@ const pages: { title: string; items: { label: string; icon: typeof House; tabs: 
   { title: 'Server', items: [
     { label: 'Overview', icon: House, tabs: ['overview', 'analytics'] },
     { label: 'All settings', icon: ListFilter, tabs: ['all-settings'] },
-    { label: 'Setup & permissions', icon: Shield, tabs: ['setup', 'channels', 'roles', 'bot-profile'] },
+    { label: 'Setup & permissions', icon: Shield, tabs: ['setup', 'channels', 'roles'] },
+    { label: 'Bot profile', icon: ContactRound, tabs: ['bot-profile'] },
     { label: 'Server setup', icon: Wand2, tabs: ['server-setup', 'discord-counters'] },
     { label: 'Activity log', icon: History, tabs: ['activity'] },
     { label: 'Staff & managers', icon: UsersRound, tabs: ['staff'] },
@@ -606,8 +607,8 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <AntiNukePanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'bot-profile' && <GuildSection primary id={active.id} title={L(active.label)}
-          description="Set Prism’s nickname, bio, avatar, and banner for this Discord server.">
-          {!preview && <BotProfileEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
+          description={t('เลือกชื่อ สี ฟอนต์ เอฟเฟกต์ คำแนะนำตัว และรูปโปรไฟล์ของ Prism ในเซิร์ฟเวอร์นี้', 'Set Prism’s name, colors, font, effect, bio and profile images in this server.')}>
+          {!preview && <BotProfileEditor key={selectedGuild.id} guildId={selectedGuild.id} locale={locale} />}
         </GuildSection>}
         {active.id === 'sticky-messages' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Keep an important message near the bottom of an active Discord channel.">

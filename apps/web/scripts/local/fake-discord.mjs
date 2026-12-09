@@ -223,7 +223,14 @@ async function route(method, path, query, body, auth) {
       const limit = Number(query.get('limit') ?? 1)
       return [200, [...members.values()].filter(mm => !q || [mm.user.username, mm.user.global_name, mm.nick].some(name => name?.toLowerCase().startsWith(q))).slice(0, limit)]
     }
-    if (sub === '/members/@me' && method === 'PATCH') { Object.assign(members.get(ids.app), body); return [200, members.get(ids.app)] }
+    if (sub === '/members/@me' && method === 'PATCH') {
+      const bot = members.get(ids.app)
+      const { display_name_font_id, display_name_effect_id, display_name_colors, ...profile } = body
+      Object.assign(bot, profile)
+      if (display_name_colors !== undefined) bot.display_name_styles = display_name_colors === null ? null
+        : { font_id: display_name_font_id, effect_id: display_name_effect_id, colors: display_name_colors }
+      return [200, bot]
+    }
     if ((x = sub.match(/^\/members\/(\d+)$/))) {
       if (!members.has(x[1])) return [404, unknown(10007, 'Unknown Member')]
       if (method === 'PATCH') { Object.assign(members.get(x[1]), body); return [200, members.get(x[1])] }
