@@ -15,7 +15,7 @@ export default async function Home() {
   const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Prism', url: new URL(localizePath('/', locale), siteUrl).href, inLanguage: locale }
 
   const why: [string, string, 'Beta' | 'Available'][] = [
-    [t('บอทเพลง', 'Music bot'), t('เปิดเพลงในห้องเสียงจากชื่อเพลง หรือลิงก์ YouTube, Spotify, Apple Music, SoundCloud', 'Play music in voice by song name, or from a YouTube, Spotify, Apple Music or SoundCloud link.'), 'Beta'],
+    [t('บอทเพลง', 'Music bot'), t('เปิดเพลงในห้องเสียงจากชื่อเพลง หรือลิงก์ YouTube, Apple Music, SoundCloud', 'Play music in voice by song name, or from a YouTube, Apple Music or SoundCloud link.'), 'Beta'],
     [t('แจ้งเตือนไลฟ์', 'Live alerts'), t('โพสต์ลงห้อง Discord เมื่อเริ่มไลฟ์บน Twitch, YouTube หรือ TikTok', 'Post to Discord when you go live on Twitch, YouTube or TikTok.'), 'Beta'],
     [t('การ์ดสะสมและกาชา', 'Card collecting'), t('สุ่มการ์ดใน Discord โดยเปิดอัตราสุ่มให้ดูบนเว็บ', 'Draw cards in Discord, with every drop rate public on the web.'), 'Available'],
     [t('เลเวลและรางวัล', 'Levels and rewards'), t('สมาชิกเก็บ XP จากการคุย เลเวลอัปแล้วได้ยศอัตโนมัติ', 'Members earn XP by chatting and unlock roles as they level up.'), 'Beta'],
