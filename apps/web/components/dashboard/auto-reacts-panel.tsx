@@ -14,12 +14,15 @@ type Loaded = {
 
 export function AutoReactsPanel({ guildId }: { guildId: string }) {
   const [reload, setReload] = useState(0)
-  const { data, error } = useDashboardData<Loaded>(endpoint + '?' + new URLSearchParams({ guildId }), reload)
+  const { data, setData, error } = useDashboardData<Loaded>(endpoint + '?' + new URLSearchParams({ guildId }), reload)
   const [result, setResult] = useState<Result>(null)
   const [busy, setBusy] = useState(false)
   const [channelId, setChannelId] = useState<string | null>(null)
   const [reaction, setReaction] = useState('')
-  const refresh = () => setReload(value => value + 1)
+  const refresh = () => {
+    setData(null)
+    setReload(value => value + 1)
+  }
 
   async function save(id: string, value: string | null) {
     if (busy) return
@@ -41,7 +44,10 @@ export function AutoReactsPanel({ guildId }: { guildId: string }) {
     if (channelId && reaction.trim()) void save(channelId, reaction.trim())
   }
 
-  if (!data || error) return <LoadState error={error} retry={refresh} />
+  if (!data || error) return <div className="grid gap-3">
+    {result && <Notice tone={result.tone}>{result.text}</Notice>}
+    <LoadState error={error} retry={refresh} />
+  </div>
   const available = data.channels.filter(channel => channel.canReact)
   return <div className="grid min-w-0 gap-5">
     {!data.relayConfigured && <Notice tone="warn">Connect the Member Worker to apply reactions. Rules can be configured first.</Notice>}

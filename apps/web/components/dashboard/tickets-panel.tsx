@@ -41,20 +41,37 @@ function TranscriptView({ transcript, onClose }: { transcript: Transcript; onClo
   </section>
 }
 
-export function TicketsPanel({ guildId }: { guildId: string }) {
+export function TicketsPanel({ guildId, view, initialStatus }: {
+  guildId: string; view: 'settings' | 'panels' | 'history'; initialStatus: Loaded['status']
+}) {
   const [reload, setReload] = useState(0)
-  const [status, setStatus] = useState<'active' | 'closed'>('active')
+  const [status, setStatus] = useState(initialStatus)
   const [page, setPage] = useState(1)
   const { data, setData, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}&status=${status}&page=${page}`, reload)
   const [draft, setDraft] = useState<TicketSettings | null>(null)
-  const [panelChannel, setPanelChannel] = useState<string | null>(null)
+  const [panelChannel, setPanelChannel] = useState<string | null>()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result>(null)
   const [transcript, setTranscript] = useState<Transcript | null>(null)
 
-  if (!data) return <LoadState error={error} retry={() => setReload(value => value + 1)} />
-  const settings = draft ?? data.settings
-  const update = (value: Partial<TicketSettings>) => { setResult(null); setDraft({ ...settings, ...value }) }
+  function refresh(status: 'active' | 'closed', page: number) {
+    setData(null)
+    setStatus(status)
+    setPage(page)
+    setTranscript(null)
+    setResult(null)
+    setReload(value => value + 1)
+  }
+
+  const channelId = panelChannel === undefined ? data?.settings.panelChannelId : panelChannel
+  const loading = !data || data.status !== status || data.page !== page
+  if (!data && view !== 'history') return <LoadState error={error} retry={() => refresh(status, page)} />
+  const settings = draft ?? data?.settings
+  const update = (value: Partial<TicketSettings>) => {
+    if (!settings) return
+    setResult(null)
+    setDraft({ ...settings, ...value })
+  }
 
   async function run(task: () => Promise<void>) {
     if (busy) return
@@ -64,14 +81,16 @@ export function TicketsPanel({ guildId }: { guildId: string }) {
   }
 
   const save = (event: FormEvent) => { event.preventDefault(); void run(async () => {
-    const body = await send<{ settings: TicketSettings }>(endpoint, 'PATCH', guildId, { module: 'tickets', settings })
+    if (!data || !settings) return
+    const body = await send<{ settings: TicketSettings; notice?: string }>(endpoint, 'PATCH', guildId, { module: 'tickets', settings })
     setData({ ...data, settings: body.settings })
     setDraft(null)
-    setResult({ tone: 'ok', text: 'Saved. Prism uses the new settings from now on.' })
+    setResult(body.notice ? { tone: 'warn', text: body.notice }
+      : { tone: 'ok', text: 'Saved. Prism uses the new settings from now on.' })
   }) }
 
   const publish = () => run(async () => {
-    const channelId = panelChannel ?? data.settings.panelChannelId
+    if (!data) return
     if (!channelId) throw new Error('Choose a channel for the panel.')
     const body = await send<{ panelChannelId: string; panelMessageId: string; edited: boolean }>(endpoint, 'POST', guildId, { action: 'panel', channelId })
     setData({ ...data, settings: { ...data.settings, panelChannelId: body.panelChannelId, panelMessageId: body.panelMessageId } })
@@ -87,16 +106,17 @@ export function TicketsPanel({ guildId }: { guildId: string }) {
     setTranscript(body as Transcript)
   })
 
-  const unsaved = draft !== null
   const notes = [
-    !data.databaseAvailable && 'The settings database is unavailable. Changes cannot be saved right now.',
-    !data.permissions.prism && 'Prism needs View Channels, Send Messages, Read Message History, Manage Channels and Manage Roles to open tickets.',
+    data && !data.databaseAvailable && (view === 'history'
+      ? 'Ticket history is unavailable. Refresh to try again.'
+      : 'The settings database is unavailable. Changes cannot be saved right now.'),
+    view !== 'history' && data && !data.permissions.prism && 'Prism needs View Channels, Send Messages, Read Message History, Manage Channels and Manage Roles to open tickets.',
   ].filter(Boolean) as string[]
-  const pages = Math.max(1, Math.ceil(data.total / 20))
+  const pages = Math.max(1, Math.ceil((data?.total ?? 0) / 20))
 
   return <div className="min-w-0 space-y-6">
     {notes.map(note => <Notice key={note} tone="warn">{note}</Notice>)}
-    <form onSubmit={save} className="grid max-w-2xl gap-4">
+    {view === 'settings' && data && settings && <form onSubmit={save} className="grid max-w-2xl gap-4">
       <Toggle label="Turn on tickets" checked={settings.enabled} onChange={enabled => update({ enabled })} hint="Members open a private channel from the panel. Staff claim it, and the member or staff close it." />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField label="Ticket category" value={settings.categoryId} empty="Choose a category" onChange={categoryId => update({ categoryId })}
@@ -110,51 +130,56 @@ export function TicketsPanel({ guildId }: { guildId: string }) {
       <TextField label="Panel message" example="Press the button below to open a private ticket with our staff." value={settings.message} max={communityLimits.ticketMessage} multiline onChange={message => update({ message })} />
       <TextField label="Button label" example="Open a ticket" value={settings.buttonLabel} max={communityLimits.buttonLabel} onChange={buttonLabel => update({ buttonLabel })} />
       <Toggle label="Save a transcript when a ticket closes" checked={settings.transcripts} onChange={transcripts => update({ transcripts, deleteOnClose: transcripts && settings.deleteOnClose })}
-        hint="Stored privately by Prism. Staff open it from this page through a link that expires after 60 seconds. Attachments keep only their name and size." />
+        hint="Stored privately by Prism. Staff can open it in History under Closed. Attachments keep only their name and size." />
       {settings.transcripts && <NumberField label="Keep transcripts for" value={settings.transcriptDays} range={communityLimits.transcriptDays} suffix="days" onChange={transcriptDays => update({ transcriptDays })} />}
       <Toggle label="Delete the channel after the transcript is saved" checked={settings.deleteOnClose} disabled={!settings.transcripts}
         onChange={deleteOnClose => update({ deleteOnClose })} hint="Otherwise the closed channel stays visible to the staff team only." />
-      {result && <Notice tone={result.tone}>{result.text}</Notice>}
       <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || !data.databaseAvailable}>{busy ? 'Saving…' : 'Save'}</button>
-    </form>
+    </form>}
 
-    <section className="grid max-w-2xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="panel-title">
+    {view === 'panels' && data && <section className="grid max-w-2xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="panel-title">
       <h3 id="panel-title" className="text-base font-semibold">Ticket panel</h3>
       <p className="muted text-sm">{data.settings.panelMessageId && data.settings.panelChannelId
         ? `Published in #${data.channels.find(channel => channel.id === data.settings.panelChannelId)?.name ?? 'an unavailable channel'}. Publishing to the same channel updates it.`
         : 'Not published yet.'}</p>
-      <SelectField label="Channel" value={panelChannel ?? data.settings.panelChannelId} empty="Choose a channel" onChange={setPanelChannel}
+      <SelectField label="Channel" value={channelId ?? null} empty="Choose a channel" onChange={setPanelChannel}
         options={data.channels.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} />
-      {unsaved && <Notice tone="warn">Save your changes first. The panel uses the saved title, message and button label.</Notice>}
-      <button type="button" className="button min-h-11 w-fit" disabled={busy || unsaved || !data.settings.enabled} onClick={publish}>Publish panel</button>
-    </section>
+      {!data.settings.enabled && <Notice tone="warn">Turn on tickets in Settings before publishing a panel.</Notice>}
+      <button type="button" className="button min-h-11 w-fit" disabled={busy || !data.databaseAvailable || !data.settings.enabled || !channelId} onClick={publish}>Publish panel</button>
+    </section>}
 
+    {result && <Notice tone={result.tone}>{result.text}</Notice>}
     {transcript && <TranscriptView transcript={transcript} onClose={() => setTranscript(null)} />}
 
-    <section className="grid gap-3" aria-labelledby="ticket-list">
+    {view === 'history' && <section className="grid gap-3" aria-label="Ticket history">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="ticket-list" className="text-base font-semibold">{status === 'active' ? 'Open tickets' : 'Closed tickets'} <span className="muted font-normal">({data.total})</span></h3>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Ticket status">
           {(['active', 'closed'] as const).map(value => <button key={value} type="button" aria-pressed={status === value} className="button min-h-11"
-            onClick={() => { setStatus(value); setPage(1) }}>{value === 'active' ? 'Open' : 'Closed'}</button>)}
+            disabled={busy} onClick={() => { if (status !== value) refresh(value, 1) }}>{value === 'active' ? 'Open' : 'Closed'}</button>)}
         </div>
+        <button type="button" className="button min-h-11" disabled={busy} onClick={() => refresh(status, page)}>Refresh</button>
       </div>
-      {data.tickets.length === 0 ? <p className="muted text-sm">{status === 'active' ? 'No open tickets.' : 'No closed tickets yet.'}</p> :
-        <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
-          {data.tickets.map(ticket => <li key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-            <span className="min-w-0 break-words">#{ticket.id} · member {ticket.ownerId} · {ticket.status === 'claimed' ? `claimed by ${ticket.claimedBy}` : ticket.status}
-              <span className="muted block text-xs">Opened {dateFormat.format(new Date(ticket.createdAt))}{ticket.closedAt && ` · closed ${dateFormat.format(new Date(ticket.closedAt))}`}</span></span>
-            {ticket.status === 'closed' ? (ticket.transcript
-              ? <button type="button" className="button min-h-11" disabled={busy} onClick={() => openTranscript(ticket.id)}>View transcript</button>
-              : <span className="muted text-xs">No transcript</span>)
-              : ticket.channelId && <a className="button min-h-11" href={`https://discord.com/channels/${guildId}/${ticket.channelId}`} target="_blank" rel="noopener noreferrer">Open in Discord</a>}
-          </li>)}
-        </ul>}
-      {pages > 1 && <div className="flex items-center gap-2">
-        <button type="button" className="button min-h-11" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-        <span className="muted text-sm">Page {page} of {pages}</span>
-        <button type="button" className="button min-h-11" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+      {loading && <LoadState error={error} retry={() => refresh(status, page)} />}
+      {!loading && data?.databaseAvailable && <>
+        <h3 className="text-base font-semibold">{status === 'active' ? 'Open tickets' : 'Closed tickets'} <span className="muted font-normal">({data.total})</span></h3>
+        {data.tickets.length === 0 ? <p className="muted text-sm">{page > 1 ? 'No tickets on this page.'
+          : status === 'active' ? 'No open tickets.' : 'No closed tickets yet.'}</p> :
+          <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
+            {data.tickets.map(ticket => <li key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+              <span className="min-w-0 break-words">#{ticket.id} · member {ticket.ownerId} · {ticket.status === 'claimed' ? `claimed by ${ticket.claimedBy}` : ticket.status}
+                <span className="muted block text-xs">Opened {dateFormat.format(new Date(ticket.createdAt))}{ticket.closedAt && ` · closed ${dateFormat.format(new Date(ticket.closedAt))}`}</span></span>
+              {ticket.status === 'closed' ? (ticket.transcript
+                ? <button type="button" className="button min-h-11" disabled={busy} onClick={() => openTranscript(ticket.id)}>View transcript</button>
+                : <span className="muted text-xs">No transcript</span>)
+                : ticket.channelId && <a className="button min-h-11" href={`https://discord.com/channels/${guildId}/${ticket.channelId}`} target="_blank" rel="noopener noreferrer">Open in Discord</a>}
+            </li>)}
+          </ul>}
+      </>}
+      {(page > 1 || pages > 1) && <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="button min-h-11" disabled={busy || page <= 1} onClick={() => refresh(status, page - 1)}>Previous</button>
+        <span className="muted text-sm">Page {page}{!loading && page <= pages && ` of ${pages}`}</span>
+        <button type="button" className="button min-h-11" disabled={busy || loading || page >= pages} onClick={() => refresh(status, page + 1)}>Next</button>
       </div>}
-    </section>
+    </section>}
   </div>
 }

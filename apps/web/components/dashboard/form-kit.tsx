@@ -201,6 +201,7 @@ export function useDashboardData<T>(url: string, reload: number) {
     retryGet(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
       .then(async response => {
         const body = await response.json().catch(() => null)
+        if (controller.signal.aborted) return
         if (!response.ok) throw new Error(failureText(response, body, 'Could not load this page.'))
         setData(body as T)
         setError('')

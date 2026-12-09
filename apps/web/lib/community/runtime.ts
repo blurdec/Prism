@@ -212,7 +212,7 @@ async function closeTicketChannel(rt: Runtime, ctx: InteractionContext, settings
   if (tickets.logChannelId) {
     await done(await send(rt, `/channels/${tickets.logChannelId}/messages`, 'POST', ticketLogPayload({
       ticketId, ownerId: ticket.ownerId, closedBy: ctx.member.userId, transcript: saved,
-      dashboardUrl: new URL(`/dashboard/${ctx.guildId}?view=tickets`, rt.origin).toString(), nonce: nonceFor(ctx.guildId, 'ticket-close', ticketId),
+      dashboardUrl: new URL(`/dashboard/${ctx.guildId}?view=ticket-history&tab=closed`, rt.origin).toString(), nonce: nonceFor(ctx.guildId, 'ticket-close', ticketId),
     })))
   }
   await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, 'ticket.closed',

@@ -16,6 +16,7 @@ type Feature = {
 
 export const dashboardFeatureGroups: readonly { title: string; features: readonly Feature[] }[] = [
   { title: 'Server & permissions', features: [
+    { title: 'All settings', description: 'Search and filter the dashboard pages you can open in this server.', state: 'available', view: 'all-settings' },
     { title: 'Quick Setup', description: 'Check the selected server, channel access, and the integrations that need configuration. Overview also has an AI community summary of the last 7 days, written from totals only (no names, IDs or messages) through Vercel AI Gateway.', state: 'available', view: 'overview' },
     { title: 'Analytics & insights', description: 'Review the Discord snapshot and observed member join and leave trends when the relay is connected.', state: 'setup', view: 'analytics' },
     { title: 'Channel access', description: 'Find text channels where your account and Prism can send embeds.', state: 'setup', view: 'setup' },
@@ -59,11 +60,14 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Command guide', description: 'Find commands, permissions, examples, and availability.', state: 'available', view: 'commands' },
     { title: 'Apply room templates', description: 'Server setup: pick a template and name style, preview and edit names, run a dry run, then create only what is missing. Needs a live test-server check before it is marked available.', state: 'setup', view: 'server-setup' },
     { title: 'Chambers', description: 'Joining a lobby voice channel creates a private voice room for that member, removed when empty. Requires the Member Worker.', state: 'setup', view: 'chambers' },
+    { title: 'Auto reaction', description: 'Set which emoji Prism adds to new messages in specific channels. Requires the Member Worker.', state: 'setup', view: 'auto-reacts' },
     { title: 'Starboard', description: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.', state: 'setup', view: 'starboard' },
     { title: 'Auto delete & slowmode', description: 'Delete messages after a set time in chosen channels and set slowmode. Auto delete runs every few minutes.', state: 'setup', view: 'auto-delete' },
   ] },
   { title: 'Support & progression', features: [
-    { title: 'Tickets & transcripts', description: 'Configure private tickets, publish the panel, review open tickets and open retained transcripts. Staff can reopen a closed ticket, and members rate the help 1–5 by DM after it closes.', state: 'setup', view: 'tickets' },
+    { title: 'Ticket settings', description: 'Choose where private tickets open, who can handle them, and how long transcripts are kept.', state: 'setup', view: 'tickets' },
+    { title: 'Ticket panels', description: 'Publish or update the Discord message that lets members open private tickets.', state: 'setup', view: 'ticket-panels' },
+    { title: 'Ticket history', description: 'Browse open and closed tickets and read saved transcripts.', state: 'setup', view: 'ticket-history' },
     { title: 'Ticket analytics', description: 'Review ticket volume, current backlog, median resolution time, time to first claim, tickets unclaimed over 24 hours and average rating.', state: 'available', view: 'ticket-insights' },
     { title: 'Card collection', description: 'Explore Prism cards, rarity tiers, and drop rates.', state: 'available', href: '/cards' },
     { title: 'Light · Levels', description: 'Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Includes /rank and an anonymous leaderboard. Requires the Member Worker.', state: 'setup', view: 'levels' },

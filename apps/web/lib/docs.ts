@@ -266,9 +266,9 @@ export const guides: [Guide, ...Guide[]] = [
     title: 'Tickets & analytics',
     summary: 'Set up a private support inbox, publish a panel and report ticket activity.',
     sections: [
-      { title: 'Configure your support inbox', body: 'In Dashboard, open Tickets. Select a category and a staff role, enable the module and save. A ticket opens a private channel. Staff can claim it, and its creator or staff can close it.' },
-      { title: 'Publish and test the panel', body: 'Select the public support channel in Ticket panel and publish. Publishing again in the same channel updates the existing panel. Use a regular member to confirm that unrelated members cannot see the private ticket.' },
-      { title: 'Reports and transcripts', body: 'Ticket analytics shows the current queue and daily opens and closes in UTC. Choose 7, 30 or 90 days and export the daily counts as CSV. In Tickets, select Closed to open a transcript when one is retained.' },
+      { title: 'Configure your support inbox', body: 'In Dashboard, open Tickets and select Settings. Select a category and a staff role, enable the module and save. A ticket opens a private channel. Staff can claim it, and its creator or staff can close it.' },
+      { title: 'Publish and test the panel', body: 'Open the Panels tab, select the public support channel and publish. Publishing again in the same channel updates the existing panel. Use a regular member to confirm that unrelated members cannot see the private ticket.' },
+      { title: 'Reports and transcripts', body: 'Ticket analytics shows the current queue and daily opens and closes in UTC. Choose 7, 30 or 90 days and export the daily counts as CSV. Open Tickets → History and select Closed to open a retained transcript.' },
     ],
     reference: [
       { kind: 'Setup', name: 'Prism channel permissions', description: 'View Channels, Send Messages, Read Message History, Manage Channels and Manage Roles.' },

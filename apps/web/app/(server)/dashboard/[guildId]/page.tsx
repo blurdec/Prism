@@ -1,5 +1,7 @@
 import { Fragment, Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import { SettingsIndex } from '@/components/dashboard/settings-index'
+import { AutoReactsPanel } from '@/components/dashboard/auto-reacts-panel'
 import { DashboardSearch } from '@/components/dashboard/dashboard-search'
 import { LiveOverview } from '@/components/dashboard/live-overview'
 import { MemberInsights } from '@/components/dashboard/member-insights'
@@ -7,7 +9,7 @@ import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { localize, localizePath } from '@/lib/i18n'
 import { getLocale } from '@/lib/site-locale'
-import { ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, ListFilter, LifeBuoy, ListChecks, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, Smile, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardNotice, FuiAvatar } from '@/components/dashboard/dashboard-shell'
@@ -80,6 +82,7 @@ export async function generateMetadata({ params }: { params: GuildParams }) {
 const groups = [
   { title: 'Server', items: [
     { id: 'overview', label: 'Overview', icon: House },
+    { id: 'all-settings', label: 'All settings', icon: ListFilter },
     { id: 'analytics', label: 'Analytics & insights', icon: ChartNoAxesCombined },
     { id: 'setup', label: 'Setup & permissions', icon: Shield },
     { id: 'server-setup', label: 'Server setup', icon: Wand2 },
@@ -121,12 +124,15 @@ const groups = [
     { id: 'request-composer', label: 'Request composer', icon: ClipboardPen },
     { id: 'discord-faq', label: 'Discord FAQ', icon: CircleHelp },
     { id: 'starboard', label: 'Starboard', icon: Star },
+    { id: 'auto-reacts', label: 'Auto reaction', icon: Smile },
     { id: 'scheduled', label: 'Scheduled messages & reminders', icon: Clock },
     { id: 'auto-delete', label: 'Auto delete & slowmode', icon: Timer },
   ] },
   { title: 'Community', items: [
     { id: 'music', label: 'Music', icon: Headphones },
-    { id: 'tickets', label: 'Tickets', icon: Ticket },
+    { id: 'tickets', label: 'Ticket settings', icon: Ticket },
+    { id: 'ticket-panels', label: 'Ticket panels', icon: LifeBuoy },
+    { id: 'ticket-history', label: 'Ticket history', icon: ListChecks },
     { id: 'ticket-insights', label: 'Ticket analytics', icon: ChartColumnIncreasing },
     { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
     { id: 'events', label: 'Events', icon: CalendarDays },
@@ -150,6 +156,7 @@ const sections: Section[] = groups.flatMap(group => [...group.items] as Section[
 const pages: { title: string; items: { label: string; icon: typeof House; tabs: Section['id'][] }[] }[] = [
   { title: 'Server', items: [
     { label: 'Overview', icon: House, tabs: ['overview', 'analytics'] },
+    { label: 'All settings', icon: ListFilter, tabs: ['all-settings'] },
     { label: 'Setup & permissions', icon: Shield, tabs: ['setup', 'channels', 'roles', 'bot-profile'] },
     { label: 'Server setup', icon: Wand2, tabs: ['server-setup', 'discord-counters'] },
     { label: 'Activity log', icon: History, tabs: ['activity'] },
@@ -168,7 +175,7 @@ const pages: { title: string; items: { label: string; icon: typeof House; tabs: 
   ] },
   { title: 'Community', items: [
     { label: 'Music', icon: Headphones, tabs: ['music'] },
-    { label: 'Tickets', icon: Ticket, tabs: ['tickets', 'ticket-insights'] },
+    { label: 'Tickets', icon: Ticket, tabs: ['tickets', 'ticket-panels', 'ticket-history', 'ticket-insights'] },
     { label: 'Levels', icon: TrendingUp, tabs: ['levels'] },
     { label: 'Events & polls', icon: CalendarDays, tabs: ['events', 'polls', 'suggestions', 'giveaways'] },
     { label: 'Commands & replies', icon: Zap, tabs: ['custom-commands', 'autoresponders'] },
@@ -180,7 +187,7 @@ const pages: { title: string; items: { label: string; icon: typeof House; tabs: 
   { title: 'Messages', items: [
     { label: 'Live alerts', icon: Radio, tabs: ['notifications'] },
     { label: 'Announcements', icon: MessageSquareText, tabs: ['embeds', 'shop-status'] },
-    { label: 'Message tools', icon: Clock, tabs: ['scheduled', 'sticky-messages', 'auto-delete', 'starboard'] },
+    { label: 'Message tools', icon: Clock, tabs: ['scheduled', 'sticky-messages', 'auto-reacts', 'auto-delete', 'starboard'] },
   ] },
   { title: 'Help', items: [
     { label: 'Guides', icon: CircleHelp, tabs: ['commands', 'discord-faq', 'request-composer', 'features'] },
@@ -192,14 +199,18 @@ const tabLabels: Partial<Record<Section['id'], string>> = {
   'server-setup': 'Templates', 'discord-counters': 'Counters', 'anti-spam': 'Anti-spam', raid: 'Raids', 'anti-nuke': 'Anti-nuke',
   honeypot: 'Honeypot', immunity: 'Protected roles', cases: 'Cases', 'member-actions': 'Member actions', welcome: 'Welcome',
   goodbye: 'Goodbye', 'welcome-dm': 'Welcome DM', 'join-roles': 'Auto roles', 'button-roles': 'Button roles',
-  'reaction-roles': 'Reaction roles', tickets: 'Tickets', 'ticket-insights': 'Analytics', 'custom-commands': 'Custom commands',
+  'reaction-roles': 'Reaction roles', tickets: 'Settings', 'ticket-panels': 'Panels', 'ticket-history': 'History', 'ticket-insights': 'Analytics', 'custom-commands': 'Custom commands',
   autoresponders: 'Autoresponders', embeds: 'Embed editor', 'shop-status': 'Shop status', scheduled: 'Scheduled',
   'sticky-messages': 'Sticky', 'auto-delete': 'Auto delete', starboard: 'Starboard', commands: 'Commands',
   'discord-faq': 'Discord FAQ', 'request-composer': 'Request composer', features: 'Feature library', 'bot-profile': 'Bot profile',
 }
 
 // Thai names for the sidebar, tabs and titles; English stays the source label (and the ?view= ids never change).
-const thaiLabels: Record<string, string> = {"Server": "เซิร์ฟเวอร์","Moderation": "ดูแลความปลอดภัย","Members": "สมาชิก","Community": "ชุมชน","Messages": "ข้อความ","Help": "ช่วยเหลือ","Overview": "ภาพรวม","Setup & permissions": "ตั้งค่าและสิทธิ์","Server setup": "จัดโครงเซิร์ฟเวอร์","Activity log": "บันทึกกิจกรรม","Staff & managers": "ทีมงานและผู้จัดการ","Protection": "การป้องกัน","Cases & actions": "เคสและการลงโทษ","Server logs": "บันทึกเซิร์ฟเวอร์","Welcome & goodbye": "ต้อนรับและอำลา","Roles": "ยศ","Verification": "ยืนยันตัวตน","Invites": "คำเชิญ","Music": "เพลง","Tickets": "ทิกเก็ต","Levels": "เลเวล","Events & polls": "อีเวนต์และโพล","Commands & replies": "คำสั่งและตอบกลับ","Shards": "Shards","Profiles & Facets": "โปรไฟล์และ Facets","Chambers": "Chambers","Prism Club": "Prism Club","Live alerts": "แจ้งเตือนไลฟ์","Announcements": "ประกาศ","Message tools": "เครื่องมือข้อความ","Guides": "คู่มือ","Analytics & insights": "สถิติและข้อมูลเชิงลึก","Bot profile": "โปรไฟล์บอท","Feature library": "คลังฟีเจอร์","Discord channels": "ห้อง Discord","Discord counters": "ตัวนับ Discord","Discord roles": "ยศ Discord","Button roles": "ยศจากปุ่ม","Reactions & roles": "รีแอคชันและยศ","Anti-spam": "กันสแปม","Raid protection": "กันเรด","Member actions": "จัดการสมาชิก","Moderation cases": "เคสการลงโทษ","Protected roles": "ยศที่ได้รับการยกเว้น","Anti-nuke": "กันการทำลายเซิร์ฟเวอร์","Honeypot alerts": "กับดักบอท","Welcome messages": "ข้อความต้อนรับ","Goodbye messages": "ข้อความอำลา","Welcome DMs": "DM ต้อนรับ","Refract · Auto roles": "Refract · ยศอัตโนมัติ","Live alerts & embeds": "แจ้งเตือนไลฟ์และ Embed","Announcement embeds": "Embed ประกาศ","Shop status": "สถานะร้าน","Command guide": "คู่มือคำสั่ง","Request composer": "ตัวช่วยเขียนคำขอ","Discord FAQ": "FAQ ใน Discord","Starboard": "Starboard","Scheduled messages & reminders": "ข้อความตั้งเวลาและการเตือน","Auto delete & slowmode": "ลบอัตโนมัติและ Slowmode","Ticket analytics": "สถิติทิกเก็ต","Light · Levels": "Light · เลเวล","Events": "อีเวนต์","Polls": "โพล","Suggestions": "ข้อเสนอแนะ","Giveaways": "กิฟอะเวย์","Rays · Custom commands": "Rays · คำสั่งกำหนดเอง","Rays · Autoresponders": "Rays · ตอบกลับอัตโนมัติ","Sticky messages": "ข้อความปักหมุด","Summary": "สรุป","Analytics": "สถิติ","Permissions": "สิทธิ์","Channels": "ห้อง","Templates": "เทมเพลต","Counters": "ตัวนับ","Raids": "เรด","Honeypot": "กับดักบอท","Cases": "เคส","Welcome": "ต้อนรับ","Goodbye": "อำลา","Welcome DM": "DM ต้อนรับ","Auto roles": "ยศอัตโนมัติ","Reaction roles": "ยศจากรีแอคชัน","Custom commands": "คำสั่งกำหนดเอง","Autoresponders": "ตอบกลับอัตโนมัติ","Embed editor": "ตัวแก้ Embed","Scheduled": "ตั้งเวลา","Sticky": "ปักหมุด","Auto delete": "ลบอัตโนมัติ","Commands": "คำสั่ง"}
+const thaiLabels: Record<string, string> = {
+  'All settings': 'ตั้งค่าทั้งหมด', 'Ticket settings': 'ตั้งค่าทิกเก็ต', 'Ticket panels': 'แผงเปิดทิกเก็ต',
+  'Ticket history': 'ประวัติทิกเก็ต', 'Auto reaction': 'รีแอคชันอัตโนมัติ',
+  Settings: 'ตั้งค่า', Panels: 'แผงเปิดทิกเก็ต', History: 'ประวัติ',
+"Server": "เซิร์ฟเวอร์","Moderation": "ดูแลความปลอดภัย","Members": "สมาชิก","Community": "ชุมชน","Messages": "ข้อความ","Help": "ช่วยเหลือ","Overview": "ภาพรวม","Setup & permissions": "ตั้งค่าและสิทธิ์","Server setup": "จัดโครงเซิร์ฟเวอร์","Activity log": "บันทึกกิจกรรม","Staff & managers": "ทีมงานและผู้จัดการ","Protection": "การป้องกัน","Cases & actions": "เคสและการลงโทษ","Server logs": "บันทึกเซิร์ฟเวอร์","Welcome & goodbye": "ต้อนรับและอำลา","Roles": "ยศ","Verification": "ยืนยันตัวตน","Invites": "คำเชิญ","Music": "เพลง","Tickets": "ทิกเก็ต","Levels": "เลเวล","Events & polls": "อีเวนต์และโพล","Commands & replies": "คำสั่งและตอบกลับ","Shards": "Shards","Profiles & Facets": "โปรไฟล์และ Facets","Chambers": "Chambers","Prism Club": "Prism Club","Live alerts": "แจ้งเตือนไลฟ์","Announcements": "ประกาศ","Message tools": "เครื่องมือข้อความ","Guides": "คู่มือ","Analytics & insights": "สถิติและข้อมูลเชิงลึก","Bot profile": "โปรไฟล์บอท","Feature library": "คลังฟีเจอร์","Discord channels": "ห้อง Discord","Discord counters": "ตัวนับ Discord","Discord roles": "ยศ Discord","Button roles": "ยศจากปุ่ม","Reactions & roles": "รีแอคชันและยศ","Anti-spam": "กันสแปม","Raid protection": "กันเรด","Member actions": "จัดการสมาชิก","Moderation cases": "เคสการลงโทษ","Protected roles": "ยศที่ได้รับการยกเว้น","Anti-nuke": "กันการทำลายเซิร์ฟเวอร์","Honeypot alerts": "กับดักบอท","Welcome messages": "ข้อความต้อนรับ","Goodbye messages": "ข้อความอำลา","Welcome DMs": "DM ต้อนรับ","Refract · Auto roles": "Refract · ยศอัตโนมัติ","Live alerts & embeds": "แจ้งเตือนไลฟ์และ Embed","Announcement embeds": "Embed ประกาศ","Shop status": "สถานะร้าน","Command guide": "คู่มือคำสั่ง","Request composer": "ตัวช่วยเขียนคำขอ","Discord FAQ": "FAQ ใน Discord","Starboard": "Starboard","Scheduled messages & reminders": "ข้อความตั้งเวลาและการเตือน","Auto delete & slowmode": "ลบอัตโนมัติและ Slowmode","Ticket analytics": "สถิติทิกเก็ต","Light · Levels": "Light · เลเวล","Events": "อีเวนต์","Polls": "โพล","Suggestions": "ข้อเสนอแนะ","Giveaways": "กิฟอะเวย์","Rays · Custom commands": "Rays · คำสั่งกำหนดเอง","Rays · Autoresponders": "Rays · ตอบกลับอัตโนมัติ","Sticky messages": "ข้อความปักหมุด","Summary": "สรุป","Analytics": "สถิติ","Permissions": "สิทธิ์","Channels": "ห้อง","Templates": "เทมเพลต","Counters": "ตัวนับ","Raids": "เรด","Honeypot": "กับดักบอท","Cases": "เคส","Welcome": "ต้อนรับ","Goodbye": "อำลา","Welcome DM": "DM ต้อนรับ","Auto roles": "ยศอัตโนมัติ","Reaction roles": "ยศจากรีแอคชัน","Custom commands": "คำสั่งกำหนดเอง","Autoresponders": "ตอบกลับอัตโนมัติ","Embed editor": "ตัวแก้ Embed","Scheduled": "ตั้งเวลา","Sticky": "ปักหมุด","Auto delete": "ลบอัตโนมัติ","Commands": "คำสั่ง"}
 
 const pageLeads: Record<string, [string, string]> = {"Overview": ["สุขภาพเซิร์ฟเวอร์ สิ่งที่ต้องตั้งค่า และกิจกรรมล่าสุดของ {name}", "Health, setup and recent activity for {name}."],
    "Setup & permissions": ["ตรวจว่าแต่ละโมดูลพร้อมใช้ไหม ยศและสิทธิ์ของ Prism ครบหรือยัง", "Check each module is ready to go live, and that Prism has the roles and permissions it needs."],
@@ -225,7 +236,7 @@ const pageLeads: Record<string, [string, string]> = {"Overview": ["สุขภ�
 
 // Views a Prism Manager role can open (Wave 3 staff management), by staff module.
 const managerViews: Record<string, StaffModule> = {
-  tickets: 'tickets', levels: 'levels', events: 'community', polls: 'community', giveaways: 'community',
+  tickets: 'tickets', 'ticket-panels': 'tickets', 'ticket-history': 'tickets', levels: 'levels', events: 'community', polls: 'community', giveaways: 'community',
   'custom-commands': 'automation', autoresponders: 'automation', cases: 'cases', shards: 'shards', profiles: 'profiles',
   chambers: 'chambers', starboard: 'starboard', scheduled: 'scheduled', 'auto-delete': 'autoDelete',
 }
@@ -244,7 +255,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   const data = await getDashboard(guildId, locale, needsDatabase)
   // Managers see only the modules their role grants; admins see everything.
   const granted = data.managerModules ?? null
-  const visible = (id: string) => !granted || (id in managerViews && granted.includes(managerViews[id]!))
+  const visible = (id: string) => !granted || (id === 'all-settings'
+    ? granted.length > 0
+    : id in managerViews && granted.includes(managerViews[id]!))
   const shownSections = sections.filter(section => visible(section.id))
   const active: Section = visible(requested.id) ? requested : shownSections[0] ?? requested
   const shownPages = pages.map(group => ({ ...group, items: group.items.map(page => ({ ...page, tabs: page.tabs.filter(visible) }))
@@ -255,6 +268,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   const preview = data.mode === 'preview'
   const serverPath = `/dashboard/${guildId}`
   const viewLink = (id: string) => `${serverPath}?view=${id}`
+  const closedTickets = active.id === 'ticket-history' && tab === 'closed'
   const embedSection = selectedGuild && data.viewer && (
     <GuildSection primary id="embeds" title={t('ตัวแก้ Embed', 'Embed editor')} description={t('สร้างข้อความประกาศ บันทึกแบบร่าง และส่งผ่าน Prism ไปยังห้อง Discord ที่คุณเลือก', 'Compose an announcement, save a draft, and send it through Prism to a Discord channel you select.')}>
       {preview ? (
@@ -279,7 +293,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     waitLabel={t('ลองได้ใน {seconds} วินาที', 'Try again in {seconds}s')} loadingLabel={t('กำลังโหลด…', 'Loading…')} />
 
   if (!selectedGuild || !data.viewer) {
-    if (status === 'signed-out' && data.loginUrl) redirect(localizePath(`/login?returnTo=${encodeURIComponent(active.id === 'overview' ? serverPath : viewLink(active.id))}`, locale))
+    if (status === 'signed-out' && data.loginUrl) {
+      const returnTo = active.id === 'overview' ? serverPath : viewLink(active.id)
+      redirect(localizePath(`/login?returnTo=${encodeURIComponent(returnTo + (closedTickets ? '&tab=closed' : ''))}`, locale))
+    }
     return (
       <main id="main-content" tabIndex={-1} className="page"><div className="wrap">
         <div className="crumb"><Link href="/">{t('หน้าแรก', 'Home')}</Link><span>›</span><Link href="/dashboard">{t('แดชบอร์ดแอดมิน', 'Admin dashboard')}</Link></div>
@@ -408,6 +425,16 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
             </p>}
           </div>
         )}
+        {active.id === 'all-settings' && (
+          <SettingsIndex locale={locale} groups={shownPages.map(group => ({
+            label: L(group.title),
+            items: group.items.flatMap(page => page.tabs.flatMap(id => {
+              const section = shownSections.find(item => item.id === id)
+              if (!section || id === 'all-settings') return []
+              return [{ href: viewLink(id), label: L(section.label), keywords: section.label }]
+            })),
+          }))} />
+        )}
         {active.id === 'features' && (
           <GuildSection primary id="features" title="Feature library" description="Find settings, integrations, and planned features for your server.">
             <FeatureLibrary serverPath={serverPath} />
@@ -516,10 +543,17 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <TicketInsightsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
           <Link className="button min-h-11 w-fit" href="/docs/tickets">Read the ticket reporting guide</Link>
         </GuildSection>}
-        {active.id === 'tickets' && <GuildSection primary id="tickets" title="Tickets"
-          description="Members open a private ticket from a panel, staff claim it, and either side closes it. Closed tickets keep a private transcript.">
-          {!preview && <TicketsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
-        </GuildSection>}
+        {(active.id === 'tickets' || active.id === 'ticket-panels' || active.id === 'ticket-history') && (
+          <GuildSection primary id={active.id} title={L(active.label)}
+            description={{
+              tickets: t('เลือกหมวด ยศทีมงาน และการเก็บบทสนทนา', 'Choose a category, a staff role and how transcripts are kept.'),
+              'ticket-panels': t('เผยแพร่ปุ่มเปิดทิกเก็ตในห้อง Discord', 'Publish the button members use to open a ticket in Discord.'),
+              'ticket-history': t('ดูทิกเก็ตที่เปิดหรือปิดแล้ว และอ่านบทสนทนาที่บันทึกไว้', 'Review open and closed tickets and read saved transcripts.'),
+            }[active.id]}>
+            {!preview && <TicketsPanel key={`${selectedGuild.id}:${active.id}:${closedTickets}`} guildId={selectedGuild.id}
+              initialStatus={closedTickets ? 'closed' : 'active'} view={active.id === 'tickets' ? 'settings' : active.id === 'ticket-panels' ? 'panels' : 'history'} />}
+          </GuildSection>
+        )}
         {active.id === 'levels' && <GuildSection primary id="levels" title="Light · Levels"
           description="Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Requires the Member Worker.">
           {!preview && <LevelsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
@@ -549,6 +583,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'chambers' && <GuildSection primary id="chambers" title="Chambers"
           description="Joining the lobby voice channel creates a private voice Chamber for that member. Empty Chambers are removed. Requires the Member Worker.">
           {!preview && <ChambersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'auto-reacts' && <GuildSection primary id={active.id} title={L(active.label)}
+          description={t('ให้ Prism ใส่อีโมจิกับข้อความใหม่ในห้องที่เลือก', 'Let Prism react to new messages in selected channels.')}>
+          {!preview && <AutoReactsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {(active.id === 'starboard' || active.id === 'scheduled' || active.id === 'auto-delete') && <GuildSection primary id={active.id} title={L(active.label)}
           description={{
