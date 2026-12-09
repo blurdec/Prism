@@ -11,9 +11,9 @@
 **9 ธันวาคม 2026 · ภาพเปิดหน้าแรกเล่นครั้งเดียวต่อ session, แก้คำโฆษณาแจ้งเตือนไลฟ์** (push แล้ว `76e5cac` · Production READY · เข้าหน้าแรกซ้ำบน Production แสดง hero ทันที และการ์ดขึ้น "Live alerts")
 - `components/fui/hero.tsx`: ภาพเปิด 3.8 วินาทีเคยเล่นทุกครั้งที่เข้าหน้าแรก ตอนนี้จำใน `sessionStorage` (`prism-boot-seen`) เมื่อเล่นจบหรือกด Skip ครั้งต่อไปใน session เดียวกันแสดง hero ที่เสร็จแล้วทันที · `fui.css` เพิ่ม `.fui.boot-seen` ปิด transition ชั่วคราวให้ไม่มีภาพจางเข้า แล้วเอา class ออกหลังวาดเสร็จ 2 เฟรม
 - หน้าแรก การ์ด "TikTok LIVE alerts · Instant go-live posts" เปลี่ยนเป็น "Live alerts · Post to Discord when you go live on Twitch, YouTube or TikTok" ตรงกับ `lib/product.ts` และ docs (YouTube ตรวจเป็นรอบ, TikTok ต้องมี relay ที่อนุญาต จึงไม่ใช่ "ทันที")
-- Spotify: เจ้าของยืนยันว่าจะใช้แต่ยังไม่ได้เปิดบนเครื่องจริง (`application.yml` ตั้ง `spotify: false`) จึงเอา Spotify ออกจากข้อความเพลงบนหน้าแรกและ `lib/product.ts` แล้ว (commit บน `main` ในเครื่อง ยังไม่ push) · ฝั่งบอทยังอ้าง Spotify ใน `lib/music/commands.ts` (คำอธิบาย `/music play`) และ `apps/voice-worker/src/music-copy.ts` ปล่อยไว้เพราะจะเปิดใช้ · เมื่อเปิด Spotify แล้วให้ใส่กลับในหน้าเว็บ
+- ข้อความเพลงบนเว็บ: เจ้าของให้คง Spotify ไว้ (จะเปิดใช้ ตอนนี้ `application.yml` ยังตั้ง `spotify: false`) และเอา Apple Music ออก แก้ที่หน้าแรกและ `lib/product.ts` แล้ว (commit บน `main` ในเครื่อง ยังไม่ push) · ฝั่งบอทยังอ้าง Apple Music ใน `lib/music/commands.ts` (คำอธิบาย `/music play`) และ `apps/voice-worker/src/music-copy.ts` และ Lavalink ยังเปิด `applemusic: true`
 - ตรวจแล้ว: lint, typecheck ผ่าน · `npm test` 226/226 · build ผ่าน · เปิด localhost เข้าหน้าแรกครั้งแรกเล่นภาพเปิดจนจบ ครั้งที่สองแสดง hero ทันที · เปิด `/dashboard` ตอนล็อกอินบน Production ผ่าน Chrome ของเจ้าของ ไม่มีบัญชีหรือปุ่มเชิญซ้ำแล้ว
-- ขั้นต่อไป: push การแก้ข้อความ Spotify
+- ขั้นต่อไป: push การแก้ข้อความเพลง · เปิด Spotify บน Lavalink จริง
 
 **9 ธันวาคม 2026 · เอาปุ่ม "Add to Discord" ออกจากหัว `/dashboard`** (push แล้ว `d85dc4b` · Production READY · เปิดดูตอนล็อกอินแล้วถูกต้อง)
 - ปัญหา: ปุ่มเชิญที่หัวหน้าซ้ำกับทางเชิญอื่นในหน้าเดียวกัน คือการ์ดเซิร์ฟเวอร์ที่ยังไม่มี Prism ใน server picker (กดแล้วเชิญเข้าเซิร์ฟเวอร์นั้น) และลิงก์ "Missing a server? Invite Prism to Discord" ท้ายหน้า (เจ้าของแจ้ง)
