@@ -56,8 +56,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             ? t('เลือกเซิร์ฟเวอร์เพื่อสร้าง บันทึก หรือส่ง Embed ผ่าน Prism', 'Choose a server to compose, save, or send an embed with Prism.')
             : t('เลือกเซิร์ฟเวอร์ที่มี Prism อยู่แล้วเพื่อเปิดแดชบอร์ด หรือเชิญ Prism เข้าเซิร์ฟเวอร์ที่คุณดูแล', 'Open a server that already has Prism, or invite Prism to another server you manage.')}</p>
         </div>
-        {/* The signed-in account and Sign out live in the nav's account chip; repeating them here doubled them up. */}
-        <a id="invite-bot" className="btn pri" href={inviteUrl}><svg><use href="#i-add" /></svg>{t('เชิญ Prism เข้า Discord', 'Add to Discord')}</a>
+        {/* Account and Sign out live in the nav chip; inviting is offered by the server picker and the note below. */}
       </div>
 
       {invitationFailed && (
