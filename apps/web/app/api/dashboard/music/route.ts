@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   try {
     const control = parseDashboardMusic(auth.changes)
     if (control) {
-      if (!await readMusicEnabled(config, guildId)) return fail(409, 'Music is off in this server. Turn it on above first.')
+      if (!await readMusicEnabled(config, guildId)) return fail(409, 'Music is off in this server. Turn it on in Music settings first.')
       const result = await runDashboardMusic(config, guildId, viewer.id, locale, control)
       if (result.state === 'done') return json({ snapshot: result.snapshot })
       if (result.state === 'unavailable') return fail(503, 'Dashboard music controls need migration 20261205000800 applied first.')

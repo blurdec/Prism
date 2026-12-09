@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize, type Localized } from '@/lib/i18n'
 import { parseEmbedInput, type EmbedInput } from '@/lib/embeds/template'
-import { notificationTemplateLimits } from '@/lib/notifications/template'
+import { notificationTemplateLimits, type NotificationTemplate } from '@/lib/notifications/template'
+import { EmbedJsonPanel } from './embed-json-panel'
 import { EmbedPresets } from './embed-presets'
 import { EmbedPreview } from './embed-preview'
 import { retryGet } from '@/lib/dashboard/retry-get'
@@ -130,6 +131,12 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
     void submit('save')
   }
 
+  function applyTemplate(template: NotificationTemplate) {
+    setDraft(current => ({ ...current, template }))
+    setNotice(null)
+    setMessage(null)
+  }
+
   const fields = [
     { key: 'content', label: t('ข้อความเหนือการ์ด', 'Message above the embed'), rows: 2 },
     { key: 'title', label: t('หัวข้อ Embed', 'Embed title'), rows: 1 },
@@ -161,11 +168,8 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
                 value={draft.channelId} onChange={event => setDraft({ ...draft, channelId: event.target.value })} />
             )}
           </label>
-          <EmbedPresets guildId={guildId} template={draft.template} onApply={template => {
-            setDraft(current => ({ ...current, template }))
-            setNotice(null)
-            setMessage(null)
-          }} />
+          <EmbedPresets guildId={guildId} template={draft.template} onApply={applyTemplate} />
+          <EmbedJsonPanel locale={locale} template={draft.template} onApply={applyTemplate} />
           {fields.map(({ key, label, rows }) => (
             <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">
               {label}

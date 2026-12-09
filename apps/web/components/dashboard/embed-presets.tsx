@@ -1,5 +1,6 @@
 'use client'
 
+import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 import { embedStarters, parsePresetChange, type EmbedPreset } from '@/lib/embeds/presets'
 import type { NotificationTemplate } from '@/lib/notifications/template'
@@ -55,8 +56,8 @@ export function EmbedPresets({ guildId, template, onApply }: {
     } finally { setBusy(false) }
   }
 
-  return <details className="min-w-0 rounded-xl border border-white/10 p-3">
-    <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Panel templates</summary>
+  return <details className="fui-editor-disclosure min-w-0 rounded-lg border border-white/10 px-3 pb-2">
+    <summary>Panel templates<ChevronDown size={16} aria-hidden /></summary>
     <div className="grid min-w-0 gap-3">
       <div className="grid gap-1 text-sm">
         <label htmlFor={id + '-template'}>Template</label>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from '@/components/i18n/link'
 import { playlistLimits, type MusicSnapshot, type Playlist } from '@/lib/music/dashboard'
 import { EmptyState, LoadState, Notice, TextField, errorText, send, useDashboardData, type Result } from './form-kit'
 
@@ -9,7 +10,7 @@ const endpoint = '/api/dashboard/music'
 type Control = 'queue' | 'skip' | 'pause' | 'resume' | 'stop' | 'shuffle' | 'clear'
 const controls: [Control, string][] = [['pause', 'Pause'], ['resume', 'Resume'], ['skip', 'Skip'], ['shuffle', 'Shuffle'], ['clear', 'Clear queue'], ['stop', 'Stop']]
 
-export function MusicControlsPanel({ guildId }: { guildId: string }) {
+export function MusicControlsPanel({ guildId, settingsHref }: { guildId: string; settingsHref: string }) {
   const [reload, setReload] = useState(0)
   const { data, setData, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, reload)
   const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null)
@@ -50,7 +51,7 @@ export function MusicControlsPanel({ guildId }: { guildId: string }) {
   const tracks = draft ? draft.tracks.split('\n').map(line => line.trim()).filter(Boolean) : []
   const off = !data.enabled
   return <div className="grid min-w-0 gap-6">
-    {off && <Notice tone="warn">Music is off. Turn it on above to use the queue controls.</Notice>}
+    {off && <Notice tone="warn">Music is off. Turn it on in <Link href={settingsHref} className="underline">Music settings</Link> to use the queue controls.</Notice>}
     {!data.databaseAvailable && <Notice tone="warn">Queue controls and playlists need migration 20261205000800 applied in Supabase.</Notice>}
     <section className="grid min-w-0 max-w-3xl gap-3" aria-labelledby="music-queue">
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -49,12 +49,13 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
   ] },
   { title: 'Live & announcements', features: [
     { title: 'Live alerts', description: 'Track Twitch, YouTube and TikTok accounts in one place, with custom messages, destinations and delivery status. YouTube accounts can also announce new uploads (not streams or premieres). Send test posts the saved alert once, labelled [TEST], without a live event.', state: 'setup', view: 'notifications' },
-    { title: 'Announcement embeds', description: 'Compose, preview, and post an embed, or reuse custom server templates in the same editor.', state: 'setup', view: 'embeds' },
+    { title: 'Announcement embeds', description: 'Compose and preview a message, reuse server templates, or import and export supported Discord JSON.', state: 'setup', view: 'embeds' },
     { title: 'Shop status', description: 'Rename a channel on a weekly schedule with the shared 10-minute cooldown. Requires the Member Worker.', state: 'setup', view: 'shop-status' },
     { title: 'Scheduled messages & reminders', description: 'Post a message once, daily or weekly, and let members set reminders with /remind. Prism sends what is due every few minutes.', state: 'setup', view: 'scheduled' },
   ] },
   { title: 'Music & server tools', features: [
-    { title: 'Music', description: 'Turn music on, control the live queue (pause, skip, remove, add) and play saved playlists from the dashboard. Playback needs the Lavalink Music Worker.', state: 'setup', view: 'music' },
+    { title: 'Music settings', description: 'Enable playback and choose the Discord role that can control music.', state: 'setup', view: 'music' },
+    { title: 'Live player', description: 'Control the live queue, pause or skip, and play saved playlists. Playback needs the Music Worker.', state: 'setup', view: 'music-player' },
     { title: 'Discord FAQ', description: 'Publish and update a Components V2 panel with common questions and answers.', state: 'setup', view: 'discord-faq' },
     { title: 'Request composer', description: 'Prepare an order, support or payment request to paste into Discord.', state: 'available', view: 'request-composer' },
     { title: 'Command guide', description: 'Find commands, permissions, examples, and availability.', state: 'available', view: 'commands' },

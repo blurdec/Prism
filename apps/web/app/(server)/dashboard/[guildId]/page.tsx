@@ -1,4 +1,4 @@
-import { Fragment, Suspense } from 'react'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { SettingsIndex } from '@/components/dashboard/settings-index'
 import { AutoReactsPanel } from '@/components/dashboard/auto-reacts-panel'
@@ -9,7 +9,7 @@ import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { localize, localizePath } from '@/lib/i18n'
 import { getLocale } from '@/lib/site-locale'
-import { ArrowUpRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, ListFilter, LifeBuoy, ListChecks, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, Smile, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, CalendarDays, ChevronDown, CirclePlay, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, ListFilter, LifeBuoy, ListChecks, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, Smile, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardNotice, FuiAvatar } from '@/components/dashboard/dashboard-shell'
@@ -129,7 +129,8 @@ const groups = [
     { id: 'auto-delete', label: 'Auto delete & slowmode', icon: Timer },
   ] },
   { title: 'Community', items: [
-    { id: 'music', label: 'Music', icon: Headphones },
+    { id: 'music', label: 'Music settings', icon: Headphones },
+    { id: 'music-player', label: 'Live player', icon: CirclePlay },
     { id: 'tickets', label: 'Ticket settings', icon: Ticket },
     { id: 'ticket-panels', label: 'Ticket panels', icon: LifeBuoy },
     { id: 'ticket-history', label: 'Ticket history', icon: ListChecks },
@@ -155,40 +156,51 @@ const sections: Section[] = groups.flatMap(group => [...group.items] as Section[
 // The sidebar: related views share one page and switch with tabs. Every view keeps its own ?view= link.
 const pages: { title: string; items: { label: string; icon: typeof House; tabs: Section['id'][] }[] }[] = [
   { title: 'Server', items: [
-    { label: 'Overview', icon: House, tabs: ['overview', 'analytics'] },
+    { label: 'Overview', icon: House, tabs: ['overview'] },
     { label: 'All settings', icon: ListFilter, tabs: ['all-settings'] },
     { label: 'Setup & permissions', icon: Shield, tabs: ['setup', 'channels', 'roles'] },
-    { label: 'Bot profile', icon: ContactRound, tabs: ['bot-profile'] },
-    { label: 'Server setup', icon: Wand2, tabs: ['server-setup', 'discord-counters'] },
+    { label: 'Server setup', icon: Wand2, tabs: ['server-setup'] },
     { label: 'Activity log', icon: History, tabs: ['activity'] },
     { label: 'Staff & managers', icon: UsersRound, tabs: ['staff'] },
   ] },
+  { title: 'Customization', items: [
+    { label: 'Bot profile', icon: ContactRound, tabs: ['bot-profile'] },
+    { label: 'Embed editor', icon: MessageSquareText, tabs: ['embeds'] },
+  ] },
   { title: 'Moderation', items: [
+    { label: 'Verification', icon: Fingerprint, tabs: ['verification'] },
     { label: 'Protection', icon: ShieldAlert, tabs: ['anti-spam', 'raid', 'anti-nuke', 'honeypot', 'immunity'] },
     { label: 'Cases & actions', icon: Gavel, tabs: ['cases', 'member-actions'] },
     { label: 'Server logs', icon: ScrollText, tabs: ['server-logs'] },
   ] },
-  { title: 'Members', items: [
-    { label: 'Welcome & goodbye', icon: UserPlus, tabs: ['welcome', 'goodbye', 'welcome-dm'] },
-    { label: 'Roles', icon: Tags, tabs: ['join-roles', 'button-roles', 'reaction-roles'] },
-    { label: 'Verification', icon: Fingerprint, tabs: ['verification'] },
-    { label: 'Invites', icon: Route, tabs: ['invite-tracking'] },
+  { title: 'Support', items: [
+    { label: 'Tickets', icon: Ticket, tabs: ['tickets', 'ticket-panels', 'ticket-history', 'ticket-insights'] },
   ] },
   { title: 'Community', items: [
-    { label: 'Music', icon: Headphones, tabs: ['music'] },
-    { label: 'Tickets', icon: Ticket, tabs: ['tickets', 'ticket-panels', 'ticket-history', 'ticket-insights'] },
-    { label: 'Levels', icon: TrendingUp, tabs: ['levels'] },
-    { label: 'Events & polls', icon: CalendarDays, tabs: ['events', 'polls', 'suggestions', 'giveaways'] },
-    { label: 'Commands & replies', icon: Zap, tabs: ['custom-commands', 'autoresponders'] },
+    { label: 'Roles', icon: Tags, tabs: ['join-roles', 'button-roles', 'reaction-roles'] },
+    { label: 'Chambers', icon: DoorClosed, tabs: ['chambers'] },
+    { label: 'Starboard', icon: Star, tabs: ['starboard'] },
     { label: 'Shards', icon: Gem, tabs: ['shards'] },
     { label: 'Profiles & Facets', icon: BadgeCheck, tabs: ['profiles'] },
-    { label: 'Chambers', icon: DoorClosed, tabs: ['chambers'] },
     { label: 'Prism Club', icon: Crown, tabs: ['club'] },
   ] },
+  { title: 'Growth', items: [
+    { label: 'Analytics & insights', icon: ChartNoAxesCombined, tabs: ['analytics', 'discord-counters'] },
+    { label: 'Invites', icon: Route, tabs: ['invite-tracking'] },
+    { label: 'Levels', icon: TrendingUp, tabs: ['levels'] },
+  ] },
   { title: 'Messages', items: [
+    { label: 'Welcome & goodbye', icon: UserPlus, tabs: ['welcome', 'goodbye', 'welcome-dm'] },
     { label: 'Live alerts', icon: Radio, tabs: ['notifications'] },
-    { label: 'Announcements', icon: MessageSquareText, tabs: ['embeds', 'shop-status'] },
-    { label: 'Message tools', icon: Clock, tabs: ['scheduled', 'sticky-messages', 'auto-reacts', 'auto-delete', 'starboard'] },
+    { label: 'Commands & replies', icon: Zap, tabs: ['custom-commands', 'autoresponders'] },
+    { label: 'Message tools', icon: Clock, tabs: ['scheduled', 'sticky-messages', 'auto-reacts', 'auto-delete'] },
+    { label: 'Shop status', icon: Store, tabs: ['shop-status'] },
+  ] },
+  { title: 'Engagement', items: [
+    { label: 'Events & polls', icon: CalendarDays, tabs: ['events', 'polls', 'suggestions', 'giveaways'] },
+  ] },
+  { title: 'Voice & audio', items: [
+    { label: 'Music', icon: Headphones, tabs: ['music-player', 'music'] },
   ] },
   { title: 'Help', items: [
     { label: 'Guides', icon: CircleHelp, tabs: ['commands', 'discord-faq', 'request-composer', 'features'] },
@@ -208,6 +220,8 @@ const tabLabels: Partial<Record<Section['id'], string>> = {
 
 // Thai names for the sidebar, tabs and titles; English stays the source label (and the ?view= ids never change).
 const thaiLabels: Record<string, string> = {
+  Customization: 'ปรับแต่ง', Support: 'ซัพพอร์ต', Growth: 'การเติบโต', Engagement: 'กิจกรรม',
+  'Voice & audio': 'เสียงและเพลง', 'Music settings': 'ตั้งค่าเพลง', 'Live player': 'ห้องเพลง',
   'All settings': 'ตั้งค่าทั้งหมด', 'Ticket settings': 'ตั้งค่าทิกเก็ต', 'Ticket panels': 'แผงเปิดทิกเก็ต',
   'Ticket history': 'ประวัติทิกเก็ต', 'Auto reaction': 'รีแอคชันอัตโนมัติ',
   Settings: 'ตั้งค่า', Panels: 'แผงเปิดทิกเก็ต', History: 'ประวัติ',
@@ -232,7 +246,7 @@ const pageLeads: Record<string, [string, string]> = {"Overview": ["สุขภ�
    "Commands & replies": ["สร้างคำสั่งของเซิร์ฟเวอร์เอง และตอบกลับเมื่อเจอคำที่กำหนด", "Make your own commands, and reply automatically to chosen words."],
    "Live alerts": ["โพสต์ทันทีเมื่อ Twitch, YouTube หรือ TikTok เริ่มไลฟ์", "Post the moment a Twitch, YouTube or TikTok stream goes live."],
    "Announcements": ["เขียน Embed ประกาศ บันทึกแบบร่าง และส่งเข้าห้องที่เลือก", "Write announcement embeds, save drafts and send them to a channel."],
-   "Message tools": ["ตั้งเวลาส่ง ปักหมุด ลบอัตโนมัติ และ Starboard", "Scheduled posts, sticky messages, auto delete and the starboard."],
+   "Message tools": ["ตั้งเวลาส่ง ปักหมุด รีแอคชัน และลบอัตโนมัติ", "Scheduled posts, sticky messages, auto reactions and auto delete."],
    "Guides": ["คำสั่งทั้งหมด คำถามที่พบบ่อย และคลังฟีเจอร์", "Every command, common questions and the feature library."]}
 
 // Views a Prism Manager role can open (Wave 3 staff management), by staff module.
@@ -346,15 +360,15 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         <div className="swwrap">{serverSwitch('sws')}</div>
         <nav className="sg" aria-label={t('ส่วนของแดชบอร์ด', 'Dashboard sections')}>
           {shownPages.map(group => (
-            <Fragment key={group.title}>
-              <h4>{L(group.title)}</h4>
+            <details key={group === activeGroup ? group.title + active.id : group.title} className="fui-nav-group" open={group === activeGroup || group.title === 'Server'}>
+              <summary>{L(group.title)}<ChevronDown size={14} aria-hidden /></summary>
               {group.items.map(({ label, icon: Icon, tabs: pageTabs }) => {
                 const on = pageTabs.includes(active.id)
                 return <Link key={label} href={viewLink(pageTabs[0]!)} prefetch={false} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
                   <Icon strokeWidth={1.6} aria-hidden />{L(label)}
                 </Link>
               })}
-            </Fragment>
+            </details>
           ))}
         </nav>
         {!preview && <div className="sft">
@@ -614,12 +628,14 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           description="Keep an important message near the bottom of an active Discord channel.">
           {!preview && <StickyEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
+        {active.id === 'music-player' && <GuildSection primary id={active.id} title={L(active.label)}
+          description={t('ดูเพลงที่กำลังเล่น จัดคิว และเปิดเพลย์ลิสต์ในห้องเสียง', 'Check what is playing, manage the queue and play saved playlists in voice.')}>
+          {!preview && <MusicControlsPanel key={selectedGuild.id} guildId={selectedGuild.id} settingsHref={viewLink('music')} />}
+        </GuildSection>}
         {active.id === 'music' && (
           settings ? <GuildSection primary id={active.id} title={L(active.label)}
-            description="Turn music on or off, control the live queue and keep saved playlists. Voice playback requires the Music Worker.">
+            description={t('เปิดหรือปิดเพลงและตั้งค่ายศที่ควบคุมเพลงได้', 'Turn music on or off and choose who can control playback.')}>
             <GuildSettings key={selectedGuild.id + ':music'} guildId={selectedGuild.id} settings={settings} feature="music" preview={preview} />
-            {/* Keyed on the saved switch: turning music on above refreshes the page, and the queue reloads with it. */}
-            {!preview && <MusicControlsPanel key={`${selectedGuild.id}:music-controls:${settings.musicEnabled}`} guildId={selectedGuild.id} />}
             <Link className="button" href="/docs/music">Read the setup guide</Link>
           </GuildSection> : <DashboardNotice title={L(active.label)}><p>Prism hasn’t loaded settings for this server yet.</p>
             <Link href="/docs/music" className="mt-3 inline-block text-indigo-200 underline">Check setup and availability</Link>

@@ -643,3 +643,34 @@ html.fui-booting{overflow:hidden}
 @media(max-width:700px){.fui .right .fui-mbtn{display:grid}.fui .right .fui-sbtn{display:none}.fui nav.top .logo .lt{height:32px}.fui nav.top .right .btn.pri{padding:0 14px}}
 @media(max-width:360px){.fui nav.top .wrap{gap:12px}.fui nav.top .logo .lt{height:28px}.fui nav.top .right .btn.pri{padding:0 12px}.fui nav.top .right .btn.pri:not(.fui-dash) svg{display:none}}
 @media(max-width:700px){.fui nav.top .right .btn.pri.fui-dash{width:44px;padding:0;gap:0;font-size:0}.fui nav.top .right .fui-dash svg{width:18px;height:18px}}
+
+.fui .fui-nav-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 8px;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+}
+.fui .fui-nav-group > summary::-webkit-details-marker { display: none; }
+.fui .fui-nav-group > summary:hover { color: var(--ink); background: #ffffff08; }
+.fui .fui-nav-group > summary:focus-visible { outline: 2px solid var(--cy); outline-offset: -2px; }
+.fui .fui-nav-group[open] > summary svg { transform: rotate(180deg); }
+.fui .fui-nav-group + .fui-nav-group { margin-top: 4px; }
+
+.fui .fui-editor-disclosure > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.fui .fui-editor-disclosure > summary:focus-visible { outline: 2px solid var(--cy); outline-offset: -2px; }
+.fui .fui-editor-disclosure[open] > summary svg { transform: rotate(180deg); }
+.fui .fui-editor-disclosure p { margin: 0; max-width: none; }

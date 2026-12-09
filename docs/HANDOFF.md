@@ -4,6 +4,29 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+<a id="dashboard-references-2026-12-09"></a>
+
+## 9 ธันวาคม 2026 · เทียบและจัดเมนูแดชบอร์ดทั้งชุด
+
+เปิด Blockd, Koya และ Milin หลังล็อกอินแบบอ่านอย่างเดียว Stain Studio ค้างระหว่างโหลด จึงเทียบจาก [ตัวสร้าง Embed สาธารณะของ Stain](https://stain.app/embeds/builder) แดชบอร์ด Prism ใช้การจัดหมวดตามงานและหน้าตาของ Prism เอง
+
+| หมวดอ้างอิงใน Blockd | ทางเข้าของ Prism และช่องว่าง |
+| --- | --- |
+| Overview, All Settings, Audit Logs, Profile Bot | Overview, All settings, Activity log, Bot profile หน้ารวมค้นหน้าได้ สวิตช์รายโมดูลและ Discord audit feed ในหน้ารวมยังค้าง |
+| Custom Panel, Embed Builder | ปรับแต่ง → Embed editor ใช้เทมเพลตเดิมและ JSON ใหม่ ยังจำกัดที่ข้อความและ Embed พื้นฐานหนึ่งรายการ การแก้ system panel จากจุดเดียวและ Components V2 ยังแยกเป็นงานต่อ |
+| Verification, AutoMod, Honeypot, Secure Protection, Moderation | ป้องกัน → Verification, Protection และ Cases & actions เทียบได้ในระดับงาน การตั้งค่ารายตัวกรองยังต่างกัน |
+| Shop Status, Check Slip, PlusOne, Auto Reply, Notification | ข้อความ → Shop status, Commands & replies, Live alerts มีฟังก์ชันที่ซ้อนกันบางส่วน Check Slip และ PlusOne เปิดได้เฉพาะหน้าล็อก Premium ของ Blockd และยังไม่มีใน Prism |
+| Ticket Panels, Settings, History, Analytics | ซัพพอร์ต → Tickets มีทั้งสี่แท็บ Prism ใช้การตั้งค่าแผงเดิมและประวัติตามสิทธิ์ หลายประเภทต่อแผงและฟอร์ม intake ก่อนเปิดทิกเก็ตยังต่างกัน |
+| Roles, Starboard, Birthdays, Temp Voice | ชุมชน → Roles, Starboard และ Chambers ระบบวันเกิดยังค้าง ส่วน Chambers มีห้องสร้างอัตโนมัติและวิธีจัดการของ Prism เอง |
+| Invite Tracking, Levels & EXP, Server Statistics | การเติบโต → Invites, Levels, Analytics & insights และ Counters ข้อมูลจริงขึ้นกับสิทธิ์และ Worker ของแต่ละเซิร์ฟเวอร์ |
+| Welcome & Leave, Auto Responder, FAQ, Sticky Messages, Auto Sending, Auto Reaction | ข้อความ → Welcome & goodbye, Commands & replies และ Message tools ส่วน Discord FAQ อยู่ใน Guides และใช้วิธีเผยแพร่แผงของ Prism |
+| Giveaways, Events, Polls & Suggestions, Announcements | กิจกรรม → Events & polls และปรับแต่ง → Embed editor |
+| Documentation | ช่วยเหลือ → Guides และ Feature library |
+
+- Koya มีรายการข้อความ ตัวสร้าง และเทมเพลตแยกจากกัน Prism คงเทมเพลตใน Embed editor รอบนี้เพิ่มนำเข้า/ส่งออก JSON เท่านั้น ยังรองรับเฉพาะข้อความ หัวข้อ รายละเอียด และสี นำเข้าจะไม่เปลี่ยนห้องและไม่ส่งข้อความ
+- Milin แยกหน้าควบคุมคิวและหน้าตั้งค่า Prism เพิ่ม `?view=music-player` สำหรับ Live queue / Saved playlists ส่วน `?view=music` ยังเปิด Music settings ได้ ต้องใช้ Music Worker จริงเพื่อยืนยันการเล่นเสียง
+- ตรวจเส้นทางเดิมทุกหน้าในเมนูและคลังฟีเจอร์ เปิดเมนูบนมือถือ นำเข้า JSON ที่ถูกและผิด คัดลอกกลับ บันทึกร่างแล้วรีโหลด สลับแท็บเพลง และบันทึกเพลย์ลิสต์ให้คงอยู่หลังรีโหลดด้วย PostgreSQL และ Discord จำลอง งานถัดไปสำหรับความเทียบเท่าคือเลือกโมดูลที่ยังขาดตามตารางและตรวจการทำงานจริงทีละระบบ
+
 <a id="bot-profile-style-2026-12-09"></a>
 
 ## 9 ธันวาคม 2026 · รูปแบบชื่อบนหน้า Bot profile

@@ -16,4 +16,9 @@ test('Dashboard menu IDs and labels and Feature Library destinations are unique'
   assert.equal(new Set(destinations).size, destinations.length)
   assert.equal(new Set(cards.map(card => card.title.toLowerCase())).size, cards.length)
   assert.deepEqual(new Set(active.flatMap(card => card.view ? [card.view] : [])), ids)
+  const sidebar = [...source.matchAll(/tabs: \[([^\]]+)\]/g)].flatMap(match =>
+    [...match[1]!.matchAll(/'([a-z-]+)'/g)].map(view => view[1]!),
+  )
+  assert.equal(new Set(sidebar).size, sidebar.length)
+  assert.deepEqual(new Set(sidebar), ids)
 })
