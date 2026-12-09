@@ -1,11 +1,11 @@
 'use client'
 
 import { Search, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Link from '@/components/i18n/link'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { localize } from '@/lib/i18n'
-import { dashboardFeatureGroups } from './feature-library-data'
+import { useSettingsShortcut } from './use-settings-shortcut'
 
 type Result = { label: string; view: string; keywords?: string }
 
@@ -17,29 +17,14 @@ export function DashboardSearch({ serverPath, sections }: { serverPath: string; 
   const trigger = useRef<HTMLButtonElement>(null)
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
-  const modules = dashboardFeatureGroups.flatMap(group => group.features)
-  const matches = sections.filter(section => {
-    const labels = modules.filter(item => item.view === section.view).map(item => item.title).join(' ')
-    return `${section.label} ${section.keywords ?? ''} ${labels}`.toLowerCase().includes(term)
-  })
+  const matches = sections.filter(section => `${section.label} ${section.keywords ?? ''}`.toLowerCase().includes(term))
 
-  function open() {
+  const open = useCallback(() => {
     if (!dialog.current || dialog.current.open) return
     dialog.current.showModal()
     input.current?.focus()
-  }
-
-  useEffect(() => {
-    function shortcut(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
-      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return
-      if (document.querySelector('dialog[open]')) return
-      event.preventDefault()
-      open()
-    }
-    document.addEventListener('keydown', shortcut)
-    return () => document.removeEventListener('keydown', shortcut)
   }, [])
+  useSettingsShortcut(open)
 
   return (
     <>

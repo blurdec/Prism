@@ -22,6 +22,7 @@ import type { ActivityQuery } from '@/lib/dashboard/activity-filters'
 import { ClubComparison, GuildSection } from '@/components/dashboard/guild-details'
 import { EmbedEditor } from '@/components/dashboard/embed-editor'
 import { FeatureLibrary } from '@/components/dashboard/feature-library'
+import { dashboardFeatureGroups } from '@/components/dashboard/feature-library-data'
 import { GuildSettings } from '@/components/dashboard/guild-settings'
 import { NotificationEditor } from '@/components/dashboard/notification-editor'
 import { ButtonRoleEditor } from '@/components/dashboard/button-role-editor'
@@ -152,6 +153,9 @@ const groups = [
 
 type Section = (typeof groups)[number]['items'][number]
 const sections: Section[] = groups.flatMap(group => [...group.items] as Section[])
+const featureTitles = new Map(dashboardFeatureGroups.flatMap(group =>
+  group.features.flatMap(feature => feature.view ? [[feature.view, feature.title] as const] : []),
+))
 
 // The sidebar: related views share one page and switch with tabs. Every view keeps its own ?view= link.
 const pages: { title: string; items: { label: string; icon: typeof House; tabs: Section['id'][] }[] }[] = [
@@ -227,28 +231,6 @@ const thaiLabels: Record<string, string> = {
   Settings: 'ตั้งค่า', Panels: 'แผงเปิดทิกเก็ต', History: 'ประวัติ',
 "Server": "เซิร์ฟเวอร์","Moderation": "ดูแลความปลอดภัย","Members": "สมาชิก","Community": "ชุมชน","Messages": "ข้อความ","Help": "ช่วยเหลือ","Overview": "ภาพรวม","Setup & permissions": "ตั้งค่าและสิทธิ์","Server setup": "จัดโครงเซิร์ฟเวอร์","Activity log": "บันทึกกิจกรรม","Staff & managers": "ทีมงานและผู้จัดการ","Protection": "การป้องกัน","Cases & actions": "เคสและการลงโทษ","Server logs": "บันทึกเซิร์ฟเวอร์","Welcome & goodbye": "ต้อนรับและอำลา","Roles": "ยศ","Verification": "ยืนยันตัวตน","Invites": "คำเชิญ","Music": "เพลง","Tickets": "ทิกเก็ต","Levels": "เลเวล","Events & polls": "อีเวนต์และโพล","Commands & replies": "คำสั่งและตอบกลับ","Shards": "Shards","Profiles & Facets": "โปรไฟล์และ Facets","Chambers": "Chambers","Prism Club": "Prism Club","Live alerts": "แจ้งเตือนไลฟ์","Announcements": "ประกาศ","Message tools": "เครื่องมือข้อความ","Guides": "คู่มือ","Analytics & insights": "สถิติและข้อมูลเชิงลึก","Bot profile": "โปรไฟล์บอท","Feature library": "คลังฟีเจอร์","Discord channels": "ห้อง Discord","Discord counters": "ตัวนับ Discord","Discord roles": "ยศ Discord","Button roles": "ยศจากปุ่ม","Reactions & roles": "รีแอคชันและยศ","Anti-spam": "กันสแปม","Raid protection": "กันเรด","Member actions": "จัดการสมาชิก","Moderation cases": "เคสการลงโทษ","Protected roles": "ยศที่ได้รับการยกเว้น","Anti-nuke": "กันการทำลายเซิร์ฟเวอร์","Honeypot alerts": "กับดักบอท","Welcome messages": "ข้อความต้อนรับ","Goodbye messages": "ข้อความอำลา","Welcome DMs": "DM ต้อนรับ","Refract · Auto roles": "Refract · ยศอัตโนมัติ","Live alerts & embeds": "แจ้งเตือนไลฟ์และ Embed","Announcement embeds": "Embed ประกาศ","Shop status": "สถานะร้าน","Command guide": "คู่มือคำสั่ง","Request composer": "ตัวช่วยเขียนคำขอ","Discord FAQ": "FAQ ใน Discord","Starboard": "Starboard","Scheduled messages & reminders": "ข้อความตั้งเวลาและการเตือน","Auto delete & slowmode": "ลบอัตโนมัติและ Slowmode","Ticket analytics": "สถิติทิกเก็ต","Light · Levels": "Light · เลเวล","Events": "อีเวนต์","Polls": "โพล","Suggestions": "ข้อเสนอแนะ","Giveaways": "กิฟอะเวย์","Rays · Custom commands": "Rays · คำสั่งกำหนดเอง","Rays · Autoresponders": "Rays · ตอบกลับอัตโนมัติ","Sticky messages": "ข้อความปักหมุด","Summary": "สรุป","Analytics": "สถิติ","Permissions": "สิทธิ์","Channels": "ห้อง","Templates": "เทมเพลต","Counters": "ตัวนับ","Raids": "เรด","Honeypot": "กับดักบอท","Cases": "เคส","Welcome": "ต้อนรับ","Goodbye": "อำลา","Welcome DM": "DM ต้อนรับ","Auto roles": "ยศอัตโนมัติ","Reaction roles": "ยศจากรีแอคชัน","Custom commands": "คำสั่งกำหนดเอง","Autoresponders": "ตอบกลับอัตโนมัติ","Embed editor": "ตัวแก้ Embed","Scheduled": "ตั้งเวลา","Sticky": "ปักหมุด","Auto delete": "ลบอัตโนมัติ","Commands": "คำสั่ง"}
 
-const pageLeads: Record<string, [string, string]> = {"Overview": ["สุขภาพเซิร์ฟเวอร์ สิ่งที่ต้องตั้งค่า และกิจกรรมล่าสุดของ {name}", "Health, setup and recent activity for {name}."],
-   "Setup & permissions": ["ตรวจว่าแต่ละโมดูลพร้อมใช้ไหม ยศและสิทธิ์ของ Prism ครบหรือยัง", "Check each module is ready to go live, and that Prism has the roles and permissions it needs."],
-   "Server setup": ["สร้างหมวด ห้อง และยศจากเทมเพลต ดูตัวอย่างก่อนยืนยันทุกครั้ง", "Build categories, channels and roles from a template, with a preview before anything changes."],
-   "Activity log": ["ทุกการเปลี่ยนแปลงที่ Prism บันทึกไว้ในเซิร์ฟเวอร์นี้", "Every change Prism has recorded in this server."],
-   "Staff & managers": ["ให้ทีมงานจัดการบางโมดูลได้โดยไม่ต้องเป็นแอดมิน", "Let staff run chosen modules without making them admins."],
-   "Protection": ["กันสแปม เรด และการทำลายเซิร์ฟเวอร์ก่อนเกิดขึ้น", "Stop spam, raids and destructive changes before they land."],
-   "Cases & actions": ["ลงโทษสมาชิกและดูประวัติเคสทั้งหมดในที่เดียว", "Act on members and review every case in one place."],
-   "Server logs": ["เลือกเหตุการณ์ที่จะบันทึกและห้องที่จะส่งไป", "Choose which events to log and where they go."],
-   "Welcome & goodbye": ["ทักทายสมาชิกใหม่และบอกลาคนที่ออกไป ในห้องหรือทาง DM", "Greet new members and see off leavers, in a channel or by DM."],
-   "Roles": ["แจกยศอัตโนมัติ หรือให้สมาชิกเลือกเองจากปุ่มและรีแอคชัน", "Hand out roles automatically, or let members pick them with buttons and reactions."],
-   "Verification": ["ให้สมาชิกกดยอมรับกฎก่อนได้ยศและเห็นห้องทั้งหมด", "Members accept the rules before they get a role and see the rest of the server."],
-   "Invites": ["ดูว่าใครชวนใครเข้ามา และลิงก์ไหนถูกใช้มากที่สุด", "See who invited whom, and which links get used."],
-   "Music": ["ตั้งค่าเพลงในห้องเสียงและควบคุมคิวที่กำลังเล่น", "Set up voice music and control what’s playing."],
-   "Tickets": ["ทิกเก็ตช่วยเหลือ ทีมที่ดูแล และสถิติการตอบกลับ", "Support tickets, who handles them, and how fast they get answered."],
-   "Levels": ["XP จากการคุย และยศที่ได้เมื่อเลเวลอัป", "XP from chatting, and the roles members earn as they level up."],
-   "Events & polls": ["จัดอีเวนต์ โพล ข้อเสนอแนะ และกิฟอะเวย์", "Run events, polls, suggestions and giveaways."],
-   "Commands & replies": ["สร้างคำสั่งของเซิร์ฟเวอร์เอง และตอบกลับเมื่อเจอคำที่กำหนด", "Make your own commands, and reply automatically to chosen words."],
-   "Live alerts": ["โพสต์ทันทีเมื่อ Twitch, YouTube หรือ TikTok เริ่มไลฟ์", "Post the moment a Twitch, YouTube or TikTok stream goes live."],
-   "Announcements": ["เขียน Embed ประกาศ บันทึกแบบร่าง และส่งเข้าห้องที่เลือก", "Write announcement embeds, save drafts and send them to a channel."],
-   "Message tools": ["ตั้งเวลาส่ง ปักหมุด รีแอคชัน และลบอัตโนมัติ", "Scheduled posts, sticky messages, auto reactions and auto delete."],
-   "Guides": ["คำสั่งทั้งหมด คำถามที่พบบ่อย และคลังฟีเจอร์", "Every command, common questions and the feature library."]}
-
 // Views a Prism Manager role can open (Wave 3 staff management), by staff module.
 const managerViews: Record<string, StaffModule> = {
   tickets: 'tickets', 'ticket-panels': 'tickets', 'ticket-history': 'tickets', levels: 'levels', events: 'community', polls: 'community', giveaways: 'community',
@@ -274,6 +256,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
     ? granted.length > 0
     : id in managerViews && granted.includes(managerViews[id]!))
   const shownSections = sections.filter(section => visible(section.id))
+  const searchSections = shownSections.map(({ id, label }) => ({
+    view: id, label: L(label), keywords: `${label} ${featureTitles.get(id) ?? ''}`,
+  }))
   const active: Section = visible(requested.id) ? requested : shownSections[0] ?? requested
   const shownPages = pages.map(group => ({ ...group, items: group.items.map(page => ({ ...page, tabs: page.tabs.filter(visible) }))
     .filter(page => page.tabs.length) })).filter(group => group.items.length)
@@ -344,9 +329,6 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       id, href: viewLink(id), label: L(tabLabels[id] ?? sections.find(section => section.id === id)?.label ?? id),
     }))} />
   )
-  const leadCopy = active.id === 'analytics' ? ['จำนวนจาก Discord การเติบโตของสมาชิก และกิจกรรม Prism ใน 7 วันล่าสุด', 'Discord counts, member growth and Prism activity over the last 7 days.'] as const
-    : activePage && pageLeads[activePage.label]
-  const lead = leadCopy ? t(leadCopy[0], leadCopy[1]).replace('{name}', selectedGuild.name) : null
 
   return (
     <div className="app">
@@ -383,21 +365,20 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
       </aside>
       <div className="scrim" id="scrim" />
       <div className="main">
-        <div className="bar2">
+        <div className={preview ? "bar2" : "bar2 fui-mobile-server-bar"}>
           <button className="ib burger" type="button" id="sopen" aria-label={t('เปิดเมนู', 'Open menu')} aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
           {serverSwitch('swb')}
-          <span className="sp" />
-          {preview ? <span className="chip mu live"><i />{t('ตัวอย่าง · ข้อมูลจำลอง', 'Preview · sample data')}</span>
-            : status === 'error' ? <span className="chip bad live"><i />{t('เชื่อมต่อขัดข้อง', 'Connection issue')}</span>
-            : <span className="chip ok live"><i />{t('Prism ออนไลน์', 'Prism online')}</span>}
+          {preview && <span className="chip mu live">{t('ข้อมูลตัวอย่าง', 'Sample data')}</span>}
         </div>
       <main id="main-content" tabIndex={-1} className="content">
-        <div className="ttl">
-          <p className="eb">{activeGroup && L(activeGroup.title)}</p>
-          <h1>{L(activePage?.label ?? active.label)}</h1>
-          {lead ? <p className="ds">{lead}</p> : <div className="fui-ttl-gap" />}
-          <DashboardSearch serverPath={serverPath} sections={shownSections.map(({ id, label }) => ({ view: id, label: L(label), keywords: label }))} />
-        </div>
+        <header className="ttl fui-dashboard-title">
+          <div className="min-w-0">
+            {activeGroup && <p className="eb">{L(activeGroup.title)}</p>}
+            <h1>{L(activePage?.label ?? active.label)}</h1>
+          </div>
+          {active.id !== 'all-settings' && <DashboardSearch serverPath={serverPath}
+            sections={searchSections} />}
+        </header>
         {tabs}
         {status === 'error' && <p className="mb-4 rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-100" role="alert">
           {data.error || t('การเชื่อมต่อขัดข้องชั่วคราว', 'The connection is temporarily unavailable.')}{' '}
@@ -444,9 +425,9 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           <SettingsIndex locale={locale} groups={shownPages.map(group => ({
             label: L(group.title),
             items: group.items.flatMap(page => page.tabs.flatMap(id => {
-              const section = shownSections.find(item => item.id === id)
+              const section = searchSections.find(item => item.view === id)
               if (!section || id === 'all-settings') return []
-              return [{ href: viewLink(id), label: L(section.label), keywords: section.label }]
+              return [{ href: viewLink(id), label: section.label, keywords: section.keywords }]
             })),
           }))} />
         )}
@@ -621,7 +602,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <AntiNukePanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'bot-profile' && <GuildSection primary id={active.id} title={L(active.label)}
-          description={t('เลือกชื่อ สี ฟอนต์ เอฟเฟกต์ คำแนะนำตัว และรูปโปรไฟล์ของ Prism ในเซิร์ฟเวอร์นี้', 'Set Prism’s name, colors, font, effect, bio and profile images in this server.')}>
+          description={t('การเปลี่ยนแปลงมีผลเฉพาะเซิร์ฟเวอร์นี้', 'Changes apply to this server.')}>
           {!preview && <BotProfileEditor key={selectedGuild.id} guildId={selectedGuild.id} locale={locale} />}
         </GuildSection>}
         {active.id === 'sticky-messages' && <GuildSection primary id={active.id} title={L(active.label)}

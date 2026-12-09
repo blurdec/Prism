@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import { localize, type Locale } from '@/lib/i18n'
 import styles from './dashboard.module.css'
+import { useSettingsShortcut } from './use-settings-shortcut'
 
 type SettingsGroup = {
   label: string
@@ -13,6 +14,9 @@ type SettingsGroup = {
 
 export function SettingsIndex({ groups, locale }: { groups: SettingsGroup[]; locale: Locale }) {
   const [query, setQuery] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const focusSearch = useCallback(() => input.current?.focus(), [])
+  useSettingsShortcut(focusSearch)
   const [category, setCategory] = useState('')
   const t = (th: string, en: string) => localize(locale, th, en)
   const search = query.trim().toLocaleLowerCase()
@@ -32,7 +36,7 @@ export function SettingsIndex({ groups, locale }: { groups: SettingsGroup[]; loc
       <div className={styles.featureFilters}>
         <label className="grid min-w-0 gap-1.5 text-sm font-medium">
           {t('ค้นหาการตั้งค่า', 'Search settings')}
-          <input type="search" className="field min-h-11 w-full" value={query} onChange={event => setQuery(event.target.value)} />
+          <input ref={input} type="search" aria-keyshortcuts="Control+K Meta+K" className="field min-h-11 w-full" value={query} onChange={event => setQuery(event.target.value)} />
         </label>
         <label className="grid min-w-0 gap-1.5 text-sm font-medium">
           {t('หมวดหมู่', 'Category')}
@@ -49,13 +53,13 @@ export function SettingsIndex({ groups, locale }: { groups: SettingsGroup[]; loc
         : t(`พบ ${count} หน้า`, count === 1 ? '1 page' : `${count} pages`)}</p>
       {results.map(group => (
         <section key={group.label} className="space-y-2">
-          <h2 className="text-base font-semibold">{group.label}</h2>
+          <h2 className="fui-settings-heading">{group.label}</h2>
           <ul className={styles.featureGrid}>
             {group.items.map(item => (
               <li key={item.href}>
-                <Link href={item.href} className="button flex min-h-11 w-full justify-between gap-2" prefetch={false}>
+                <Link href={item.href} className="fui-setting-link" prefetch={false}>
                   {item.label}
-                  <ArrowUpRight size={15} aria-hidden />
+                  <ChevronRight size={16} aria-hidden />
                 </Link>
               </li>
             ))}

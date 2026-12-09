@@ -132,7 +132,6 @@ export function BotProfileEditor({ guildId, locale }: { guildId: string; locale:
   if (!profile && !error) return <p className="muted text-sm" role="status">Loading Prism’s profile from Discord…</p>
   const previewName = nick.trim() || 'Prism'
   return <div className="grid gap-4">
-    <p className="muted max-w-3xl text-sm leading-relaxed">These settings change how Prism appears in this server only. Its global name, avatar and bio stay the same everywhere else.</p>
     {error && <div className="grid gap-2">
       <p role="alert" className="text-sm text-red-300">{error}</p>
       <button type="button" className="button min-h-11 w-fit" onClick={() => { setError(''); setRetry(value => value + 1) }}>Reload profile</button>
@@ -158,8 +157,10 @@ export function BotProfileEditor({ guildId, locale }: { guildId: string; locale:
               <textarea id="bot-bio" className="field w-full resize-y" rows={3} value={bio} onChange={event => setBio(event.target.value)} maxLength={190}
                 placeholder="e.g. Music, live alerts and cards for our community. Type /help to start." aria-describedby="bot-bio-hint" />
               <span id="bot-bio-hint" className="muted text-xs leading-relaxed">{profile.bio === null
-                ? 'Discord doesn’t send back the bio that is already set, so this box starts empty even when a bio exists. Type a new bio to replace it, or use Clear bio.'
-                : 'Up to 190 characters.'}</span>
+                ? t('Discord ไม่แสดงคำแนะนำตัวเดิม พิมพ์ใหม่เพื่อแทนที่หรือล้างค่า', 'Discord hides the current bio. Enter a replacement or clear it.')
+                : t('เว้นว่างเพื่อใช้ค่าเริ่มต้น', 'Leave blank to use the default bio.')}
+                <span className="sr-only"> {t('สูงสุด 190 ตัวอักษร', 'Maximum 190 characters.')}</span>
+              </span>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="submit" className="button button-primary min-h-11 w-fit">{busy ? t('กำลังบันทึก…', 'Saving…') : t('บันทึกชื่อและคำแนะนำตัว', 'Save nickname and bio')}</button>
@@ -191,7 +192,7 @@ export function BotProfileEditor({ guildId, locale }: { guildId: string; locale:
           })}
         </div>
       </div>
-      <aside className="order-first min-w-0 lg:order-last lg:sticky lg:top-20 lg:self-start" aria-label={t('ตัวอย่างโปรไฟล์', 'Profile preview')}>
+      <aside className="order-first min-w-0 lg:order-last lg:sticky lg:top-6 lg:self-start" aria-label={t('ตัวอย่างโปรไฟล์', 'Profile preview')}>
         <p className="mb-2 text-sm font-semibold">{t('ตัวอย่างโปรไฟล์', 'Profile preview')}</p>
         <div className="overflow-hidden rounded-xl border border-white/10 bg-[#111214]">
           <div className="grid aspect-[5/2] place-items-center bg-gradient-to-br from-violet-500/30 to-cyan-400/20 bg-cover bg-center"
@@ -205,7 +206,7 @@ export function BotProfileEditor({ guildId, locale }: { guildId: string; locale:
             </div>
             <p className="mt-2 break-words text-lg font-semibold"><span style={botNamePreview(nameDraft)}>{previewName}</span></p>
             <p className="muted text-xs">BOT</p>
-            <p className="mt-3 whitespace-pre-wrap break-words text-sm">{bio.trim() || <span className="muted">{profile.bio === null ? 'Current bio isn’t shown by Discord.' : 'No server bio. The global bio shows instead.'}</span>}</p>
+            {bio.trim() && <p className="mt-3 whitespace-pre-wrap break-words text-sm">{bio.trim()}</p>}
           </div>
         </div>
         <p className="muted mt-2 text-xs">{t('ตัวอย่างฟอนต์และเอฟเฟกต์อาจต่างจากที่เห็นใน Discord', 'Fonts and effects are approximate in this preview.')}</p>

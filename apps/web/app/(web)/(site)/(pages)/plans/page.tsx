@@ -4,6 +4,7 @@ import { pageMetadata } from '@/lib/site-metadata'
 
 import { AvailabilityBadge } from '@/components/product/availability'
 import { accentTitle } from '@/components/fui/accent-title'
+import { notificationAccountLimit } from '@/lib/notifications/platforms'
 
 export async function generateMetadata() {
   const locale = await getLocale()
@@ -17,7 +18,7 @@ export default async function PlansPage() {
     <header className="product-page-header"><h1>{accentTitle(t('เริ่มใช้ฟรีกับ Prism', 'Start with Prism for free'))}</h1><p>{t('ดูสิ่งที่เปิดให้ใช้และข้อจำกัดของเบต้าก่อนติดตั้ง', 'See what you can use today and review beta limits before installing.')}</p></header>
     <div className="product-plans">
       <section className="product-plan"><AvailabilityBadge status="available" locale={locale} /><h2>{t('แผนฟรี', 'Free')}</h2><p className="product-plan-price">{t('ฟรี', '$0')}</p>
-        <ul><li>{t('คู่มือคำสั่ง สารานุกรมการ์ด และเดโมเว็บ', 'Command guide, Card Codex, and web demos')}</li><li>{t('แดชบอร์ดเบต้าต้องเชื่อม Discord และฐานข้อมูล', 'Beta dashboard requires Discord and a configured database')}</li><li>{t('แจ้งเตือนเบต้าจำกัดหนึ่งช่อง Twitch ต่อเซิร์ฟเวอร์', 'Beta alerts support one Twitch channel per server')}</li><li>{t('เพลงเบต้าต้องมี Voice Worker และคลังเสียง', 'Beta music requires a hosted Voice Worker and Lavalink')}</li></ul>
+        <ul><li>{t('คู่มือคำสั่ง สารานุกรมการ์ด และเดโมเว็บ', 'Command guide, Card Codex, and web demos')}</li><li>{t('แดชบอร์ดเบต้าต้องเชื่อม Discord และฐานข้อมูล', 'Beta dashboard requires Discord and a configured database')}</li><li>{t(`แจ้งเตือนได้สูงสุด ${notificationAccountLimit} บัญชีต่อแพลตฟอร์มในแต่ละเซิร์ฟเวอร์`, `Follow up to ${notificationAccountLimit} accounts per platform in each server`)}</li><li>{t('เพลงเบต้าต้องมี Voice Worker และคลังเสียง', 'Beta music requires a hosted Voice Worker and Lavalink')}</li></ul>
         <a className="button button-primary" href={localizePath('/invite', locale)}>{t('เพิ่มใน Discord', 'Add to Discord')}</a>
       </section>
       <section className="product-plan"><AvailabilityBadge status="coming-soon" locale={locale} /><h2>{t('แผนพัฒนา', 'Roadmap')}</h2>

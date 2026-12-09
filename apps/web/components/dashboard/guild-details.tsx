@@ -1,4 +1,4 @@
-import { Check, CircleHelp } from 'lucide-react'
+import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { localize, type Locale, type Localized } from '@/lib/i18n'
 import { MobileCollapse } from './mobile-collapse'
@@ -90,7 +90,7 @@ export function ClubComparison({ locale }: { locale: Locale }) {
     { name: t('สถิติกิจกรรม', 'Activity reports'), standard: t('สถิติช่วงล่าสุด', 'Recent activity'), club: t('ดูสถิติย้อนหลังได้นานขึ้น', 'Longer activity history') },
   ]
   return (
-    <GuildSection id="club" title="Prism Club" description={t('เปรียบเทียบฟีเจอร์พื้นฐานกับสิทธิประโยชน์สำหรับสมาชิก Club', 'Compare standard features and planned Prism Club benefits.')}>
+    <GuildSection primary id="club" title="Prism Club" description={t('สิทธิประโยชน์ของ Prism Club ยังอยู่ในแผนพัฒนา', 'Prism Club benefits are planned.')}>
       <ul className="space-y-2 sm:hidden">
         {rows.map(row => (
           <li key={row.name} className="rounded-xl border border-white/10 px-3 py-3 text-sm">
@@ -121,7 +121,6 @@ export function ClubComparison({ locale }: { locale: Locale }) {
           ))}
         </tbody>
       </table>
-      <p className="muted flex items-start gap-2 text-sm"><CircleHelp size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> {t('ตัวอย่างสิทธิประโยชน์ตามแผน การตรวจสิทธิ์สมาชิกผ่าน Discord รอเชื่อมต่อ Worker', 'These benefits are planned. Discord membership verification requires the Prism worker.')}</p>
     </GuildSection>
   )
 }
