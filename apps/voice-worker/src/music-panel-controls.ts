@@ -1,6 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js'
 
-const names = ['stop', 'previous', 'pause', 'resume', 'skip', 'shuffle'] as const
+const names = ['stop', 'previous', 'pause', 'resume', 'skip', 'shuffle', 'loop'] as const
 type Icon = typeof names[number]
 export type MusicIcons = Partial<Record<Icon, string>>
 const snowflake = (value: string) => /^[1-9]\d{16,19}$/.test(value) && BigInt(value) <= 18446744073709551615n
@@ -17,7 +17,9 @@ export function volumeSteps(volume: number) {
   return { lower: Math.max(0, volume - 10), higher: Math.min(100, volume + 10) }
 }
 
-export function playbackRows(state: { id: string; paused: boolean; previous: boolean; waiting: number; volume: number }, icons: MusicIcons = {}) {
+const loopLabel = { off: 'Loop: off', track: 'Loop: song', queue: 'Loop: queue' } as const
+
+export function playbackRows(state: { id: string; paused: boolean; previous: boolean; waiting: number; volume: number; loop?: keyof typeof loopLabel }, icons: MusicIcons = {}) {
   const control = (action: Icon, label: string, style: ButtonStyle, disabled = false) => {
     const button = new ButtonBuilder().setStyle(style).setCustomId(`prism:music:${action}:${state.id}`).setDisabled(disabled)
     const icon = icons[action]
@@ -37,6 +39,8 @@ export function playbackRows(state: { id: string; paused: boolean; previous: boo
         .setCustomId(`prism:music:volume:${state.id}:${lower}`),
       new ButtonBuilder().setStyle(ButtonStyle.Secondary).setLabel('Volume +10').setDisabled(higher === state.volume)
         .setCustomId(`prism:music:volume:${state.id}:${higher}`),
+      new ButtonBuilder().setStyle((state.loop ?? 'off') === 'off' ? ButtonStyle.Secondary : ButtonStyle.Primary)
+        .setLabel(loopLabel[state.loop ?? 'off']).setCustomId(`prism:music:loop:${state.id}`),
     ),
   ]
 }

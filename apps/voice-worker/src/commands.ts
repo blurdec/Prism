@@ -1,5 +1,9 @@
+import type { TtsLanguage } from './tts.js'
+
 type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop' | 'pause' | 'resume' | 'shuffle' | 'clear' | 'join' | 'invalid' }
-export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number } | { type: 'previous' } | { type: 'volume'; value: number; exact?: true }
+export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number } | { type: 'previous' } | { type: 'loop' }
+  | { type: 'tts-join'; lang: TtsLanguage; textChannelId: string } | { type: 'tts-leave' } | { type: 'tts-voice'; lang: TtsLanguage }
+  | { type: 'volume'; value: number; exact?: true }
 
 function readLavalinkOrigin(value: string | undefined) {
   try {

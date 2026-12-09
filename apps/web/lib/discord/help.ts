@@ -1,12 +1,14 @@
 import type { Locale } from '../i18n'
 import type { MessageBody, MessageEmbed } from '../../types/discord'
 
-// /help: an embed of the commands this server actually has (Discord's list of registered commands), grouped by
-// category, each one a clickable command mention. A menu under it opens one category with every command and
-// subcommand. Commands appear only when their module is on, because the dashboard registers them per server.
+// /help: an embed of the commands this server actually has (Discord's list of registered commands), each one a
+// clickable command mention. With only a few commands it is one plain list; past FLAT_LIMIT lines they are grouped
+// by category with a menu. Commands appear only when their module is on, because the dashboard registers them per server.
 
 export const HELP_MENU_ID = 'prism:help:menu'
 const COLOR = 0x8c9bff
+/** Up to this many lines (a command with subcommands counts one per subcommand) /help is a single list. */
+export const FLAT_LIMIT = 25
 
 /** A slash command as Discord lists it: the id makes a clickable mention. */
 export type RegisteredCommand = { id: string | null; name: string; description: string; subcommands: { name: string; description: string }[] }
@@ -15,7 +17,7 @@ type Category = { id: string; th: string; en: string; summaryTh: string; summary
 
 const categories: Category[] = [
   { id: 'music', th: 'เพลง', en: 'Music', summaryTh: 'เปิดเพลงในห้องเสียง', summaryEn: 'Play music in voice',
-    commands: ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave', 'setup'], popular: ['play', 'queue', 'skip'] },
+    commands: ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave', 'setup', 'tts'], popular: ['play', 'queue', 'tts'] },
   { id: 'shards', th: 'Shards และเกม', en: 'Shards and games', summaryTh: 'เงินในเซิร์ฟเวอร์ เกม และการ์ด', summaryEn: 'Server currency, games and cards',
     commands: ['balance', 'daily', 'work', 'pay', 'leaderboard', 'history', 'coinflip', 'dice', 'slots', 'blackjack', 'cards'], popular: ['daily', 'balance', 'cards'] },
   { id: 'levels', th: 'เลเวล', en: 'Levels', summaryTh: 'XP และอันดับ', summaryEn: 'XP and rankings', commands: ['rank', 'levels'], popular: ['rank', 'levels'] },
@@ -32,13 +34,17 @@ const custom = { id: 'custom', th: 'คำสั่งของเซิร์�
 const thaiDescriptions: Record<string, string> = {
   play: 'เปิดเพลงจากชื่อหรือลิงก์', queue: 'ดูคิวเพลง', skip: 'ข้ามเพลง', pause: 'หยุดเพลงชั่วคราว', resume: 'เล่นเพลงต่อ',
   stop: 'หยุดและล้างคิว', shuffle: 'สลับลำดับคิว', clear: 'ล้างคิว', remove: 'ลบเพลงออกจากคิว', volume: 'ปรับเสียง',
-  join: 'ให้ Prism เข้าห้องเสียง', leave: 'ให้ Prism ออกจากห้องเสียง', setup: 'สร้างห้องเพลงและแผงควบคุม',
+  join: 'ให้ Prism เข้าห้องเสียง', tts: 'อ่านข้อความในแชทออกเสียงในห้องเสียง', leave: 'ให้ Prism ออกจากห้องเสียง', setup: 'สร้างห้องเพลงและแผงควบคุม',
   balance: 'ดู Shards ของคุณ', daily: 'รับ Shards รายวัน', work: 'ทำงานรับ Shards', pay: 'โอน Shards ให้สมาชิก',
   leaderboard: 'อันดับ Shards', history: 'ประวัติ Shards', coinflip: 'ทายหัวก้อย', dice: 'ทายลูกเต๋า', slots: 'หมุนสล็อต',
   blackjack: 'เล่นแบล็กแจ็ก', cards: 'สุ่มและดูการ์ดสะสม', rank: 'ดูเลเวลและอันดับของคุณ', levels: '10 อันดับเลเวลสูงสุด',
   profile: 'ดูหรือแก้โปรไฟล์', voice: 'จัดการห้องเสียงส่วนตัว', remind: 'ตั้งการเตือน', ticket: 'เปิด รับ หรือปิดทิกเก็ต',
   warn: 'เตือนสมาชิก', warns: 'ดูคำเตือนของสมาชิก', timeout: 'Timeout สมาชิก', kick: 'เตะสมาชิก', ban: 'แบนสมาชิก',
   purge: 'ลบข้อความล่าสุด', help: 'แสดงคำสั่งทั้งหมด', ping: 'ตรวจว่า Prism ออนไลน์', status: 'ตรวจการเชื่อมต่อของ Prism',
+}
+
+const thaiSubcommands: Record<string, string> = {
+  'tts join': 'ให้ Prism เข้าห้องเสียงและอ่านข้อความในห้องนี้', 'tts voice': 'เปลี่ยนภาษาเสียงอ่าน', 'tts leave': 'หยุดอ่านและออกจากห้องเสียง',
 }
 
 /** Discord's list of commands, reduced to what /help shows. */
@@ -92,13 +98,22 @@ export function helpMessage(input: { locale: Locale; commands: RegisteredCommand
   const groups = group(input.commands, locale)
   const current = groups.find(item => item.id === input.view) ?? null
   const describe = (command: RegisteredCommand, sub?: { name: string; description: string }) =>
-    (!sub && locale === 'th' && thaiDescriptions[command.name]) || (sub ? sub.description : command.description)
+    (locale === 'th' && (sub ? thaiSubcommands[`${command.name} ${sub.name}`] : thaiDescriptions[command.name])) || (sub ? sub.description : command.description)
+
+  const lineOf = (command: RegisteredCommand) => command.subcommands.length
+    ? command.subcommands.map(sub => `${mention(command, sub.name)} — ${describe(command, sub)}`)
+    : [`${mention(command)} — ${describe(command)}`]
+  const all = groups.flatMap(item => item.commands)
+  const flat = all.reduce((total, command) => total + Math.max(1, command.subcommands.length), 0) <= FLAT_LIMIT
 
   let embed: MessageEmbed
-  if (current) {
-    const lines = current.commands.flatMap(command => command.subcommands.length
-      ? command.subcommands.map(sub => `${mention(command, sub.name)} — ${describe(command, sub)}`)
-      : [`${mention(command)} — ${describe(command)}`])
+  if (flat) {
+    embed = {
+      title: t('คำสั่งของ Prism', 'Prism commands'), color: COLOR,
+      description: [t('กดชื่อคำสั่งเพื่อใช้งานได้เลย', 'Click a command to use it.'), '', ...all.flatMap(lineOf)].join('\n').slice(0, 4000),
+    }
+  } else if (current) {
+    const lines = current.commands.flatMap(lineOf)
     embed = { title: `${current.label}`, color: COLOR, description: `${current.summary}\n\n${lines.join('\n')}`.slice(0, 4000) }
   } else {
     const blocks = groups.map(item => `${item.popular.map(command => mention(command)).join(' ')}\n-# ${item.label}`)
@@ -111,7 +126,7 @@ export function helpMessage(input: { locale: Locale; commands: RegisteredCommand
     }
   }
   embed.footer = { text: input.live
-    ? t('กดชื่อคำสั่งเพื่อใช้งาน · คำสั่งจะขึ้นเมื่อเปิดระบบนั้นในแดชบอร์ด', 'Click a slash command to run it · Commands appear once their module is on in the dashboard.')
+    ? t('คำสั่งอื่นจะขึ้นเมื่อแอดมินเปิดระบบนั้นในแดชบอร์ด', 'More commands appear once an admin turns their module on in the dashboard.')
     : t('ตอนนี้อ่านรายการคำสั่งจาก Discord ไม่ได้ จึงแสดงชื่อคำสั่งแทน', 'Discord’s command list couldn’t be read, so command names are shown instead.') }
 
   const buttons = [
@@ -121,7 +136,7 @@ export function helpMessage(input: { locale: Locale; commands: RegisteredCommand
   ]
   return {
     content: '', allowed_mentions: { parse: [] }, embeds: [embed],
-    components: [
+    components: flat ? [{ type: 1, components: buttons }] : [
       { type: 1, components: [{
         type: 3, custom_id: HELP_MENU_ID, placeholder: t('เลือกหมวดคำสั่ง', 'Choose a category'),
         options: [

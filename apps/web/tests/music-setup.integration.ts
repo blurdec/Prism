@@ -30,7 +30,8 @@ test('setup creates the Discord rooms, publishes the actual panel, and reuses it
     }
     if (init?.method === 'POST' && path === `/channels/${channelId}/messages`) {
       assert.ok(payload && typeof payload === 'object' && 'enforce_nonce' in payload && payload.enforce_nonce)
-      assert.match(JSON.stringify(payload), /The queue is empty/)
+      assert.match(JSON.stringify(payload), /Type a song name or paste a link in this channel to play/)
+      assert.match(JSON.stringify(payload), /"custom_id":"prism:music:request"/)
       assert.match(JSON.stringify(payload), /prism-music-banner\.webp/)
       assert.match(JSON.stringify(payload), /"flags":32768,"components":\[\{"type":17/)
       assert.match(JSON.stringify(payload), /allowed_mentions/)

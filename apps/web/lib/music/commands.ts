@@ -6,7 +6,7 @@ import { isSnowflake } from '../../types/discord'
 // so the website queues each request in prism.music_commands and the worker writes the reply back.
 export const musicActions = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'join'] as const
 export type MusicAction = typeof musicActions[number]
-export type MusicRequest = { action: MusicAction | 'previous' | 'volume'; query: string | null; position: number | null }
+export type MusicRequest = { action: MusicAction | 'previous' | 'volume' | 'loop' | 'tts-join' | 'tts-leave' | 'tts-voice'; query: string | null; position: number | null }
 // 'volume' and 'leave' are subcommands without an action of their own: /volume carries the level, /leave is /stop.
 const sub = (name: MusicAction | 'volume' | 'leave', description: string, options: NonNullable<GuildCommand['options']> = []) => ({ type: 1, name, description, options })
 
@@ -27,6 +27,37 @@ export const musicCommand: GuildCommand = {
     sub('join', 'Bring Prism into your voice channel'),
     sub('leave', 'Stop the music and make Prism leave'),
   ],
+}
+
+// /tts: Prism reads the chat aloud in the member's voice channel (the Music Worker holds that connection too).
+export const ttsLanguages = [
+  ['th', 'ไทย · Thai'], ['en', 'English'], ['ja', '日本語 · Japanese'], ['ko', '한국어 · Korean'], ['zh-CN', '中文 · Chinese'],
+  ['vi', 'Tiếng Việt · Vietnamese'], ['id', 'Bahasa Indonesia'], ['fr', 'Français'], ['de', 'Deutsch'], ['es', 'Español'],
+] as const
+const voiceChoices = ttsLanguages.map(([value, name]) => ({ name, value }))
+export const ttsCommand: GuildCommand = {
+  name: 'tts',
+  description: 'Read this channel aloud in your voice channel',
+  options: [
+    { type: 1, name: 'join', description: 'Join your voice channel and read messages from this channel', options: [
+      { type: 3, name: 'voice', description: 'Voice language (Thai if not set)', required: false, choices: voiceChoices },
+    ] },
+    { type: 1, name: 'voice', description: 'Change the reading voice', options: [
+      { type: 3, name: 'voice', description: 'Voice language', required: true, choices: voiceChoices },
+    ] },
+    { type: 1, name: 'leave', description: 'Stop reading and leave the voice channel' },
+  ],
+}
+
+/** Reads a /tts interaction. join remembers the channel it was typed in: that is the channel Prism reads. */
+export function parseTtsCommand(data: unknown, channelId: string): MusicRequest | null {
+  const { sub, values } = commandInput(data)
+  const voice = typeof values.voice === 'string' ? values.voice : null
+  const known = (value: string | null): value is string => ttsLanguages.some(([code]) => code === value)
+  if (sub === 'leave') return { action: 'tts-leave', query: null, position: null }
+  if (sub === 'voice') return known(voice) ? { action: 'tts-voice', query: voice, position: null } : null
+  if (sub === 'join' && isSnowflake(channelId) && (voice === null || known(voice))) return { action: 'tts-join', query: `${voice ?? 'th'}:${channelId}`, position: null }
+  return null
 }
 
 const isAction = (value: unknown): value is MusicAction => musicActions.some(action => action === value)
@@ -62,9 +93,32 @@ export function parseMusicButton(customId: string): MusicRequest | null {
 
 export function parseMusicPanelButton(customId: string, channelId: string, messageId: string): MusicRequest | null {
   if (!isSnowflake(channelId) || !isSnowflake(messageId)) return null
-  const match = /^prism:music:(stop|previous|pause|resume|skip|shuffle|volume):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(?::(0|[1-9][0-9]?|100))?$/.exec(customId)
+  const match = /^prism:music:(stop|previous|pause|resume|skip|shuffle|loop|volume):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(?::(0|[1-9][0-9]?|100))?$/.exec(customId)
   if (!match?.[1] || (match[1] === 'volume') !== (match[3] !== undefined)) return null
   return { action: match[1] as MusicRequest['action'], query: `${match[2]}:${channelId}:${messageId}`, position: match[3] === undefined ? null : Number(match[3]) }
+}
+
+// The room panel's "Request a song" button opens a search box; its answer is played like /play.
+export const musicRequestId = 'prism:music:request'
+
+export function musicRequestModal(thai: boolean) {
+  return {
+    custom_id: musicRequestId, title: thai ? 'ขอเพลง' : 'Request a song',
+    components: [{ type: 1, components: [{
+      type: 4, custom_id: 'query', style: 1, required: true, min_length: 1, max_length: 200,
+      label: thai ? 'ชื่อเพลงกับศิลปิน หรือลิงก์' : 'Song and artist, or a link',
+      placeholder: thai ? 'เช่น Slapkiss ปลายความฝัน' : 'e.g. Slapkiss ปลายความฝัน',
+    }] }],
+  }
+}
+
+/** The search box's answer, as a /play request. */
+export function parseMusicRequestModal(data: unknown): MusicRequest | null {
+  const rows = typeof data === 'object' && data !== null ? (data as { components?: unknown }).components : null
+  const field = Array.isArray(rows) ? rows.flatMap(row => typeof row === 'object' && row !== null && Array.isArray((row as { components?: unknown }).components)
+    ? (row as { components: unknown[] }).components : []).find(item => typeof item === 'object' && item !== null && (item as { custom_id?: unknown }).custom_id === 'query') : null
+  const value = field && typeof (field as { value?: unknown }).value === 'string' ? (field as { value: string }).value.trim().replace(/\s+/g, ' ') : ''
+  return value && value.length <= 200 ? { action: 'play', query: value, position: null } : null
 }
 
 export function musicButtons(thai: boolean) {

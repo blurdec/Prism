@@ -48,6 +48,18 @@
 
 <a id="fui-port-2026-12-08"></a>
 
+## 9 ธันวาคม 2026 · /help รายการเดียว, การ์ด /play, ห้องเพลง, /tts
+
+| ส่วน | ไฟล์หลัก | สถานะ |
+| --- | --- | --- |
+| /help | `lib/discord/help.ts` (`FLAT_LIMIT = 25`) | pushed |
+| การ์ด /play | worker `withCard` (`music-queue.ts`) → web `lib/music/card.ts` | pushed |
+| ห้องเพลง | worker `MessageCreate` + `roomPanel`/`requestCard` (`music-embed.ts`), loop ใน `queue.ts`, ปุ่มขอเพลง `prism:music:request` (modal ใน `handler.ts`) | pushed, ยังไม่ทดสอบกับ Discord จริง |
+| /tts | worker `tts.ts` + session `tts` ใน `index.ts`, web `ttsCommand`/`parseTtsCommand`, คู่มือ `/docs/tts` | pushed, ต้องมี Lavalink `http: true` |
+| Migration | `20261209000100_prism_music_loop_tts.sql` | **ยังไม่ได้รันบน Production** (เครื่องมือถูกปฏิเสธสิทธิ์) |
+
+Worker เพลงขอ GuildMessages + MessageContent แล้ว ถ้า Developer Portal ไม่เปิด Message Content Intent การล็อกอินจะล้มพร้อมข้อความบอกวิธีแก้
+
 ## 9 ธันวาคม 2026 · เอาชื่อบอทเดิมออกจากทั้งรีโป
 
 - ลบเทสต์คำสั่ง status เดิมและ `tests/schema-references.test.ts`, เปลี่ยนชื่อ migration `20261205000100_*` เป็น `prism_drop_legacy_views` (เนื้อหาเหลือ `select 1`) และเขียนเอกสารใหม่โดยไม่ใช้ชื่อเดิม

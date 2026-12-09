@@ -22,7 +22,7 @@ function store(outcomes: ({ state: string; result: string | null; playing: boole
 test('music commands are registered only while Settings → Music is on, and other saves keep them', () => {
   const names = (settings: ReturnType<typeof defaultCommunity>) => desiredGuildCommands(settings).map(command => command.name)
   // /setup posts the music panel; it is registered with the music commands (see desiredGuildCommands).
-  const music = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave', 'setup']
+  const music = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave', 'setup', 'tts']
   assert.deepEqual(names(defaultCommunity()), [])
   const stored = readCommunity({ musicEnabled: true })
   assert.deepEqual(names(stored), music)
@@ -36,6 +36,23 @@ test('the worker reply is returned with queue buttons while a song is playing', 
   const reply = await runMusicRequest(playing.value, row, fast)
   assert.equal(reply.content, 'กำลังเล่น: Song')
   assert.equal(reply.components?.[0].components.length, 5)
+})
+
+test('a /play that queued a track is drawn as a card; foreign artwork hosts are dropped', async () => {
+  const result = JSON.stringify({ card: { title: 'Song *one*', artist: 'Band', durationMs: 285_000, artworkUrl: 'https://i.ytimg.com/vi/x/hq.jpg', position: 2 }, message: 'เพิ่มเข้าคิวแล้ว: Song' })
+  const reply = await runMusicRequest(store([{ state: 'done', result, playing: true }]).value, { ...row, action: 'play', query: 'song' }, fast)
+  const embed = (reply as { embeds?: { author?: { name: string }; title?: string; description?: string; thumbnail?: { url: string } }[] }).embeds![0]!
+  assert.equal(reply.content, '')
+  assert.equal(embed.author?.name, '♪ เพิ่มเข้าคิวแล้ว · ลำดับที่ 2')
+  assert.equal(embed.title, 'Song \\*one\\*')
+  assert.match(embed.description!, /Band — `4:45`\nขอโดย <@323456789012345678>/)
+  assert.equal(embed.thumbnail?.url, 'https://i.ytimg.com/vi/x/hq.jpg')
+  assert.equal(reply.components?.[0].components.length, 5)
+  const foreign = JSON.stringify({ card: { title: 'S', artist: null, durationMs: null, artworkUrl: 'https://evil.test/a.png', position: 0 }, message: 'x' })
+  const now = await runMusicRequest(store([{ state: 'done', result: foreign, playing: true }]).value, { ...row, action: 'play', query: 'song' }, fast)
+  const first = (now as { embeds?: { author?: { name: string }; thumbnail?: unknown }[] }).embeds![0]!
+  assert.equal(first.author?.name, '▶ กำลังเล่น')
+  assert.equal(first.thumbnail, undefined)
 })
 
 test('an unclaimed request expires and reports the worker offline; a claimed one says it is still working', async () => {

@@ -16,7 +16,7 @@ lavalink:
       bandcamp: false
       twitch: false
       vimeo: false
-      http: false
+      http: true            # /tts reads chat aloud with Google's voice through this source; /play still only passes allow-listed music links
       local: false          # set true only if you use Prism's audio catalog (mount ./media too)
 
 plugins:

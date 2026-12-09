@@ -61,7 +61,7 @@ export async function provisionMusicRooms(
     const channelId = await ensure(textName, 0, categoryId)
     const voiceId = await ensure(voiceName, 2, categoryId)
     const access = await canPost(channelId)
-    if (!access) return { panel: null, content: `In <#${channelId}>, Prism needs View Channel, Manage Channels, Send Messages, Embed Links and Read Message History. Update the permissions and run /setup again.` }
+    if (!access) return { panel: null, content: `In <#${channelId}>, Prism needs View Channel, Manage Channels, Send Messages, Manage Messages, Embed Links and Read Message History. Update the permissions and run /setup again.` }
     const path = `/channels/${channelId}/messages`
     let messageId: string | null = null
     if (saved?.channelId === channelId) {
@@ -85,10 +85,13 @@ export async function provisionMusicRooms(
       messageId = isRecord(existing) && isSnowflake(existing.id) ? existing.id : await write(rt, path, {
         flags: 32768,
         components: [{ type: 17, accent_color: 0xb99af7, components: [
-          { type: 10, content: `-# Prism Music · Ready to play\n### What would you like to hear?\nThe queue is empty. Join <#${voiceId}> and request a song with \`/play\`.` },
+          { type: 10, content: `-# Prism Music · ห้องเพลง\n### พิมพ์ชื่อเพลงหรือวางลิงก์ในห้องนี้เพื่อเล่น\nType a song name or paste a link in this channel to play.\n-# เข้า <#${voiceId}> ก่อน แล้วพิมพ์ชื่อเพลงหรือกดปุ่มขอเพลง · Join <#${voiceId}> first.` },
           { type: 12, items: [{ media: { url: artwork + 'prism-music-banner.webp' }, description: 'Prism Music banner' }] },
           { type: 14, divider: true, spacing: 1 },
-          { type: 1, components: [{ type: 2, style: 5, label: 'Open voice room', url: `https://discord.com/channels/${guildId}/${voiceId}` }] },
+          { type: 1, components: [
+            { type: 2, style: 1, label: 'ขอเพลง · Request a song', custom_id: 'prism:music:request' },
+            { type: 2, style: 5, label: 'เข้าห้องเสียง · Voice room', url: `https://discord.com/channels/${guildId}/${voiceId}` },
+          ] },
           { type: 10, content: caption },
         ] }],
         allowed_mentions: { parse: [] }, nonce: nonceFor('music-setup', guildId, channelId, saved?.messageId ?? ''), enforce_nonce: true,
@@ -106,7 +109,7 @@ export async function provisionMusicRooms(
       await updated?.body?.cancel().catch(() => {})
       if (!updated?.ok) return { panel, content: `The panel is in <#${channelId}>. Prism couldn’t link it for playback updates. Check Manage Channels and run /setup again.` }
     }
-    return { panel, content: `Prism Music is set up in <#${channelId}>. Join <#${voiceId}> to play music.\nhttps://discord.com/channels/${guildId}/${channelId}/${messageId}` }
+    return { panel, content: `Prism Music is set up in <#${channelId}>. Join <#${voiceId}>, then type a song name in <#${channelId}> to play it.\nhttps://discord.com/channels/${guildId}/${channelId}/${messageId}` }
   } catch (error) {
     const content = error instanceof Error && /^(?:Discord|More than one)/.test(error.message)
       ? error.message : 'Prism couldn’t finish the setup. Run /setup again to recover.'
@@ -136,7 +139,7 @@ export async function handleMusicSetup(rt: Runtime, ctx: InteractionContext, bot
       const botBits = channelPermissions(guildId, rt.botId, context.botRoles, context.roles, channel.permission_overwrites)
       const memberBits = channelPermissions(guildId, ctx.member.userId, context.viewerRoles, context.roles, channel.permission_overwrites)
       return (ctx.member.userId === context.ownerId || has(memberBits, p.VIEW_CHANNEL))
-        && has(botBits, p.VIEW_CHANNEL | p.MANAGE_CHANNELS | p.SEND_MESSAGES | p.EMBED_LINKS | p.READ_MESSAGE_HISTORY)
+        && has(botBits, p.VIEW_CHANNEL | p.MANAGE_CHANNELS | p.SEND_MESSAGES | p.MANAGE_MESSAGES | p.EMBED_LINKS | p.READ_MESSAGE_HISTORY)
         ? { topic: typeof channel.topic === 'string' ? channel.topic : '' } : null
     })
     if (result.panel) await tx`

@@ -40,6 +40,17 @@ const copy = {
   playlistMissing: ['ไม่พบ playlist นี้แล้ว', 'That playlist no longer exists.'],
   joined: ['เข้าห้องเสียงแล้ว ใช้ /play ขอเพลงได้เลย (ถ้าไม่มีเพลงภายใน 5 นาที Prism จะออกเอง)', 'Joined your voice channel. Request a song with /play (Prism leaves after 5 minutes without music).'],
   alreadyJoined: ['Prism อยู่ในห้องเสียงนี้แล้ว', 'Prism is already in this voice channel.'],
+  loopOff: ['ปิดการวนซ้ำแล้ว', 'Loop is off.'],
+  loopTrack: ['วนเพลงนี้ซ้ำ', 'Repeating this song.'],
+  loopQueue: ['วนทั้งคิว', 'Repeating the queue.'],
+  roomAdded: ['เพิ่มเข้าคิวแล้ว', 'Added to queue'],
+  ttsJoined: ['เข้าห้องเสียงแล้ว Prism จะอ่านข้อความใน <#{channel}> ด้วยเสียง{voice} ให้คนที่อยู่ในห้องเสียงนี้ฟัง', 'Joined. Prism reads messages in <#{channel}> aloud in {voice} for members in this voice channel.'],
+  ttsMoved: ['เปลี่ยนแล้ว Prism จะอ่านข้อความใน <#{channel}> ด้วยเสียง{voice}', 'Updated. Prism now reads <#{channel}> in {voice}.'],
+  ttsLeft: ['ปิด TTS และออกจากห้องเสียงแล้ว', 'TTS is off and Prism left the voice channel.'],
+  ttsOff: ['ตอนนี้ TTS ไม่ได้เปิดอยู่', 'TTS is not on.'],
+  ttsVoice: ['เปลี่ยนเสียงเป็น{voice}แล้ว', 'Voice changed to {voice}.'],
+  ttsMusicBusy: ['Prism กำลังเปิดเพลงอยู่ในเซิร์ฟเวอร์นี้ หยุดเพลงด้วย /stop ก่อนเปิด TTS', 'Prism is playing music in this server. Stop it with /stop before turning on TTS.'],
+  ttsBusy: ['Prism กำลังอ่านข้อความ (TTS) อยู่ ปิดด้วย /tts leave ก่อนเปิดเพลง', 'Prism is reading messages aloud (TTS). Turn it off with /tts leave before playing music.'],
   playlistQueued: ['เพิ่ม {added} จาก {total} เพลงใน playlist เข้าคิวแล้ว', 'Queued {added} of {total} playlist tracks.'],
 } as const satisfies Record<string, readonly [string, string]>
 

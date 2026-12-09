@@ -13,7 +13,7 @@ import { tradePrefix } from '@/lib/cards/discord'
 import { finishForm, openForm } from '@/lib/community/forms-server'
 import { isModerationCommand, moderationCommandNames } from '@/lib/safety/mod-commands'
 import { handleModCommand } from '@/lib/safety/mod-commands-server'
-import { musicButtonPrefix, parseMusicButton, parseMusicCommand, parseMusicPanelButton } from '@/lib/music/commands'
+import { musicButtonPrefix, musicRequestId, parseMusicButton, parseMusicCommand, parseMusicPanelButton, parseMusicRequestModal, parseTtsCommand } from '@/lib/music/commands'
 import { handleMusicSetup } from '@/lib/discord/music-setup'
 import { isRecord } from '@/lib/notifications/template'
 import { handleMusic } from '@/lib/music/queue-server'
@@ -62,6 +62,9 @@ export async function POST(request: Request) {
         }
         const context = readInteractionContext(payload)
         if (!context) return 'This button works only inside a server.'
+        if (customId === musicRequestId) {
+          return handleMusic(community.config, payload, context.guildId, context.member.userId, context.member.bot ? null : parseMusicRequestModal(payload.data))
+        }
         if (customId.startsWith(musicButtonPrefix)) {
           const message = payload.message
           const scoped = context.messageId && isRecord(message) && isRecord(message.author) && message.author.id === community.botId
@@ -88,6 +91,11 @@ export async function POST(request: Request) {
           const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicCommand(payload.data))
           return { ...reply, private: true }
         }
+        if (name === 'tts') {
+          const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId,
+            context.member.bot ? null : parseTtsCommand(payload.data, context.channelId))
+          return { ...reply, private: true }
+        }
         if (name === 'ticket') {
           const sub = isRecord(payload.data) && Array.isArray(payload.data.options) && isRecord(payload.data.options[0]) ? String(payload.data.options[0].name) : ''
           return { content: ticketReply(context.locale ?? 'th', await handleTicketCommand(community, context, sub)), private: true }
@@ -107,7 +115,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'setup', 'ticket'],
+      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'setup', 'ticket'],
     } : undefined,
   })
 }

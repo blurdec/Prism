@@ -24,6 +24,16 @@
 - ตรวจในเครื่องด้วย PostgreSQL และ Discord จำลอง เปิด 55 มุมมองที่ 1,440 และ 390 px รวม 110 ครั้ง ทุกครั้งได้ HTTP 200 โดยไม่พบ API error หรือหน้าล้น ตรวจบันทึก Ticket, เผยแพร่แผง, สลับสถานะประวัติ และบันทึกกฎ Auto Reaction ผ่านเบราว์เซอร์ทั้งสองขนาด
 - `lint`, `typecheck`, build, unit 231 และ integration 134 ผ่าน งานค้างเทียบฟังก์ชันเฉพาะ Blockd อยู่ใน [บันทึกส่งต่องาน](docs/HANDOFF.md#blockd-workflows-2026-12-09)
 
+**9 ธันวาคม 2026 · /help แบบรายการเดียว, การ์ด /play, ห้องเพลงพิมพ์ชื่อเพลงได้, /tts เสียงภาษาไทย** (commit บน `main` แล้ว push · migration ใหม่ **ยังไม่ได้รันบน Production**)
+- `/help`: ถ้าคำสั่งรวมไม่เกิน 25 บรรทัด แสดงเป็นรายการเดียว ไม่มีเมนูหมวด (เกินจึงแยกหมวดเหมือนเดิม) · มีคำอธิบายไทยของ `/tts`
+- `/play`: Worker ส่งข้อมูลเพลงเป็น JSON (`withCard`) เว็บวาดเป็นการ์ด: ปก ชื่อเพลง ศิลปิน ความยาว ลำดับคิว ผู้ขอ (`lib/music/card.ts`) ไม่มีโฆษณา
+- ห้องเพลงจาก `/setup`: พิมพ์ชื่อเพลงหรือวางลิงก์ในห้องเพื่อเล่น (ลบข้อความ ตอบเป็นการ์ดที่หายไปใน 20 วินาที) · แผงใหม่สองภาษา บอกผู้ขอ ห้องเสียง คิวถัดไป 5 เพลง · ปุ่ม Loop (ปิด/เพลงนี้/ทั้งคิว) และปุ่ม "ขอเพลง" เปิดกล่องค้นหา · `/setup` ต้องมี Manage Messages ในห้องนั้นเพิ่ม
+- `/tts join|voice|leave`: อ่านข้อความในห้องแชทที่พิมพ์คำสั่ง (และแชทของห้องเสียง) เฉพาะคนในห้องเสียงเดียวกัน ค่าเริ่มต้นเสียงไทย ใช้เสียง Google Translate ผ่าน HTTP source ของ Lavalink (`apps/voice-worker/src/tts.ts`) · เปิด TTS กับเพลงพร้อมกันไม่ได้ · ออกเองเมื่อห้องเสียงว่าง · คู่มือภาษาไทยที่ `/docs/tts`
+- Worker เพลงขอ intent Message Content แล้ว: ต้องเปิด Message Content Intent ใน Developer Portal ไม่งั้น Worker เพลงเริ่มไม่ได้ (มีข้อความบอกสาเหตุ) · Lavalink ต้องตั้ง `sources.http: true`
+- Migration `20261209000100_prism_music_loop_tts.sql` เพิ่มคำสั่ง `loop`, `tts-join`, `tts-leave`, `tts-voice` ใน check constraint ของ `prism.music_commands` · ลองรันบน Production ผ่าน Supabase แล้วถูกปฏิเสธสิทธิ์ ต้องให้เจ้าของรันเอง
+- ตรวจ: web lint, typecheck ผ่าน · unit 238/238 · integration 136/136 (Postgres ในเครื่อง) · build ผ่าน · voice-worker build + test 53/53 · ยังไม่ได้ทดสอบกับ Discord และ Lavalink จริง
+- ขั้นต่อไป: รัน migration บน Production → เปิด Message Content Intent → ตั้ง `http: true` บน Lavalink → deploy Worker ใหม่ → ลอง `/setup`, พิมพ์ชื่อเพลงในห้อง, `/tts join`
+
 **9 ธันวาคม 2026 · เอาชื่อบอทเดิมออกจากทั้งรีโป** (commit บน `main` แล้ว push)
 - โค้ด/สคริปต์: คอมเมนต์ใน `register-global-commands.mjs`, `apps/voice-worker/setup.sh` (ตอนนี้บอกว่าตั้ง `/help`, `/ping`, `/status`), `apps/voice-worker/README.md`
 - เทสต์: ลบเทสต์คำสั่งเก่าใน `interactions.test.ts` และไฟล์ `schema-references.test.ts` (กันโค้ดกลับไปอ่าน view ชื่อเดิม ซึ่งถูกลบจากฐานข้อมูลแล้ว), แก้ข้อความใน `help.test.ts` และ `overview-health.test.ts`

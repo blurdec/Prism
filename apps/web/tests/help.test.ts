@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { test } from 'node:test'
 import { handleInteraction } from '../lib/discord/handler'
-import { fallbackCommands, HELP_MENU_ID, helpMessage, readRegisteredCommands } from '../lib/discord/help'
+import { fallbackCommands, FLAT_LIMIT, HELP_MENU_ID, helpMessage, readRegisteredCommands } from '../lib/discord/help'
 import { globalCommands, globalCommandsMatch } from '../lib/discord/global-commands'
 
 const listed = readRegisteredCommands([
@@ -12,6 +12,9 @@ const listed = readRegisteredCommands([
   { id: '110000000000000004', name: 'rules', type: 1, description: 'Read the rules' },
   { id: '110000000000000005', name: 'Report', type: 3, description: '' },
 ])
+// Past FLAT_LIMIT lines /help switches to categories: pad the list with server commands.
+const many = [...listed, ...readRegisteredCommands(Array.from({ length: FLAT_LIMIT }, (_, index) =>
+  ({ id: `1200000000000000${String(index).padStart(2, '0')}`, name: `extra-${index}`, type: 1, description: 'Extra' })))]
 const links = { dashboard: 'https://prism.test/dashboard/1', commands: 'https://prism.test/commands', support: null }
 
 test('reads slash commands only, with subcommands and ids', () => {
@@ -19,13 +22,24 @@ test('reads slash commands only, with subcommands and ids', () => {
   assert.deepEqual(listed[2]!.subcommands.map(sub => sub.name), ['open', 'close'])
 })
 
-test('overview lists only registered commands as clickable mentions, grouped by category', () => {
+test('a short command list is one plain list without a category menu', () => {
   const body = helpMessage({ locale: 'en', commands: listed, links, live: true })
+  const text = body.embeds![0]!.description!
+  assert.match(text, /<\/play:110000000000000002> — Play a song/)
+  assert.match(text, /<\/ticket open:110000000000000003> — Open a ticket\n<\/ticket close:110000000000000003> — Close it/)
+  assert.match(text, /<\/rules:110000000000000004> — Read the rules/)
+  assert.doesNotMatch(text, /-# /)
+  assert.equal(body.components!.length, 1)
+  assert.ok(body.components![0]!.components.every(button => button.type === 2 && button.style === 5))
+})
+
+test('a long list is grouped by category with a menu', () => {
+  const body = helpMessage({ locale: 'en', commands: many, links, live: true })
   const text = body.embeds![0]!.description!
   assert.match(text, /<\/play:110000000000000002>\n-# Music/)
   // A command with subcommands is only clickable when the mention names one.
   assert.match(text, /<\/ticket open:110000000000000003>/)
-  assert.match(text, /<\/rules:110000000000000004>\n-# Server commands/)
+  assert.match(text, /<\/rules:110000000000000004>.*\n-# Server commands/)
   assert.doesNotMatch(text, /\/balance|\/warn/)
   const menu = body.components![0]!.components[0]!
   assert.ok(menu.type === 3 && menu.custom_id === HELP_MENU_ID)
@@ -34,7 +48,7 @@ test('overview lists only registered commands as clickable mentions, grouped by 
 })
 
 test('a category shows every command and subcommand, in Thai when asked', () => {
-  const body = helpMessage({ locale: 'th', commands: listed, links, live: true, view: 'tickets' })
+  const body = helpMessage({ locale: 'th', commands: many, links, live: true, view: 'tickets' })
   const embed = body.embeds![0]!
   assert.equal(embed.title, 'ทิกเก็ต')
   assert.match(embed.description!, /<\/ticket open:110000000000000003> — Open a ticket\n<\/ticket close:110000000000000003> — Close it/)

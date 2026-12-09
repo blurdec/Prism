@@ -7,12 +7,13 @@ import { readCatalog, type Track as CatalogTrack } from './catalog.js'
 import { readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js'
 import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
-import { sqlMusicQueueStore, startMusicQueue, type QueuedRequest, type Reply } from './music-queue.js'
+import { sqlMusicQueueStore, startMusicQueue, withCard, type QueuedRequest, type Reply } from './music-queue.js'
 import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, trackHasRequest } from './lavalink.js'
 import { MusicQueue, type Request as TrackRequest } from './queue.js'
-import { musicPanel, musicQueueEmbed, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
+import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
 import { startShardReporter } from './shard-status.js'
+import { languageName, speechText, ttsUrl, type TtsLanguage } from './tts.js'
 
 type PlaybackCommand = Exclude<Command, { type: 'help' | 'ping' | 'list' | 'invalid' }>
 
@@ -21,10 +22,14 @@ type Session = {
   player: Player
   queue: MusicQueue
   disconnectTimer: NodeJS.Timeout | null
+  // Set while Prism reads the chat aloud (/tts join) instead of playing music; one voice connection does either.
+  tts: Tts | null
 }
+type Tts = { textChannelId: string; lang: TtsLanguage; lines: string[]; speaking: string | null; lastSpeakerId: string | null }
 
-// Members use /music (slash commands go to the website, which queues them here), so no message intents are needed.
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] })
+// Slash commands go to the website, which queues them here. Messages are read only in the music room from /setup
+// (a typed song name plays it) and, for TTS, in the channel that /tts join chose; this needs Message Content.
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] })
 
 async function run() {
   const config = readWorkerConfig(process.env)
@@ -92,28 +97,27 @@ async function run() {
         const id = setupPanelMessageId(channel.topic)
         if (!id) return
         const session = sessions.get(guildId)
-        const request = session?.queue.current
-        const track = request?.track ?? null
-        const embed = musicQueueEmbed(track, session?.queue.waiting.map(request => request.track) ?? [],
-          { paused: session?.player.paused ?? false, position: session?.player.position ?? 0 })
+        const request = session?.queue.current ?? null
         const voice = session ? channel.guild.channels.cache.get(session.channelId)
           : channel.guild.channels.cache.find(item => item.type === ChannelType.GuildVoice
             && item.name === 'Prism Music' && item.parentId === channel.parentId)
         const rows: ActionRowBuilder<ButtonBuilder>[] = []
         if (request && session) {
-          embed.addFields({ name: 'Volume', value: `${session.player.volume}%` })
           rows.push(...playbackRows({ id: request.id, paused: session.player.paused, previous: session.queue.canGoBack,
-            waiting: session.queue.waiting.length, volume: session.player.volume }, panelIcons))
+            waiting: session.queue.waiting.length, volume: session.player.volume, loop: session.queue.loop }, panelIcons))
         }
+        const actions = new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder().setStyle(ButtonStyle.Primary).setLabel('ขอเพลง · Request a song').setCustomId(requestButtonId))
         if (voice) {
-          rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link)
-            .setLabel('Open voice room').setURL(`https://discord.com/channels/${guildId}/${voice.id}`)))
+          actions.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link)
+            .setLabel('เข้าห้องเสียง · Voice room').setURL(`https://discord.com/channels/${guildId}/${voice.id}`))
         }
-        if (!track) {
-          embed.setTitle('What would you like to hear?')
-          if (voice) embed.setDescription(`The queue is empty. Join <#${voice.id}> and request a song with \`/play\`.`)
-        }
-        const panel = musicPanel(embed, track ? (session?.player.paused ? 'Paused' : 'Now playing') : 'Ready to play', rows)
+        rows.push(actions)
+        const panel = roomPanel({
+          current: request && { track: request.track, requestedBy: request.requestedBy },
+          waiting: session?.queue.waiting.map(item => item.track) ?? [], paused: session?.player.paused ?? false,
+          voiceId: voice?.id ?? null, rows,
+        })
         const stamp = id + ':' + JSON.stringify(panel.toJSON())
         if (panelRevisions.get(guildId) === stamp) return
         const message = await channel.messages.fetch({ message: id, cache: false, force: true })
@@ -145,12 +149,13 @@ async function run() {
     }
   }
 
-  async function playNext(guildId: string, session: Session, stopWhenEmpty = false) {
+  // skip: move on even when the song repeats (the Skip button, a stuck or unplayable track).
+  async function playNext(guildId: string, session: Session, stopWhenEmpty = false, skip = stopWhenEmpty) {
     if (sessions.get(guildId) !== session) return
     if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
     session.disconnectTimer = null
 
-    const request = session.queue.next()
+    const request = session.queue.next(skip)
     if (!request) {
       if (stopWhenEmpty) {
         try {
@@ -190,11 +195,11 @@ async function run() {
     }
   }
 
-  function onTrackFinished(guildId: string, session: Session, track: object, stopWhenEmpty = false) {
+  function onTrackFinished(guildId: string, session: Session, track: object, stopWhenEmpty = false, skip = stopWhenEmpty) {
     void serialize(guildId, async () => {
       const current = session.queue.current
       if (sessions.get(guildId) === session && current && trackHasRequest(track, current.id)) {
-        await playNext(guildId, session, stopWhenEmpty)
+        await playNext(guildId, session, stopWhenEmpty, skip)
       }
     }).catch(() => log.error('Prism could not advance a Lavalink queue.'))
   }
@@ -228,7 +233,7 @@ async function run() {
       return null
     }
 
-    const session: Session = { channelId: channel.id, player, queue: new MusicQueue(), disconnectTimer: null }
+    const session: Session = { channelId: channel.id, player, queue: new MusicQueue(), disconnectTimer: null, tts: null }
     sessions.set(guild.id, session)
     return session
   }
@@ -239,10 +244,18 @@ async function run() {
   }
   lavalink.on('trackEnd', (player, _track, payload) => {
     const session = sessionFor(player)
-    if (session && (payload.reason === 'finished' || payload.reason === 'loadFailed')) onTrackFinished(player.guild, session, payload.track)
+    if (session?.tts) {
+      onSpeechFinished(player.guild, session, payload.track)
+      return
+    }
+    if (session && (payload.reason === 'finished' || payload.reason === 'loadFailed')) onTrackFinished(player.guild, session, payload.track, false, payload.reason === 'loadFailed')
   })
   lavalink.on('trackStuck', (player, _track, payload) => {
     const session = sessionFor(player)
+    if (session?.tts) {
+      onSpeechFinished(player.guild, session, payload.track)
+      return
+    }
     if (session) onTrackFinished(player.guild, session, payload.track, true)
   })
   lavalink.on('socketClosed', (player, { code }) => {
@@ -251,6 +264,53 @@ async function run() {
     log.info('Prism Discord voice closed (code %s).', code)
     void serialize(player.guild, () => disconnect(player.guild, session)).catch(() => {})
   })
+
+  // TTS: one line at a time, each a short Google voice clip played through Lavalink's HTTP source.
+  async function speakNext(guildId: string, session: Session) {
+    const tts = session.tts
+    if (sessions.get(guildId) !== session || !tts || tts.speaking) return
+    const line = tts.lines.shift()
+    if (!line) return
+    const node = nodeVersionVerified ? lavalink.nodes.get(nodeOption.identifier) : undefined
+    const result = node?.connected ? await node.rest.loadTracks(ttsUrl(line, tts.lang)).catch(() => undefined) : undefined
+    const encoded = result?.loadType === 'track' ? (result.data as { encoded?: unknown })?.encoded : undefined
+    if (typeof encoded !== 'string' || !encoded) {
+      log.warn('Prism could not load a TTS clip. Check that the Lavalink node has the HTTP source on.')
+      return speakNext(guildId, session)
+    }
+    const id = randomUUID()
+    tts.speaking = id
+    try {
+      await session.player.play({ track: playerTrack({ title: 'Prism TTS', encoded }, id) })
+    } catch {
+      tts.speaking = null
+    }
+  }
+
+  function onSpeechFinished(guildId: string, session: Session, track: object) {
+    void serialize(guildId, async () => {
+      if (!session.tts?.speaking || !trackHasRequest(track, session.tts.speaking)) return
+      session.tts.speaking = null
+      await speakNext(guildId, session)
+    }).catch(() => log.error('Prism could not continue TTS.'))
+  }
+
+  // Messages from members who are in Prism's voice channel, sent in the chosen text channel or the voice
+  // channel's own chat. At most 10 lines wait; more are dropped so the voice never falls far behind the chat.
+  function onTtsMessage(message: import('discord.js').Message<true>) {
+    const session = sessions.get(message.guildId)
+    const tts = session?.tts
+    if (!session || !tts || (message.channelId !== tts.textChannelId && message.channelId !== session.channelId)) return
+    if (message.member?.voice.channelId !== session.channelId || tts.lines.length >= 10) return
+    const line = speechText({
+      content: message.cleanContent, attachments: message.attachments.size, lang: tts.lang,
+      speaker: message.member.displayName, speakerId: message.author.id, previousSpeakerId: tts.lastSpeakerId,
+    })
+    if (!line) return
+    tts.lastSpeakerId = message.author.id
+    tts.lines.push(line)
+    void serialize(message.guildId, () => speakNext(message.guildId, session)).catch(() => {})
+  }
 
   // Shared by the music slash commands and the dashboard (the member's language). Returns the reply instead of sending it.
   // remote: a dashboard request. The member needs Manage Server instead of being in the voice channel, and controls
@@ -264,7 +324,35 @@ async function run() {
     if (!member || channel?.type !== ChannelType.GuildVoice) return say(remote && command.type !== 'play' ? 'nothingPlaying' : 'joinVoice')
     const mustStay = !remote || !existing
     let session = existing
+    if (command.type === 'tts-leave') {
+      if (!session?.tts) return say('ttsOff')
+      await disconnect(guildId, session)
+      return say('ttsLeft')
+    }
     if (session && channel.id !== session.channelId) return say('otherChannel')
+    if (command.type === 'tts-voice') {
+      if (!session?.tts) return say('ttsOff')
+      session.tts.lang = command.lang
+      return say('ttsVoice', { voice: languageName(command.lang, locale) })
+    }
+    if (command.type === 'tts-join') {
+      const voice = languageName(command.lang, locale)
+      if (session?.tts) {
+        Object.assign(session.tts, { textChannelId: command.textChannelId, lang: command.lang })
+        return say('ttsMoved', { channel: command.textChannelId, voice })
+      }
+      if (session) return say('ttsMusicBusy', {}, !!session.queue.current)
+      if (!nodeVersionVerified || !lavalink.nodes.get(nodeOption.identifier)?.connected) return say('reconnecting')
+      const botMember = guild.members.me ?? await guild.members.fetchMe()
+      if (!channel.permissionsFor(botMember)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) {
+        return say('needPermissions')
+      }
+      const joined = await connect(channel)
+      if (!joined) return say('connectFailed')
+      joined.tts = { textChannelId: command.textChannelId, lang: command.lang, lines: [], speaking: null, lastSpeakerId: null }
+      return say('ttsJoined', { channel: command.textChannelId, voice })
+    }
+    if (session?.tts && (command.type === 'play' || command.type === 'join')) return say('ttsBusy')
     if (command.type === 'play') {
       const node = nodeVersionVerified && lavalink.nodes.get(nodeOption.identifier)?.connected ? lavalink.nodes.get(nodeOption.identifier) : undefined
       if (!node) return say('reconnecting')
@@ -342,6 +430,10 @@ async function run() {
       await playTrack(guildId, session, prior)
       return say('nowPlaying', { title: prior.track.title }, true)
     }
+    if (command.type === 'loop') {
+      const mode = session.queue.cycleLoop()
+      return say(mode === 'track' ? 'loopTrack' : mode === 'queue' ? 'loopQueue' : 'loopOff', {}, true)
+    }
     if (command.type === 'volume') {
       const { lower, higher } = volumeSteps(session.player.volume)
       if (!command.exact && (command.value === session.player.volume || (command.value !== lower && command.value !== higher))) return say('stalePanel', {}, true)
@@ -410,7 +502,7 @@ async function run() {
             return { text: text(request.locale, 'stalePanel'), playing: !!session?.queue.current }
           }
         }
-        return await handle(guild, member, command, request.locale)
+        return withCard(await handle(guild, member, command, request.locale))
       } finally {
         refreshSetupPanel(guild.id)
       }
@@ -456,12 +548,51 @@ async function run() {
   })
 
   client.on(Events.VoiceStateUpdate, (_, state) => {
+    const watched = sessions.get(state.guild.id)
+    // TTS has nobody to read to once every member has left its voice channel.
+    if (watched?.tts && state.id !== client.user?.id) {
+      const room = state.guild.channels.cache.get(watched.channelId)
+      if (room?.isVoiceBased() && !room.members.some(item => !item.user.bot)) {
+        void serialize(state.guild.id, () => disconnect(state.guild.id, watched)).catch(() => {})
+      }
+      return
+    }
     if (state.id !== client.user?.id) return
     const session = sessions.get(state.guild.id)
     if (session && state.channelId !== session.channelId) {
       void serialize(state.guild.id, () => disconnect(state.guild.id, session)).catch(() => {})
     }
   })
+  // The music room: a member's message is a song request. It is removed, played like /play, and answered with a
+  // card that disappears after 20 seconds, so the room keeps only the panel.
+  client.on(Events.MessageCreate, message => {
+    if (!message.inGuild() || message.author.bot || message.system || shuttingDown) return
+    if (config.guildIds && !config.guildIds.has(message.guildId)) return
+    const room = findSetupRoom(message.guildId)
+    if (room?.id !== message.channelId) {
+      onTtsMessage(message)
+      return
+    }
+    const query = message.content.replace(/\s+/g, ' ').trim().slice(0, 200)
+    void message.delete().catch(() => {})
+    if (!query) return
+    const locale: Locale = message.guild.preferredLocale?.startsWith('en') ? 'en' : 'th'
+    void (async () => {
+      const member = message.member ?? await message.guild.members.fetch(message.author.id).catch(() => null)
+      const reply = await serialize(message.guildId, async () => {
+        try {
+          return await handle(message.guild, member, { type: 'play', query }, locale)
+        } finally {
+          refreshSetupPanel(message.guildId)
+        }
+      }).catch(() => ({ text: text(locale, 'failed'), playing: false } as Reply))
+      const sent = await room.send(reply.notice
+        ? { embeds: [requestCard(reply.notice.track, reply.notice.position, message.author.id)], allowedMentions: { parse: [] } }
+        : { content: `<@${message.author.id}> ${reply.text}`, allowedMentions: { users: [message.author.id] } })
+      setTimeout(() => { void sent.delete().catch(() => {}) }, 20_000).unref()
+    })().catch(() => log.warn('Prism could not answer a song request in the music room.'))
+  })
+
   // Every server the bot is in, unless PRISM_MUSIC_GUILD_IDS limits it.
   const musicGuilds = () => [...client.guilds.cache.keys()].filter(id => !config.guildIds || config.guildIds.has(id))
   client.once(Events.ClientReady, readyClient => {
@@ -510,10 +641,14 @@ async function run() {
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)
 
-  await client.login(config.token).catch(() => {
+  await client.login(config.token).catch((error: unknown) => {
     stopShardReporter()
     musicQueue.stop()
     void queueSql.end({ timeout: 5 }).catch(() => {})
+    // The music room and /tts read messages, so the bot needs Message Content Intent in the Developer Portal.
+    if (/disallowed intents/i.test(error instanceof Error ? error.message : '')) {
+      throw new Error('Discord refused the Message Content intent. Turn on Message Content Intent (Developer Portal → Bot), then restart.')
+    }
     throw new Error('Discord login failed. Check the bot token.')
   })
 }

@@ -4,7 +4,7 @@ import { isSnowflake } from '@/types/discord'
 import { isRecord, type CommunitySettings } from './settings'
 import { commandShape, toolCommands, type GuildCommand } from './tools'
 import { moderationCommands } from '@/lib/safety/mod-commands'
-import { musicCommand } from '@/lib/music/commands'
+import { musicCommand, ttsCommand } from '@/lib/music/commands'
 import { cardsCommand } from '@/lib/cards/discord'
 import { toShortCommands } from '@/lib/discord/short-commands'
 import { ticketCommand } from './tickets'
@@ -25,7 +25,7 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     ...(settings.shards.enabled ? [cardsCommand] : []),
     ...(settings.modCommands.enabled ? moderationCommands : []),
     // /setup builds the music rooms and panel; Manage Channels (16) only.
-    ...(settings.musicEnabled ? [musicCommand, { name: 'setup', description: 'Create the Prism Music rooms and publish the music panel', default_member_permissions: '16' }] : []),
+    ...(settings.musicEnabled ? [musicCommand, { name: 'setup', description: 'Create the Prism Music rooms and publish the music panel', default_member_permissions: '16' }, ttsCommand] : []),
     ...(settings.tickets.enabled ? [ticketCommand] : []),
   ])
 }

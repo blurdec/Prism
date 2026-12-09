@@ -4,6 +4,7 @@ import { type Locale } from '../i18n'
 import { suggestionPrefix, type suggestionModal } from '../community/suggestion-signing'
 import { expandShortCommand } from './short-commands'
 import { HELP_MENU_ID } from './help'
+import { musicRequestId, musicRequestModal } from '../music/commands'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
@@ -53,8 +54,8 @@ type Options = {
   // Wave 2: ticket and giveaway buttons, /rank and server custom commands. Payload is the verified interaction.
   community?: {
     // Music buttons may answer with queue buttons of their own.
-    component: (customId: string, payload: Record<string, unknown>) => Promise<string | { content: string; components?: MessageBody['components'] }>
-    command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; components?: MessageBody['components']; after?: () => Promise<void> } | null>
+    component: (customId: string, payload: Record<string, unknown>) => Promise<string | { content: string; components?: MessageBody['components']; embeds?: MessageBody['embeds'] }>
+    command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; components?: MessageBody['components']; embeds?: MessageBody['embeds']; after?: () => Promise<void> } | null>
     // Wave 3: commands that use the database for longer (Shards, profiles, Chambers, reminders) reply privately after a deferral.
     deferred?: readonly string[]
   }
@@ -225,6 +226,7 @@ export async function handleInteraction(request: Request, options: Options): Pro
         await options.edit(interaction, {
           content: reply?.content ?? 'Prism could not finish that command. Try again shortly.', allowed_mentions: { parse: [] },
           ...(reply?.components ? { components: reply.components } : {}),
+          ...(reply?.embeds ? { embeds: reply.embeds } : {}),
         }).catch(() => {})
         if (reply?.after) await reply.after().catch(() => {})
       })
@@ -288,14 +290,29 @@ export async function handleInteraction(request: Request, options: Options): Pro
     return json({ type: 6 })
   }
 
+  // The music room's "Request a song" button: a search box first, then its answer is played like /play.
+  if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId === musicRequestId) {
+    return json({ type: 9, data: musicRequestModal(locale === 'th') })
+  }
+  if (interaction.type === 5 && interaction.customId === musicRequestId) {
+    const component = options.community?.component
+    if (!component || !recordPayload) return privateReply(copy.unsupported)
+    options.schedule(async () => {
+      const reply = await component(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
+      const { content, components, embeds } = typeof reply === 'string' ? { content: reply, components: undefined, embeds: undefined } : reply
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] }, ...(components ? { components } : {}), ...(embeds ? { embeds } : {}) }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
+  }
+
   if (interaction.type === 3 && interaction.componentType === 2
     && ['prism:ticket:', 'prism:giveaway:', 'prism:music:', 'prism:trade:'].some(prefix => interaction.customId.startsWith(prefix))) {
     const component = options.community?.component
     if (!component || !recordPayload) return privateReply(copy.unsupported)
     options.schedule(async () => {
       const reply = await component(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
-      const { content, components } = typeof reply === 'string' ? { content: reply, components: undefined } : reply
-      await options.edit(interaction, { content, allowed_mentions: { parse: [] }, ...(components ? { components } : {}) }).catch(() => {})
+      const { content, components, embeds } = typeof reply === 'string' ? { content: reply, components: undefined, embeds: undefined } : reply
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] }, ...(components ? { components } : {}), ...(embeds ? { embeds } : {}) }).catch(() => {})
     })
     return json({ type: 5, data: { flags: 64 } })
   }

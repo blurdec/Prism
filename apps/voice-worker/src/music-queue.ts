@@ -1,6 +1,7 @@
 import type { PlaybackTrack } from './lavalink.js'
 import type { Command } from './commands.js'
 import type { Locale } from './music-copy.js'
+import { isTtsLanguage } from './tts.js'
 
 // /music requests the website queued in prism.music_commands. The worker claims rows for its own servers,
 // runs them and writes the reply back; the website then edits the member's reply.
@@ -14,6 +15,17 @@ export type QueuedRequest = {
   remote?: true
 }
 export type Reply = { text: string; playing: boolean; notice?: { track: PlaybackTrack; position: number } }
+
+/**
+ * A /play reply that started or queued a track: the website draws it as a card (artwork, title, artist, length,
+ * queue position) from this JSON, and falls back to `message` for anything it can't read.
+ */
+export function withCard(reply: Reply): Reply {
+  if (!reply.notice) return reply
+  const { track, position } = reply.notice
+  const card = { title: track.title, artist: track.artist ?? null, durationMs: track.durationMs ?? null, artworkUrl: track.artworkUrl ?? null, position }
+  return { ...reply, text: JSON.stringify({ card, message: reply.text }) }
+}
 
 export type MusicQueueStore = {
   claim(guildIds: string[]): Promise<QueuedRow[]>
@@ -39,11 +51,19 @@ export function readQueuedRow(row: QueuedRow): QueuedRequest | null {
   }
   const scope = row.command === 'play' ? null : /^([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}):([1-9][0-9]{16,19}):([1-9][0-9]{16,19})$/.exec(row.query ?? '')
   const panel = scope?.[1] && scope[2] && scope[3] ? { requestId: scope[1], channelId: scope[2], messageId: scope[3] } : null
-  if (row.query && row.command !== 'play' && !panel) return null
+  if (row.query && row.command !== 'play' && !row.command.startsWith('tts-') && !panel) return null
   let command: Command | null = null
   if (row.command === 'play' && row.query && row.query.trim().length <= 200) command = { type: 'play', query: row.query.trim() }
   else if (row.command === 'remove' && Number.isInteger(row.position) && row.position! >= 1 && row.position! <= 20) command = { type: 'remove', position: row.position! }
   else if (row.command === 'previous' && panel) command = { type: 'previous' }
+  else if (row.command === 'loop' && panel) command = { type: 'loop' }
+  // /tts join sends "<language>:<text channel>", /tts voice the language alone.
+  else if (row.command === 'tts-join') {
+    const match = /^([a-zA-Z-]{2,5}):([1-9][0-9]{16,19})$/.exec(row.query ?? '')
+    if (match?.[1] && match[2] && isTtsLanguage(match[1])) command = { type: 'tts-join', lang: match[1], textChannelId: match[2] }
+  }
+  else if (row.command === 'tts-voice' && row.query && isTtsLanguage(row.query)) command = { type: 'tts-voice', lang: row.query }
+  else if (row.command === 'tts-leave' && !row.query) command = { type: 'tts-leave' }
   else if (row.command === 'volume' && panel && row.position !== null && Number.isInteger(row.position) && row.position >= 0 && row.position <= 100) command = { type: 'volume', value: row.position }
   // /volume percent:<n> sets any level from 0 to 100; the panel buttons only move one step.
   else if (row.command === 'volume' && !row.query && row.position !== null && Number.isInteger(row.position) && row.position >= 0 && row.position <= 100) command = { type: 'volume', value: row.position, exact: true }

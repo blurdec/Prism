@@ -10,34 +10,6 @@ function timestamp(ms: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function progress(position: number, duration: number) {
-  const elapsed = Number.isFinite(position) ? Math.max(0, Math.min(duration, position)) : 0
-  const units = Math.round(elapsed / duration * 12)
-  return `\`${'━'.repeat(units)}${'─'.repeat(12 - units)}\`  ${timestamp(elapsed)} / ${timestamp(duration)}`
-}
-
-export function musicQueueEmbed(current: PlaybackTrack | null, waiting: readonly PlaybackTrack[], playback: { paused: boolean; position: number }) {
-  const embed = new EmbedBuilder().setColor(0xa68af0).setAuthor({ name: 'Prism Music' })
-  if (!current) {
-    return embed.setTitle('Queue is empty').setDescription(`Request a track with \`/play\`.`)
-  }
-
-  const lines = [current.artist ? escapeMarkdown(current.artist) : 'Unknown artist']
-  if (current.durationMs) lines.push(progress(playback.position, current.durationMs))
-  embed.setTitle(escapeMarkdown(current.title).slice(0, 256)).setDescription(lines.join('\n'))
-    .setFooter({ text: playback.paused ? 'Paused' : 'Now playing' })
-  if (current.artworkUrl) embed.setThumbnail(current.artworkUrl)
-
-  if (waiting.length) {
-    const entries = waiting.slice(0, 10).map((track, index) => `${index + 1}. ${escapeMarkdown(track.title).slice(0, 75)}`)
-    if (waiting.length > entries.length) entries.push(`And ${waiting.length - entries.length} more`)
-    embed.addFields({ name: `Next up · ${waiting.length} queued`, value: entries.join('\n') })
-  } else {
-    embed.addFields({ name: 'Queue is empty', value: `Request the next song with \`/play\`.` })
-  }
-  return embed
-}
-
 export const setupPanelMarker = 'Prism Music · Setup panel'
 export const setupPanelCaption = '-# ' + setupPanelMarker
 const brandOrigin = 'https://prism-bot-community.vercel.app'
@@ -45,22 +17,69 @@ export const musicAccent = 0xb99af7
 const avatar = brandOrigin + '/brand/prism-avatar.webp'
 const banner = brandOrigin + '/brand/prism-music-banner.webp'
 
-export function musicPanel(embed: EmbedBuilder, state: 'Ready to play' | 'Paused' | 'Now playing', rows: ActionRowBuilder<ButtonBuilder>[]) {
-  const detail = embed.toJSON()
-  const text = new TextDisplayBuilder().setContent(`-# Prism Music · ${state}\n### ${detail.title}\n${detail.description ?? ''}`)
+export type RoomState = {
+  current: { track: PlaybackTrack; requestedBy: string } | null
+  waiting: readonly PlaybackTrack[]
+  paused: boolean
+  voiceId: string | null
+  rows: ActionRowBuilder<ButtonBuilder>[]
+}
+
+/** The request button under the room panel opens a search box (the website answers it with a modal). */
+export const requestButtonId = 'prism:music:request'
+
+/**
+ * The music room panel from /setup: what is playing, who asked for it and what is next, the banner, then the
+ * controls. Members type a song name or paste a link in the room itself to play it. Bilingual, without ads.
+ */
+export function roomPanel(state: RoomState) {
+  const { current } = state
+  const voice = state.voiceId ? `<#${state.voiceId}>` : null
+  let body: string
+  if (!current) {
+    body = [
+      '-# Prism Music · ห้องเพลง',
+      '### พิมพ์ชื่อเพลงหรือวางลิงก์ในห้องนี้เพื่อเล่น',
+      'Type a song name or paste a link in this channel to play.',
+      voice ? `-# เข้า ${voice} ก่อน แล้วพิมพ์ชื่อเพลงหรือกดปุ่มขอเพลง · Join ${voice} first.` : '-# เข้าห้องเสียงก่อน แล้วพิมพ์ชื่อเพลงหรือกดปุ่มขอเพลง · Join a voice channel first.',
+    ].join('\n')
+  } else {
+    const { track } = current
+    const facts = [track.artist ? escapeMarkdown(track.artist) : null, track.durationMs ? `\`${timestamp(track.durationMs)}\`` : null,
+      state.waiting.length ? `${state.waiting.length} เพลงในคิว` : null].filter(Boolean).join(' — ')
+    body = [
+      `-# Prism Music · ${state.paused ? 'หยุดชั่วคราว · Paused' : 'กำลังเล่น · Now playing'}`,
+      `### ${escapeMarkdown(track.title).slice(0, 200)}`,
+      facts,
+      `ขอโดย <@${current.requestedBy}>${voice ? ` · ${voice}` : ''}`,
+    ].filter(Boolean).join('\n')
+  }
+  const text = new TextDisplayBuilder().setContent(body)
   const panel = new ContainerBuilder().setAccentColor(musicAccent)
-  if (detail.thumbnail?.url) {
+  if (current?.track.artworkUrl) {
     panel.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text)
-      .setThumbnailAccessory(new ThumbnailBuilder().setURL(detail.thumbnail.url).setDescription('Album artwork')))
+      .setThumbnailAccessory(new ThumbnailBuilder().setURL(current.track.artworkUrl).setDescription('Album artwork')))
   } else {
     panel.addTextDisplayComponents(text)
   }
-  if (detail.fields?.length) {
-    panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(detail.fields.map(({ name, value }) => `**${name}**\n${value}`).join('\n\n')))
+  if (current && state.waiting.length) {
+    const entries = state.waiting.slice(0, 5).map((track, index) => `${index + 1}. ${escapeMarkdown(track.title).slice(0, 75)}`)
+    if (state.waiting.length > entries.length) entries.push(`-# และอีก ${state.waiting.length - entries.length} เพลง`)
+    panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(`**คิวถัดไป · Up next**\n${entries.join('\n')}`))
   }
   panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(banner).setDescription('Prism Music banner')))
-  if (rows.length) panel.addSeparatorComponents(new SeparatorBuilder()).addActionRowComponents(...rows)
+  if (state.rows.length) panel.addSeparatorComponents(new SeparatorBuilder()).addActionRowComponents(...state.rows)
   return panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(setupPanelCaption))
+}
+
+/** Posted in the room after a member types a song: the same card /play shows, removed again after a short while. */
+export function requestCard(track: PlaybackTrack, position: number, userId: string) {
+  const embed = new EmbedBuilder().setColor(musicAccent)
+    .setAuthor({ name: position === 0 ? '▶ กำลังเล่น · Now playing' : `♪ เพิ่มเข้าคิวแล้ว · ลำดับที่ ${position}` })
+    .setTitle(escapeMarkdown(track.title).slice(0, 256))
+    .setDescription([[track.artist ? escapeMarkdown(track.artist) : null, track.durationMs ? `\`${timestamp(track.durationMs)}\`` : null].filter(Boolean).join(' — '), `ขอโดย <@${userId}>`].filter(Boolean).join('\n'))
+  if (track.artworkUrl) embed.setThumbnail(track.artworkUrl)
+  return embed
 }
 
 export function setupPanelMessageId(topic: string | null) {

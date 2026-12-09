@@ -51,7 +51,7 @@ const connectedVoice = 'Join a voice channel. If Prism is connected, use that sa
 const playbackControl = 'You must be the current requester or have Manage Server.'
 const queueManagement = 'Requires Manage Server.'
 const musicVerbs = [
-  ['play', 'เปิดเพลงหรือเพิ่มเข้าคิว', 'Find a track by title or catalog ID, then play or queue it.', connectedVoice, '<song or catalog ID>', 'lofi study'],
+  ['play', 'เปิดเพลงจากชื่อหรือลิงก์ ตอบเป็นการ์ดพร้อมปกเพลง', 'Play a song by name or link. The reply is a card with the artwork and queue position.', connectedVoice, '<song or link>', 'lofi study'],
   ['queue', 'ดูเพลงและคิวปัจจุบัน', 'View the current track and pending queue.', connectedVoice],
   ['remove', 'นำเพลงออกจากคิว', 'Remove a pending track by its queue position.', 'You can remove your own requests. A server manager can remove any request.', '<position>', '2'],
   ['shuffle', 'สลับเพลงในคิว', 'Shuffle the pending tracks.', queueManagement],
@@ -81,11 +81,22 @@ export const commands: Command[] = [
   })),
   {
     category: 'music', status: 'beta', name: '/setup', example: '/setup',
-    description: copy('สร้างห้องเพลงของ Prism และโพสต์แผงควบคุมเพลง', 'Create the Prism Music rooms and post the music control panel.'),
-    bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS', 'SEND_MESSAGES', 'EMBED_LINKS', 'READ_MESSAGE_HISTORY'], actor: ['MANAGE_CHANNELS'],
+    description: copy('สร้างห้องเพลงของ Prism พร้อมแผงควบคุม พิมพ์ชื่อเพลงในห้องนั้นเพื่อเล่นได้เลย', 'Create the Prism Music rooms and control panel. Type a song name in that room to play it.'),
+    bot: ['VIEW_CHANNEL', 'MANAGE_CHANNELS', 'SEND_MESSAGES', 'MANAGE_MESSAGES', 'EMBED_LINKS', 'READ_MESSAGE_HISTORY'], actor: ['MANAGE_CHANNELS'],
     condition: copy('ขึ้นพร้อมคำสั่งเพลงเมื่อเปิดที่แดชบอร์ด → Music', 'Added with the music commands when Dashboard → Music is on.'),
     cooldown: copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง รันซ้ำได้โดยไม่สร้างห้องซ้ำ', 'No command-specific cooldown. Running it again does not create duplicate rooms.'),
   },
+  ...([
+    ['join', 'เข้าห้องเสียงและอ่านข้อความในห้องแชทนี้ออกเสียง (ค่าเริ่มต้นเสียงภาษาไทย)', 'Join your voice channel and read this channel aloud (Thai voice by default).', 'voice:<language>', 'voice:th'],
+    ['voice', 'เปลี่ยนภาษาเสียงอ่าน', 'Change the reading voice.', 'voice:<language>', 'voice:ja'],
+    ['leave', 'หยุดอ่านและออกจากห้องเสียง', 'Stop reading and leave the voice channel.', '', ''],
+  ] as const).map(([sub, th, en, usage, example]): Command => ({
+    category: 'music', status: 'beta', name: `/tts ${sub}`, description: copy(th, en),
+    syntax: usage ? `/tts ${sub} ${usage}` : `/tts ${sub}`, example: example ? `/tts ${sub} ${example}` : `/tts ${sub}`,
+    bot: sub === 'join' ? ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] : [],
+    condition: copy('ขึ้นพร้อมคำสั่งเพลงเมื่อเปิดที่แดชบอร์ด → Music ดูวิธีตั้งเสียงภาษาไทยที่ /docs/tts', 'Added with the music commands when Dashboard → Music is on. Thai voice setup: /docs/tts.'),
+    cooldown: copy('อ่านทีละข้อความ รอคิวได้ 10 ข้อความ', 'Reads one message at a time, up to 10 waiting.'),
+  })),
   ...(['help', 'ping'] as const).map((name): Command => ({
     category: 'admin', name: `/${name}`, example: `/${name}`, status: 'beta', bot: [],
     description: name === 'help' ? copy('ดูรายการคำสั่งบอท', 'Show the Prism command list.') : copy('ตรวจการตอบสนอง', 'Check whether Prism is responding.'),

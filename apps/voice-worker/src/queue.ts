@@ -2,10 +2,13 @@ import { randomUUID } from 'node:crypto'
 import type { PlaybackTrack } from './lavalink.js'
 
 export type Request = { track: PlaybackTrack; requestedBy: string; id: string }
+export type LoopMode = 'off' | 'track' | 'queue'
 const queueLimit = 20
+const loopOrder: LoopMode[] = ['off', 'track', 'queue']
 
 export class MusicQueue {
   current: Request | null = null
+  loop: LoopMode = 'off'
   private readonly queued: Request[] = []
   private readonly history: Request[] = []
 
@@ -54,7 +57,22 @@ export class MusicQueue {
     return removed
   }
 
-  next(): Request | null {
+  /** Off → repeat this song → repeat the queue → off. */
+  cycleLoop(): LoopMode {
+    this.loop = loopOrder[(loopOrder.indexOf(this.loop) + 1) % loopOrder.length]!
+    return this.loop
+  }
+
+  /**
+   * The song after the current one. A finished song repeats with loop 'track', or goes to the back of the queue
+   * with loop 'queue'. skip moves on even when the song repeats (it still rejoins the queue with loop 'queue').
+   */
+  next(skip = false): Request | null {
+    if (this.current && this.loop === 'track' && !skip) {
+      this.current = { ...this.current, id: randomUUID() }
+      return this.current
+    }
+    if (this.current && this.loop === 'queue' && this.queued.length < queueLimit) this.queued.push({ ...this.current, id: randomUUID() })
     if (this.current) {
       this.history.push(this.current)
       if (this.history.length > queueLimit) this.history.shift()

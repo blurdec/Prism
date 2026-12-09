@@ -5,7 +5,7 @@ Everything Prism runs outside Vercel, started with one command. Vercel keeps the
 | Service | What it powers |
 | --- | --- |
 | `members` | Welcome/Goodbye, auto roles, server logs, raid protection, anti-nuke, honeypot, invites, levels (XP), autoresponders, starboard, sticky messages, reaction roles, chambers, and the once-a-minute scheduler (giveaway draws, scheduled messages, `/remind`, auto delete, counters, live-alert queue and YouTube checks) |
-| `music` | `/music`, the music panel from `/setup`, and the dashboard music controls |
+| `music` | `/play` and the other music commands, the music room from `/setup` (members type a song name there to play it), `/tts` (reads the chat aloud, Thai voice by default) and the dashboard music controls |
 | `lavalink` | The audio server Music plays through (Lavalink 4.2.2, DAVE voice encryption, no public port) |
 
 Prism uses **slash commands only** (`/play`, `/rank`, `/help` …). There are no `!` prefix commands.
@@ -25,7 +25,7 @@ Still optional after this: Live alerts need `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_S
 
 Run exactly one copy of this stack per bot token. Two copies would answer every event twice.
 
-The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Compose does not run Lavalink: set `LAVALINK_URL=http://<host>:2333` and `LAVALINK_PASSWORD` for your own node, for example one on Tailscale, and run the workers on a machine that can reach it (on the same tailnet); use TLS outside a trusted network. That node must enable SoundCloud (and hold the same `/media` files if you use the catalog). Prism searches SoundCloud and plays local catalog files only; links and other sources are refused. `/play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
+The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Compose does not run Lavalink: set `LAVALINK_URL=http://<host>:2333` and `LAVALINK_PASSWORD` for your own node, for example one on Tailscale, and run the workers on a machine that can reach it (on the same tailnet); use TLS outside a trusted network. That node must enable the HTTP source for `/tts` (`lavalink.server.sources.http: true`; the speech comes from Google Translate's voice) and SoundCloud (and hold the same `/media` files if you use the catalog). Prism searches SoundCloud and plays local catalog files only; links and other sources are refused. `/play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
 
 ## Local Lavalink for testing
 

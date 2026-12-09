@@ -201,7 +201,11 @@ export const guides: [Guide, ...Guide[]] = [
       },
       {
         "title": "Run a voice command",
-        "body": "Join a voice channel and use /play with a song title or a catalog ID. Use /queue and /skip to manage playback."
+        "body": "Join a voice channel and use /play with a song and artist or a YouTube, Spotify, Apple Music or SoundCloud link. The reply is a card with the artwork, length and queue position. Use /queue and /skip to manage playback."
+      },
+      {
+        "title": "Set up a music room",
+        "body": "Run /setup (Manage Channels). Prism creates a Prism Music category with a text room and a voice room, and posts a control panel. In the text room members just type a song name or paste a link: Prism plays it, removes the message and keeps the panel up to date. The panel has Stop, Previous, Pause, Next, Shuffle, volume, Loop (off, song, queue) and a Request a song button. Prism needs Manage Messages in that room."
       }
     ],
     "links": [
@@ -218,6 +222,26 @@ export const guides: [Guide, ...Guide[]] = [
         "href": "/commands"
       }
     ]
+  },
+  {
+    slug: 'tts',
+    title: 'TTS: อ่านข้อความด้วยเสียงภาษาไทย',
+    summary: 'ให้ Prism อ่านข้อความในแชทออกเสียงในห้องเสียง ตั้งเป็นเสียงภาษาไทยได้',
+    sections: [
+      { title: '1. เปิดระบบเพลงก่อน', body: 'TTS ใช้ตัวเชื่อมเสียงเดียวกับเพลง (Music Worker และ Lavalink) ไปที่แดชบอร์ด → Music แล้วเปิดใช้งาน คำสั่ง /tts จะขึ้นในเซิร์ฟเวอร์พร้อมคำสั่งเพลง' },
+      { title: '2. เปิดแหล่งเสียง HTTP บน Lavalink', body: 'เสียงอ่านมาจากเสียงของ Google Translate และเล่นผ่าน Lavalink ในไฟล์ application.yml ของ Lavalink ให้ตั้ง lavalink.server.sources.http เป็น true แล้วรีสตาร์ต Lavalink (คำค้นและลิงก์ที่สมาชิกพิมพ์ใน /play ยังไปได้เฉพาะเว็บเพลงที่อนุญาตเหมือนเดิม)' },
+      { title: '3. เปิด Message Content Intent', body: 'Discord Developer Portal → Bot → เปิด Message Content Intent เพื่อให้ Prism อ่านข้อความได้ ถ้าไม่เปิด Prism จะได้ข้อความว่างและไม่พูดอะไร' },
+      { title: '4. เริ่มอ่านเป็นภาษาไทย', body: 'เข้าห้องเสียง แล้วพิมพ์ /tts join ในห้องแชทที่อยากให้อ่าน ค่าเริ่มต้นเป็นเสียงภาษาไทยอยู่แล้ว (หรือเลือก voice: ไทย · Thai) Prism จะเข้าห้องเสียงและอ่านข้อความจากห้องแชทนั้นและแชทของห้องเสียง เฉพาะคนที่อยู่ในห้องเสียงเดียวกัน' },
+      { title: '5. เปลี่ยนเสียงหรือหยุด', body: 'ใช้ /tts voice เพื่อเปลี่ยนภาษา (ไทย อังกฤษ ญี่ปุ่น เกาหลี จีน และอื่น ๆ) ใช้ /tts leave เพื่อหยุดอ่าน Prism ออกเองเมื่อทุกคนออกจากห้องเสียง ระหว่างเปิด TTS จะเปิดเพลงไม่ได้ และระหว่างเปิดเพลงจะเปิด TTS ไม่ได้ เพราะบอทอยู่ได้ทีละห้องเสียงต่อเซิร์ฟเวอร์' },
+    ],
+    reference: [
+      { kind: 'Commands', name: '/tts join', description: 'เข้าห้องเสียงของคุณและอ่านข้อความในห้องแชทที่พิมพ์คำสั่ง (เลือกภาษาได้ ไม่เลือก = ไทย)' },
+      { kind: 'Commands', name: '/tts voice', description: 'เปลี่ยนภาษาเสียงอ่านระหว่างใช้งาน' },
+      { kind: 'Commands', name: '/tts leave', description: 'หยุดอ่านและออกจากห้องเสียง' },
+      { kind: 'Setup', name: 'สิทธิ์ของ Prism', description: 'View Channel, Connect และ Speak ในห้องเสียง และ View Channel, Read Message History ในห้องแชทที่ให้อ่าน' },
+      { kind: 'Setup', name: 'สิ่งที่ Prism อ่าน', description: 'ชื่อผู้พูดเมื่อเปลี่ยนคน ข้อความไม่เกิน 200 ตัวอักษร ลิงก์อ่านว่า “ลิงก์” ข้ามโค้ดบล็อกและสปอยเลอร์ รอคิวได้สูงสุด 10 ข้อความ' },
+    ],
+    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Voice Worker setup', href: 'https://github.com/blurdec/Prism/tree/main/apps/voice-worker' }],
   },
   {
     "slug": "rooms",
@@ -411,6 +435,7 @@ export const guideGroups = [
       "live-alerts",
       "welcome-goodbye",
       "music",
+      "tts",
       "rooms",
       "commands",
       "tickets",

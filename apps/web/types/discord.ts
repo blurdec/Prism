@@ -21,6 +21,8 @@ export type MessageEmbed = {
   title?: string; description?: string; color?: number; url?: string
   fields?: { name: string; value: string; inline?: boolean }[]
   footer?: { text: string }
+  author?: { name: string }
+  thumbnail?: { url: string }
 }
 
 export type MessageBody = {

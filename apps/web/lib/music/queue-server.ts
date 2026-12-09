@@ -3,6 +3,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { DashboardConfig } from '@/lib/dashboard/config'
 import { database, readMusicEnabled } from '@/lib/dashboard/database'
 import { musicButtons, musicCopy, musicRow, type MusicRequest, type MusicRow } from './commands'
+import { musicCardEmbed, readMusicCard } from './card'
+import type { MessageEmbed } from '../../types/discord'
 
 type Outcome = { state: string; result: string | null; playing: boolean }
 export type MusicStore = {
@@ -53,7 +55,10 @@ export async function runMusicRequest(store: MusicStore, row: MusicRow, wait: Wa
     await wait.sleep(wait.stepMs)
     const outcome = await store.read(row.id).catch(() => null)
     if (outcome?.state === 'done' && outcome.result) {
-      return { content: outcome.result, components: outcome.playing && (!row.query || row.action === 'play') ? musicButtons(row.locale === 'th') : undefined }
+      const components = outcome.playing && (!row.query || row.action === 'play') ? musicButtons(row.locale === 'th') : undefined
+      const drawn = readMusicCard(outcome.result)
+      if (drawn) return { content: '', embeds: [musicCardEmbed(drawn.card, row.locale, row.userId)] as MessageEmbed[], components }
+      return { content: outcome.result, components }
     }
     if (outcome?.state === 'running') claimed = true
   }
