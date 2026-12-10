@@ -215,3 +215,11 @@ test('Music warns when YouTube fails on the Lavalink node and fails when no musi
   const allDown = music({ youtube: { search: 'failing', plays: 0, failures: 0 }, soundcloud: { search: 'failing', plays: 0, failures: 0 } })
   assert.equal(allDown.status, 'needs-setup')
 })
+
+test('privileged intents warn ahead of Discord’s 10,000-user review', () => {
+  const check = (reach: number) => find(evaluateReadiness(input({ musicEnabled: true, platform: { ...platform, reach } })), 'tts-focus')
+    .checks.find(item => item.label === 'Message Content Intent')
+  assert.equal(check(500)?.state, 'pass')
+  assert.equal(check(9_000)?.state, 'warn')
+  assert.match(check(9_000)?.fix ?? '', /docs\/discord-intents\.md/)
+})

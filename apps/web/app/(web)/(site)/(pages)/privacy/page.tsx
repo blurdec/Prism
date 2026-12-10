@@ -92,6 +92,13 @@ export default async function PrivacyPage() {
           <p className="muted mt-2 max-w-[65ch] leading-relaxed">{t.server}</p>
           <p className="muted mt-2 max-w-[65ch] leading-relaxed">{t.demo}</p>
         </section>
+        <section aria-labelledby="message-content-title">
+          <h2 id="message-content-title" className="text-lg font-semibold tracking-[-.01em]">{localize(locale, 'การอ่านข้อความในเซิร์ฟเวอร์', 'Reading server messages')}</h2>
+          <p className="muted mt-2 max-w-[65ch] leading-relaxed">{localize(locale,
+            'Prism อ่านข้อความเฉพาะในเซิร์ฟเวอร์ที่เปิดฟีเจอร์นั้นในแดชบอร์ด และใช้เฉพาะกับฟีเจอร์นั้น: อ่านออกเสียงด้วย TTS, ค้นเพลงจากชื่อที่พิมพ์ในห้องเพลง, ตอบกลับอัตโนมัติตามคำที่เซิร์ฟเวอร์ตั้ง, Starboard และบันทึกข้อความที่ถูกแก้หรือลบลงห้อง log ของเซิร์ฟเวอร์นั้น Prism ไม่เก็บข้อความไว้ในฐานข้อมูล ไม่ขายหรือแบ่งปัน และไม่ใช้ฝึก AI ระบบเลเวลใช้แค่เวลาที่ส่งข้อความกับรหัสผู้ส่ง ไม่ใช้เนื้อความ ข้อความที่อ่านออกเสียงจะถูกส่งไปยังบริการแปลงข้อความเป็นเสียงเพื่อสร้างเสียงเท่านั้น',
+            'Prism reads messages only in servers that turned the matching feature on in the dashboard, and only for that feature: reading chat aloud with TTS, finding songs typed in the music request channel, the server’s own autoresponders, Starboard, and posting edited or deleted messages to that server’s own log channel. Prism does not keep message text in its database, does not sell or share it, and does not use it to train AI. Levels use only when a message was sent and who sent it, never the text. Text read aloud is sent to a text-to-speech service only to make the audio.',
+          )}</p>
+        </section>
         <section aria-labelledby="membership-activity-title">
           <h2 id="membership-activity-title" className="text-lg font-semibold tracking-[-.01em]">Member activity</h2>
           <p className="muted mt-2 max-w-[65ch] leading-relaxed">When the Member Worker is connected, Prism records join and departure events for server analytics. An event record contains the server ID, event type, received time, reported member count, and a hashed key to avoid counting retries twice. Server administrators see aggregate counts. New events remove that server’s records older than 45 days.</p>

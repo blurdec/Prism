@@ -12,6 +12,9 @@ import type { MusicSources, ShardReport, SourceReport } from '../status/shards'
 // Discord state (Prism's permissions, role order, channels) and the platform (Interactions endpoint,
 // privileged intents, Member Worker). Reads only; nothing here changes Discord or the database.
 
+/** Warn a little before Discord's 10,000-user privileged intent review. */
+export const intentReviewWarnAt = 8_000
+
 export type CheckState = 'pass' | 'fail' | 'warn' | 'unknown'
 export type ReadinessCheck = { label: string; state: CheckState; fix?: string }
 export type ModuleStatus = 'ready' | 'needs-setup' | 'cant-check' | 'off'
@@ -35,6 +38,8 @@ export type Platform = {
   intents: IntentState
   memberWorker: MemberWorkerState
   musicWorker: MusicWorkerState
+  /** Members across every server Prism is in, from the worker's report. Discord reviews privileged intents at 10,000. */
+  reach?: number | null
   /** Music site health from the Music Worker; absent from older workers. */
   musicSources?: MusicSources | null
   database: boolean
@@ -136,6 +141,8 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   const intent = (key: keyof IntentState, name: string, required: boolean): ReadinessCheck => {
     const value = platform.intents[key]
     if (value === null) return { label: name, state: 'unknown', fix: 'Discord did not return Prism’s application flags.' }
+    const reach = platform.reach ?? 0
+    if (value && reach >= intentReviewWarnAt) return { label: name, state: 'warn', fix: `Prism reaches about ${reach.toLocaleString('en-US')} members. Discord reviews privileged intents at 10,000 users and again every year: keep the answers in docs/discord-intents.md ready and apply when the Developer Portal asks.` }
     return value ? { label: name, state: 'pass' }
       : { label: name, state: required ? 'fail' : 'warn', fix: `Turn on ${name} under Bot → Privileged Gateway Intents in the Developer Portal.` }
   }

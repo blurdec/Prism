@@ -55,6 +55,7 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
           memberWorker,
           musicWorker: musicWorkerState(shardReport),
           musicSources: shardReport.mode === 'live' ? shardReport.music?.sources ?? null : null,
+          reach: shardReport.mode === 'live' || shardReport.mode === 'stale' ? shardReport.reach ?? null : null,
           database: !!config && safety !== undefined && community !== undefined && greetings !== undefined && musicEnabled !== undefined,
         },
         guild: { guildId, botId: bot.discordBotId, ownerId: guild.owner_id, roles, botRoles: member.roles, channels },

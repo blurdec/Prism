@@ -28,8 +28,13 @@ export function startShardReporter(client: Client, music?: () => MusicState) {
   async function publish() {
     if (pending || !client.ws.shards.size) return
     const guildCounts = new Map<number, number>()
+    // Members across every server (a person in two servers counts twice): Discord reviews privileged
+    // intents once an app reaches 10,000 users, so the dashboard warns as Prism gets close.
+    let reach = 0
     for (const guild of client.guilds.cache.values()) {
-      if (guild.available) guildCounts.set(guild.shardId, (guildCounts.get(guild.shardId) ?? 0) + 1)
+      if (!guild.available) continue
+      guildCounts.set(guild.shardId, (guildCounts.get(guild.shardId) ?? 0) + 1)
+      if (Number.isSafeInteger(guild.memberCount) && guild.memberCount > 0) reach += guild.memberCount
     }
     const shards = client.ws.shards.map(shard => {
       const connected = shard.status === Status.Ready
@@ -46,7 +51,7 @@ export function startShardReporter(client: Client, music?: () => MusicState) {
       const response = await fetch(endpoint, {
         method: 'POST', redirect: 'error',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(music ? { shardCount, shards, music: music() } : { shardCount, shards }),
+        body: JSON.stringify({ shardCount, shards, reach, ...(music && { music: music() }) }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]),
       })
       if (!response.ok) throw new Error('Shard snapshot rejected')

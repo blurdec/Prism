@@ -20,7 +20,7 @@ function parseSource(value: unknown): SourceReport | null {
 
 export type ShardReport =
   | { mode: 'unconfigured' | 'waiting' | 'unavailable' }
-  | { mode: 'live' | 'stale'; checkedAt: string; shardCount: number; shards: Shard[]; music?: MusicReport }
+  | { mode: 'live' | 'stale'; checkedAt: string; shardCount: number; shards: Shard[]; music?: MusicReport; reach?: number }
 
 const maxShards = 1024
 
@@ -43,7 +43,8 @@ export function parseShardSnapshot(value: unknown) {
     ids.add(id)
     rows.push({ id, connected, latencyMs, servers })
   }
-  const result = { shardCount, shards: rows.sort((a, b) => a.id - b.id) }
+  const reach = 'reach' in value && integer(value.reach, 0, 100_000_000_000) ? value.reach : undefined
+  const result = { shardCount, shards: rows.sort((a, b) => a.id - b.id), ...(reach !== undefined && { reach }) }
   if (!('music' in value) || value.music === undefined) return result
   const music = value.music
   if (!music || typeof music !== 'object' || !('lavalink' in music) || (music.lavalink !== 'ready' && music.lavalink !== 'connecting')) return null
