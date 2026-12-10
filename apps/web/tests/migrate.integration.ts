@@ -35,9 +35,11 @@ test('existing databases record old files as done, then apply only new files onc
     assert.deepEqual(await migrate(adapter(sql), [...old, probe]), { state: 'up-to-date' })
     assert.equal((await sql`select count(*)::int as n from prism.migrate_probe`)[0]?.n, 1, 'ran once')
 
-    const broken = { name: '20991231000200_prism_broken.sql', sql: 'create table prism.migrate_half (id int); select 1/0;' }
+    const wrapped = { name: '20991231000150_prism_wrapped.sql', sql: 'begin;\ninsert into prism.migrate_probe values (2);\ndo $$ begin perform 1; end $$;\ncommit;\n' }
+    assert.deepEqual(await migrate(adapter(sql), [...old, probe, wrapped]), { state: 'applied', files: [wrapped.name] }, 'begin/commit inside a file are dropped')
+    const broken = { name: '20991231000200_prism_broken.sql', sql: 'begin;\ncreate table prism.migrate_half (id int);\ncommit;\nselect 1/0;' }
     await assert.rejects(migrate(adapter(sql), [...old, probe, broken]), /division by zero/)
-    assert.equal((await sql`select to_regclass('prism.migrate_half') as t`)[0]?.t, null, 'a failing file leaves nothing behind')
+    assert.equal((await sql`select to_regclass('prism.migrate_half') as t`)[0]?.t, null, 'a failing file leaves nothing behind, even with its own commit')
     assert.equal((await sql`select count(*)::int as n from prism.schema_files where file = ${broken.name}`)[0]?.n, 0, 'and is not recorded')
     await assert.rejects(migrate(adapter(sql), [{ name: '20991231000300_prism_idx.sql', sql: 'create index concurrently x on prism.guilds (name)' }]), /CONCURRENTLY/)
   } finally {

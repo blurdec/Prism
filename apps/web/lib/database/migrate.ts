@@ -17,6 +17,11 @@ export const baselineFile = '20261210000200_prism_boost_voice_panel.sql'
 
 export const migrationName = /^\d{14}_[a-z0-9_]+\.sql$/
 
+/** Files may wrap themselves in begin; … commit; — the runner already gives each file its own transaction. */
+export function withoutTransaction(sql: string) {
+  return sql.replace(/^[ \t]*(begin|commit)[ \t]*;[ \t]*$/gim, '')
+}
+
 export type MigrationResult = { state: 'applied'; files: string[] } | { state: 'up-to-date' } | { state: 'no-prism-schema' }
 
 export async function migrate(sql: MigrationSql, files: MigrationFile[], log: (line: string) => void = () => {}): Promise<MigrationResult> {
@@ -47,7 +52,7 @@ export async function migrate(sql: MigrationSql, files: MigrationFile[], log: (l
       const [already] = await tx.query('select true as ok from prism.schema_files where file = $1', [file.name])
       if (already?.ok) return
       log(`Applying ${file.name}`)
-      await tx.unsafe(file.sql)
+      await tx.unsafe(withoutTransaction(file.sql))
       await tx.query('insert into prism.schema_files (file) values ($1)', [file.name])
       applied.push(file.name)
     })
