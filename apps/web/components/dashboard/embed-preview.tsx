@@ -29,7 +29,7 @@ export function EmbedPreview({ id, label, template, sender, image, empty }: {
             {template.title && <p className="whitespace-pre-wrap wrap-anywhere font-semibold">{template.title}</p>}
             {template.description && <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-200">{template.description}</p>}
             {/* eslint-disable-next-line @next/next/no-img-element -- any https picture the admin typed */}
-            {picture && <img src={picture} alt="" referrerPolicy="no-referrer" className="max-h-72 w-full rounded object-cover" />}
+            {picture && <img src={picture} alt="" referrerPolicy="no-referrer" className="max-h-72 w-full rounded object-cover outline outline-1 -outline-offset-1 outline-white/10" />}
           </div>
         )}
       </div>

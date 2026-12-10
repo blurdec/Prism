@@ -71,7 +71,8 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
 }
 .desktop-nav { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .9rem; font-weight: 600; }
 .desktop-nav a { padding: 7px 11px; border-radius: 999px; color: #b1b6c3; }
-.desktop-nav a:hover, .desktop-nav [aria-current=page] { color: #f1f2f7; background: #ffffff0a; }
+.desktop-nav [aria-current=page]{color: #f1f2f7; background: #ffffff0a;}
+@media (hover:hover){.desktop-nav a:hover{color: #f1f2f7; background: #ffffff0a;}}
 .nav-actions, .desktop-actions { display: flex; align-items: center; gap: 8px; }
 .desktop-actions a { white-space: nowrap; min-height: 40px; }
 .mobile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; border-top: 1px solid var(--border); padding-top: 9px; }
@@ -88,28 +89,30 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.18; }
 .mobile-toggle, .mobile-nav { display: none; }
 .breadcrumbs { width: min(var(--shell), calc(100% - 48px)); margin: 15px auto 0; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: #a9abb6; font-size: .8rem; }
 .breadcrumbs a { display: inline-flex; align-items: center; gap: 5px; }
-.breadcrumbs a:hover { color: #cffafe; }
+@media (hover:hover){.breadcrumbs a:hover{color: #cffafe;}}
 .breadcrumbs [aria-current] { color: #e0e7ff; }
-.command-dialog { position: fixed; z-index: 60; inset: min(16vh, 140px) 0 auto; margin: 0 auto; max-height: min(580px, 78dvh); overflow-y: auto; width: min(540px, calc(100% - 28px)); border: 1px solid #a7a9ff55; border-radius: 16px; color: var(--text); background: #111722; box-shadow: 0 32px 100px #000000cc; }
+.command-dialog { position: fixed; z-index: 60; inset: min(16vh, 140px) 0 auto; margin: 0 auto; max-height: min(580px, 78dvh); overflow-y: auto; overscroll-behavior: contain; width: min(540px, calc(100% - 28px)); border: 1px solid #a7a9ff55; border-radius: 16px; color: var(--text); background: #111722; box-shadow: 0 32px 100px #000000cc; }
 .command-dialog::backdrop { background: #080a10cd; backdrop-filter: blur(5px); }
 .command-search { padding: 13px 16px; border-bottom: 1px solid #ffffff1a; display: flex; align-items: center; gap: 12px; color: var(--accent); }
 .command-search input { flex: 1; min-width: 0; min-height: 38px; color: var(--text); padding: 5px; }
 .command-search button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; }
 .command-results { padding: 8px; }
 .command-results button { width: 100%; display: flex; align-items: center; gap: 10px; text-align: start; padding: 9px; border-radius: 8px; color: #e4e4e7; }
-.command-results button:hover, .command-results [data-selected=true] { background: #a7a9ff20; color: #fff; }
+.command-results [data-selected=true]{background: #a7a9ff20; color: #fff;}
+@media (hover:hover){.command-results button:hover{background: #a7a9ff20; color: #fff;}}
 .command-hint { border-top: 1px solid #ffffff1a; padding: 7px 17px; font-size: .75rem; color: #aaabba; }
 .footer { margin-top: 76px; border-top: 1px solid var(--border); }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding-block: 22px; }
 .footer-links { color: var(--muted); font-size: .875rem; display: flex; flex-wrap: wrap; gap: 8px 17px; max-width: 670px; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 32px; }
-.footer-inner a:hover { color: #c7d2fe; }
+@media (hover:hover){.footer-inner a:hover{color: #c7d2fe;}}
 @media (max-width:940px) {
   .desktop-nav, .desktop-actions { display:none; }
   .mobile-toggle { display:inline-flex; }
   .mobile-nav:not([hidden]) { padding:7px 24px 16px; display:grid; gap:3px; }
   .mobile-nav a { padding:9px 12px; display:flex; align-items:center; gap:8px; border-radius:8px; }
-  .mobile-nav a[aria-current], .mobile-nav a:hover { background:#a7a9ff1e; }
+  .mobile-nav a[aria-current]{background:#a7a9ff1e;}
+  @media (hover:hover){.mobile-nav a:hover{background:#a7a9ff1e;}}
 }
 @media (max-width:600px) {
   .page-shell,.breadcrumbs { width:calc(100% - 30px); }

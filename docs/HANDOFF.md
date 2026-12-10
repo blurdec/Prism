@@ -6,6 +6,13 @@
 
 <a id="discord-workflows-2026-12-11"></a>
 
+## 11 ธันวาคม 2026 · ขัดเกลา UI แดชบอร์ด
+
+- Hover เฉพาะอุปกรณ์ที่ชี้ได้: ทุกกฎ `:hover` ใน `fui.css`/`globals.css` อยู่ใน `@media (hover:hover)` (dashboard.module.css ทำไว้แล้ว)
+- `overscroll-behavior: contain`: `member-picker` listbox, `.command-dialog`, `.pp-sheet`
+- Image outline `oklch(1 0 0 / .1)` inset 1px: levels/partners/embed/greeting previews, `.pp-guild img`
+- รายการเลื่อนในแผง (role picker, wizard, transcript) ไม่ใช่ overlay จึงไม่ใส่ overscroll; มุมโค้งซ้อนของ role list (15px/p-2/6px) ถูกต้องอยู่แล้ว
+
 ## 11 ธันวาคม 2026 · คำสั่ง Discord และขั้นตอนสำหรับทีมงานกับสมาชิก
 
 | ระบบ | ใช้ทดสอบและตั้งค่า |

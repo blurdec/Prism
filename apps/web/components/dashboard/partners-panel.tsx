@@ -77,7 +77,7 @@ export function PartnersPanel({ guildId }: { guildId: string }) {
           {preview.title && <p className="wrap-anywhere font-semibold">{showSample(preview.title)}</p>}
           <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-200">{showSample(preview.description)}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- any https picture the admin typed */}
-          {preview.image && <img src={preview.image.url} alt="" referrerPolicy="no-referrer" className="max-h-60 w-full rounded object-cover" />}
+          {preview.image && <img src={preview.image.url} alt="" referrerPolicy="no-referrer" className="max-h-60 w-full rounded object-cover outline outline-1 -outline-offset-1 outline-white/10" />}
         </div>
       </section>
       <section className="panel min-w-0 space-y-3">

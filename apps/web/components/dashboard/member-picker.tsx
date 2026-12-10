@@ -169,7 +169,7 @@ export function MemberPicker({ guildId, label, module, name, value, defaultValue
         aria-activedescendant={showList && members[active] ? `${id}-option-${active}` : undefined}
         onChange={event => change(event.target.value)} onKeyDown={keys} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} />
       {showList && <ul id={listId} role="listbox" aria-label={label}
-        className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-white/15 bg-[#0d111a] p-1 shadow-2xl">
+        className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-[13px] border border-white/15 bg-[#0d111a] p-1 shadow-2xl">
         {loading ? <li className="muted px-3 py-2 text-sm font-normal" role="presentation">Searching…</li>
           : answer && 'error' in answer ? <li className="px-3 py-2 text-sm font-normal text-amber-100" role="presentation">{answer.error}</li>
           : !members.length ? <li className="muted px-3 py-2 text-sm font-normal" role="presentation">No member’s name starts with “{query}”. Try the start of their username or nickname, or paste their ID.</li>

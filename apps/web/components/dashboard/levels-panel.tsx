@@ -210,7 +210,7 @@ function LevelCardEditor({ card, onChange }: { card: LevelCard; onChange: (card:
             </span>
           </div>}
           {/* eslint-disable-next-line @next/next/no-img-element -- any https picture the admin typed */}
-          {card.style === 'card' && /^https:\/\/\S+$/i.test(card.image) && <img src={card.image} alt="" referrerPolicy="no-referrer" className="max-h-56 w-full rounded object-cover" />}
+          {card.style === 'card' && /^https:\/\/\S+$/i.test(card.image) && <img src={card.image} alt="" referrerPolicy="no-referrer" className="max-h-56 w-full rounded object-cover outline outline-1 -outline-offset-1 outline-white/10" />}
           <p className="muted text-xs">✦ Light · {sample.server}</p>
         </div>}
     </div>

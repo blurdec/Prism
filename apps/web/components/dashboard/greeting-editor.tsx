@@ -236,12 +236,12 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
       <div className="rounded-lg bg-[#191925] p-3">
         <p className="text-sm font-semibold text-indigo-200">Prism</p>
         {embed ? <div className="mt-2 min-w-0 space-y-2 rounded border-l-4 bg-black/25 p-3" style={{ borderColor: rule.color }}>
-          {embed.thumbnail && <Image src={embed.thumbnail.url} className="float-right ml-2 rounded-lg" unoptimized width={40} height={40} alt="" />}
+          {embed.thumbnail && <Image src={embed.thumbnail.url} className="float-right ml-2 rounded-lg outline outline-1 -outline-offset-1 outline-white/10" unoptimized width={40} height={40} alt="" />}
           {embed.title && <p className="wrap-anywhere font-semibold">{showSample(embed.title)}</p>}
           <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-100">{showSample(embed.description)}</p>
-          {showCard && (card ? <Image src={card} width={1100} height={380} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded" alt="Member card preview" />
+          {showCard && (card ? <Image src={card} width={1100} height={380} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded outline outline-1 -outline-offset-1 outline-white/10" alt="Member card preview" />
             : <p className="muted rounded border border-white/10 p-3 text-xs">{t('ดูตัวอย่างการ์ดไม่ได้', 'Card preview is unavailable.')}</p>)}
-          {banner && <Image src={banner} width={640} height={240} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded" alt="" />}
+          {banner && <Image src={banner} width={640} height={240} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded outline outline-1 -outline-offset-1 outline-white/10" alt="" />}
           {embed.footer && <p className="wrap-anywhere text-xs text-zinc-400">{showSample(embed.footer.text)}</p>}
         </div> : <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm">{showSample(sample.content ?? '')}</p>}
       </div>
