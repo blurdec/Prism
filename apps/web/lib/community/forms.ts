@@ -4,8 +4,9 @@ import { isSnowflake } from '../../types/discord'
 // opens a Discord modal with the form's questions; each response is stored in prism_community.form_submissions and
 // posted to the review channel, where staff approve (optionally giving a role) or deny once.
 
-export const formLimits = { forms: 10, questions: 5, title: 45, description: 1000, button: 40, label: 45, placeholder: 100, short: 300, paragraph: 1000 } as const
-export type FormQuestion = { label: string; style: 'short' | 'paragraph'; required: boolean; placeholder: string }
+export const formLimits = { forms: 10, questions: 5, title: 45, description: 1000, button: 40, label: 45, placeholder: 100, short: 300, paragraph: 1000, options: [2, 25] as const, option: 100 } as const
+// 'choice' is a dropdown in the modal (Discord's string select inside a label); its answers are the option texts.
+export type FormQuestion = { label: string; style: 'short' | 'paragraph' | 'choice'; required: boolean; placeholder: string; options?: string[] }
 export type FormDefinition = {
   id: string; enabled: boolean; title: string; description: string; buttonLabel: string; questions: FormQuestion[]
   reviewChannelId: string | null; approveRoleId: string | null; panelChannelId: string | null; panelMessageId: string | null
@@ -41,12 +42,18 @@ export function parseForms(value: unknown): FormSettings | null {
     if (item.enabled && !item.reviewChannelId) return null
     const questions: FormQuestion[] = []
     for (const question of item.questions) {
-      if (!record(question) || !exact(question, questionKeys) || (question.style !== 'short' && question.style !== 'paragraph')
-        || typeof question.required !== 'boolean') return null
+      const choice = record(question) && question.style === 'choice'
+      if (!record(question) || !exact(question, choice ? [...questionKeys, 'options'] : questionKeys)
+        || (question.style !== 'short' && question.style !== 'paragraph' && !choice) || typeof question.required !== 'boolean') return null
       const label = text(question.label, formLimits.label)
       const placeholder = text(question.placeholder, formLimits.placeholder, 0)
       if (label === null || placeholder === null) return null
-      questions.push({ label, style: question.style, required: question.required, placeholder })
+      if (!choice) { questions.push({ label, style: question.style as 'short' | 'paragraph', required: question.required, placeholder }); continue }
+      const raw = question.options
+      if (!Array.isArray(raw) || raw.length < formLimits.options[0] || raw.length > formLimits.options[1]) return null
+      const options = raw.map(option => text(option, formLimits.option))
+      if (options.some(option => option === null) || new Set(options).size !== options.length) return null
+      questions.push({ label, style: 'choice', required: question.required, placeholder, options: options as string[] })
     }
     forms.push({
       id: item.id, enabled: item.enabled, title, description, buttonLabel, questions,
@@ -86,14 +93,21 @@ export function formModal(form: FormDefinition) {
   return {
     custom_id: formSubmitId(form.id),
     title: form.title,
-    components: form.questions.map((question, index) => ({
+    components: form.questions.map((question, index) => question.style === 'choice' ? {
+      type: 18, label: question.label,
+      component: {
+        type: 3, custom_id: 'q' + index, required: question.required, min_values: question.required ? 1 : 0, max_values: 1,
+        options: (question.options ?? []).map((option, at) => ({ label: option, value: String(at) })),
+        ...(question.placeholder ? { placeholder: question.placeholder } : {}),
+      },
+    } : {
       type: 18, label: question.label,
       component: {
         type: 4, custom_id: 'q' + index, style: question.style === 'short' ? 1 : 2, required: question.required,
         max_length: question.style === 'short' ? formLimits.short : formLimits.paragraph,
         ...(question.placeholder ? { placeholder: question.placeholder } : {}),
       },
-    })),
+    }),
   }
 }
 
@@ -104,6 +118,14 @@ export function parseFormAnswers(form: FormDefinition, data: unknown): string[] 
   for (const [index, question] of form.questions.entries()) {
     const label = data.components[index]
     const input = record(label) ? label.component : null
+    if (question.style === 'choice') {
+      if (!record(label) || label.type !== 18 || !record(input) || input.type !== 3 || input.custom_id !== 'q' + index || !Array.isArray(input.values) || input.values.length > 1) return null
+      const picked = input.values[0]
+      const option = typeof picked === 'string' && /^\d{1,2}$/.test(picked) ? question.options?.[Number(picked)] : undefined
+      if ((picked !== undefined && option === undefined) || (question.required && !option)) return null
+      answers.push(option ?? '')
+      continue
+    }
     if (!record(label) || label.type !== 18 || !record(input) || input.type !== 4 || input.custom_id !== 'q' + index || typeof input.value !== 'string') return null
     const value = input.value.trim()
     const max = question.style === 'short' ? formLimits.short : formLimits.paragraph

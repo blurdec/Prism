@@ -76,10 +76,17 @@ export function FormsPanel({ guildId }: { guildId: string }) {
               <TextField label={`Question ${at + 1}`} example="How old are you?" value={question.label} max={formLimits.label} onChange={label => setQuestion(index, at, { label })} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <SelectField label="Answer type" value={question.style} empty="Choose a type"
-                  options={[{ id: 'short', label: `Short (up to ${formLimits.short} characters)` }, { id: 'paragraph', label: `Paragraph (up to ${number.format(formLimits.paragraph)} characters)` }]}
-                  onChange={style => setQuestion(index, at, { style: style === 'short' ? 'short' : 'paragraph' })} />
+                  options={[{ id: 'short', label: `Short (up to ${formLimits.short} characters)` }, { id: 'paragraph', label: `Paragraph (up to ${number.format(formLimits.paragraph)} characters)` },
+                    { id: 'choice', label: `Dropdown (${formLimits.options[0]}–${formLimits.options[1]} choices)` }]}
+                  onChange={style => setQuestion(index, at, style === 'choice'
+                    ? { style: 'choice', options: question.options?.length ? question.options : ['Option 1', 'Option 2'] }
+                    : { style: style === 'short' ? 'short' : 'paragraph', options: undefined })} />
                 <TextField label="Placeholder" example="e.g. 21" value={question.placeholder} max={formLimits.placeholder} required={false} onChange={placeholder => setQuestion(index, at, { placeholder })} />
               </div>
+              {question.style === 'choice' && <TextField label="Choices (one per line)" example={'Thailand\nJapan\nOther'} multiline rows={4}
+                max={formLimits.options[1] * (formLimits.option + 1)} value={(question.options ?? []).join('\n')}
+                hint={`${formLimits.options[0]}–${formLimits.options[1]} different choices, up to ${formLimits.option} characters each. Members pick one from a dropdown.`}
+                onChange={value => setQuestion(index, at, { options: value.split('\n').map(line => line.trimStart()).slice(0, formLimits.options[1]) })} />}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Toggle label="Required" checked={question.required} onChange={required => setQuestion(index, at, { required })} />
                 {form.questions.length > 1 && <button type="button" className="button min-h-11"

@@ -6,6 +6,13 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · ฟอร์มแบบเลือกจากรายการ
+
+- ฟอร์ม: คำถามแบบใหม่ "Dropdown" ให้สมาชิกเลือก 1 ข้อจากรายการในหน้าต่างฟอร์ม (2–25 ตัวเลือก ตัวเลือกละไม่เกิน 100 ตัวอักษร) ห้องตรวจเห็นข้อความของตัวเลือกที่เลือก ฟอร์มเดิมโหลดได้เหมือนเดิม
+- โค้ด: `lib/community/forms.ts` (Discord string select ใน label ของ modal), `components/dashboard/forms-panel.tsx`; เทสต์ใน `tests/forms.integration.ts`
+- Premium ผ่าน Discord: ยังไม่ทำ รอเจ้าของตัดสินใจว่าฟีเจอร์ไหนเป็น Premium และราคา และต้องสร้าง SKU ใน Discord Developer Portal (ต้องผ่านเงื่อนไข Monetization ของ Discord ก่อน)
+- ตรวจ: lint, typecheck, unit 275/275, integration 153/153, build ผ่าน; push ขึ้น main แล้ว ยังไม่ได้เปิดฟอร์มใน Discord จริง
+
 ## 10 ธันวาคม 2026 · วันเกิดและยศชั่วคราว
 
 - แดชบอร์ด → ชุมชน → วันเกิดและยศชั่วคราว (`components/dashboard/birthdays-panel.tsx`, `app/api/dashboard/birthdays/route.ts`)

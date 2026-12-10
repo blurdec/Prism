@@ -48,10 +48,28 @@ test('form settings are validated and the modal matches the questions', () => {
   assert.equal(parseForms({ forms: [{ ...form, questions: Array(6).fill(form.questions[0]) }] }), null)
   const modal = formModal(form)
   assert.equal(modal.components.length, 2)
-  assert.equal(modal.components[1]!.component.style, 2)
+  assert.equal((modal.components[1]!.component as { style?: number }).style, 2)
   assert.deepEqual(parseFormAnswers(form, modalData(['21', ''])), ['21', ''])
   assert.equal(parseFormAnswers(form, modalData(['', 'x'])), null, 'a required answer cannot be empty')
   assert.equal(parseFormAnswers(form, modalData(['21'])), null, 'every question must be answered once')
+})
+
+test('a dropdown question becomes a string select and its answer is the chosen text', () => {
+  const choice = { label: 'Country', style: 'choice', required: true, placeholder: 'Pick one', options: ['Thailand', 'Japan'] }
+  const withChoice = { ...form, questions: [choice] }
+  assert.ok(parseForms({ forms: [withChoice] }))
+  assert.equal(parseForms({ forms: [{ ...withChoice, questions: [{ ...choice, options: ['Only one'] }] }] }), null, 'at least two choices')
+  assert.equal(parseForms({ forms: [{ ...withChoice, questions: [{ ...choice, options: ['A', 'A'] }] }] }), null, 'choices are different')
+  assert.equal(parseForms({ forms: [{ ...form, questions: [{ ...form.questions[0], options: ['A', 'B'] }] }] }), null, 'only dropdowns have choices')
+  const parsed = parseForms({ forms: [withChoice] })!.forms[0]!
+  const component = formModal(parsed).components[0]!.component as { type: number; options: { label: string; value: string }[]; min_values: number }
+  assert.equal(component.type, 3)
+  assert.deepEqual(component.options, [{ label: 'Thailand', value: '0' }, { label: 'Japan', value: '1' }])
+  assert.equal(component.min_values, 1)
+  const submit = (values: string[]) => ({ components: [{ type: 18, component: { type: 3, custom_id: 'q0', values } }] })
+  assert.deepEqual(parseFormAnswers(parsed, submit(['1'])), ['Japan'])
+  assert.equal(parseFormAnswers(parsed, submit([])), null, 'required')
+  assert.equal(parseFormAnswers(parsed, submit(['7'])), null, 'unknown choice')
 })
 
 test('a response is stored once, posted for review, and approval gives the role with an audit reason', { skip: !testDatabase && 'PRISM_TEST_DATABASE_URL is not set' }, async t => {
