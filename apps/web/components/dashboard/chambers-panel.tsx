@@ -32,14 +32,17 @@ export function ChambersPanel({ guildId }: { guildId: string }) {
     !data.relayConfigured && 'Prism can’t create a voice room when someone joins right now. Ask Prism support to check the connection.',
     !data.permissions.manageChannels.you && 'Your account needs Manage Channels to set up Chambers.',
     !(data.permissions.manageChannels.prism && data.permissions.moveMembers) && 'Prism needs Manage Channels and Move Members.',
-    !data.permissions.manageRoles && 'Without Manage Roles, members cannot lock their Chamber with /voice lock.',
+    !data.permissions.manageRoles && t(
+      'Prism ต้องมีสิทธิ์ Manage Roles เพื่อเปลี่ยนสิทธิ์ห้อง รับเป็นเจ้าของ หรือโอนห้อง',
+      'Prism needs Manage Roles to change room access, claim a room, or transfer it.',
+    ),
     !data.databaseAvailable && 'The Chambers database is unavailable. Changes cannot be saved right now.',
   ].filter(Boolean) as string[]
   return <div className="min-w-0 space-y-6">
     {notes.map(note => <Notice key={note} tone="warn">{note}</Notice>)}
     <form onSubmit={event => { event.preventDefault(); void saver.save(settings) }} className="grid max-w-2xl gap-4">
-      <Toggle label="Turn on Chambers" checked={settings.enabled} onChange={enabled => update({ enabled })}
-        hint="One Chamber per member. Prism removes a Chamber when the last person leaves. Adds /voice name, limit, lock and unlock." />
+      <Toggle label={t('เปิดใช้ Chambers', 'Turn on Chambers')} checked={settings.enabled} onChange={enabled => update({ enabled })}
+        hint={t('สมาชิกมีห้องได้คนละหนึ่งห้อง Prism ลบห้องเมื่อคนสุดท้ายออก', 'Each member can own one room. Prism removes the room when the last person leaves.')} />
       <SelectField label="Lobby voice channel" value={settings.lobbyChannelId} empty="Choose a voice channel" onChange={lobbyChannelId => update({ lobbyChannelId })}
         options={voice.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} hint="Members join this channel to get their own Chamber." />
       <SelectField label="Category for Chambers" value={settings.categoryId} empty="Choose a category" onChange={categoryId => update({ categoryId })}
@@ -55,7 +58,19 @@ export function ChambersPanel({ guildId }: { guildId: string }) {
       <NumberField label="Member limit" value={settings.userLimit} range={toolLimits.userLimit} suffix="members" hint="0 means no limit." onChange={userLimit => update({ userLimit })} />
       {saver.result && <Notice tone={saver.result.tone}>{saver.result.text}</Notice>}
       <SaveButton busy={saver.busy} disabled={!data.databaseAvailable || (settings.enabled && (!settings.lobbyChannelId || !settings.categoryId))} />
+      {settings.enabled && <p className="muted text-sm">{t('บันทึกการตั้งค่าเพื่ออัปเดตคำสั่ง /voice ของเซิร์ฟเวอร์', 'Save settings to refresh this server’s /voice commands.')}</p>}
     </form>
+    <section className="grid gap-2" aria-labelledby="chambers-controls">
+      <h3 id="chambers-controls" className="text-base font-semibold">{t('การควบคุมห้องใน Discord', 'Room controls in Discord')}</h3>
+      <p className="muted text-sm">{t(
+        'ใช้แผงในแชทของห้องเสียงหรือคำสั่ง /voice เพื่อเปลี่ยนชื่อ จำกัดจำนวนคน ล็อก ปลดล็อก ซ่อน และแสดงห้อง',
+        'Use the panel in the room’s voice chat or /voice to rename, limit, lock, unlock, hide, or show the room.',
+      )}</p>
+      <p className="muted text-sm">{t(
+        'ใช้ /voice claim ในห้องเมื่อเจ้าของออกแล้ว หรือ /voice transfer เพื่อโอนให้สมาชิกคนอื่นที่อยู่ในห้องเดียวกัน',
+        'Use /voice claim while in the room after the owner leaves, or /voice transfer to give it to another member in the same voice room.',
+      )}</p>
+    </section>
     <section className="grid gap-2" aria-labelledby="chambers-open">
       <h3 id="chambers-open" className="text-base font-semibold">Open Chambers</h3>
       {data.chambers.length === 0 ? <p className="muted text-sm">No Chambers are open.</p> :

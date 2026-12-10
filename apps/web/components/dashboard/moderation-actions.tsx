@@ -2,9 +2,12 @@
 
 import { MemberPicker } from './member-picker'
 import { useState, type FormEvent } from 'react'
+import { useLocale } from '@/components/i18n/locale-provider'
 import { parseResourceChange } from '@/lib/dashboard/resource-changes'
 
 export function ModerationActions({ guildId }: { guildId: string }) {
+  const thai = useLocale() === 'th'
+  const t = (th: string, en: string) => thai ? th : en
   const [action, setAction] = useState('timeout')
   const [busy, setBusy] = useState(false)
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null)
@@ -19,7 +22,7 @@ export function ModerationActions({ guildId }: { guildId: string }) {
       minutes: action === 'timeout' ? Number(input.get('duration')) : 0,
     })
     if (!change || change.kind !== 'moderation') {
-      setResult({ ok: false, message: 'Choose a member, then add a reason and duration.' })
+      setResult({ ok: false, message: action === 'unban' ? t('กรอก ID ผู้ใช้ Discord พร้อมเหตุผล', 'Enter the Discord user ID and a reason.') : 'Choose a member, then add a reason and duration.' })
       return
     }
     const who = target?.id === change.userId ? `${target.name} (${change.userId})` : `Discord member ${change.userId}`
@@ -48,14 +51,15 @@ export function ModerationActions({ guildId }: { guildId: string }) {
 
   return <form onSubmit={submit} className="max-w-xl">
     <fieldset className="grid min-w-0 gap-3" disabled={busy}>
-      <MemberPicker guildId={guildId} label="Member" name="member" required
-        onChange={(id, member) => setTarget(member ? { id, name: member.name } : null)}
-        hint="Search by name, or paste the Discord ID of someone who already left to ban them." />
       <label className="grid gap-1 text-sm font-medium">Action
         <select className="field min-h-11 w-full" value={action} onChange={event => { setAction(event.target.value); setResult(null) }}>
-          <option value="timeout">Timeout</option><option value="kick">Kick</option><option value="ban">Ban</option>
+          <option value="timeout">Timeout</option><option value="kick">Kick</option><option value="ban">Ban</option><option value="unban">{t('ปลดแบน', 'Unban')}</option>
         </select>
       </label>
+      {action === 'unban' ? <label className="grid gap-1 text-sm font-medium">{t('ID ผู้ใช้ที่ถูกแบน', 'Banned user’s Discord ID')}
+        <input className="field min-h-11 w-full" name="member" inputMode="numeric" pattern="[1-9][0-9]{16,19}" maxLength={20} required />
+      </label> : <MemberPicker guildId={guildId} label="Member" name="member" required
+        onChange={(id, member) => setTarget(member ? { id, name: member.name } : null)} />}
       {action === 'timeout' && <label className="grid gap-1 text-sm font-medium">Duration
         <select name="duration" className="field min-h-11 w-full" defaultValue="10">
           <option value="0">Remove timeout</option><option value="10">10 minutes</option><option value="60">1 hour</option>

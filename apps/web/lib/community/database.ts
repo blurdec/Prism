@@ -126,7 +126,7 @@ export async function readTicket(config: DashboardConfig, guildId: string, ticke
   return row ?? null
 }
 
-// The ticket a channel belongs to, newest first, for /ticket claim and /ticket close typed inside it.
+// The ticket a channel belongs to, newest first, for slash commands used inside it.
 export async function ticketForChannel(config: DashboardConfig, guildId: string, channelId: string) {
   const sql = database(config)
   const [row] = await sql<TicketRow[]>`
@@ -198,8 +198,10 @@ export async function saveTranscript(config: DashboardConfig, guildId: string, t
 export async function readTranscript(config: DashboardConfig, guildId: string, ticketId: string) {
   const sql = database(config)
   const [row] = await sql<{ body: unknown }[]>`
-    select body from prism_community.ticket_transcripts
-    where guild_id = ${guildId} and ticket_id = ${ticketId}::bigint and expires_at > now()
+    select tr.body from prism_community.ticket_transcripts tr
+    join prism.tickets t on t.id = tr.ticket_id and t.guild_id = tr.guild_id
+    where tr.guild_id = ${guildId} and tr.ticket_id = ${ticketId}::bigint and tr.expires_at > now()
+      and t.status = 'closed'
   `.signal(timeout())
   return row?.body ?? null
 }
@@ -301,7 +303,7 @@ export async function drawGiveaway(config: DashboardConfig, guildId: string | nu
     ), updated as (
       update prism_community.giveaways g set status = 'ended', winner_ids = picked.ids, rounds = g.rounds + 1,
         ends_at = case when ${mode} = 'end' then least(g.ends_at, now()) else g.ends_at end
-      from target, picked where g.id = target.id
+      from target, picked where g.id = target.id and (${mode} = 'end' or cardinality(picked.ids) > 0)
       returning g.*
     )
     select ${giveawayColumns(sql)}, g.guild_id as "guildId" from updated g

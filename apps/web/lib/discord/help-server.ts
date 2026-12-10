@@ -1,5 +1,8 @@
 import 'server-only'
 import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord'
+import { refreshWorkflowCommands, workflowNeedsSync } from '@/lib/community/commands'
+import { readCommunitySettings } from '@/lib/community/database'
+import { dashboardConfig } from '@/lib/dashboard/config'
 import { readSupportInvite } from '@/lib/discord/support-invite'
 import { isSnowflake } from '@/types/discord'
 import type { Locale } from '@/lib/i18n'
@@ -17,15 +20,16 @@ async function list(bot: DiscordBotConfig, path: string): Promise<unknown[] | nu
   return Array.isArray(json) ? json : null
 }
 
-// The global commands (/help, /ping, /status) are set by scripts/register-global-commands.mjs. If Discord still has an
-// older set (an earlier bot name in the descriptions, a leftover command), put Prism's back, at most every 10 minutes.
+// Sync Prism’s global definitions at most every ten minutes if Discord still has an older set.
 async function repairGlobalCommands(bot: DiscordBotConfig, listed: unknown[]) {
-  if (globalCommandsMatch(listed) || Date.now() - lastGlobalRepair < 10 * 60_000) return
+  if (globalCommandsMatch(listed) || Date.now() - lastGlobalRepair < 10 * 60_000) return listed
   lastGlobalRepair = Date.now()
   const response = await discordFetch(bot, `/applications/${bot.discordBotId}/commands`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(globalCommands), signal: AbortSignal.timeout(5000),
   }).catch(() => null)
-  await response?.body?.cancel().catch(() => {})
+  if (!response?.ok) { await response?.body?.cancel().catch(() => {}); return listed }
+  const repaired: unknown = await response.json().catch(() => null)
+  return Array.isArray(repaired) ? repaired : listed
 }
 
 async function readCommands(bot: DiscordBotConfig, guildId: string | null) {
@@ -33,14 +37,27 @@ async function readCommands(bot: DiscordBotConfig, guildId: string | null) {
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < FRESH_MS) return { commands: hit.commands, live: true }
   const [global, guild] = await Promise.all([
-    list(bot, `/applications/${bot.discordBotId}/commands`),
+    list(bot, `/applications/${bot.discordBotId}/commands?with_localizations=true`),
     guildId ? list(bot, `/applications/${bot.discordBotId}/guilds/${guildId}/commands`) : Promise.resolve([]),
   ])
-  if (global) void repairGlobalCommands(bot, global)
   if (!global || !guild) return { commands: fallbackCommands, live: false }
+  const config = dashboardConfig()
+  const refreshGuild = async (guildId: string, existing: unknown[]) => {
+    if (!config) return existing
+    const settings = await readCommunitySettings(config, guildId).catch(() => null)
+    if (!settings) return existing
+    if (!workflowNeedsSync(existing, settings)) return existing
+    await refreshWorkflowCommands(bot, guildId, settings, existing).catch(() => 'Unavailable')
+    // List again even on a partial sync. Discord is the source of clickable command IDs.
+    return await list(bot, `/applications/${bot.discordBotId}/guilds/${guildId}/commands`) ?? existing
+  }
+  const [currentGlobal, currentGuild] = await Promise.all([
+    repairGlobalCommands(bot, global),
+    guildId ? refreshGuild(guildId, guild) : Promise.resolve(guild),
+  ])
   // A server command with the same name as a global one is the one Discord shows in that server.
   const byName = new Map<string, RegisteredCommand>()
-  for (const command of [...readRegisteredCommands(global), ...readRegisteredCommands(guild)]) byName.set(command.name, command)
+  for (const command of [...readRegisteredCommands(currentGlobal), ...readRegisteredCommands(currentGuild)]) byName.set(command.name, command)
   const commands = [...byName.values()]
   cache.set(key, { at: Date.now(), commands })
   if (cache.size > 500) cache.delete(cache.keys().next().value!)

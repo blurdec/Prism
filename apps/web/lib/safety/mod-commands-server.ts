@@ -5,9 +5,8 @@ import type { DiscordBotConfig } from '@/lib/notifications/discord'
 import { commandInput } from '@/lib/community/tools'
 import type { InteractionContext } from '@/lib/community/runtime'
 import { readCommunitySettings } from '@/lib/community/database'
-import { caseTypeFor } from './cases'
-import { readSafetySettings, readWarnings, recordAudit } from './database'
-import { modFailureText, modSuccessText, parseModCommand, parsePurgeCommand, parseWarnCommand, purgeTargets, warnReplyText, warningsText } from './mod-commands'
+import { listCases, readSafetySettings, readWarnings, recordAudit, recordModerationCase } from './database'
+import { caseReplyText, modFailureText, modSuccessText, parseCaseCommand, parseModCommand, parsePurgeCommand, parseWarnCommand, purgeTargets, warnReplyText, warningsText } from './mod-commands'
 import { discordFetch } from '@/lib/notifications/discord'
 import { issueWarning } from './warn-server'
 import { permissionBits as p } from '@/lib/discord/permissions'
@@ -20,7 +19,9 @@ export async function handleModCommand(config: DashboardConfig, bot: DiscordBotC
   if (ctx.member.bot) return say('บอทใช้คำสั่งนี้ไม่ได้', 'Bots cannot use this command.')
   if (name === 'warn' || name === 'warnings') return handleWarnCommand(config, bot, ctx, name, payload, thai)
   if (name === 'purge') return handlePurge(config, bot, ctx, payload, thai)
+  if (name === 'case') return handleCaseCommand(config, ctx, payload, thai)
   const action = parseModCommand(name, commandInput(payload.data).values)
+  if (!action && name === 'unban') return say('ระบุ ID ผู้ใช้ Discord และเหตุผล (ไม่เกิน 300 ตัวอักษร)', 'Enter the Discord user ID and a reason of up to 300 characters.')
   if (!action) return say('ระบุสมาชิก เหตุผล (ไม่เกิน 300 ตัวอักษร) และจำนวนนาทีให้ถูกต้อง', 'Choose a member, a reason of up to 300 characters and a valid number of minutes.')
   const [community, safety] = await Promise.all([
     readCommunitySettings(config, ctx.guildId).catch(() => undefined),
@@ -31,17 +32,32 @@ export async function handleModCommand(config: DashboardConfig, bot: DiscordBotC
   if (!community?.modCommands.enabled) return say('คำสั่งดูแลสมาชิกปิดอยู่ในแดชบอร์ด', 'Moderation commands are turned off in the dashboard.')
   try {
     await changeDiscordResource(bot, ctx.guildId, ctx.member.userId, { kind: 'moderation', ...action },
-      { immunityRoleIds: safety?.immunityRoles.roleIds ?? [], via: 'Prism /' + action.action })
+      { immunityRoleIds: safety?.immunityRoles.roleIds ?? [], via: 'Prism /' + name })
   } catch (error) {
     if (error instanceof ResourceError) return modFailureText(error.message, thai)
     return say('Discord ยืนยันคำสั่งไม่ได้ ตรวจรายการเคสก่อนลองใหม่', 'Discord could not confirm the action. Check the case list before retrying.')
   }
-  const type = caseTypeFor(action.action, action.minutes)
-  const recorded = await recordAudit(config, ctx.guildId, ctx.guildName, { actorId: ctx.member.userId, eventType: 'moderation.' + type,
-    details: { targetId: action.userId, reason: action.reason, source: 'command', ...(type === 'timeout' && { minutes: action.minutes }) } }, undefined, 120)
-    .then(() => true, () => false)
+  const recorded = await recordModerationCase(config, ctx.guildId, ctx.guildName, action, ctx.member.userId, 'command')
   const text = modSuccessText(action, thai)
   return recorded ? text : text.replace(thai ? ' บันทึกเคสแล้ว' : ' The case was recorded.', say(' แต่บันทึกเคสไม่สำเร็จ', ' The case could not be recorded.'))
+}
+
+async function handleCaseCommand(config: DashboardConfig, ctx: InteractionContext, payload: Record<string, unknown>, thai: boolean) {
+  const say = (th: string, en: string) => thai ? th : en
+  // Discord's command visibility can be overridden by the server. Recheck before reading private reasons.
+  if ((ctx.member.permissions & (p.MODERATE_MEMBERS | p.ADMINISTRATOR)) === 0n)
+    return say('ต้องมีสิทธิ์ Timeout Members เพื่อดูเคส', 'You need the Timeout Members permission to view cases.')
+  const { sub, values } = commandInput(payload.data)
+  const filters = parseCaseCommand(sub, values)
+  if (!filters) return say('ตรวจ ID เคส ตัวกรอง หรือเลขหน้า แล้วลองอีกครั้ง', 'Check the case ID, filters, or page number and try again.')
+  try {
+    const community = await readCommunitySettings(config, ctx.guildId)
+    if (!community?.modCommands.enabled) return say('คำสั่งดูแลสมาชิกปิดอยู่ในแดชบอร์ด', 'Moderation commands are turned off in the dashboard.')
+    const data = await listCases(config, ctx.guildId, filters)
+    return caseReplyText(data, filters.page, filters.pageSize, sub === 'view', thai)
+  } catch {
+    return say('Prism อ่านประวัติเคสไม่ได้ ลองใหม่อีกสักครู่', 'Prism could not read the case history. Try again shortly.')
+  }
 }
 
 async function handleWarnCommand(config: DashboardConfig, bot: DiscordBotConfig, ctx: InteractionContext, name: 'warn' | 'warnings',

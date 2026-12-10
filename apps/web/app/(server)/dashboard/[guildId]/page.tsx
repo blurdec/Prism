@@ -561,7 +561,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
               'ticket-panels': t('เผยแพร่ปุ่มเปิดทิกเก็ตในห้อง Discord', 'Publish the button members use to open a ticket in Discord.'),
               'ticket-history': t('ดูทิกเก็ตที่เปิดหรือปิดแล้ว และอ่านบทสนทนาที่บันทึกไว้', 'Review open and closed tickets and read saved transcripts.'),
             }[active.id]}>
-            {!preview && <TicketsPanel key={`${selectedGuild.id}:${active.id}:${closedTickets}`} guildId={selectedGuild.id}
+            {!preview && <TicketsPanel key={`${selectedGuild.id}:${active.id}:${closedTickets}`} guildId={selectedGuild.id} locale={locale}
               initialStatus={closedTickets ? 'closed' : 'active'} view={active.id === 'tickets' ? 'settings' : active.id === 'ticket-panels' ? 'panels' : 'history'} />}
           </GuildSection>
         )}

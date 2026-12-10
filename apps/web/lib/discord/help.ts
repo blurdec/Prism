@@ -1,3 +1,4 @@
+import { categories as catalogCategories, commands as catalog } from '../../components/commands/catalog'
 import type { Locale } from '../i18n'
 import type { MessageBody, MessageEmbed } from '../../types/discord'
 
@@ -21,11 +22,19 @@ const categories: Category[] = [
   { id: 'shards', th: 'Shards และเกม', en: 'Shards and games', summaryTh: 'เงินในเซิร์ฟเวอร์ เกม และการ์ด', summaryEn: 'Server currency, games and cards',
     commands: ['balance', 'daily', 'work', 'pay', 'leaderboard', 'history', 'coinflip', 'dice', 'slots', 'blackjack', 'cards'], popular: ['daily', 'balance', 'cards'] },
   { id: 'levels', th: 'เลเวล', en: 'Levels', summaryTh: 'XP และอันดับ', summaryEn: 'XP and rankings', commands: ['rank', 'levels'], popular: ['rank', 'levels'] },
-  { id: 'community', th: 'ชุมชน', en: 'Community', summaryTh: 'โปรไฟล์ ห้องเสียงส่วนตัว การเตือน', summaryEn: 'Profiles, private voice rooms, reminders',
-    commands: ['profile', 'stats', 'spectrum', 'goal', 'focus', 'voice', 'remind', 'birthday'], popular: ['profile', 'stats', 'spectrum'] },
-  { id: 'tickets', th: 'ทิกเก็ต', en: 'Tickets', summaryTh: 'ติดต่อทีมงาน', summaryEn: 'Reach the staff team', commands: ['ticket'], popular: ['ticket'] },
-  { id: 'moderation', th: 'ดูแลเซิร์ฟเวอร์', en: 'Moderation', summaryTh: 'สำหรับทีมงาน', summaryEn: 'For staff',
-    commands: ['warn', 'warns', 'timeout', 'kick', 'ban', 'purge', 'partner', 'temprole'], popular: ['warn', 'timeout', 'purge'] },
+  { id: 'community', th: 'ชุมชน', en: 'Community', summaryTh: 'โปรไฟล์และการเตือน', summaryEn: 'Profiles and reminders',
+    commands: ['profile', 'stats', 'spectrum', 'goal', 'focus', 'remind', 'birthday', 'partner', 'temprole'], popular: ['profile', 'stats', 'spectrum'] },
+  ...([
+    ['tickets', 'ticket', 'เปิดและจัดการทิกเก็ต', 'Open and manage tickets'],
+    ['moderation', 'moderation', 'สำหรับทีมงาน', 'For moderators'],
+    ['voice', 'voice', 'จัดการห้องเสียงชั่วคราว', 'Manage temporary voice rooms'],
+    ['events', 'events', 'จัดการกิฟอะเวย์', 'Manage giveaways'],
+    ['invites', 'invites', 'ดูยอดและอันดับคำเชิญ', 'View invite totals and ranks'],
+  ] as const).map(([id, category, summaryTh, summaryEn]) => {
+    const labels = catalogCategories.find(item => item.id === category)!
+    const commands = [...new Set(catalog.filter(item => item.category === category).map(item => item.name.slice(1).split(' ')[0]!))]
+    return { id, th: labels.label, en: labels.en, summaryTh, summaryEn, commands, popular: commands.slice(0, 3) }
+  }),
   { id: 'prism', th: 'Prism', en: 'Prism', summaryTh: 'สถานะบอทและคำสั่งช่วยเหลือ', summaryEn: 'Bot status and help', commands: ['help', 'ping', 'status'], popular: ['help', 'ping', 'status'] },
 ]
 const custom = { id: 'custom', th: 'คำสั่งของเซิร์ฟเวอร์', en: 'Server commands', summaryTh: 'คำสั่งที่แอดมินสร้างเอง', summaryEn: 'Made by this server’s admins' }
@@ -63,7 +72,12 @@ export function readRegisteredCommands(value: unknown): RegisteredCommand[] {
 
 /** Used when Discord's list can't be read: Prism's own command names, shown without mentions. */
 export const fallbackCommands: RegisteredCommand[] = categories.flatMap(category => category.commands)
-  .map(name => ({ id: null, name, description: '', subcommands: [] }))
+  .map(name => {
+    const prefix = '/' + name
+    const subcommands = catalog.filter(command => command.setup && command.name.startsWith(prefix + ' '))
+      .map(command => ({ name: command.name.slice(prefix.length + 1), description: command.description.en }))
+    return { id: null, name, description: catalog.find(command => command.name === prefix)?.description.en ?? '', subcommands }
+  })
 
 // Discord only runs a mention of a command with subcommands when it names one, so the overview uses the first.
 const mention = (command: RegisteredCommand, sub?: string) => {
@@ -97,23 +111,45 @@ export function helpMessage(input: { locale: Locale; commands: RegisteredCommand
   const t = (th: string, en: string) => locale === 'th' ? th : en
   const groups = group(input.commands, locale)
   const current = groups.find(item => item.id === input.view) ?? null
-  const describe = (command: RegisteredCommand, sub?: { name: string; description: string }) =>
-    (locale === 'th' && (sub ? thaiSubcommands[`${command.name} ${sub.name}`] : thaiDescriptions[command.name])) || (sub ? sub.description : command.description)
+  const metadata = new Map(catalog.filter(command => command.setup).map(command => [command.name, command]))
+  const describe = (command: RegisteredCommand, sub?: { name: string; description: string }, detailed = false) => {
+    const full = command.name + (sub ? ' ' + sub.name : '')
+    const info = metadata.get('/' + full)
+    const description = info?.description[locale]
+      || (locale === 'th' && (sub ? thaiSubcommands[full] : thaiDescriptions[command.name]))
+      || (sub ? sub.description : command.description)
+    const headline = `${mention(command, sub?.name)} — ${description}`
+    if (!detailed || !info?.setup) return headline
+    const example = typeof info.example === 'string' ? info.example : info.example[locale]
+    const setup = new URL(info.setup.guide, links.commands)
+    const dashboard = links.dashboard ? new URL(links.dashboard) : null
+    if (dashboard && /^\/dashboard\/\d+$/.test(dashboard.pathname)) {
+      dashboard.searchParams.set('view', info.setup.view)
+      setup.href = dashboard.href
+    }
+    const permissions = [
+      info.actor?.length ? `${t('ผู้ใช้', 'User')} ${info.actor.join(', ')}` : '',
+      info.bot?.length ? `${t('บอท', 'Bot')} ${info.bot.join(', ')}` : '',
+    ].filter(Boolean)
+    return `${headline}\n-# \`${example}\` · ${[...permissions, `[${t('ตั้งค่า', 'Setup')}](<${setup}>)`].join(' · ')}`
+  }
 
-  const lineOf = (command: RegisteredCommand) => command.subcommands.length
-    ? command.subcommands.map(sub => `${mention(command, sub.name)} — ${describe(command, sub)}`)
-    : [`${mention(command)} — ${describe(command)}`]
+  const lineOf = (command: RegisteredCommand, detailed = false) => command.subcommands.length
+    ? command.subcommands.map(sub => describe(command, sub, detailed))
+    : [describe(command, undefined, detailed)]
   const all = groups.flatMap(item => item.commands)
+  const plainLines = all.flatMap(command => lineOf(command, true))
   const flat = all.reduce((total, command) => total + Math.max(1, command.subcommands.length), 0) <= FLAT_LIMIT
+    && plainLines.join('\n').length < 3_900
 
   let embed: MessageEmbed
   if (flat) {
     embed = {
       title: t('คำสั่งของ Prism', 'Prism commands'), color: COLOR,
-      description: [t('กดชื่อคำสั่งเพื่อใช้งานได้เลย', 'Click a command to use it.'), '', ...all.flatMap(lineOf)].join('\n').slice(0, 4000),
+      description: [t('กดชื่อคำสั่งเพื่อใช้งานได้เลย', 'Click a command to use it.'), '', ...plainLines].join('\n').slice(0, 4000),
     }
   } else if (current) {
-    const lines = current.commands.flatMap(lineOf)
+    const lines = current.commands.flatMap(command => lineOf(command, true))
     embed = { title: `${current.label}`, color: COLOR, description: `${current.summary}\n\n${lines.join('\n')}`.slice(0, 4000) }
   } else {
     const blocks = groups.map(item => `${item.popular.map(command => mention(command)).join(' ')}\n-# ${item.label}`)

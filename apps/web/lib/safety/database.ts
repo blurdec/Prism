@@ -3,7 +3,8 @@ import type { DashboardConfig } from '@/lib/dashboard/config'
 import { database } from '@/lib/dashboard/database'
 import type { AuditEntry } from './engine'
 import { readSafety, type SafetyModule, type SafetySettings } from './settings'
-import type { CaseFilters } from './cases'
+import { caseTypeFor, type CaseFilters } from './cases'
+import type { ModAction } from './mod-commands'
 
 // All Wave 1 data uses existing tables: settings in prism.guilds.settings_json, cases and log
 // metadata in prism.audit_logs (which the Activity log already reads), joins in member_activity.
@@ -56,6 +57,16 @@ export async function recordAudit(config: DashboardConfig, guildId: string, guil
   `.signal(AbortSignal.timeout(2_500))
 }
 
+export async function recordModerationCase(config: DashboardConfig, guildId: string, guildName: string,
+  action: ModAction, actorId: string, source: 'command' | 'dashboard') {
+  const type = caseTypeFor(action.action, action.minutes)
+  // A successful unban followed by another successful unban implies a fresh ban in between.
+  const dedupeSeconds = type === 'unban' ? undefined : 120
+  return recordAudit(config, guildId, guildName, { actorId, eventType: 'moderation.' + type,
+    details: { targetId: action.userId, reason: action.reason, source, ...(type === 'timeout' && { minutes: action.minutes }) },
+  }, undefined, dedupeSeconds).then(() => true, () => false)
+}
+
 export async function countRecentJoins(config: DashboardConfig, guildId: string, seconds: number) {
   const sql = database(config)
   const [row] = await sql<{ joins: number }[]>`
@@ -92,6 +103,7 @@ export async function readRecentAudit(config: DashboardConfig, guildId: string, 
 export async function listCases(config: DashboardConfig, guildId: string, filters: CaseFilters) {
   const sql = database(config)
   const where = sql`guild_id = ${guildId} and event_type like 'moderation.%'
+    ${filters.id ? sql`and id = ${filters.id}::bigint` : sql``}
     ${filters.type ? sql`and event_type = ${'moderation.' + filters.type}` : sql``}
     ${filters.targetId ? sql`and details->>'targetId' = ${filters.targetId}` : sql``}
     ${filters.actorId ? sql`and actor_id = ${filters.actorId}` : sql``}`

@@ -26,9 +26,9 @@ test('a short command list is one plain list without a category menu', () => {
   const body = helpMessage({ locale: 'en', commands: listed, links, live: true })
   const text = body.embeds![0]!.description!
   assert.match(text, /<\/play:110000000000000002> — Play a song/)
-  assert.match(text, /<\/ticket open:110000000000000003> — Open a ticket\n<\/ticket close:110000000000000003> — Close it/)
+  assert.match(text, /<\/ticket open:110000000000000003> — Open a private support channel[\s\S]*<\/ticket close:110000000000000003> — Close the ticket/)
   assert.match(text, /<\/rules:110000000000000004> — Read the rules/)
-  assert.doesNotMatch(text, /-# /)
+  assert.match(text, /view=tickets/)
   assert.equal(body.components!.length, 1)
   assert.ok(body.components![0]!.components.every(button => button.type === 2 && button.style === 5))
 })
@@ -51,7 +51,9 @@ test('a category shows every command and subcommand, in Thai when asked', () => 
   const body = helpMessage({ locale: 'th', commands: many, links, live: true, view: 'tickets' })
   const embed = body.embeds![0]!
   assert.equal(embed.title, 'ทิกเก็ต')
-  assert.match(embed.description!, /<\/ticket open:110000000000000003> — Open a ticket\n<\/ticket close:110000000000000003> — Close it/)
+  assert.match(embed.description!, /<\/ticket open:110000000000000003> — เปิดห้องช่วยเหลือ/)
+  assert.match(embed.description!, /\`\/ticket open\`/)
+  assert.match(embed.description!, /view=tickets/)
   assert.equal((body.components![0]!.components[0] as { options: { value: string; default?: boolean }[] }).options.find(option => option.default)?.value, 'tickets')
 })
 

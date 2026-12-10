@@ -16,7 +16,7 @@ const writes = createSettingsRateLimiter(10, 60_000, 1024)
 
 export async function GET(request: NextRequest) {
   const filters = parseCaseFilters(request.nextUrl.searchParams)
-  if (!filters) return fail(400, 'Check the member ID, moderator ID, case type, and page.')
+  if (!filters) return fail(400, 'Check the case ID, member ID, moderator ID, case type, and page.')
   const auth = await authorize(request, false, reads, 4096, undefined, 'cases')
   if (auth instanceof Response) return auth
   try {
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Turns /timeout, /kick and /ban on or off and registers or removes them in the server. Manage Server only.
+// Registers or removes the moderation commands in this server. Manage Server only.
 export async function PUT(request: NextRequest) {
   const message = 'Choose whether moderation commands are on.'
   const auth = await authorize(request, true, writes, 1024, changes => parseCommunityChange(changes, 'modCommands') ? null : message, 'cases')

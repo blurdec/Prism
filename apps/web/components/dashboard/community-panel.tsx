@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale } from '@/components/i18n/locale-provider'
 import { useState, type FormEvent } from 'react'
 import { postLimits } from '@/lib/community/settings'
 import { LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, dateFormat, errorText, newRequestId, send, useDashboardData, type PickerChannel, type Result, EmptyState } from './form-kit'
@@ -31,6 +32,7 @@ function localInput(minutes: number) {
 }
 
 export function CommunityPanel({ guildId, view }: { guildId: string; view: CommunityView }) {
+  const thai = useLocale() === 'th'
   const [reload, setReload] = useState(0)
   const { data, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, reload)
   const [busy, setBusy] = useState(false)
@@ -48,8 +50,10 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
     setBusy(true)
     setResult(null)
     try {
-      await send(endpoint, 'POST', guildId, changes)
-      setResult({ tone: 'ok', text: success })
+      const response = await send<{ giveaway?: { announcementPosted?: boolean } }>(endpoint, 'POST', guildId, changes)
+      setResult(response.giveaway?.announcementPosted === false
+        ? { tone: 'warn', text: thai ? 'บันทึกผู้ชนะแล้ว แต่ส่งข้อความประกาศไม่สำเร็จ' : 'Winners were saved, but Discord did not accept the announcement.' }
+        : { tone: 'ok', text: success })
       setRequestId(newRequestId())
       setReload(value => value + 1)
     } catch (cause) {
@@ -157,12 +161,13 @@ export function CommunityPanel({ guildId, view }: { guildId: string; view: Commu
       {feedback}
       <button type="submit" className="button button-primary min-h-11 w-fit" disabled={busy || !!blocked}>{busy ? 'Posting…' : 'Start giveaway'}</button>
     </form>
-    <section className="grid gap-2"><h3 className="text-base font-semibold">Giveaways</h3>
+    <section className="grid gap-2"><h3 className="text-base font-semibold">{thai ? 'กิฟอะเวย์' : 'Giveaways'}</h3>
+      <p className="muted text-sm">{thai ? 'ใช้หมายเลข # ของรายการกับ /giveaway end หรือ /giveaway reroll ใน Discord' : 'Use the giveaway number with /giveaway end or /giveaway reroll in Discord.'}</p>
       {!data.giveaways?.length ? (data.giveaways ? <EmptyState title="No giveaways yet" reason="No giveaway has been started from the dashboard." action="Choose a channel and a prize above to start one." /> : <Notice tone="warn">Giveaways couldn’t be loaded right now. Reload the page to try again.</Notice>) :
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">{data.giveaways.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
           <span className="min-w-0 break-words">{item.prize}<span className="muted block text-xs">
             {item.status === 'running' ? `Ends ${dateFormat.format(new Date(item.endsAt))}` : item.status === 'cancelled' ? 'Cancelled' : `Ended · ${item.winnerIds.length} winner${item.winnerIds.length === 1 ? '' : 's'}`}
-            {' · '}{item.entries} {item.entries === 1 ? 'entry' : 'entries'}</span></span>
+            {' · #'}{item.id}{' · '}{item.entries} {item.entries === 1 ? 'entry' : 'entries'}</span></span>
           <span className="flex flex-wrap gap-2">
             {item.status === 'running' && <>
               <button type="button" className="button min-h-11" disabled={busy} onClick={() => act('giveaway-end', item.id)}>End now</button>

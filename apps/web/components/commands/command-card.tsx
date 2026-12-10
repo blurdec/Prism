@@ -68,6 +68,7 @@ export function CommandCard({ command, tag }: { command: Command; tag?: string }
           <PermissionRow label={t('บอท', 'Bot')} empty={noPermissions} permissions={command.bot ?? []} />
         </dl>
         <p className="muted mt-3 text-sm">{t('หากถูกปฏิเสธ ให้ผู้ดูแลตรวจสิทธิ์ของคุณและของบอทในห้องนั้น พร้อมตรวจว่าเปิดใช้งานคำสั่งแล้ว', 'If access is denied, ask a server manager to check your channel permissions, the bot’s permissions, and whether the command is enabled.')}</p>
+        {command.setup && <a className="mt-3 inline-flex text-sm font-medium underline" href={command.setup.guide}>{t('คู่มือตั้งค่า', 'Setup guide')}</a>}
         {command.condition && <p className="muted mt-3 text-sm leading-relaxed">{command.condition[locale]}</p>}
         <p className="muted mt-4 flex items-start gap-2 text-sm leading-relaxed">
           <Clock3 size={16} className="mt-0.5 shrink-0 text-zinc-500" aria-hidden="true" />

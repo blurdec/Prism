@@ -11,7 +11,7 @@ import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
 import { bumpActivity } from './activity-server'
 import { canRunCustomCommand, isRecord, ruleApplies, type CommunitySettings, type LevelSettings, type TicketProduct } from './settings'
 import {
-  buildTranscript, parseTicketCustomId, ticketActionId, ticketOpenId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
+  buildTranscript, isTicketId, parseTicketCustomId, signTranscriptLink, ticketActionId, ticketOpenId, ticketBotPermissions, ticketChannelName, ticketGuestPermissions, ticketLogPayload, ticketOverwrites,
   ticketWelcomePayload, transcriptMessageLimit,
   parseTicketRating, ticketRatingPayload, orderPayload, pickedProduct,
 } from './tickets'
@@ -99,14 +99,69 @@ export async function handleTicketButton(rt: Runtime, ctx: InteractionContext, c
   return closeTicketChannel(rt, ctx, settings, ticket.id)
 }
 
-// /ticket open|claim|close typed by a member. claim and close act on the ticket of the channel they are typed in.
-export async function handleTicketCommand(rt: Runtime, ctx: InteractionContext, sub: string): Promise<string> {
+export async function handleTicketCommand(rt: Runtime, ctx: InteractionContext, sub: string, value?: string | null): Promise<string> {
   if (sub === 'open') return handleTicketButton(rt, ctx, ticketOpenId)
-  if (sub !== 'claim' && sub !== 'close') return 'Choose /ticket open, claim or close.'
-  const ticket = await db.ticketForChannel(rt.config, ctx.guildId, ctx.channelId).catch(() => undefined)
+  if (sub !== 'claim' && sub !== 'close' && sub !== 'transcript' && sub !== 'add' && sub !== 'remove')
+    return 'Choose /ticket open, claim, close, transcript, add or remove.'
+  if (ctx.member.bot) return 'Bots cannot use tickets.'
+  const requestedId = sub === 'transcript' ? value?.trim() : undefined
+  if (requestedId !== undefined && !isTicketId(requestedId)) return 'Enter a valid ticket number from History.'
+  if (sub === 'transcript' || sub === 'add' || sub === 'remove') {
+    const settings = await settingsFor(rt, ctx.guildId)
+    if (!settings) return 'Prism could not load the ticket settings. Try again shortly.'
+    if (!isStaff(ctx.member, settings.tickets.staffRoleId)) return 'Only the staff team can manage ticket guests or request transcripts.'
+  }
+  const find = requestedId
+    ? db.readTicket(rt.config, ctx.guildId, requestedId)
+    : db.ticketForChannel(rt.config, ctx.guildId, ctx.channelId)
+  const ticket = await find.catch(() => undefined)
   if (ticket === undefined) return 'Prism could not load the ticket settings. Try again shortly.'
-  if (!ticket) return 'Use this command inside a ticket channel.'
+  if (!ticket) return requestedId ? 'This ticket could not be found.' : 'Use this command inside a ticket channel.'
+  if (sub === 'transcript') {
+    if (ticket.status !== 'closed' || !ticket.transcript) return 'This ticket has no saved transcript.'
+    const { url } = signTranscriptLink(rt.origin, rt.config.sessionSecret, ctx.guildId, ticket.id, ctx.member.userId)
+    return `[Open saved transcript](${url}) · Expires in 60 seconds. Use the same Discord account.`
+  }
+  if (sub === 'add' || sub === 'remove') {
+    if (!isSnowflake(value)) return 'Choose a server member.'
+    return changeTicketGuest(rt, ctx, ticket, sub, value)
+  }
   return handleTicketButton(rt, { ...ctx, messageId: null }, ticketActionId(sub, ticket.id))
+}
+
+async function changeTicketGuest(rt: Runtime, ctx: InteractionContext, ticket: db.TicketRow, action: 'add' | 'remove', memberId: string) {
+  if (ticket.status === 'closed') return 'This ticket is already closed.'
+  if (memberId === ticket.ownerId || memberId === rt.botId) return 'Access for the ticket opener and Prism is managed by the ticket.'
+  const channel = await body(await send(rt, `/channels/${ctx.channelId}`, 'GET'))
+  if (!isRecord(channel) || channel.guild_id !== ctx.guildId || channel.type !== 0 || !Array.isArray(channel.permission_overwrites))
+    return 'Prism could not confirm the ticket channel.'
+  const overwrite = channel.permission_overwrites.find(item => isRecord(item) && item.id === memberId && item.type === 1)
+  if (overwrite && (overwrite.allow !== ticketGuestPermissions || overwrite.deny !== '0'))
+    return 'This member has a custom channel permission. Manage it in Discord.'
+  if (action === 'add') {
+    if (overwrite) return 'This member already has direct ticket access.'
+    const member = await send(rt, `/guilds/${ctx.guildId}/members/${memberId}`, 'GET')
+    if (!await done(member))
+      return member?.status === 404 ? 'This member is not in the server.' : 'Prism could not confirm the server member. Try again shortly.'
+  } else if (!overwrite) return 'This member has no direct ticket access.'
+
+  const path = `/channels/${ctx.channelId}/permissions/${memberId}`
+  const reason = `Prism ticket #${ticket.id} guest access`
+  const added = action === 'add'
+  if (!await done(await send(rt, path, added ? 'PUT' : 'DELETE', added ? { type: 1, allow: ticketGuestPermissions, deny: '0' } : undefined, reason)))
+    return 'Discord did not let Prism change ticket access. Check Manage Roles in this channel.'
+  if (added) {
+    // Closing marks the row closed before Discord replaces the overwrites. Undo a grant that raced that transition.
+    const current = await db.readTicket(rt.config, ctx.guildId, ticket.id).catch(() => undefined)
+    if (!current || current.status === 'closed') {
+      const rollback = await send(rt, path, 'DELETE', undefined, reason)
+      if (!await done(rollback) && rollback?.status !== 404)
+        return 'Prism could not confirm whether the access change was kept. Check channel permissions in Discord.'
+      return current ? 'This ticket is already closed.' : 'Prism could not load the ticket settings. Try again shortly.'
+    }
+  }
+  await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, added ? 'ticket.guest_added' : 'ticket.guest_removed', { ticketId: ticket.id, targetId: memberId }).catch(() => {})
+  return added ? 'Added direct access to this ticket.' : 'Removed direct access to this ticket. Role permissions still apply.'
 }
 
 // Staff reopen a closed ticket whose channel was kept: the owner sees it again and the transcript is refreshed on the next close.
@@ -208,12 +263,14 @@ async function closeTicketChannel(rt: Runtime, ctx: InteractionContext, settings
   }
   let removed = false
   if (tickets.deleteOnClose && saved) removed = await done(await send(rt, `/channels/${ticket.channelId}`, 'DELETE', undefined, `Prism ticket #${ticketId} closed`))
+  let privateChannel = removed
   if (!removed && tickets.staffRoleId) {
-    await done(await send(rt, `/channels/${ticket.channelId}`, 'PATCH', {
+    const response = await send(rt, `/channels/${ticket.channelId}`, 'PATCH', {
       name: `closed-ticket-${ticketId}`,
       permission_overwrites: ticketOverwrites({ guildId: ctx.guildId, botId: rt.botId, ownerId: ticket.ownerId, staffRoleId: tickets.staffRoleId, closed: true }),
-    }, `Prism ticket #${ticketId} closed`))
-    if (ctx.messageId) await done(await send(rt, `/channels/${ticket.channelId}/messages/${ctx.messageId}`, 'PATCH',
+    }, `Prism ticket #${ticketId} closed`)
+    privateChannel = await done(response) || response?.status === 404
+    if (response?.ok && ctx.messageId) await done(await send(rt, `/channels/${ticket.channelId}/messages/${ctx.messageId}`, 'PATCH',
       ticketWelcomePayload({ ticketId, ownerId: ticket.ownerId, staffRoleId: tickets.staffRoleId, status: 'closed', claimedBy: ticket.claimedBy })))
   }
   if (tickets.logChannelId) {
@@ -223,13 +280,14 @@ async function closeTicketChannel(rt: Runtime, ctx: InteractionContext, settings
     })))
   }
   await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, 'ticket.closed',
-    { ticketId, targetId: ticket.ownerId, transcript: saved, deleted: removed }).catch(() => {})
+    { ticketId, targetId: ticket.ownerId, transcript: saved, deleted: removed, privateChannel }).catch(() => {})
   // Ask the owner for a 1–5 rating by DM. Members who block DMs are simply not asked.
   const dm = await body(await send(rt, '/users/@me/channels', 'POST', { recipient_id: ticket.ownerId }))
   if (isRecord(dm) && isSnowflake(dm.id)) await done(await send(rt, `/channels/${dm.id}/messages`, 'POST', ticketRatingPayload({
     guildId: ctx.guildId, guildName: ctx.guildName, ticketId, ownerId: ticket.ownerId, secret: rt.config.sessionSecret,
     nonce: nonceFor(ctx.guildId, 'ticket-rate', ticketId),
   })))
+  if (!privateChannel) return 'Ticket closed, but Prism could not make the channel private. Check the channel’s permissions in Discord.'
   if (tickets.transcripts && !saved) return 'Ticket closed, but Prism could not save the transcript. The channel was kept for the staff team.'
   return removed ? 'Ticket closed and the transcript was saved.' : 'Ticket closed. The channel is now visible only to the staff team.'
 }
@@ -254,19 +312,19 @@ export async function handleGiveawayButton(rt: Runtime, ctx: InteractionContext,
   return entry.inserted ? 'You’re in! Good luck.' : 'You have already entered. Each member gets one entry.'
 }
 
-export async function finishGiveaway(rt: Runtime, guildId: string | null, giveawayId: string, mode: 'end' | 'reroll') {
+export async function finishGiveaway(rt: Runtime, guildId: string | null, giveawayId: string, mode: 'end' | 'reroll', actorId: string | null = null) {
   const giveaway = await db.drawGiveaway(rt.config, guildId, giveawayId, mode)
   if (!giveaway) return null
   if (giveaway.messageId) {
     await done(await send(rt, `/channels/${giveaway.channelId}/messages/${giveaway.messageId}`, 'PATCH', giveawayPayload(giveaway)))
   }
-  await done(await send(rt, `/channels/${giveaway.channelId}/messages`, 'POST', {
+  const announcementPosted = await done(await send(rt, `/channels/${giveaway.channelId}/messages`, 'POST', {
     ...winnerAnnouncement(giveaway, giveaway.rounds, giveaway.guildId ?? guildId ?? ''),
     ...(giveaway.messageId ? { message_reference: { message_id: giveaway.messageId, fail_if_not_exists: false } } : {}),
   }))
-  await db.audit(rt.config, giveaway.guildId ?? guildId!, '', null, mode === 'end' ? 'giveaway.ended' : 'giveaway.rerolled',
-    { giveawayId, winners: giveaway.winnerIds.length, entries: giveaway.entries }).catch(() => {})
-  return giveaway
+  await db.audit(rt.config, giveaway.guildId ?? guildId!, '', actorId, mode === 'end' ? 'giveaway.ended' : 'giveaway.rerolled',
+    { giveawayId, winners: giveaway.winnerIds.length, entries: giveaway.entries, announcementPosted }).catch(() => {})
+  return { ...giveaway, announcementPosted }
 }
 
 export async function finishDueGiveaways(rt: Runtime) {

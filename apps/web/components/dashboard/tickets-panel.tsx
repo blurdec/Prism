@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import type { TicketSettings } from '@/lib/community/settings'
 import { communityLimits } from '@/lib/community/settings'
 import type { Transcript } from '@/lib/community/tickets'
+import { localize, type Locale } from '@/lib/i18n'
 import {
   LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, dateFormat, errorText, roleOptions, send, useDashboardData,
   type PickerChannel, type PickerRole, type Result, ColorField } from './form-kit'
@@ -40,9 +41,10 @@ function TranscriptView({ transcript, onClose }: { transcript: Transcript; onClo
   </section>
 }
 
-export function TicketsPanel({ guildId, view, initialStatus }: {
-  guildId: string; view: 'settings' | 'panels' | 'history'; initialStatus: Loaded['status']
+export function TicketsPanel({ guildId, view, initialStatus, locale }: {
+  guildId: string; view: 'settings' | 'panels' | 'history'; initialStatus: Loaded['status']; locale: Locale
 }) {
+  const t = (th: string, en: string) => localize(locale, th, en)
   const [reload, setReload] = useState(0)
   const [status, setStatus] = useState(initialStatus)
   const [page, setPage] = useState(1)
@@ -98,7 +100,6 @@ export function TicketsPanel({ guildId, view, initialStatus }: {
 
   const openTranscript = (ticketId: string) => run(async () => {
     const link = await send<{ url: string }>(endpoint, 'POST', guildId, { action: 'transcript', ticketId })
-    // The link expires after 60 seconds and is used once, right away.
     const response = await fetch(link.url, { signal: AbortSignal.timeout(15_000), cache: 'no-store' })
     const body = await response.json().catch(() => null)
     if (!response.ok) throw new Error(body?.error ?? 'Could not open the transcript.')
@@ -164,6 +165,10 @@ export function TicketsPanel({ guildId, view, initialStatus }: {
 
     {view === 'panels' && data && <section className="grid max-w-2xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="panel-title">
       <h3 id="panel-title" className="text-base font-semibold">Ticket panel</h3>
+      <p className="muted text-sm">{t(
+        'ตั้งค่าข้อความ ปุ่ม หมวดและยศทีมดูแลในแท็บตั้งค่า แล้วเผยแพร่ในห้องที่สมาชิกมองเห็นได้ สมาชิกกดปุ่มเพื่อเปิดห้องส่วนตัวกับทีมดูแล',
+        'Set the message, button, ticket category and staff role in Settings. Publish in a channel members can see so they can open a private ticket with staff.',
+      )}</p>
       <p className="muted text-sm">{data.settings.panelMessageId && data.settings.panelChannelId
         ? `Published in #${data.channels.find(channel => channel.id === data.settings.panelChannelId)?.name ?? 'an unavailable channel'}. Publishing to the same channel updates it.`
         : 'Not published yet.'}</p>
@@ -177,6 +182,14 @@ export function TicketsPanel({ guildId, view, initialStatus }: {
     {transcript && <TranscriptView transcript={transcript} onClose={() => setTranscript(null)} />}
 
     {view === 'history' && <section className="grid gap-3" aria-label="Ticket history">
+      <p className="muted text-sm">{t(
+        'เลือกปิดแล้วเพื่อดูบทสนทนาที่บันทึกไว้ ทีมดูแลใช้ /ticket transcript ในห้องทิกเก็ตที่ปิดแล้ว หรือระบุหมายเลขทิกเก็ตจากหน้านี้เมื่ออยู่ห้องอื่น',
+        'Select Closed to view saved transcripts. Staff can use /ticket transcript in a closed ticket channel or enter a ticket number from this page in another channel.',
+      )}</p>
+      <p className="muted text-sm">{t(
+        'ในทิกเก็ตที่ยังเปิดอยู่ ทีมดูแลใช้ /ticket add และ /ticket remove เพื่อจัดการสิทธิ์เข้าห้องโดยตรงของสมาชิก สิทธิ์จากยศยังมีผล',
+        'In an open ticket, staff can use /ticket add and /ticket remove to manage a member’s direct access. Permissions from Discord roles still apply.',
+      )}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Ticket status">
           {(['active', 'closed'] as const).map(value => <button key={value} type="button" aria-pressed={status === value} className="button min-h-11"

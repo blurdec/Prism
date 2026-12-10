@@ -7,7 +7,11 @@ export const categories = [
   { id: 'music', label: 'เพลง', en: 'Music' },
   { id: 'economy', label: 'เครดิตและเกม', en: 'Economy' },
   { id: 'cards', label: 'การ์ดสะสม', en: 'Cards' },
-  { id: 'ticket', label: 'ระบบทิกเก็ต', en: 'Ticket' },
+  { id: 'ticket', label: 'ทิกเก็ต', en: 'Tickets' },
+  { id: 'moderation', label: 'ดูแลเซิร์ฟเวอร์', en: 'Moderation' },
+  { id: 'voice', label: 'ห้องเสียง', en: 'Voice' },
+  { id: 'events', label: 'กิจกรรม', en: 'Events' },
+  { id: 'invites', label: 'คำเชิญ', en: 'Invites' },
   { id: 'admin', label: 'ดูแลและแจ้งเตือน', en: 'Admin & Notifications' },
 ] as const
 
@@ -33,6 +37,7 @@ export type Command = {
   example: string | Localized
   status: Availability
   syntax?: string
+  setup?: { view: string; guide: string }
 } & Rules
 
 const copy = (th: string, en: string): Localized => ({ th, en })
@@ -41,7 +46,7 @@ const copy = (th: string, en: string): Localized => ({ th, en })
 function moderation(name: string, description: Localized, example: Localized, rules: Rules): Command {
   const setup = copy('เปิดได้ที่แดชบอร์ด → Cases → Moderation slash commands', 'Turn on in Dashboard → Cases → Moderation slash commands.')
   const condition = rules.condition ? copy(`${rules.condition.th} · ${setup.th}`, `${rules.condition.en} ${setup.en}`) : setup
-  return { category: 'admin', name, description, example, status: 'beta', ...rules, condition }
+  return { category: 'moderation', name, description, example, status: 'beta', ...rules, condition, setup: { view: 'cases', guide: '/docs/moderation' } }
 }
 
 const ticketStaff = copy('ต้องเป็นทีมดูแลที่มีสิทธิ์เข้าถึงทิกเก็ตนี้', 'You must be a member of the support team with access to this ticket.')
@@ -138,15 +143,54 @@ export const commands: Command[] = [
   })),
 
 
+  ...([
+    ['end', 'ปิดรับและสุ่มผู้ชนะหนึ่งครั้ง', 'Close a running giveaway and draw winners once.'],
+    ['reroll', 'สุ่มผู้ชนะชุดใหม่จากคนที่ไม่ได้ชนะรอบล่าสุด', 'Draw replacements from entrants who did not win the latest round.'],
+  ] as const).map(([sub, th, en]): Command => ({
+    category: 'events', name: `/giveaway ${sub}`, description: copy(th, en), example: `/giveaway ${sub} id:42`, status: 'beta',
+    actor: ['MANAGE_GUILD'], bot: botEmbed, setup: { view: 'giveaways', guide: '/docs/community-tools' },
+    condition: copy('ใช้หมายเลขกิฟอะเวย์จากรายการในแดชบอร์ด', 'Use the giveaway number shown in the dashboard.'),
+  })),
+  ...([
+    ['/invites', 'ดูยอดคำเชิญของคุณย้อนหลัง 30 วัน', 'Show your own tracked invites for the last 30 days.'],
+    ['/invite leaderboard', 'ดู 20 อันดับคำเชิญย้อนหลัง 30 วัน', 'Show the top 20 tracked inviters over the last 30 days.'],
+  ] as const).map(([name, th, en]): Command => ({
+    category: 'invites', name, description: copy(th, en), example: name, status: 'beta',
+    setup: { view: 'invite-tracking', guide: '/docs/community-tools' },
+    condition: copy('เปิดการติดตามคำเชิญในแดชบอร์ด นับเฉพาะการเข้าที่ระบบจับคู่กับลิงก์ได้', 'Enable invite tracking in the dashboard. Only joins matched to a link count.'),
+  })),
+
   // Tickets that exist: /ticket is registered per server while Dashboard → Tickets is on. The panel and transcripts stay in the dashboard.
   ...([
     ['open', 'เปิดห้องช่วยเหลือส่วนตัวกับทีมดูแล (เหมือนกดปุ่มบนแผง)', 'Open a private support channel with the staff team, like the panel button.', null],
     ['claim', 'รับเรื่องทิกเก็ตในห้องนี้ ให้ผู้เปิดรู้ว่าใครช่วยอยู่', 'Claim the ticket in this channel so the member knows who is helping.', ticketStaff],
     ['close', 'ปิดทิกเก็ตในห้องนี้และเก็บประวัติการสนทนา', 'Close the ticket in this channel and keep its transcript.', copy('ผู้เปิดทิกเก็ตหรือทีมดูแล', 'The member who opened it or the staff team.')],
   ] as const).map(([sub, th, en, who]): Command => ({
-    category: 'ticket', name: `/ticket ${sub}`, description: copy(th, en), example: `/ticket ${sub}`, status: 'beta', bot: botTicket,
+    category: 'ticket', name: `/ticket ${sub}`, description: copy(th, en), example: `/ticket ${sub}`, status: 'beta', bot: botTicket, setup: { view: 'tickets', guide: '/docs/tickets' },
     condition: who ? copy(`${who.th} · เปิดได้ที่แดชบอร์ด → Tickets`, `${who.en} Turn on in Dashboard → Tickets.`) : copy('เปิดได้ที่แดชบอร์ด → Tickets', 'Turn on in Dashboard → Tickets.'),
   })),
+
+  ...([
+    ['transcript', 'เปิดลิงก์ประวัติทิกเก็ตที่ปิดแล้ว', 'Open the saved transcript of a closed ticket.', '/ticket transcript id:42'],
+    ['add', 'ให้สมาชิกเข้าถึงทิกเก็ตที่เปิดอยู่', 'Give a member access to this active ticket.', '/ticket add user:@Ari'],
+    ['remove', 'ยกเลิกสิทธิ์ที่เพิ่มให้สมาชิกในทิกเก็ต', 'Remove a member’s explicit access to this ticket.', '/ticket remove user:@Ari'],
+  ] as const).map(([sub, th, en, example]): Command => ({
+    category: 'ticket', name: `/ticket ${sub}`, description: copy(th, en), example, status: 'beta',
+    condition: sub === 'transcript'
+      ? copy('ต้องมีสิทธิ์อ่านประวัติและลงชื่อเข้าเว็บด้วย Discord บัญชีเดียวกัน', 'Requires transcript access and the same signed-in Discord account.')
+      : ticketStaff,
+    bot: sub === 'transcript' ? [] : ['VIEW_CHANNEL', 'MANAGE_ROLES'],
+    setup: { view: sub === 'transcript' ? 'ticket-history' : 'tickets', guide: '/docs/tickets' },
+  })),
+
+  moderation('/case view', copy('เปิดเคสจากหมายเลขในประวัติของเซิร์ฟเวอร์', 'View a case by its number in this server.'), copy('/case view id:42', '/case view id:42'), { actor: ['MODERATE_MEMBERS'], bot: [] }),
+  moderation('/case list', copy('ดูเคสล่าสุด กรองตามสมาชิกและประเภทได้', 'List recent cases, optionally filtered by member and action.'), copy('/case list member:@Ari page:1', '/case list member:@Ari page:1'), { actor: ['MODERATE_MEMBERS'], bot: [] }),
+  moderation('/untimeout', copy('ยกเลิก timeout และบันทึกเหตุผลเป็นเคส', 'Remove a timeout and record the reason in a case.'), copy('/untimeout member:@Ari reason:ตรวจสอบแล้ว', '/untimeout member:@Ari reason:Reviewed'), {
+    actor: ['MODERATE_MEMBERS'], bot: ['MODERATE_MEMBERS'], condition: aboveTarget,
+  }),
+  moderation('/unban', copy('ปลดแบนจาก Discord User ID และบันทึกเหตุผลเป็นเคส', 'Unban a Discord user by ID and record the reason in a case.'), copy('/unban user:123456789012345678 reason:อุทธรณ์ผ่าน', '/unban user:123456789012345678 reason:Appeal accepted'), {
+    actor: ['BAN_MEMBERS'], bot: ['BAN_MEMBERS'],
+  }),
 
   moderation('/purge', copy('ลบข้อความล่าสุดได้ถึง 100 ข้อความ เลือกเฉพาะสมาชิกหรือเฉพาะบอทได้ ข้ามข้อความที่ปักหมุด', 'Delete up to 100 recent messages, optionally only from one member or from bots. Pinned messages are kept.'), copy('/purge amount:20 bots:true', '/purge amount:20 bots:true'), {
     actor: ['MANAGE_MESSAGES'], bot: ['VIEW_CHANNEL', 'READ_MESSAGE_HISTORY', 'MANAGE_MESSAGES'],
@@ -182,6 +226,10 @@ export const commands: Command[] = [
     ['/voice limit', 'ตั้งจำนวนคนที่เข้าห้องได้ (0 = ไม่จำกัด)', 'Set how many members can join (0 for no limit).', '/voice limit members:5', 'chambers'],
     ['/voice lock', 'ล็อกห้อง คนใหม่เข้าไม่ได้', 'Lock your Chamber so nobody new can join.', '/voice lock', 'chambers'],
     ['/voice unlock', 'ปลดล็อกห้องให้เข้าได้อีกครั้ง', 'Let members join your Chamber again.', '/voice unlock', 'chambers'],
+    ['/voice claim', 'รับเป็นเจ้าของห้องที่คุณอยู่เมื่อเจ้าของเดิมออกไปแล้ว', 'Claim your current Chamber when the owner is absent.', '/voice claim', 'chambers'],
+    ['/voice transfer', 'โอนห้องให้สมาชิกอีกคนที่อยู่ในห้องเดียวกัน', 'Transfer ownership to another member in the same Chamber.', '/voice transfer member:@Ari', 'chambers'],
+    ['/voice hide', 'ซ่อนห้องจากสมาชิกทั่วไป', 'Hide the Chamber from members without explicit access.', '/voice hide', 'chambers'],
+    ['/voice show', 'คืนการมองเห็นห้องตามสิทธิ์เดิม', 'Restore the Chamber’s visibility rules.', '/voice show', 'chambers'],
     ['/remind set', 'ตั้งเตือนความจำในห้องนี้ (1 นาทีถึง 30 วัน)', 'Set a reminder in this channel (1 minute to 30 days).', '/remind set minutes:30 text:Stand-up', 'reminders'],
     ['/remind list', 'ดูเตือนความจำของคุณ', 'Show your reminders.', '/remind list', 'reminders'],
     ['/remind cancel', 'ยกเลิกเตือนความจำตามหมายเลขจาก /remind list', 'Cancel a reminder by its number from /remind list.', '/remind cancel id:1', 'reminders'],
@@ -199,11 +247,13 @@ export const commands: Command[] = [
     ['/temprole remove', 'เอายศชั่วคราวออกก่อนหมดเวลา (ทีมงาน)', 'Take a timed role back early (staff).', '/temprole remove member:@Ari role:@VIP', 'timedRoles'],
     ['/temprole list', 'ดูยศชั่วคราวที่กำลังทำงาน (ทีมงาน)', 'Show running timed roles (staff).', '/temprole list', 'timedRoles'],
   ] as const).map(([name, th, en, example, module]): Command => ({
-    category: 'admin', name, description: copy(th, en), example, status: 'beta',
-    bot: module === 'timedRoles' || (module === 'chambers' && /lock/.test(name)) ? ['MANAGE_ROLES'] : module === 'chambers' ? ['MANAGE_CHANNELS'] : name === '/focus start' ? ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] : [],
+    category: module === 'chambers' ? 'voice' : 'admin', name, description: copy(th, en), example, status: 'beta',
+    ...(module === 'chambers' && { setup: { view: 'chambers', guide: '/docs/community-tools' } }),
+    bot: module === 'timedRoles' || (module === 'chambers' && /lock|hide|show|claim|transfer/.test(name)) ? ['MANAGE_ROLES'] : module === 'chambers' ? ['MANAGE_CHANNELS'] : name === '/focus start' ? ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] : [],
     condition: {
       profiles: copy('เปิดได้ที่แดชบอร์ด → Profiles & Facets', 'Turn on in Dashboard → Profiles & Facets.'),
-      chambers: copy('เปิดได้ที่แดชบอร์ด → Chambers ต้องเป็นเจ้าของห้อง และต้องใช้ Member Worker เพื่อสร้างห้อง', 'Turn on in Dashboard → Chambers. You must own the Chamber; creating Chambers needs the Member Worker.'),
+      chambers: name === '/voice claim' ? copy('เข้าห้องนั้นก่อน และเจ้าของเดิมต้องออกจากห้องแล้ว', 'Join the Chamber first. Its current owner must be absent.')
+        : copy('ใช้โดยเจ้าของห้อง เปิด Chambers และเชื่อม Member Worker เพื่อสร้างห้อง', 'Chamber owner only. Turn on Chambers and connect the Member Worker to create rooms.'),
       reminders: copy('เปิดได้ที่แดชบอร์ด → Scheduled messages & reminders ส่งเตือนภายในไม่กี่นาทีหลังถึงเวลา', 'Turn on in Dashboard → Scheduled messages & reminders. Reminders arrive within a few minutes of the time set.'),
       spectrum: copy('ขึ้นเมื่อเปิด Light, Shards หรือ Music ตั้งเป้าหมายและยศสีได้ที่แดชบอร์ด → สเปกตรัมและเป้าหมาย ดูวิธีที่ /docs/spectrum-goals', 'Added when Light, Shards or Music is on. Set goals and colour roles in Dashboard → Spectrum & goals. Guide: /docs/spectrum-goals.'),
       partners: copy('เปิดได้ที่แดชบอร์ด → พาร์ทเนอร์ ใช้ได้เฉพาะยศทีมงานที่ตั้งไว้หรือผู้มีสิทธิ์ Manage Server', 'Turn on in Dashboard → Partners. Only the chosen staff role or members with Manage Server can use it.'),

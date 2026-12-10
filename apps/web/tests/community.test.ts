@@ -121,17 +121,20 @@ test('transcripts keep text from content, embeds and Components V2 without attac
   assert.equal(buildTranscript({ ticketId: '7', guildId, channelName: 't', ownerId: '1', closedBy: '2', openedAt: '', closedAt: '' }, [], false).messages.length, 0)
 })
 
-test('transcript links are bound to the guild and ticket and expire after 60 seconds', () => {
+test('transcript links are bound to the guild, ticket and viewer and expire after 60 seconds', () => {
   const now = Date.UTC(2026, 11, 3)
-  const { url } = signTranscriptLink('https://prism.test', secret, guildId, '7', now)
+  const { url } = signTranscriptLink('https://prism.test', secret, guildId, '7', role, now)
   const params = new URL(url).searchParams
-  assert.deepEqual(verifyTranscriptLink(secret, '7', params, now + 30_000), { guildId, ticketId: '7' })
+  assert.deepEqual(verifyTranscriptLink(secret, '7', params, now + 30_000), { guildId, ticketId: '7', viewerId: role })
   assert.equal(verifyTranscriptLink(secret, '7', params, now + 61_000), null, 'expired')
   assert.equal(verifyTranscriptLink(secret, '8', params, now), null, 'other ticket')
   assert.equal(verifyTranscriptLink('c3'.repeat(32), '7', params, now), null, 'other secret')
   const tampered = new URLSearchParams(params)
   tampered.set('guild', '1300000000000000099')
   assert.equal(verifyTranscriptLink(secret, '7', tampered, now), null, 'other guild')
+  const otherViewer = new URLSearchParams(params)
+  otherViewer.set('viewer', '1300000000000000098')
+  assert.equal(verifyTranscriptLink(secret, '7', otherViewer, now), null, 'other viewer')
   const longLived = new URLSearchParams(params)
   longLived.set('expires', String(Math.floor(now / 1000) + 3600))
   assert.equal(verifyTranscriptLink(secret, '7', longLived, now), null, 'cannot extend the expiry')

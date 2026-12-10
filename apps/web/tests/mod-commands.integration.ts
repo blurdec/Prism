@@ -6,7 +6,7 @@ import { defaultCommunity } from '../lib/community/settings'
 test('moderation commands are registered only while the module is on', () => {
   const names = (enabled: boolean) => desiredGuildCommands({ ...defaultCommunity(), modCommands: { enabled } }).map(command => command.name)
   assert.deepEqual(names(false), [])
-  assert.deepEqual(names(true), ['timeout', 'kick', 'ban', 'warn', 'warns', 'purge'])
+  assert.deepEqual(names(true), ['timeout', 'kick', 'ban', 'warn', 'warns', 'purge', 'untimeout', 'unban', 'case'])
 })
 
 test('/rank and /levels are registered together while Light is on, with /spectrum and /goal', () => {
@@ -21,9 +21,12 @@ test('/cards is registered next to /daily and /balance while Shards is on', () =
   assert.equal(desiredGuildCommands(defaultCommunity()).some(command => command.name === 'cards'), false)
 })
 
-test('/ticket open|claim|close is registered only while tickets are on', () => {
+test('/ticket actions are registered only while tickets are on', () => {
   const tickets = (enabled: boolean) => desiredGuildCommands({ ...defaultCommunity(), tickets: { ...defaultCommunity().tickets, enabled } })
   assert.equal(tickets(false).some(command => command.name === 'ticket'), false)
   const ticket = tickets(true).find(command => command.name === 'ticket')
-  assert.deepEqual(ticket?.options?.map(option => option.name), ['open', 'claim', 'close'])
+  assert.deepEqual(ticket?.options?.map(option => option.name), ['open', 'claim', 'close', 'transcript', 'add', 'remove'])
+  assert.equal(ticket?.options?.find(option => option.name === 'transcript')?.options?.[0]?.type, 3)
+  assert.equal(ticket?.options?.find(option => option.name === 'add')?.options?.[0]?.type, 6)
+  assert.equal(ticket?.options?.find(option => option.name === 'remove')?.options?.[0]?.type, 6)
 })

@@ -96,8 +96,8 @@ export async function POST(request: NextRequest) {
         await db.audit(config, guildId, guildName, viewer.id, 'giveaway.cancelled', { giveawayId: post.giveawayId }).catch(() => {})
         return json({ giveaway: cancelled })
       }
-      const finished = await finishGiveaway(runtime, guildId, post.giveawayId, post.kind === 'giveaway-end' ? 'end' : 'reroll')
-      if (!finished) return fail(409, post.kind === 'giveaway-end' ? 'This giveaway has already ended.' : 'Only an ended giveaway can be rerolled.')
+      const finished = await finishGiveaway(runtime, guildId, post.giveawayId, post.kind === 'giveaway-end' ? 'end' : 'reroll', viewer.id)
+      if (!finished) return fail(409, post.kind === 'giveaway-end' ? 'This giveaway has already ended.' : 'Reroll requires an ended giveaway with eligible replacement entrants.')
       return json({ giveaway: finished })
     }
 

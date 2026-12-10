@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale } from '@/components/i18n/locale-provider'
 import { useState } from 'react'
 import { type InviteTrackingReport } from '@/lib/dashboard/invite-tracking'
 import { dateFormat, errorText, LoadState, Notice, send, useDashboardData } from './form-kit'
@@ -7,6 +8,7 @@ import { dateFormat, errorText, LoadState, Notice, send, useDashboardData } from
 const endpoint = '/api/dashboard/invite-tracking'
 
 export function InviteTrackingPanel({ guildId }: { guildId: string }) {
+  const thai = useLocale() === 'th'
   const [reload, setReload] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -39,6 +41,7 @@ export function InviteTrackingPanel({ guildId }: { guildId: string }) {
       <button type="button" className="button min-h-11" disabled={saving} onClick={refresh}>Refresh report</button>
       <span role="status" className="muted text-sm">{data.enabled ? 'Tracking enabled' : 'Tracking disabled'}</span>
     </div>
+    <p className="muted text-sm">{thai ? 'สมาชิกใช้ /invites เพื่อดูยอดของตัวเอง และ /invite leaderboard เพื่อดูอันดับในช่วง 30 วันเดียวกับหน้านี้' : 'Members can use /invites for their own total and /invite leaderboard for the same 30-day ranking shown here.'}</p>
     <p className="text-sm">Last 30 days: {data.matched.toLocaleString('en')} inferred matches, {data.unknown.toLocaleString('en')} unknown.</p>
     {data.inviters.length > 0 && <details className="rounded-xl border border-white/10 p-3">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Inviter ranking</summary>

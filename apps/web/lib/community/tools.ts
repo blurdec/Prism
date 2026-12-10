@@ -53,6 +53,12 @@ export function toolCommands(settings: Pick<CommunitySettings, 'shards' | 'profi
       sub('limit', 'Set how many members can join', [{ type: 4, name: 'members', description: '0 for no limit', required: true, min_value: 0, max_value: 99 }]),
       sub('lock', 'Only members already inside can stay; nobody new can join'),
       sub('unlock', 'Let members join again'),
+      sub('claim', 'Claim the Chamber you are in after the owner leaves'),
+      sub('transfer', 'Give your Chamber to another member in the room', [
+        { type: 6, name: 'member', description: 'New owner', required: true },
+      ]),
+      sub('hide', 'Hide your Chamber from members without explicit access'),
+      sub('show', 'Restore normal visibility for your Chamber'),
     ] })
   }
   if (settings.reminders.enabled) {
@@ -170,16 +176,6 @@ export const plainText = (value: string, max: number) =>
 export { chamberName } from './chamber-name'
 
 export const chamberBotPermissions = p.VIEW_CHANNEL | p.MANAGE_CHANNELS | p.MOVE_MEMBERS | p.CONNECT
-
-// Locking denies Connect to @everyone and keeps it for the owner and Prism.
-export function chamberOverwrites(guildId: string, ownerId: string, botId: string, locked: boolean) {
-  if (!locked) return [{ id: ownerId, type: 1, allow: (p.CONNECT | p.VIEW_CHANNEL).toString(), deny: '0' }]
-  return [
-    { id: guildId, type: 0, allow: '0', deny: p.CONNECT.toString() },
-    { id: ownerId, type: 1, allow: (p.CONNECT | p.VIEW_CHANNEL).toString(), deny: '0' },
-    { id: botId, type: 1, allow: (p.CONNECT | p.VIEW_CHANNEL | p.MOVE_MEMBERS | p.MANAGE_CHANNELS).toString(), deny: '0' },
-  ]
-}
 
 // ---------- Starboard ----------
 

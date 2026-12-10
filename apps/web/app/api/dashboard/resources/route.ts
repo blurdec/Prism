@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dashboardConfig, discordOAuthConfig } from '@/lib/dashboard/config'
-import { caseTypeFor } from '@/lib/safety/cases'
-import { readSafetySettings, recordAudit } from '@/lib/safety/database'
+import { readSafetySettings, recordAudit, recordModerationCase } from '@/lib/safety/database'
 import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { changeDiscordResource, ResourceError } from '@/lib/dashboard/discord-resources'
 import { parseResourceChange } from '@/lib/dashboard/resource-changes'
@@ -41,6 +40,7 @@ export async function POST(request: NextRequest) {
     const guild = guilds.find(item => item.id === parsed.body.guildId)
     if (!guild) return fail(403, 'You need Manage Server in the selected server.')
     const database = dashboardConfig(auth)
+    if (!database && change.kind === 'moderation' && change.action === 'unban') return fail(503, 'The case database is unavailable. Try again.')
     let immunityRoleIds: string[] = []
     if (database && change.kind === 'moderation') {
       // Fail closed: a moderation action never runs when protected roles cannot be read.
@@ -50,10 +50,7 @@ export async function POST(request: NextRequest) {
     }
     const saved = await changeDiscordResource({ discordBotId: auth.clientId, discordBotToken }, guild.id, viewer.id, change, { immunityRoleIds })
     if (database && change.kind === 'moderation') {
-      const type = caseTypeFor(change.action, change.minutes)
-      const recorded = await recordAudit(database, guild.id, guild.name, { actorId: viewer.id, eventType: 'moderation.' + type,
-        details: { targetId: change.userId, reason: change.reason, source: 'dashboard', ...(type === 'timeout' && { minutes: change.minutes }) } }, undefined, 120)
-        .then(() => true, () => false)
+      const recorded = await recordModerationCase(database, guild.id, guild.name, change, viewer.id, 'dashboard')
       if (!recorded) return Response.json({ warning: 'Discord applied the action, but the case could not be recorded.' }, { status: 200, headers: { 'Cache-Control': 'no-store' } })
     } else if (database && change.kind !== 'moderation') {
       // The change already happened in Discord; a missing Activity log row must not turn it into an error.

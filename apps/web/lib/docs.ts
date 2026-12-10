@@ -346,6 +346,7 @@ export const guides: [Guide, ...Guide[]] = [
     sections: [
       { title: 'Configure your support inbox', body: 'In Dashboard, open Tickets and select Settings. Select a category and a staff role, enable the module and save. A ticket opens a private channel. Staff can claim it, and its creator or staff can close it.' },
       { title: 'Publish and test the panel', body: 'Open the Panels tab, select the public support channel and publish. Publishing again in the same channel updates the existing panel. Use a regular member to confirm that unrelated members cannot see the private ticket.' },
+      { title: 'Manage access in Discord · จัดการสิทธิ์ใน Discord', body: 'Support staff can use /ticket add user:@Ari or /ticket remove user:@Ari in an active ticket. /ticket transcript id:42 links to a saved closed transcript. Sign in to Prism with the same Discord account before opening it. ทีมงานเพิ่มหรือถอนสิทธิ์รายคนในทิกเก็ตที่ยังเปิดได้ และต้องลงชื่อด้วยบัญชีเดียวกันเพื่ออ่านประวัติที่ปิดแล้ว' },
       { title: 'Reports and transcripts', body: 'Ticket analytics shows the current queue and daily opens and closes in UTC. Choose 7, 30 or 90 days and export the daily counts as CSV. Open Tickets → History and select Closed to open a retained transcript.' },
     ],
     reference: [
@@ -362,6 +363,7 @@ export const guides: [Guide, ...Guide[]] = [
     sections: [
       { title: 'Configure Discord AutoMod', body: 'Use Anti-spam to configure Discord AutoMod rules and exempt channels or roles. Test exemptions before enabling a rule throughout the server.' },
       { title: 'Review staff actions', body: 'Use Member actions to apply a timeout, kick or ban, and use Moderation cases to review recorded actions. Use Protected roles to exempt trusted roles from applicable Prism safeguards.' },
+      { title: 'Find and reverse a case · ดูเคสและยกเลิกการลงโทษ', body: 'Enable Moderation slash commands on the Cases page. /case view id:42 and /case list show private history. /untimeout member:@Ari reason:Reviewed and /unban user:123456789012345678 reason:Appeal accepted log the actor and reason. เปิดคำสั่งในหน้าเคส ใช้หมายเลขเดิมในการค้น และระบุเหตุผลเมื่อยกเลิก timeout หรือปลดแบน' },
       { title: 'Monitor raids and destructive changes', body: 'Connect the Member Worker for raid detection, server logs and Anti-nuke. Test with logging before enabling automatic actions. Audit events and channel permissions determine which actions Prism can observe or perform.' },
     ],
     reference: [
@@ -378,6 +380,8 @@ export const guides: [Guide, ...Guide[]] = [
     sections: [
       { title: 'Role panels and frequently asked questions', body: 'Use Verification to grant a role after members accept the rules. Use Discord FAQ to publish and update common answers. Use Reaction roles when a member should receive a role for reacting to an existing message.' },
       { title: 'Prepare messages for a Discord thread', body: 'Use Request composer for an order, support or payment request. Set a reference and write the details, then copy the preview into Discord. The form stays in your browser. Your team confirms any payment separately.' },
+      { title: 'Temporary voice rooms · ห้องเสียงชั่วคราว', body: 'Set the lobby and category in Chambers. Members join the lobby to create a room. Owners can use /voice hide, /voice show and /voice transfer member:@Ari. /voice claim works from an occupied room only after the owner leaves. ตั้งห้องเสียงหลักและหมวดใน Chambers สมาชิกต้องอยู่ในห้องก่อนขอเป็นเจ้าของ' },
+      { title: 'Giveaways and invites · กิฟอะเวย์และคำเชิญ', body: 'Start a giveaway in Dashboard → Giveaways. Staff can use /giveaway end id:42 or /giveaway reroll id:42 with the number from the dashboard. After invite tracking is enabled, /invites and /invite leaderboard use the same 30 days of inferred matches as the dashboard. สร้างกิฟอะเวย์ในแดชบอร์ดและใช้หมายเลขในรายการ ยอดคำเชิญนับเฉพาะรายการที่จับคู่ได้ใน 30 วัน' },
       { title: 'Schedule messages and channel names', body: 'Use Scheduled messages & reminders to send a message once or repeat it. Use Shop status to change a channel name on a weekly schedule. Both features need the Member Worker.' },
     ],
     reference: [

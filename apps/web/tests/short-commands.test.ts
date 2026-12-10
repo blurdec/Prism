@@ -10,7 +10,7 @@ test('music and shards subcommands are registered as short top-level commands', 
   assert.deepEqual(names, ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave'])
   const play = toShortCommands([musicCommand]).find(command => command.name === 'play')
   assert.equal(play?.options?.[0]?.name, 'query')
-  assert.deepEqual(toShortCommands(moderationCommands).map(command => command.name), ['timeout', 'kick', 'ban', 'warn', 'warns', 'purge'])
+  assert.deepEqual(toShortCommands(moderationCommands).map(command => command.name), ['timeout', 'kick', 'ban', 'warn', 'warns', 'purge', 'untimeout', 'unban', 'case'])
   assert.equal(toShortCommands([{ name: 'chamber', description: 'x' }])[0]?.name, 'voice')
   assert.equal(toShortCommands([{ name: 'rank', description: 'x' }])[0]?.name, 'rank')
 })

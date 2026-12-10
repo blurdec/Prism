@@ -22,10 +22,21 @@ function requireBits(value: bigint, required: bigint, message: string) {
   if ((value & required) !== required) throw new ResourceError(403, message)
 }
 
+function auditReason(via: string, actorId: string, reason: string) {
+  let header = encodeURIComponent(`${via} by Discord user ${actorId}${reason ? ': ' : ''}`)
+  // Keep whole code points within Discord's URL-encoded header limit. Prism keeps the full reason in the case.
+  for (const character of reason) {
+    const encoded = encodeURIComponent(character)
+    if (header.length + encoded.length > 512) break
+    header += encoded
+  }
+  return header
+}
+
 async function write(config: DiscordBotConfig, path: string, actorId: string, method: string, data?: unknown, reason = '', via = 'Prism Dashboard') {
   const response = await discordFetch(config, path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': encodeURIComponent(`${via} by Discord user ${actorId}${reason ? ': ' + reason : ''}`) },
+    headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': auditReason(via, actorId, reason) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   })
   // Keep Discord's reply on success: for creates and renames it holds the name Discord actually saved.
@@ -61,8 +72,18 @@ async function applyResourceChange(config: DiscordBotConfig, guildId: string, ac
   const guild = `/guilds/${guildId}`
 
   if (change.kind === 'moderation') {
-    const required = { kick: permissions.KICK_MEMBERS, ban: permissions.BAN_MEMBERS, timeout: permissions.MODERATE_MEMBERS }[change.action]
+    const required = { kick: permissions.KICK_MEMBERS, ban: permissions.BAN_MEMBERS, unban: permissions.BAN_MEMBERS, timeout: permissions.MODERATE_MEMBERS }[change.action]
     requireBits(viewerBits & botBits, required, 'Your account and Prism both need the relevant moderation permission.')
+    const banPath = guild + '/bans/' + change.userId
+    // Banned users are outside the guild and have no member role hierarchy to compare.
+    if (change.action === 'unban') {
+      try {
+        return await write(config, banPath, actorId, 'DELETE', undefined, change.reason, options.via)
+      } catch (error) {
+        if (error instanceof ResourceError && error.status === 404) throw new ResourceError(404, 'This user is not banned from the server.')
+        throw error
+      }
+    }
     const memberPath = guild + '/members/' + change.userId
     const member = await discordRead(config, memberPath)
     if (!isRecord(member) || !Array.isArray(member.roles) || change.userId === context.ownerId || change.userId === config.discordBotId
@@ -73,7 +94,7 @@ async function applyResourceChange(config: DiscordBotConfig, guildId: string, ac
       throw new ResourceError(403, 'This member has a protected role. Remove it from Protected roles first if the action is intended.')
     }
     if (change.action === 'kick') return write(config, memberPath, actorId, 'DELETE', undefined, change.reason, options.via)
-    if (change.action === 'ban') return write(config, guild + '/bans/' + change.userId, actorId, 'PUT', { delete_message_seconds: 0 }, change.reason, options.via)
+    if (change.action === 'ban') return write(config, banPath, actorId, 'PUT', { delete_message_seconds: 0 }, change.reason, options.via)
     if (guildPermissions(roles, change.userId, context.ownerId, guildId, member.roles) === all) {
       throw new ResourceError(403, 'Discord does not allow timeouts for administrators.')
     }

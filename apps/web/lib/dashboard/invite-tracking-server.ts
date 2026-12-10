@@ -31,9 +31,9 @@ export async function setInviteTracking(config: DashboardConfig, guildId: string
   `.signal(timeout())
 }
 
-export async function readInviteTracking(config: DashboardConfig, guildId: string): Promise<InviteTrackingReport> {
+export async function readInviteTracking(config: DashboardConfig, guildId: string, inviterId: string | null = null): Promise<InviteTrackingReport & { personal: number }> {
   const sql = database(config)
-  const [report] = await sql<Omit<InviteTrackingReport, 'workerConfigured'>[]>`
+  const [report] = await sql<(Omit<InviteTrackingReport, 'workerConfigured'> & { personal: number })[]>`
     with recent as (
       select member_id, inviter_id, event_key, joined_at
       from prism_community.invite_joins
@@ -45,14 +45,22 @@ export async function readInviteTracking(config: DashboardConfig, guildId: strin
     select coalesce((select enabled from prism_community.invite_tracking where guild_id = ${guildId}), false) as enabled,
       (select count(*)::int from recent where inviter_id is not null) as matched,
       (select count(*)::int from recent where inviter_id is null) as unknown,
+      (select count(*)::int from recent where inviter_id = ${inviterId}) as personal,
       coalesce((select jsonb_agg(top order by joins desc, id) from top), '[]'::jsonb) as inviters,
       coalesce((select jsonb_agg(jsonb_build_object('memberId', member_id, 'inviterId', inviter_id, 'joinedAt', joined_at)
         order by joined_at desc, event_key) from (
           select * from recent order by joined_at desc, event_key limit 50
         ) as latest), '[]'::jsonb) as joins
   `.signal(timeout())
-  return { enabled: false, matched: 0, unknown: 0, inviters: [], joins: [], ...report,
+  return { enabled: false, matched: 0, unknown: 0, personal: 0, inviters: [], joins: [], ...report,
     workerConfigured: (process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim().length ?? 0) >= 32 }
+}
+
+export async function inviteTrackingEnabled(config: DashboardConfig, guildId: string) {
+  const [row] = await database(config)<{ enabled: boolean }[]>`
+    select enabled from prism_community.invite_tracking where guild_id = ${guildId}
+  `.signal(timeout())
+  return row?.enabled ?? false
 }
 
 export async function pruneInviteTracking(config: DashboardConfig) {

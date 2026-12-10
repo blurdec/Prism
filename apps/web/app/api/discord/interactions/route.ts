@@ -7,6 +7,7 @@ import { isStaff, handleCommand, handleGiveawayButton, handleTicketButton, handl
 import { isTicketRating } from '@/lib/community/tickets'
 import { blackjackButton, chamberPanelAction, deferredToolCommands, handleToolCommand, handleTradeButton, startBlackjack } from '@/lib/community/tools-runtime'
 import { blackjackPrefix } from '@/lib/community/blackjack'
+import { handleActivitySlash } from '@/lib/community/activity-slash-server'
 import { commandInput } from '@/lib/community/tools'
 import { readCommunitySettings } from '@/lib/community/database'
 import { tradePrefix } from '@/lib/cards/discord'
@@ -168,8 +169,12 @@ export async function POST(request: Request) {
           return { ...reply, private: true }
         }
         if (name === 'ticket') {
-          const sub = isRecord(payload.data) && Array.isArray(payload.data.options) && isRecord(payload.data.options[0]) ? String(payload.data.options[0].name) : ''
-          return { content: ticketReply(context.locale ?? 'th', await handleTicketCommand(community, context, sub)), private: true }
+          const { sub, values } = commandInput(payload.data)
+          const value = sub === 'transcript' ? values.id : values.user
+          return { content: ticketReply(context.locale ?? 'th', await handleTicketCommand(community, context, sub ?? '', typeof value === 'string' ? value : null)), private: true }
+        }
+        if (name === 'giveaway' || name === 'invites' || name === 'invite') {
+          return { content: await handleActivitySlash(community, context, name, payload.data), private: true }
         }
         if (isModerationCommand(name)) return { content: await handleModCommand(community.config, config!, context, name, payload), private: true }
         if (name === 'shards' && commandInput(payload.data).sub === 'blackjack') {
@@ -186,7 +191,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket', 'partner', 'birthday', 'temprole'],
+      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket', 'partner', 'birthday', 'temprole', 'giveaway', 'invite', 'invites'],
       publicDeferred: ['spectrum', 'stats', 'goal'],
     } : undefined,
   })

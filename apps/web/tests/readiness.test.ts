@@ -48,7 +48,7 @@ const find = (result: ReturnType<typeof evaluateReadiness>, moduleId: string) =>
 
 test('empty settings report every module as off, never as ready', () => {
   const result = evaluateReadiness(input({ safety: null, community: null, alerts: { counts: null, keys: { twitch: false, youtube: false, tiktok: false } } }))
-  assert.equal(result.length, 28)
+  assert.equal(result.length, 30)
   assert.ok(result.every(module => module.status === 'off' && !module.enabled))
   assert.deepEqual(readinessSummary(result), { ready: 0, needsSetup: 0, cantCheck: 0, off: result.length })
 })

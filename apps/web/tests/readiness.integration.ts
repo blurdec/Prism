@@ -46,7 +46,7 @@ test('readiness only reads Discord, only for this server, and needs the settings
   const first = await getReadiness(ids.guild)
   assert.equal(first.state, 'ready')
   if (first.state !== 'ready') return
-  assert.equal(first.value.length, 28)
+  assert.equal(first.value.length, 30)
   assert.ok(first.value.every(module => module.status === 'cant-check'), 'no settings database: nothing is called ready or off')
   const shards = first.value.find(module => module.id === 'shards')!
   assert.equal(shards.checks.find(check => check.label === 'Interactions endpoint')?.state, 'fail')

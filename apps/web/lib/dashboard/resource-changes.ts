@@ -7,7 +7,7 @@ export const rolePermissionOptions = [
 ] as const
 
 export type ResourceChange =
-  | { kind: 'moderation'; action: 'kick' | 'ban' | 'timeout'; userId: string; minutes: number; reason: string }
+  | { kind: 'moderation'; action: 'kick' | 'ban' | 'timeout' | 'unban'; userId: string; minutes: number; reason: string }
   | { kind: 'role-create'; name: string; color: string; permissions: string[] }
   | { kind: 'role-edit'; id: string; name: string; color: string; permissions: string[] | null }
   | { kind: 'role-position'; id: string; position: number }
@@ -35,7 +35,7 @@ export function parseResourceChange(value: unknown): ResourceChange | null {
   if (kind === 'moderation') {
     const { action, minutes, reason } = value
     const note = typeof reason === 'string' ? reason.trim() : ''
-    if (!isSnowflake(userId) || (action !== 'kick' && action !== 'ban' && action !== 'timeout')
+    if (!isSnowflake(userId) || (action !== 'kick' && action !== 'ban' && action !== 'timeout' && action !== 'unban')
       || !note || note.length > 90 || /[\x00-\x1f\x7f\uD800-\uDFFF]/u.test(note) || encodeURIComponent(note).length > 400 || !integer(minutes, 40_320)
       || (action !== 'timeout' && minutes !== 0)) return null
     return { kind, action, userId, minutes, reason: note }

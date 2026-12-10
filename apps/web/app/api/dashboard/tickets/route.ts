@@ -8,7 +8,7 @@ import * as db from '@/lib/community/database'
 import { desiredGuildCommands, syncGuildCommands } from '@/lib/community/commands'
 import { pageNumber, pickerChannels, pickerRoles } from '@/lib/community/request'
 import { defaultCommunity, isRecord, parseCommunityChange, type TicketSettings } from '@/lib/community/settings'
-import { panelPayload, signTranscriptLink, ticketBotPermissions } from '@/lib/community/tickets'
+import { isTicketId, panelPayload, signTranscriptLink, ticketBotPermissions } from '@/lib/community/tickets'
 import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 export const runtime = 'nodejs'
@@ -21,7 +21,7 @@ type Action = { action: 'panel'; channelId: string } | { action: 'transcript'; t
 function parseAction(value: unknown): Action | null {
   if (!isRecord(value)) return null
   if (value.action === 'panel' && Object.keys(value).length === 2 && isSnowflake(value.channelId)) return { action: 'panel', channelId: value.channelId }
-  if (value.action === 'transcript' && Object.keys(value).length === 2 && typeof value.ticketId === 'string' && /^[1-9][0-9]{0,18}$/.test(value.ticketId))
+  if (value.action === 'transcript' && Object.keys(value).length === 2 && isTicketId(value.ticketId))
     return { action: 'transcript', ticketId: value.ticketId }
   return null
 }
@@ -97,8 +97,7 @@ export async function POST(request: NextRequest) {
     if (action.action === 'transcript') {
       const ticket = await db.readTicket(config, guildId, action.ticketId)
       if (!ticket || ticket.status !== 'closed' || !ticket.transcript) return fail(404, 'This ticket has no saved transcript.')
-      await db.audit(config, guildId, guildName, viewer.id, 'ticket.transcript_viewed', { ticketId: ticket.id, targetId: ticket.ownerId })
-      return json(signTranscriptLink(config.origin, config.sessionSecret, guildId, ticket.id))
+      return json(signTranscriptLink(config.origin, config.sessionSecret, guildId, ticket.id, viewer.id))
     }
     const settings = await db.readCommunitySettings(config, guildId)
     const tickets = settings?.tickets

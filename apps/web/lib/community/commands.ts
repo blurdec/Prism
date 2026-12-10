@@ -43,15 +43,21 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
 
 // Makes the guild's Prism commands match the settings: creates, updates and removes only what differs,
 // so saving twice makes no further changes.
-export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, desired: GuildCommand[]) {
+export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, desired: GuildCommand[], existingRows?: unknown[]) {
   const base = `/applications/${bot.discordBotId}/guilds/${guildId}/commands`
-  const listed = await discordFetch(bot, base)
-  if (!listed.ok) {
-    await listed.body?.cancel().catch(() => {})
-    return listed.status === 403 ? 'Prism needs the applications.commands scope in this server. Re-invite Prism, then save again.'
-      : 'Discord did not return this server’s commands. Try again.'
+  let rows = existingRows
+  if (!rows) {
+    const listed = await discordFetch(bot, base)
+    if (!listed.ok) {
+      await listed.body?.cancel().catch(() => {})
+      return listed.status === 403 ? 'Prism needs the applications.commands scope in this server. Re-invite Prism, then save again.'
+        : 'Discord did not return this server’s commands. Try again.'
+    }
+    const value: unknown = await listed.json().catch(() => null)
+    if (!Array.isArray(value)) return 'Discord did not return this server’s commands. Try again.'
+    rows = value
   }
-  const existing = ((await listed.json().catch(() => [])) as unknown[]).flatMap(item =>
+  const existing = rows.flatMap(item =>
     isRecord(item) && isSnowflake(item.id) && typeof item.name === 'string' && item.type === 1
       ? [{ id: item.id, name: item.name, shape: commandShape(item) }] : [])
   const calls: Promise<Response>[] = []
@@ -65,7 +71,7 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
     if (!current) calls.push(write(base, 'POST', { type: 1, name: command.name, ...definition, contexts: [0] }))
     else if (current.shape !== commandShape(definition)) calls.push(write(`${base}/${current.id}`, 'PATCH', definition))
   }
-  for (const item of existing) if (item.name !== 'setup' && !desired.some(command => command.name === item.name)) calls.push(write(`${base}/${item.id}`, 'DELETE'))
+  if (!existingRows) for (const item of existing) if (item.name !== 'setup' && !desired.some(command => command.name === item.name)) calls.push(write(`${base}/${item.id}`, 'DELETE'))
   const results = await Promise.allSettled(calls)
   let failed = 0
   for (const result of results) {
@@ -74,4 +80,17 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
     await result.value.body?.cancel().catch(() => {})
   }
   return failed ? `Discord rejected ${failed} of ${calls.length} command changes. Save again to retry.` : null
+}
+
+const workflowNames = new Set(['case', 'untimeout', 'unban', 'ticket', 'voice'])
+
+const workflowCommands = (settings: CommandSettings) => desiredGuildCommands(settings).filter(command => workflowNames.has(command.name))
+
+export function workflowNeedsSync(existing: unknown[], settings: CommandSettings) {
+  return workflowCommands(settings).some(command => !existing.some(item =>
+    isRecord(item) && item.type === 1 && item.name === command.name && commandShape(item) === commandShape(command)))
+}
+
+export function refreshWorkflowCommands(bot: DiscordBotConfig, guildId: string, settings: CommandSettings, existingRows: unknown[]) {
+  return syncGuildCommands(bot, guildId, workflowCommands(settings), existingRows)
 }

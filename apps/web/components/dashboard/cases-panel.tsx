@@ -2,17 +2,21 @@
 
 import { MemberPicker } from './member-picker'
 import { useEffect, useState, type FormEvent } from 'react'
-import { caseLabels, caseTypes, type CaseType } from '@/lib/safety/cases'
+import { caseLabels, caseTypes, isCaseId, thaiCaseLabels, type CaseType } from '@/lib/safety/cases'
 import { escalationActions, safetyLimits, type WarnEscalation } from '@/lib/safety/settings'
+import { useLocale } from '@/components/i18n/locale-provider'
 import { retryGet } from '@/lib/dashboard/retry-get'
 
 type CaseRow = { id: string; actorId: string | null; eventType: string; details: Record<string, unknown>; createdAt: string }
-type Filters = { member: string; moderator: string; type: string; page: number }
+type Filters = { id: string; member: string; moderator: string; type: string; page: number }
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
 const idPattern = /^[1-9][0-9]{16,19}$/
 
 export function CasesPanel({ guildId }: { guildId: string }) {
-  const [filters, setFilters] = useState<Filters>({ member: '', moderator: '', type: '', page: 1 })
+  const thai = useLocale() === 'th'
+  const t = (th: string, en: string) => thai ? th : en
+  const labels = thai ? thaiCaseLabels : caseLabels
+  const [filters, setFilters] = useState<Filters>({ id: '', member: '', moderator: '', type: '', page: 1 })
   const [data, setData] = useState<{ cases: CaseRow[]; total: number; pageSize: number; commands: boolean | null; escalation: WarnEscalation | null; canChangeCommands: boolean } | null>(null)
   const [commandBusy, setCommandBusy] = useState(false)
   const [commandResult, setCommandResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -28,12 +32,14 @@ export function CasesPanel({ guildId }: { guildId: string }) {
   useEffect(() => {
     const controller = new AbortController()
     const query = new URLSearchParams({ guildId, page: String(filters.page) })
+    if (filters.id) query.set('id', filters.id)
     if (filters.member) query.set('member', filters.member)
     if (filters.moderator) query.set('moderator', filters.moderator)
     if (filters.type) query.set('type', filters.type)
     retryGet('/api/dashboard/cases?' + query, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) })
       .then(async response => {
         const body = await response.json().catch(() => null)
+        if (controller.signal.aborted) return
         if (!response.ok) throw new Error(body?.error ?? 'Could not load cases.')
         setData(body)
         setRule(current => current ?? body.escalation)
@@ -46,13 +52,18 @@ export function CasesPanel({ guildId }: { guildId: string }) {
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const id = String(form.get('id') ?? '').trim()
+    if (id && !isCaseId(id)) {
+      setError(t('กรอกเลขเคสตามที่แสดงในประวัติ', 'Enter the case number shown in the history.'))
+      return
+    }
     const member = String(form.get('member') ?? '').trim()
     const moderator = String(form.get('moderator') ?? '').trim()
     if ((member && !idPattern.test(member)) || (moderator && !idPattern.test(moderator))) {
       setError('Choose the member and moderator from the list, or paste their Discord IDs.')
       return
     }
-    setFilters({ member, moderator, type: String(form.get('type') ?? ''), page: 1 })
+    setFilters({ id, member, moderator, type: String(form.get('type') ?? ''), page: 1 })
   }
 
   async function warn(event: FormEvent<HTMLFormElement>) {
@@ -133,9 +144,9 @@ export function CasesPanel({ guildId }: { guildId: string }) {
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" className="size-4" checked={data.commands} disabled={commandBusy || !data.canChangeCommands}
           onChange={event => void toggleCommands(event.target.checked)} />
-        Use /timeout, /kick, /ban, /warn and /warns in Discord
+        {t('เปิดคำสั่งดูแลสมาชิกและประวัติเคสใน Discord', 'Enable moderation and case commands in Discord')}
       </label>
-      <p className="muted text-xs leading-relaxed">Discord shows each command only to members with Timeout, Kick or Ban Members (/warn and /warns need Timeout Members). Prism runs the same checks as this page: the moderator and Prism must both outrank the member, protected roles are skipped, and every action is recorded below with its reason.{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
+      <p className="muted text-xs leading-relaxed">{t('ใช้ /case view หรือ /case list เพื่ออ่านประวัติเคส ต้องมีสิทธิ์ Timeout Members การใช้ /untimeout หรือ /unban จะบันทึกผู้ดำเนินการและเหตุผลไว้ในประวัติ', 'Use /case view or /case list to read the history with Timeout Members permission. /untimeout and /unban record the moderator and reason here.')}{data.canChangeCommands ? '' : ' Only members with Manage Server can change this.'}</p>
       {commandResult && <p role={commandResult.ok ? 'status' : 'alert'} className={'text-sm ' + (commandResult.ok ? 'text-emerald-200' : 'text-amber-100')}>{commandResult.text}</p>}
     </section>}
     {rule && data && <form onSubmit={saveRule} className="grid max-w-xl gap-3 rounded-xl border border-white/10 p-4" aria-labelledby="escalation-title">
@@ -184,14 +195,17 @@ export function CasesPanel({ guildId }: { guildId: string }) {
     </form>
 
     <section className="space-y-3" aria-labelledby="case-history">
-      <h3 id="case-history" className="text-base font-semibold">Case history</h3>
-      <form onSubmit={applyFilters} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+      <h3 id="case-history" className="text-base font-semibold">{t('ประวัติเคส', 'Case history')}</h3>
+      <form key={JSON.stringify([filters.id, filters.member, filters.moderator, filters.type])} onSubmit={applyFilters} className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
+        <label className="grid gap-1 text-sm font-medium">{t('เลขเคส', 'Case ID')}
+          <input name="id" inputMode="numeric" pattern="[1-9][0-9]{0,18}" maxLength={19} className="field min-h-11 w-full" defaultValue={filters.id} placeholder={t('ทุกเคส', 'Any case')} />
+        </label>
         <MemberPicker guildId={guildId} module="cases" label="Member" name="member" defaultValue={filters.member} placeholder="Any member" />
         <MemberPicker guildId={guildId} module="cases" label="Moderator" name="moderator" defaultValue={filters.moderator} placeholder="Any moderator" />
         <label className="grid gap-1 text-sm font-medium">Type
           <select name="type" defaultValue={filters.type} className="field min-h-11 w-full">
             <option value="">All types</option>
-            {caseTypes.map(type => <option key={type} value={type}>{caseLabels[type]}</option>)}
+            {caseTypes.map(type => <option key={type} value={type}>{labels[type]}</option>)}
           </select>
         </label>
         <button type="submit" className="button min-h-11">Filter</button>
@@ -204,13 +218,13 @@ export function CasesPanel({ guildId }: { guildId: string }) {
           const d = row.details
           return <li key={row.id} className="grid gap-1 px-3 py-3 text-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-semibold">#{row.id} · {caseLabels[type] ?? type}{typeof d.minutes === 'number' ? ` · ${d.minutes} min` : ''}</span>
+              <span className="font-semibold">#{row.id} · {labels[type] ?? type}{typeof d.minutes === 'number' ? ` · ${d.minutes} min` : ''}</span>
               <time className="muted text-xs" dateTime={row.createdAt}>{dateFormat.format(new Date(row.createdAt))}</time>
             </div>
             <span className="muted break-words text-xs">Member {String(d.targetId ?? 'unknown')} · Moderator {row.actorId ?? 'Prism'}</span>
             {typeof d.reason === 'string' && <p className="break-words">{d.reason}</p>}
             {typeof d.targetId === 'string' && filters.member !== d.targetId && <button type="button" className="w-fit text-xs text-indigo-200 underline"
-              onClick={() => setFilters({ member: d.targetId as string, moderator: '', type: '', page: 1 })}>Show this member’s history</button>}
+              onClick={() => setFilters({ id: '', member: d.targetId as string, moderator: '', type: '', page: 1 })}>Show this member’s history</button>}
           </li>
         })}
       </ul>)}

@@ -43,6 +43,7 @@ const auditLabels: Record<string, Localized> = {
   'moderation.timeout': { th: 'จำกัดสิทธิ์สมาชิกชั่วคราว', en: 'Timed out a member' },
   'moderation.timeout_removed': { th: 'ยกเลิกการจำกัดสิทธิ์ชั่วคราว', en: 'Removed a timeout' },
   'moderation.kick': { th: 'เตะสมาชิกออก', en: 'Kicked a member' },
+  'moderation.unban': { th: 'ปลดแบนสมาชิก', en: 'Unbanned a member' },
   'moderation.ban': { th: 'แบนสมาชิก', en: 'Banned a member' },
   'role.created': { th: 'สร้างยศ', en: 'Created a role' },
   'role.updated': { th: 'แก้ไขยศ', en: 'Edited a role' },

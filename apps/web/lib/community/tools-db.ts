@@ -1,4 +1,5 @@
 import 'server-only'
+import type { ISql } from 'postgres'
 import type { DashboardConfig } from '@/lib/dashboard/config'
 import { database } from '@/lib/dashboard/database'
 import type { AutoDeleteRule } from './settings'
@@ -372,7 +373,7 @@ export async function pruneFacets(config: DashboardConfig, guildId: string, keep
 // ---------- Chambers ----------
 
 export type ChamberRow = { id: string; ownerId: string; channelId: string | null; locked: boolean; createdAt: string }
-const chamberColumns = (sql: ReturnType<typeof database>) =>
+const chamberColumns = (sql: ISql) =>
   sql`id::text, owner_id as "ownerId", channel_id as "channelId", locked, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"`
 
 // Reserves the member's chamber. created is false when the member already has one (or one is being made).
@@ -395,8 +396,7 @@ export async function attachChamber(config: DashboardConfig, id: string, channel
   await sql`update prism_community.chambers set channel_id = ${channelId} where id = ${id}::bigint`.signal(timeout())
 }
 
-export async function discardChamber(config: DashboardConfig, guildId: string, id: string) {
-  const sql = database(config)
+export async function discardChamber(config: DashboardConfig, guildId: string, id: string, sql: ISql = database(config)) {
   await sql`delete from prism_community.chambers where guild_id = ${guildId} and id = ${id}::bigint`.signal(timeout())
 }
 
@@ -408,21 +408,31 @@ export async function readChamber(config: DashboardConfig, guildId: string, by: 
   return row ?? null
 }
 
-export async function setChamberLocked(config: DashboardConfig, guildId: string, id: string, locked: boolean) {
-  const sql = database(config)
+export async function setChamberLocked(config: DashboardConfig, guildId: string, id: string, locked: boolean, sql: ISql = database(config)) {
   await sql`update prism_community.chambers set locked = ${locked} where guild_id = ${guildId} and id = ${id}::bigint`.signal(timeout())
 }
 
-/** Moves a Chamber to a new owner. False when the new owner already has a Chamber. */
-export async function transferChamber(config: DashboardConfig, guildId: string, id: string, ownerId: string) {
-  const sql = database(config)
+/** Compares the expected owner and leaves the room alone if the target already owns one. */
+export async function transferChamber(config: DashboardConfig, guildId: string, id: string, ownerId: string, expectedOwnerId: string, sql: ISql = database(config)) {
   const rows = await sql`
     update prism_community.chambers set owner_id = ${ownerId}
-    where guild_id = ${guildId} and id = ${id}::bigint
+    where guild_id = ${guildId} and id = ${id}::bigint and owner_id = ${expectedOwnerId}
       and not exists (select 1 from prism_community.chambers where guild_id = ${guildId} and owner_id = ${ownerId})
     returning id
   `.signal(timeout())
   return rows.length === 1
+}
+
+// Keep the Discord mutation and its state change in one per-room critical section, including cleanup.
+export function withChamberLock<T>(config: DashboardConfig, guildId: string, id: string, mutate: (room: ChamberRow, sql: ISql) => Promise<T>) {
+  return database(config).begin(async sql => {
+    await sql`set local lock_timeout = '1500ms'`.signal(timeout())
+    const [room] = await sql<ChamberRow[]>`
+      select ${chamberColumns(sql)} from prism_community.chambers
+      where guild_id = ${guildId} and id = ${id}::bigint for update
+    `.signal(timeout())
+    return room ? await mutate(room, sql) : null
+  })
 }
 
 export async function listChambers(config: DashboardConfig, guildId: string) {

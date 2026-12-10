@@ -94,3 +94,25 @@ test('the “why verify” button answers with the server’s text, privately', 
   await Promise.all(jobs.map(job => job()))
   assert.deepEqual(edits, [{ content: 'กันบอท', allowed_mentions: { parse: [] } }])
 })
+
+test('the registered /voice command exposes ownership and visibility controls', async () => {
+  const { toShortCommands } = await import('../lib/discord/short-commands')
+  const { toolCommands } = await import('../lib/community/tools')
+  const { defaultCommunity } = await import('../lib/community/settings')
+  const settings = defaultCommunity()
+  settings.chambers.enabled = true
+  const command = toShortCommands(toolCommands(settings)).find(command => command.name === 'voice')
+  assert.deepEqual(command?.options?.map(option => option.name), ['name', 'limit', 'lock', 'unlock', 'claim', 'transfer', 'hide', 'show'])
+  const member = command?.options?.find(option => option.name === 'transfer')?.options?.[0]
+  assert.equal(member?.type, 6)
+  assert.equal(member?.required, true)
+})
+
+test('transferring a Chamber preserves the previous owner’s unrelated permissions', () => {
+  const list = changeOverwrites([
+    { id: owner, type: 1, allow: String(p.VIEW_CHANNEL | p.CONNECT | p.SEND_MESSAGES), deny: String(p.ATTACH_FILES) },
+    { id: guild, type: 0, allow: '0', deny: String(p.VIEW_CHANNEL | p.CONNECT) },
+  ], guild, owner, bot, { kind: 'owner', from: owner, to: other })
+  assert.deepEqual(find(list, owner), { id: owner, type: 1, allow: String(p.SEND_MESSAGES), deny: String(p.ATTACH_FILES) })
+  assert.equal(find(list, guild)?.deny, String(p.VIEW_CHANNEL | p.CONNECT))
+})

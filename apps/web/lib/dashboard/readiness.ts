@@ -64,6 +64,7 @@ export type ReadinessInput = {
   greetings: Greeting[]
   /** Dashboard Settings → Music. */
   musicEnabled: boolean
+  inviteTracking?: boolean | null
   /** Enabled live-alert accounts per platform, and which platform keys the site has. null when unknown. */
   alerts?: { counts: { twitch: number; youtube: number; tiktok: number; rss?: number } | null; keys: { twitch: boolean; youtube: boolean; tiktok: boolean } }
 }
@@ -135,8 +136,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
       : state === 'stale' ? 'The last Worker report is older than 3 minutes.' : 'The Worker reports it is disconnected from Discord.'
     return { label: 'Member Worker online', state: 'fail', fix: `${reason} Start the Member Worker so ${purpose}.` }
   }
-  // Timed jobs run every minute while the Member Worker is online and every 5 minutes from the scheduled GitHub Action
-  // (.github/workflows/community-tick.yml) otherwise, so an offline worker only slows them down.
+  // Timed jobs run from the Member Worker or the fallback GitHub Action.
   const timedJobs = (): ReadinessCheck => platform.memberWorker === 'online'
     ? { label: 'Timed jobs every minute (Member Worker)', state: 'pass' }
     : { label: 'Timed jobs every 5 minutes (scheduled GitHub Action)', state: 'pass' }
@@ -246,12 +246,28 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   // ---- Wave 2: community ----
   const tickets = community?.tickets
   add('tickets', 'Tickets', 'tickets', !!tickets?.enabled, [
-    interactions(), database(), guildPermission('MANAGE_CHANNELS', 'to open ticket channels'), guildPermission('MANAGE_ROLES', 'to set ticket channel access'),
+    interactions(), database(), guildPermission('MANAGE_CHANNELS', 'to open ticket channels'), guildPermission('MANAGE_ROLES', 'to set ticket and guest access'),
+    ...(tickets?.transcripts ? [guildPermission('READ_MESSAGE_HISTORY', 'to save ticket transcripts')] : []),
     ...channel(tickets?.categoryId, 'Ticket category', [4], ['VIEW_CHANNEL', 'MANAGE_CHANNELS']),
     ...existingRoles(tickets?.staffRoleId ? [tickets.staffRoleId] : [], 'Staff role exists'),
     ...(tickets?.logChannelId ? channel(tickets.logChannelId, 'Ticket log', [0, 5], text) : []),
     ...(tickets?.panelChannelId ? [] : [{ label: 'Ticket panel published', state: 'warn' as const, fix: 'Publish the ticket panel from the Tickets page.' }]),
   ])
+  add('giveaways', 'Giveaways', 'giveaways', !!community, [
+    interactions(), database(), guildPermission('SEND_MESSAGES', 'to announce giveaway winners'),
+    platform.memberWorker === 'online' ? timedJobs()
+      : { label: 'Automatic giveaway draws', state: 'warn', fix: 'Start the Member Worker for timely automatic draws. Staff can still end giveaways manually.' },
+  ])
+  const inviteChecks = [
+    interactions(), database(), worker('Discord forwards member joins'), intent('members', 'Server Members Intent', true),
+    guildPermission('MANAGE_GUILD', 'to read invite counters'),
+  ]
+  add('invite-tracking', 'Invite tracking', 'invite-tracking', input.inviteTracking === true, inviteChecks)
+  const inviteReadiness = modules.at(-1)!
+  if (input.inviteTracking === null) {
+    inviteReadiness.checks.push({ label: 'Invite tracking settings', state: 'unknown', fix: 'Open Invites and reload the report.' })
+    inviteReadiness.status = 'cant-check'
+  }
   const levels = community?.levels
   add('levels', 'Light · Levels', 'levels', !!levels?.enabled, [
     worker('messages earn Light'), interactions(), database(),
@@ -271,9 +287,9 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   add('profiles', 'Profiles & Facets', 'profiles', !!community?.profiles.enabled, [interactions(), database()])
   const chambers = community?.chambers
   add('chambers', 'Chambers', 'chambers', !!chambers?.enabled, [
-    worker('lobby joins create Chambers'), interactions(),
+    worker('lobby joins create Chambers'), interactions(), database(),
     guildPermission('MANAGE_CHANNELS', 'to create and delete Chambers'), guildPermission('MOVE_MEMBERS', 'to move members into their Chamber'),
-    guildPermission('MANAGE_ROLES', 'for /voice lock', false),
+    guildPermission('MANAGE_ROLES', 'to lock, hide and change Chamber ownership'),
     ...channel(chambers?.lobbyChannelId, 'Lobby voice', [2], ['VIEW_CHANNEL', 'CONNECT', 'MOVE_MEMBERS']),
     ...(chambers?.categoryId ? channel(chambers.categoryId, 'Chamber category', [4], ['VIEW_CHANNEL', 'MANAGE_CHANNELS']) : []),
   ])
@@ -367,9 +383,9 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   add('timed-roles', 'Timed roles', 'birthdays', !!community?.timedRoles?.enabled, [
     interactions(), database(), timedJobs(), guildPermission('MANAGE_ROLES', 'to give and remove timed roles'),
   ])
-  add('mod-commands', 'Moderation commands', 'member-actions', !!community?.modCommands.enabled, [
-    interactions(), guildPermission('MODERATE_MEMBERS', 'for /timeout'), guildPermission('KICK_MEMBERS', 'for /kick'),
-    guildPermission('BAN_MEMBERS', 'for /ban'), guildPermission('MANAGE_MESSAGES', 'for /purge'),
+  add('mod-commands', 'Moderation commands', 'cases', !!community?.modCommands.enabled, [
+    interactions(), database(), guildPermission('MODERATE_MEMBERS', 'for /timeout and /untimeout'), guildPermission('KICK_MEMBERS', 'for /kick'),
+    guildPermission('BAN_MEMBERS', 'for /ban and /unban'), guildPermission('MANAGE_MESSAGES', 'for /purge'),
   ])
   const alerts = input.alerts
   if (alerts) {

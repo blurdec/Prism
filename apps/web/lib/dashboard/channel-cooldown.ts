@@ -1,11 +1,14 @@
 import 'server-only'
+import type { ISql } from 'postgres'
 import { dashboardConfig } from './config'
 import { database } from './database'
 
-export async function reserveChannelRename(channelId: string) {
-  const config = dashboardConfig()
-  if (!config) return null
-  const sql = database(config)
+export async function reserveChannelRename(channelId: string, sql?: ISql) {
+  if (!sql) {
+    const config = dashboardConfig()
+    if (!config) return null
+    sql = database(config)
+  }
   const [row] = await sql`
     with expired as (
       delete from prism_dashboard.channel_rename_cooldowns

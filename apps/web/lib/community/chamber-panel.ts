@@ -24,7 +24,7 @@ export function chamberPanelPayload(ownerId: string) {
     flags: 1 << 15,
     allowed_mentions: { users: [ownerId] },
     components: [{ type: 17, accent_color: 0xa5a1ff, components: [
-      { type: 10, content: `## 🎛️ แผงควบคุมห้อง\n<@${ownerId}> เป็นเจ้าของห้องนี้ กดปุ่มด้านล่างเพื่อจัดการห้อง\n-# Chamber controls · only the owner can use them. If the owner leaves, anyone in the room can press Claim.` },
+      { type: 10, content: `## 🎛️ แผงควบคุมห้อง\n<@${ownerId}> เปิดห้องนี้ เจ้าของคนปัจจุบันใช้ปุ่มด้านล่างเพื่อจัดการห้อง\n-# Chamber controls · only the owner can use them. If the owner leaves, anyone in the room can press Claim.` },
       { type: 14, divider: true, spacing: 1 },
       { type: 1, components: [button('rename', 'ตั้งชื่อ', '✏️'), button('limit', 'จำกัดคน', '👥'), button('claim', 'รับเป็นเจ้าของ', '👑')] },
       { type: 1, components: [button('lock', 'ล็อก', '🔒'), button('unlock', 'ปลดล็อก', '🔓'), button('hide', 'ซ่อน', '🙈'), button('show', 'แสดง', '👁️')] },
@@ -77,6 +77,13 @@ function readOverwrites(value: unknown): Overwrite[] {
     ? [{ id: (item as Overwrite).id, type: (item as Overwrite).type, allow: String((item as Overwrite).allow), deny: String((item as Overwrite).deny) }] : [])
 }
 
+export function matchesChamberOverwrites(value: unknown, desired: Overwrite[]) {
+  if (!Array.isArray(value) || value.length !== desired.length) return false
+  const actual = readOverwrites(value)
+  return desired.every(expected => actual.some(item => item.id === expected.id && item.type === expected.type
+    && item.allow === expected.allow && item.deny === expected.deny))
+}
+
 function setBits(list: Overwrite[], target: { id: string; type: number }, allow: bigint, deny: bigint, clear = 0n) {
   const current = list.find(item => item.id === target.id) ?? { ...target, allow: '0', deny: '0' }
   const next = {
@@ -107,7 +114,7 @@ export function changeOverwrites(current: unknown, guildId: string, ownerId: str
   if (change.kind === 'block') list = setBits(list, { id: change.userId, type: 1 }, 0n, p.CONNECT)
   let owner = ownerId
   if (change.kind === 'owner') {
-    list = list.filter(item => item.id !== change.from)
+    list = setBits(list, { id: change.from, type: 1 }, 0n, 0n, p.CONNECT | p.VIEW_CHANNEL)
     owner = change.to
   }
   list = setBits(list, { id: owner, type: 1 }, p.CONNECT | p.VIEW_CHANNEL, 0n)

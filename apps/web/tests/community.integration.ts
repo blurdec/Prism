@@ -133,9 +133,9 @@ test('transcript links are refused when unsigned, tampered or expired', async ()
   const params = (url: string) => ({ params: Promise.resolve({ ticketId: new URL(url).pathname.split('/').pop()! }) })
   const unsigned = origin + '/api/transcripts/7?guild=' + guildId
   assert.equal((await readTranscriptLink(new NextRequest(unsigned), params(unsigned))).status, 404)
-  const expired = signTranscriptLink(origin, sessionSecret, guildId, '7', Date.now() - 120_000).url
+  const expired = signTranscriptLink(origin, sessionSecret, guildId, '7', viewerId, Date.now() - 120_000).url
   assert.equal((await readTranscriptLink(new NextRequest(expired), params(expired))).status, 404)
-  const other = signTranscriptLink(origin, sessionSecret, guildId, '7').url.replace('/7?', '/8?')
+  const other = signTranscriptLink(origin, sessionSecret, guildId, '7', viewerId).url.replace('/7?', '/8?')
   const response = await readTranscriptLink(new NextRequest(other), params(other))
   assert.equal(response.status, 404)
   assert.equal(response.headers.get('cache-control'), 'no-store, private')

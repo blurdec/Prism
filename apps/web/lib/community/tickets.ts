@@ -8,6 +8,7 @@ export const ticketOrderId = 'prism:ticket:order'
 export const componentsV2 = 1 << 15
 const memberAccess = p.VIEW_CHANNEL | p.SEND_MESSAGES | p.READ_MESSAGE_HISTORY | p.ATTACH_FILES | p.EMBED_LINKS
 const botAccess = memberAccess | p.MANAGE_CHANNELS | p.MANAGE_MESSAGES
+export const ticketGuestPermissions = memberAccess.toString()
 
 // What Prism needs in the guild to run the ticket lifecycle. Manage Roles lets it write channel overwrites.
 export const ticketBotPermissions = p.VIEW_CHANNEL | p.SEND_MESSAGES | p.READ_MESSAGE_HISTORY | p.MANAGE_CHANNELS | p.MANAGE_ROLES
@@ -15,13 +16,21 @@ export const ticketBotPermissions = p.VIEW_CHANNEL | p.SEND_MESSAGES | p.READ_ME
 export type TicketStatus = 'open' | 'claimed' | 'closed'
 export type TicketAction = 'claim' | 'close' | 'reopen'
 
-// /ticket open|claim|close: the same actions as the panel and ticket buttons, for members who prefer typing.
 export const ticketCommand = {
-  name: 'ticket', description: 'Open, claim or close a support ticket',
+  name: 'ticket', description: 'Open or manage a support ticket',
   options: [
     { type: 1, name: 'open', description: 'Open a private ticket with the staff team' },
     { type: 1, name: 'claim', description: 'Claim the ticket in this channel (staff only)' },
     { type: 1, name: 'close', description: 'Close the ticket in this channel' },
+    { type: 1, name: 'transcript', description: 'Open the saved transcript for a closed ticket (staff only)', options: [
+      { type: 3, name: 'id', description: 'Ticket number from History if you are outside the ticket', max_length: 19 },
+    ] },
+    { type: 1, name: 'add', description: 'Give a member access to this ticket (staff only)', options: [
+      { type: 6, name: 'user', description: 'Member to add to the ticket', required: true },
+    ] },
+    { type: 1, name: 'remove', description: 'Remove a guest’s direct ticket access (staff only)', options: [
+      { type: 6, name: 'user', description: 'Guest to remove from the ticket', required: true },
+    ] },
   ],
 }
 
@@ -37,7 +46,7 @@ export function parseTicketCustomId(customId: string): { action: 'open' } | { ac
 }
 
 export function ticketOverwrites(input: { guildId: string; botId: string; ownerId: string; staffRoleId: string; closed: boolean }) {
-  const allow = memberAccess.toString()
+  const allow = ticketGuestPermissions
   return [
     { id: input.guildId, type: 0, allow: '0', deny: p.VIEW_CHANNEL.toString() },
     { id: input.staffRoleId, type: 0, allow, deny: '0' },
@@ -180,34 +189,55 @@ export function parseTranscript(value: unknown): Transcript | null {
 
 export const transcriptLinkSeconds = 60
 
-function linkSignature(secret: string, guildId: string, ticketId: string, expires: number) {
-  return createHmac('sha256', Buffer.from(secret, 'hex')).update(`prism-transcript-v2\0${guildId}\0${ticketId}\0${expires}`).digest('base64url')
+export function isTicketId(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9][0-9]{0,18}$/.test(value) && BigInt(value) <= 9223372036854775807n
 }
 
-export function signTranscriptLink(origin: string, secret: string, guildId: string, ticketId: string, now = Date.now()) {
+function linkSignature(secret: string, guildId: string, ticketId: string, viewerId: string, expires: number) {
+  return createHmac('sha256', Buffer.from(secret, 'hex')).update(`prism-transcript-v3\0${guildId}\0${ticketId}\0${viewerId}\0${expires}`).digest('base64url')
+}
+
+export function signTranscriptLink(origin: string, secret: string, guildId: string, ticketId: string, viewerId: string, now = Date.now()) {
   const expires = Math.floor(now / 1000) + transcriptLinkSeconds
   const url = new URL(`/api/transcripts/${ticketId}`, origin)
   url.searchParams.set('guild', guildId)
+  url.searchParams.set('viewer', viewerId)
   url.searchParams.set('expires', String(expires))
-  url.searchParams.set('signature', linkSignature(secret, guildId, ticketId, expires))
+  url.searchParams.set('signature', linkSignature(secret, guildId, ticketId, viewerId, expires))
   return { url: url.toString(), expiresAt: new Date(expires * 1000).toISOString() }
 }
 
 export function verifyTranscriptLink(secret: string, ticketId: string, params: URLSearchParams, now = Date.now()) {
   const guildId = params.get('guild')
+  const viewerId = params.get('viewer')
   const expires = Number(params.get('expires'))
   const signature = params.get('signature') ?? ''
-  if (!isSnowflake(guildId) || !/^[1-9][0-9]{0,18}$/.test(ticketId) || !Number.isSafeInteger(expires)
+  if (!isSnowflake(guildId) || !isSnowflake(viewerId) || !isTicketId(ticketId) || !Number.isSafeInteger(expires)
     || expires < now / 1000 || expires > now / 1000 + transcriptLinkSeconds + 5 || !/^[\w-]{43}$/.test(signature)) return null
-  const expected = linkSignature(secret, guildId, ticketId, expires)
-  return timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? { guildId, ticketId } : null
+  const expected = linkSignature(secret, guildId, ticketId, viewerId, expires)
+  return timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? { guildId, ticketId, viewerId } : null
 }
 
 // Ticket button replies in Thai (the default) or English. The runtime writes English; this maps each reply.
 const ticketThai: Record<string, string> = {
   'Bots cannot use tickets.': 'บอทใช้ทิกเก็ตไม่ได้',
   'Use this command inside a ticket channel.': 'ใช้คำสั่งนี้ในห้องทิกเก็ต',
-  'Choose /ticket open, claim or close.': 'เลือก /ticket open, claim หรือ close',
+  'Choose /ticket open, claim, close, transcript, add or remove.': 'เลือก /ticket open, claim, close, transcript, add หรือ remove',
+  'Only the staff team can manage ticket guests or request transcripts.': 'เฉพาะทีมดูแลเท่านั้นที่จัดการผู้เข้าร่วมทิกเก็ตหรือขอประวัติได้',
+  'Enter a valid ticket number from History.': 'ใส่หมายเลขทิกเก็ตที่ถูกต้องจากหน้าประวัติ',
+  'This ticket has no saved transcript.': 'ทิกเก็ตนี้ไม่มีบทสนทนาที่บันทึกไว้',
+  'Choose a server member.': 'เลือกสมาชิกในเซิร์ฟเวอร์',
+  'Access for the ticket opener and Prism is managed by the ticket.': 'สิทธิ์ของผู้เปิดทิกเก็ตและ Prism จัดการโดยระบบทิกเก็ต',
+  'Prism could not confirm the ticket channel.': 'Prism ยืนยันห้องทิกเก็ตไม่ได้',
+  'This member has a custom channel permission. Manage it in Discord.': 'สมาชิกนี้มีสิทธิ์ห้องที่ตั้งเอง จัดการได้ใน Discord',
+  'This member is not in the server.': 'สมาชิกนี้ไม่อยู่ในเซิร์ฟเวอร์',
+  'Prism could not confirm the server member. Try again shortly.': 'Prism ยืนยันสมาชิกเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้งในอีกสักครู่',
+  'This member has no direct ticket access.': 'สมาชิกนี้ไม่มีสิทธิ์เข้าทิกเก็ตโดยตรง',
+  'This member already has direct ticket access.': 'สมาชิกนี้มีสิทธิ์เข้าทิกเก็ตโดยตรงอยู่แล้ว',
+  'Discord did not let Prism change ticket access. Check Manage Roles in this channel.': 'Discord ไม่อนุญาตให้ Prism เปลี่ยนสิทธิ์ ตรวจ Manage Roles ในห้องนี้',
+  'Prism could not confirm whether the access change was kept. Check channel permissions in Discord.': 'Prism ยืนยันผลการเปลี่ยนสิทธิ์ไม่ได้ ตรวจสิทธิ์ห้องใน Discord',
+  'Added direct access to this ticket.': 'เพิ่มสิทธิ์เข้าทิกเก็ตนี้โดยตรงแล้ว',
+  'Removed direct access to this ticket. Role permissions still apply.': 'ลบสิทธิ์เข้าทิกเก็ตนี้โดยตรงแล้ว สิทธิ์จากยศยังมีผล',
   'Discord did not let Prism create the ticket channel. Check Prism’s permissions in the ticket category.': 'Discord ไม่ให้ Prism สร้างห้องทิกเก็ต ตรวจสิทธิ์ของ Prism ในหมวดหมู่ทิกเก็ต',
   'Only the member who opened this ticket or the staff team can close it.': 'ปิดได้เฉพาะคนที่เปิดทิกเก็ตนี้หรือทีมดูแล',
   'Only the staff team can reopen tickets.': 'เปิดทิกเก็ตใหม่ได้เฉพาะทีมดูแล',
@@ -226,6 +256,7 @@ const ticketThai: Record<string, string> = {
   'This ticket could not be found.': 'ไม่พบทิกเก็ตนี้',
   'This ticket is already closed.': 'ทิกเก็ตนี้ปิดไปแล้ว',
   'Ticket closed, but Prism could not save the transcript. The channel was kept for the staff team.': 'ปิดทิกเก็ตแล้ว แต่ Prism บันทึกประวัติไม่สำเร็จ จึงเก็บห้องไว้ให้ทีมดูแล',
+  'Ticket closed, but Prism could not make the channel private. Check the channel’s permissions in Discord.': 'ปิดทิกเก็ตแล้ว แต่ Prism ตั้งห้องเป็นส่วนตัวไม่ได้ ตรวจสิทธิ์ห้องใน Discord',
   'Tickets are not set up in this server yet.': 'เซิร์ฟเวอร์นี้ยังไม่ได้ตั้งค่าทิกเก็ต',
   'You claimed this ticket.': 'คุณรับเรื่องทิกเก็ตนี้แล้ว',
   'Your ticket is being opened. Try again in a moment.': 'กำลังเปิดทิกเก็ตของคุณ ลองอีกครั้งในอีกสักครู่',
@@ -241,6 +272,8 @@ export function ticketReply(locale: 'th' | 'en', english: string) {
   if (open) return `เปิดทิกเก็ตแล้ว: ${open[1]}`
   const existing = /^You already have an open ticket: (<#\d{17,20}>)$/.exec(english)
   if (existing) return `คุณมีทิกเก็ตที่เปิดอยู่แล้ว: ${existing[1]}`
+  const transcript = /^\[Open saved transcript\]\((https?:\/\/[^)]+)\)/.exec(english)
+  if (transcript) return `[เปิดบทสนทนาที่บันทึกไว้](${transcript[1]}) · ลิงก์หมดอายุใน 60 วินาที ใช้บัญชี Discord เดียวกับที่เรียกคำสั่ง`
   return ticketThai[english] ?? english
 }
 
