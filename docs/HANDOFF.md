@@ -6,6 +6,16 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · แจ้งเตือน RSS
+
+- แจ้งเตือนไลฟ์ → แพลตฟอร์ม RSS: ใส่ลิงก์ฟีด https (ข่าว, บล็อก, Reddit `.rss`, Bluesky `/rss`) สูงสุด 5 ฟีดต่อเซิร์ฟเวอร์ Prism เช็คฟีดละทุก 10 นาที (ทีละ 3 ฟีดต่อรอบ) ประกาศเฉพาะโพสต์ใหม่ที่อายุไม่เกิน 3 ชั่วโมง และไม่ประกาศโพสต์เก่าตอนเพิ่มฟีดครั้งแรก ไม่ต้องใช้คีย์
+- ความปลอดภัย: รับเฉพาะ https โฮสต์สาธารณะ (ไม่รับ IP, localhost, พอร์ต, รหัสผ่านในลิงก์) ตาม redirect ไม่เกิน 3 ครั้งและตรวจทุกครั้ง จำกัด 1 MB และ 5 วินาที
+- ฐานข้อมูล: `supabase/migrations/20261210000300_prism_rss_alerts.sql` (เพิ่ม platform rss, คอลัมน์ `url` ใน external_deliveries, ตาราง `feed_sources`) รันเองตอน build บน Production
+- โค้ด: `lib/notifications/rss-parse.ts`, `lib/notifications/rss.ts`, `platforms.ts`, `external-database.ts`, `drain.ts`, `notification-editor.tsx`; รายงานความพร้อมนับฟีด RSS ในโมดูล Live alerts
+- Kick: ยังไม่ทำ เพราะเปิดเอกสาร API ทางการของ Kick จากเครือข่ายนี้ไม่ได้ ไม่เดา endpoint
+- ตรวจ: lint, typecheck, unit 275/275, integration 148/148, build ผ่าน; push ขึ้น main แล้ว ยังไม่ได้ลองฟีดจริงใน Discord
+- ถัดไป: ยศชั่วคราวและวันเกิด แล้ว Premium ผ่าน Discord และ modal select
+
 ## 10 ธันวาคม 2026 · กันลิงก์หลอกลวง
 
 - กันลิงก์หลอกลวง (Protection → Anti-spam): กฎ Discord AutoMod แบบ keyword ชื่อ "Prism · Scam links" (regex 6 ตัว + keyword 8 ตัว + allow list โดเมนจริงของ Discord/Steam) บล็อกข้อความพร้อมข้อความแจ้งไทย/อังกฤษ เลือกห้องแจ้งเตือนและ timeout (0/10 นาที/1 ชม./1 วัน/7 วัน) ได้ มีช่องลองวางข้อความทดสอบ ทำงานฝั่ง Discord ไม่ต้องมี Member Worker; กฎ keyword อื่นของเซิร์ฟเวอร์ไม่ถูกแตะ; ต้องมี Manage Server

@@ -56,9 +56,9 @@ function defaultRule(guildId: string, locale: Locale, platform: NotificationPlat
   return {
     guildId, source: '', channelId: '', enabled: false, uploads: false,
     template: {
-      content: localize(locale, '{streamer} เริ่มไลฟ์แล้ว', '{streamer} just went live'),
+      content: platform === 'rss' ? localize(locale, '{streamer} โพสต์ใหม่', 'New post from {streamer}') : localize(locale, '{streamer} เริ่มไลฟ์แล้ว', '{streamer} just went live'),
       title: '{title}',
-      description: platform === 'twitch'
+      description: platform === 'rss' ? localize(locale, 'อ่านต่อ {url}', 'Read more {url}') : platform === 'twitch'
         ? localize(locale, 'หมวดเกม {game}\nดูไลฟ์ {url}', 'Category {game}\nWatch live {url}')
         : localize(locale, 'ดูไลฟ์บน {platform} {url}', 'Watch live on {platform} {url}'),
       color: '#a78bfa',
@@ -301,25 +301,28 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
 
   const sampleSource = platform === 'twitch'
     ? (isTwitchLogin(draft.source.trim()) ? draft.source.trim().toLowerCase() : 'prism_live')
-    : (sourceId(platform, draft.source) ?? (platform === 'youtube' ? 'UCxxxxxxxxxxxxxxxxxxxxxx' : 'prism_live'))
+    : (sourceId(platform, draft.source) ?? (platform === 'youtube' ? 'UCxxxxxxxxxxxxxxxxxxxxxx' : platform === 'rss' ? 'https://example.com/feed.xml' : 'prism_live'))
   const sample = renderNotificationTemplate(draft.template, {
-    streamer: draft.source.trim() || 'Prism', twitchLogin: platform === 'twitch' ? sampleSource : '',
+    streamer: platform === 'rss' ? 'Prism Blog' : draft.source.trim() || 'Prism', twitchLogin: platform === 'twitch' ? sampleSource : '',
     account: sampleSource, platform: platformNames[platform],
-    url: platform === 'twitch' ? `https://www.twitch.tv/${sampleSource}` : liveUrl({ platform, source: sampleSource, streamId: 'examplelive' }),
-    title: t('มาเปิดเพลงและคุยกัน', 'Music and community night'), game: platform === 'twitch' ? 'Just Chatting' : '',
+    url: platform === 'twitch' ? `https://www.twitch.tv/${sampleSource}` : liveUrl({ platform, source: sampleSource, streamId: 'examplelive', url: platform === 'rss' ? 'https://example.com/posts/new' : undefined }),
+    title: platform === 'rss' ? t('อัปเดตใหม่ประจำสัปดาห์', 'This week’s update') : t('มาเปิดเพลงและคุยกัน', 'Music and community night'), game: platform === 'twitch' ? 'Just Chatting' : '',
   })
-  const sourceLabel = platform === 'youtube' ? t('ID ช่อง YouTube', 'YouTube channel ID')
+  const sourceLabel = platform === 'rss' ? t('ลิงก์ฟีด RSS หรือ Atom', 'RSS or Atom feed link') : platform === 'youtube' ? t('ID ช่อง YouTube', 'YouTube channel ID')
     : platform === 'tiktok' ? t('ชื่อผู้ใช้ TikTok', 'TikTok username') : t('ชื่อผู้ใช้ Twitch', 'Twitch username')
-  const sourceExample = platform === 'youtube' ? 'e.g. UCxxxxxxxxxxxxxxxxxxxxxx' : platform === 'tiktok' ? 'e.g. prism.live' : 'e.g. prism_live'
-  const sourceHint = platform === 'youtube'
+  const sourceExample = platform === 'rss' ? 'e.g. https://example.com/feed.xml' : platform === 'youtube' ? 'e.g. UCxxxxxxxxxxxxxxxxxxxxxx' : platform === 'tiktok' ? 'e.g. prism.live' : 'e.g. prism_live'
+  const sourceHint = platform === 'rss'
+    ? t('ลิงก์ https ของฟีดข่าว บล็อก Reddit (เติม .rss ท้ายลิงก์) หรือ Bluesky (ลิงก์โปรไฟล์ + /rss) Prism เช็คทุก 10 นาที และไม่ประกาศโพสต์เก่าที่มีอยู่ก่อนเพิ่ม', 'The https link of a news, blog, Reddit (add .rss to the link) or Bluesky (profile link + /rss) feed. Prism checks every 10 minutes and never announces posts that existed before you added it.')
+    : platform === 'youtube'
     ? t('ID ช่องขึ้นต้นด้วย UC ยาว 24 ตัว ดูได้ที่ YouTube Studio → การตั้งค่า → ช่อง → ขั้นสูง (ไม่ใช่ @handle)', 'The channel ID starts with UC and is 24 characters. Find it in YouTube Studio → Settings → Channel → Advanced settings (not your @handle).')
     : platform === 'tiktok' ? t('ชื่อผู้ใช้หลัง @ ในลิงก์โปรไฟล์ tiktok.com/@ชื่อ', 'The username after @ in your profile link, tiktok.com/@name. The @ is optional.')
       : t('ชื่อในลิงก์ช่อง twitch.tv/ชื่อ ตัวอักษร ตัวเลข หรือ _ ไม่เกิน 25 ตัว', 'The name in your channel link, twitch.tv/name. Letters, numbers or _, up to 25 characters.')
   const visibleTokens = notificationTemplateTokens.filter(token => platform === 'twitch' || (token !== 'twitchLogin' && token !== 'game'))
+  const isFeed = platform === 'rss'
   const tokenHelp: Record<(typeof notificationTemplateTokens)[number], string> = {
-    streamer: t('ชื่อที่แสดงของสตรีมเมอร์', 'Streamer display name'), twitchLogin: t('ชื่อผู้ใช้ Twitch', 'Twitch username'),
-    account: t('บัญชีต้นทาง', 'Tracked account'), platform: t('ชื่อแพลตฟอร์ม', 'Platform name'), url: t('ลิงก์ไลฟ์', 'Link to the stream'),
-    title: t('ชื่อไลฟ์', 'Stream title'), game: t('หมวดเกมบน Twitch', 'Twitch category'),
+    streamer: isFeed ? t('ชื่อฟีด', 'Feed name') : t('ชื่อที่แสดงของสตรีมเมอร์', 'Streamer display name'), twitchLogin: t('ชื่อผู้ใช้ Twitch', 'Twitch username'),
+    account: t('บัญชีต้นทาง', 'Tracked account'), platform: t('ชื่อแพลตฟอร์ม', 'Platform name'), url: isFeed ? t('ลิงก์โพสต์', 'Link to the post') : t('ลิงก์ไลฟ์', 'Link to the stream'),
+    title: isFeed ? t('หัวข้อโพสต์', 'Post title') : t('ชื่อไลฟ์', 'Stream title'), game: t('หมวดเกมบน Twitch', 'Twitch category'),
   }
   const fields = [
     { key: 'content', label: t('ข้อความเหนือการ์ด', 'Message above the embed'), rows: 2 },
@@ -388,7 +391,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
         <fieldset className="min-w-0 space-y-4 disabled:opacity-60" disabled={working}>
           <div className="grid min-w-0 gap-1 text-sm font-medium">
             <label htmlFor={`${id}-source`}>{sourceLabel}</label>
-            <input className="field min-h-11 w-full" id={`${id}-source`} autoCapitalize="none" spellCheck={false} maxLength={platform === 'youtube' ? 24 : 25} readOnly={!!selected} required
+            <input className="field min-h-11 w-full" id={`${id}-source`} autoCapitalize="none" spellCheck={false} maxLength={platform === 'rss' ? 500 : platform === 'youtube' ? 24 : 25} readOnly={!!selected} required
               placeholder={sourceExample} aria-describedby={`${id}-source-help`}
               value={draft.source} onChange={event => { setDraft({ ...draft, source: event.target.value }); setState('ready') }} />
             <span id={`${id}-source-help`} className="muted text-xs font-normal leading-relaxed">{selected ? t('เปลี่ยนบัญชีไม่ได้ ให้นำออกแล้วเพิ่มใหม่', 'The account can’t be renamed. Remove it and add the new one instead.') : sourceHint}</span>
@@ -439,7 +442,9 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           </button>
         </fieldset>
         {!preview && !providerReady && state !== 'loading' && <p role="status" className="muted text-sm">
-          {platform === 'tiktok'
+          {platform === 'rss'
+            ? t('RSS ต้องมีตัวตั้งเวลาของเว็บไซต์ (Production หรือ CRON_SECRET) ก่อนเปิดแจ้งเตือน', 'RSS needs the site scheduler (Production or CRON_SECRET) before alerts can be switched on.')
+            : platform === 'tiktok'
             ? t('TikTok LIVE ต้องตั้งค่าตัวเชื่อมต่อที่ได้รับอนุญาตก่อนเปิดแจ้งเตือน', 'TikTok LIVE needs an authorized connector before you can enable alerts.')
             : platform === 'youtube'
               ? t('YouTube ต้องมี YouTube Data API key บนเว็บไซต์ก่อนเปิดแจ้งเตือน บัญชีที่บันทึกไว้จะรอในสถานะพัก', 'YouTube needs a YouTube Data API key on the site before alerts can be switched on. Saved accounts wait, paused.')

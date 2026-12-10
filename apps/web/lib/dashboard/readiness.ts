@@ -56,7 +56,7 @@ export type ReadinessInput = {
   /** Dashboard Settings → Music. */
   musicEnabled: boolean
   /** Enabled live-alert accounts per platform, and which platform keys the site has. null when unknown. */
-  alerts?: { counts: { twitch: number; youtube: number; tiktok: number } | null; keys: { twitch: boolean; youtube: boolean; tiktok: boolean } }
+  alerts?: { counts: { twitch: number; youtube: number; tiktok: number; rss?: number } | null; keys: { twitch: boolean; youtube: boolean; tiktok: boolean } }
 }
 
 // Discord application flags for privileged gateway intents (full or limited approval both count).
@@ -328,7 +328,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   const alerts = input.alerts
   if (alerts) {
     const counts = alerts.counts
-    const on = !!counts && counts.twitch + counts.youtube + counts.tiktok > 0
+    const on = !!counts && counts.twitch + counts.youtube + counts.tiktok + (counts.rss ?? 0) > 0
     const key = (platform: 'twitch' | 'youtube' | 'tiktok', name: string, variables: string): ReadinessCheck[] => !counts || counts[platform] === 0 ? []
       : alerts.keys[platform] ? [{ label: `${name} key`, state: 'pass' }]
       : [{ label: `${name} key`, state: 'fail', fix: platform === 'tiktok'

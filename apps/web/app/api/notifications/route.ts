@@ -106,6 +106,7 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
     twitch: !!config,
     youtube: !!base.youtubeApiKey && base.schedulerConfigured,
     tiktok: !!base.tiktokRelaySecret,
+    rss: base.schedulerConfigured,
   }[platform]
 
   try {

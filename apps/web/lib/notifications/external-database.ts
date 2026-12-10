@@ -41,6 +41,10 @@ export async function saveExternalRule(config: NotificationBaseConfig, rule: Ext
       insert into prism_notifications.youtube_sources (source)
       select source from saved where platform = 'youtube' and enabled
       on conflict (source) do nothing
+    ), feeds as (
+      insert into prism_notifications.feed_sources (source)
+      select source from saved where platform = 'rss' and enabled
+      on conflict (source) do nothing
     )
     select ${sql.unsafe(ruleColumns)}, uploads from saved
   `
@@ -95,8 +99,8 @@ export async function enqueueExternalEvent(config: NotificationBaseConfig, event
   const sql = notificationDatabase(config)
   await sql`
     insert into prism_notifications.external_deliveries
-      (guild_id, platform, stream_id, source, channel_id, streamer, title)
-    select guild_id, platform, ${event.streamId}, source, channel_id, ${event.streamer}, ${event.title}
+      (guild_id, platform, stream_id, source, channel_id, streamer, title${event.url ? sql`, url` : sql``})
+    select guild_id, platform, ${event.streamId}, source, channel_id, ${event.streamer}, ${event.title}${event.url ? sql`, ${event.url}` : sql``}
     from prism_notifications.external_rules
     where platform = ${event.platform} and source = ${event.source} and enabled ${event.kind === 'upload' ? sql`and uploads` : sql``}
     on conflict do nothing
@@ -127,7 +131,7 @@ export async function claimYoutubeSource(config: NotificationBaseConfig) {
   return row?.source ?? null
 }
 
-type ExternalDelivery = ExternalLiveEvent & { guildId: string; channelId: string; attempts: number; template: NotificationTemplate | null }
+type ExternalDelivery = Omit<ExternalLiveEvent, 'url'> & { guildId: string; channelId: string; attempts: number; template: NotificationTemplate | null; url: string | null }
 
 export async function claimExternalDeliveries(config: NotificationBaseConfig, limit: number) {
   const sql = notificationDatabase(config)
@@ -145,7 +149,7 @@ export async function claimExternalDeliveries(config: NotificationBaseConfig, li
       returning d.*
     )
     select d.guild_id as "guildId", d.platform, d.stream_id as "streamId", d.source, d.channel_id as "channelId",
-      d.streamer, d.title, d.attempts, r.template
+      d.streamer, d.title, d.url, d.attempts, r.template
     from claimed d left join prism_notifications.external_rules r
       on r.guild_id = d.guild_id and r.platform = d.platform and r.enabled and r.source = d.source and r.channel_id = d.channel_id
   `
