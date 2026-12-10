@@ -7,7 +7,7 @@ import { POST } from '../app/api/embeds/send/route'
 import { discordOAuthConfig } from '../lib/dashboard/config'
 import { cookieName, seal } from '../lib/dashboard/session'
 import { listVisibleGuildChannels } from '../lib/notifications/discord'
-import { embedMessagePayload, parseEmbedInput, parseEmbedSendInput } from '../lib/embeds/template'
+import { embedMessagePayload, parseEmbedInput, parseEmbedSendInput, webhookMessagePayload } from '../lib/embeds/template'
 
 const origin = 'https://prism-bot-community.vercel.app'
 const guildId = '1100000000000000001'
@@ -33,7 +33,7 @@ const api = origin + '/api/embeds'
 
 test('accepts only the embed fields and a v4 request ID with safe Discord mentions', () => {
   assert.deepEqual(parseEmbedInput(input), input)
-  assert.deepEqual(parseEmbedSendInput({ ...input, requestId }), { ...input, requestId })
+  assert.deepEqual(parseEmbedSendInput({ ...input, requestId }), { ...input, requestId, sender: null, image: '' })
   assert.equal(parseEmbedSendInput({ ...input, requestId: 'skip-idempotency' }), null)
   assert.equal(parseEmbedInput({ ...input, webhookUrl: 'https://example.invalid' }), null)
   assert.equal(parseEmbedInput({ ...input, template: { ...input.template, title: '\0' } }), null)
@@ -42,6 +42,24 @@ test('accepts only the embed fields and a v4 request ID with safe Discord mentio
   assert.equal(payload.nonce, 'unique')
   assert.equal(payload.enforce_nonce, true)
   assert.equal(payload.embeds?.[0]?.color, 0x818cf8)
+})
+
+test('webhook posts take a safe name, https pictures and keep mentions off', () => {
+  const sender = { name: 'ร้านของฉัน', avatar: 'https://example.com/logo.png' }
+  const image = 'https://example.com/product.png'
+  assert.deepEqual(parseEmbedSendInput({ ...input, requestId, sender, image }), { ...input, requestId, sender, image })
+  for (const bad of [{ name: 'Discord Shop', avatar: '' }, { name: '', avatar: '' }, { name: 'x'.repeat(81), avatar: '' },
+    { name: 'Shop', avatar: 'http://example.com/a.png' }, { name: 'Shop' }]) {
+    assert.equal(parseEmbedSendInput({ ...input, requestId, sender: bad }), null, JSON.stringify(bad))
+  }
+  assert.equal(parseEmbedSendInput({ ...input, requestId, image: 'javascript:alert(1)' }), null)
+  const hook = webhookMessagePayload(input.template, sender, image)
+  assert.equal(hook.username, 'ร้านของฉัน')
+  assert.equal(hook.avatar_url, sender.avatar)
+  assert.deepEqual(hook.allowed_mentions, { parse: [] })
+  assert.equal('nonce' in hook, false)
+  assert.deepEqual(hook.embeds?.[0]?.image, { url: image })
+  assert.equal('avatar_url' in webhookMessagePayload(input.template, { name: 'Shop', avatar: '' }), false)
 })
 
 test('requires a signed Discord session and same-origin mutations before outbound calls', async t => {

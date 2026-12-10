@@ -10,7 +10,7 @@ import { NotificationBodyError, notificationRequestBytes, parseJsonBytes } from 
 import { isRecord } from '../notifications/template'
 import { isSnowflake } from '../../types/discord'
 import { claimEmbedDelivery, finishEmbedDelivery, readEmbed, saveEmbed, type DeliveryResult } from './database'
-import { embedMessagePayload, parseEmbedInput, parseEmbedSendInput, type EmbedSendInput } from './template'
+import { embedMessagePayload, parseEmbedInput, parseEmbedSendInput, webhookMessagePayload, type EmbedSendInput } from './template'
 
 type Operation = 'read' | 'channels' | 'save' | 'send'
 const throttleRead = createSettingsRateLimiter(30, 60_000, 1_024)
@@ -31,6 +31,7 @@ const errors = {
   request_conflict: 409,
   sending: 409,
   send_failed: 422,
+  webhook_permission: 403,
   send_uncertain: 409,
   upstream_failed: 503,
 } as const
@@ -46,13 +47,43 @@ function ok(body: unknown) {
   return Response.json(body, { headers })
 }
 
-async function sendEmbed(bot: DiscordBotConfig, input: EmbedSendInput, actorId: string): Promise<DeliveryResult> {
+const webhookName = 'Prism announcements'
+
+/** Reuses the channel webhook Prism made before, or makes one. Needs Manage Webhooks in the channel. */
+async function channelWebhook(bot: DiscordBotConfig, channelId: string): Promise<{ id: string; token: string } | 'forbidden' | null> {
+  const list = await discordFetch(bot, `/channels/${channelId}/webhooks`)
+  if (list.status === 403) { await list.body?.cancel().catch(() => {}); return 'forbidden' }
+  if (!list.ok) { await list.body?.cancel().catch(() => {}); return null }
+  const hooks: unknown = await list.json().catch(() => null)
+  const mine = Array.isArray(hooks) ? hooks.find(hook => isRecord(hook) && hook.type === 1 && isRecord(hook.user)
+    && hook.user.id === bot.discordBotId && hook.name === webhookName && typeof hook.token === 'string') : undefined
+  if (mine) return { id: mine.id, token: mine.token }
+  const created = await discordFetch(bot, `/channels/${channelId}/webhooks`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: webhookName }),
+  })
+  if (created.status === 403) { await created.body?.cancel().catch(() => {}); return 'forbidden' }
+  const hook: unknown = created.ok ? await created.json().catch(() => null) : (await created.body?.cancel().catch(() => {}), null)
+  return isRecord(hook) && isSnowflake(hook.id) && typeof hook.token === 'string' ? { id: hook.id, token: hook.token } : null
+}
+
+async function sendEmbed(bot: DiscordBotConfig, input: EmbedSendInput, actorId: string): Promise<DeliveryResult | 'webhook_permission'> {
   const nonce = createHash('sha256').update(`embed:${input.guildId}:${actorId}:${input.requestId}`).digest('hex').slice(0, 24)
   try {
-    const response = await discordFetch(bot, `/channels/${input.channelId}/messages`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(embedMessagePayload(input.template, nonce)),
-    })
+    let response: Response
+    if (input.sender) {
+      const hook = await channelWebhook(bot, input.channelId)
+      if (hook === 'forbidden') return 'webhook_permission'
+      if (!hook) return { state: 'failed' }
+      response = await discordFetch(bot, `/webhooks/${hook.id}/${hook.token}?wait=true`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(webhookMessagePayload(input.template, input.sender, input.image)),
+      })
+    } else {
+      response = await discordFetch(bot, `/channels/${input.channelId}/messages`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(embedMessagePayload(input.template, nonce, input.image)),
+      })
+    }
     if (!response.ok) {
       await response.body?.cancel().catch(() => {})
       if (response.status === 429) {
@@ -113,7 +144,7 @@ export async function handleEmbedRequest(request: NextRequest, operation: Operat
     if (operation === 'save') return ok({ embed: await saveEmbed(db.databaseUrl, input) })
     if (!delivery) return fail('invalid_request')
 
-    const payloadHash = createHash('sha256').update(JSON.stringify([delivery.channelId, delivery.template])).digest('hex')
+    const payloadHash = createHash('sha256').update(JSON.stringify([delivery.channelId, delivery.template, delivery.sender, delivery.image])).digest('hex')
     const claim = await claimEmbedDelivery(db.databaseUrl, delivery, viewer.id, payloadHash)
     if (claim.state === 'sent') return ok({ messageId: claim.messageId })
     if (claim.state === 'conflict') return fail('request_conflict')
@@ -122,13 +153,16 @@ export async function handleEmbedRequest(request: NextRequest, operation: Operat
     if (claim.state === 'uncertain') return fail('send_uncertain')
     if (claim.state === 'rate_limited') return fail('rate_limited', claim.retryAfter)
 
-    const sent = await sendEmbed(bot, delivery, viewer.id)
+    const attempt = await sendEmbed(bot, delivery, viewer.id)
+    // Nothing was posted: record it as failed so the same request can be retried after fixing the permission.
+    const sent: DeliveryResult = attempt === 'webhook_permission' ? { state: 'failed' } : attempt
     try {
       await finishEmbedDelivery(db.databaseUrl, delivery, viewer.id, sent)
     } catch {
       // The claim remains protected if Discord accepted the message and recording failed.
       return fail('send_uncertain')
     }
+    if (attempt === 'webhook_permission') return fail('webhook_permission')
     if (sent.state === 'sent') return ok({ messageId: sent.messageId })
     if (sent.state === 'rate_limited') return fail('rate_limited', sent.retryAfter)
     return fail(sent.state === 'uncertain' ? 'send_uncertain' : 'send_failed')

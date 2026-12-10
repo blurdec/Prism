@@ -136,6 +136,24 @@ export function TicketsPanel({ guildId, view, initialStatus }: {
         <TextField label="Button emoji (optional)" example="🎫 or <:ticket:123456789012345678>" value={settings.buttonEmoji} max={64} required={false} onChange={buttonEmoji => update({ buttonEmoji })} />
         <p className="muted text-xs">Images must be https links (for example, copy an image link from Discord). Publish the panel again to apply changes.</p>
       </fieldset>
+      <fieldset className="grid gap-3 rounded-lg border border-white/10 p-3">
+        <legend className="px-1 text-sm font-semibold">Products (optional)</legend>
+        <p className="muted text-xs">Adds a “choose a product” menu to the panel. Picking one opens a ticket that starts with the product, price and details, so staff see the order right away. Up to {communityLimits.products} products.</p>
+        {settings.products.map((product, index) => <div key={index} className="grid gap-2 rounded-lg border border-white/10 p-3 sm:grid-cols-[1fr_8rem]">
+          <TextField label={`Product ${index + 1}`} example="Nitro 1 month" value={product.name} max={communityLimits.productName}
+            onChange={name => update({ products: settings.products.map((item, at) => at === index ? { ...item, name } : item) })} />
+          <TextField label="Price" example="150฿" value={product.price} max={communityLimits.productPrice} required={false}
+            onChange={price => update({ products: settings.products.map((item, at) => at === index ? { ...item, price } : item) })} />
+          <div className="sm:col-span-2"><TextField label="Details (optional)" example="Delivered within 10 minutes" value={product.description} max={communityLimits.productDescription} required={false}
+            onChange={description => update({ products: settings.products.map((item, at) => at === index ? { ...item, description } : item) })} /></div>
+          <div className="flex gap-2 sm:col-span-2">
+            <button type="button" className="button" disabled={index === 0} onClick={() => update({ products: settings.products.map((item, at) => at === index - 1 ? settings.products[index]! : at === index ? settings.products[index - 1]! : item) })}>Move up</button>
+            <button type="button" className="button" onClick={() => update({ products: settings.products.filter((_, at) => at !== index) })}>Remove</button>
+          </div>
+        </div>)}
+        <button type="button" className="button w-fit" disabled={settings.products.length >= communityLimits.products}
+          onClick={() => update({ products: [...settings.products, { name: '', price: '', description: '' }] })}>Add a product</button>
+      </fieldset>
       <Toggle label="Save a transcript when a ticket closes" checked={settings.transcripts} onChange={transcripts => update({ transcripts, deleteOnClose: transcripts && settings.deleteOnClose })}
         hint="Stored privately by Prism. Staff can open it in History under Closed. Attachments keep only their name and size." />
       {settings.transcripts && <NumberField label="Keep transcripts for" value={settings.transcriptDays} range={communityLimits.transcriptDays} suffix="days" onChange={transcriptDays => update({ transcriptDays })} />}

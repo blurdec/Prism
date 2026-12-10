@@ -323,7 +323,7 @@ export async function handleInteraction(request: Request, options: Options): Pro
     return json({ type: 5, data: { flags: 64 } })
   }
 
-  if (interaction.type === 3 && interaction.componentType === 2
+  if (interaction.type === 3 && (interaction.componentType === 2 || (interaction.componentType === 3 && interaction.customId === 'prism:ticket:order'))
     && ['prism:ticket:', 'prism:vroom:', 'prism:giveaway:', 'prism:music:', 'prism:trade:'].some(prefix => interaction.customId.startsWith(prefix))) {
     const component = options.community?.component
     if (!component || !recordPayload) return privateReply(copy.unsupported)

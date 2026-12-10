@@ -8,11 +8,11 @@ import * as db from './database'
 import { earnsXp, levelCopy, levelFromXp, levelsText, rankText, rewardChanges, rollXp } from './levels'
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
 import { bumpActivity } from './activity-server'
-import { canRunCustomCommand, isRecord, ruleApplies, type CommunitySettings, type LevelSettings } from './settings'
+import { canRunCustomCommand, isRecord, ruleApplies, type CommunitySettings, type LevelSettings, type TicketProduct } from './settings'
 import {
   buildTranscript, parseTicketCustomId, ticketActionId, ticketOpenId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
   ticketWelcomePayload, transcriptMessageLimit,
-  parseTicketRating, ticketRatingPayload,
+  parseTicketRating, ticketRatingPayload, orderPayload, pickedProduct,
 } from './tickets'
 
 // Discord-facing work for Wave 2: ticket buttons, giveaway entries, custom commands, /rank, and
@@ -69,7 +69,7 @@ async function settingsFor(rt: Runtime, guildId: string): Promise<CommunitySetti
 
 // ---------- Tickets ----------
 
-export async function handleTicketButton(rt: Runtime, ctx: InteractionContext, customId: string): Promise<string> {
+export async function handleTicketButton(rt: Runtime, ctx: InteractionContext, customId: string, values?: unknown): Promise<string> {
   const parsed = parseTicketCustomId(customId)
   if (!parsed) return 'This button is no longer available.'
   if (ctx.member.bot) return 'Bots cannot use tickets.'
@@ -77,6 +77,10 @@ export async function handleTicketButton(rt: Runtime, ctx: InteractionContext, c
   if (!settings) return 'Prism could not load the ticket settings. Try again shortly.'
   const tickets = settings.tickets
   if (parsed.action === 'open') return openTicket(rt, ctx, settings)
+  if (parsed.action === 'order') {
+    const product = pickedProduct(tickets.products, values)
+    return product ? openTicket(rt, ctx, settings, product) : 'This product is no longer available. Ask a server manager to republish the panel.'
+  }
   const ticket = await db.readTicket(rt.config, ctx.guildId, parsed.ticketId).catch(() => null)
   if (!ticket || ticket.channelId !== ctx.channelId) return 'This ticket could not be found.'
   if (parsed.action === 'claim') {
@@ -135,7 +139,7 @@ export async function handleTicketRating(rt: Runtime, customId: string, userId: 
   return saved ? `Thanks! You rated ticket #${rating.ticketId} ${'★'.repeat(rating.score)}.` : 'This ticket was already rated.'
 }
 
-async function openTicket(rt: Runtime, ctx: InteractionContext, settings: CommunitySettings) {
+async function openTicket(rt: Runtime, ctx: InteractionContext, settings: CommunitySettings, product?: TicketProduct) {
   const tickets = settings.tickets
   if (!tickets.enabled || !tickets.categoryId || !tickets.staffRoleId) return 'Tickets are not set up in this server yet.'
   const context = await readBotContext(rt, ctx.guildId).catch(() => null)
@@ -165,7 +169,8 @@ async function openTicket(rt: Runtime, ctx: InteractionContext, settings: Commun
   await done(await send(rt, `/channels/${channel.id}/messages`, 'POST',
     { ...ticketWelcomePayload({ ticketId, ownerId: ctx.member.userId, staffRoleId: tickets.staffRoleId, status: 'open', claimedBy: null }),
       nonce: nonceFor(ctx.guildId, 'ticket', ticketId), enforce_nonce: true }))
-  await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, 'ticket.opened', { ticketId, channelId: channel.id }).catch(() => {})
+  if (product) await done(await send(rt, `/channels/${channel.id}/messages`, 'POST', orderPayload(ctx.member.userId, product)))
+  await db.audit(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, 'ticket.opened', { ticketId, channelId: channel.id, ...(product && { product: product.name }) }).catch(() => {})
   return `Your ticket is open: <#${channel.id}>`
 }
 

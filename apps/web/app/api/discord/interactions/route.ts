@@ -99,7 +99,7 @@ export async function POST(request: Request) {
           const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
           return handleTradeButton(community, context, customId, settings)
         }
-        return customId.startsWith('prism:ticket:') ? ticketReply(context.locale ?? 'th', await handleTicketButton(community, context, customId)) : handleGiveawayButton(community, context, customId)
+        return customId.startsWith('prism:ticket:') ? ticketReply(context.locale ?? 'th', await handleTicketButton(community, context, customId, isRecord(payload.data) ? payload.data.values : undefined)) : handleGiveawayButton(community, context, customId)
       },
       async command(name, payload) {
         const context = readInteractionContext(payload)

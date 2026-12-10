@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { panelPayload } from '../lib/community/tickets'
+import { orderPayload, panelPayload, parseTicketCustomId, pickedProduct } from '../lib/community/tickets'
 import { buttonEmoji, defaultCommunity, readCommunity } from '../lib/community/settings'
 import { defaultGreeting, greetingPayload, parseGreeting } from '../lib/greetings/template'
 import { parseVoiceRouletteButton, parseVoiceRoulettePanel, voiceRoulettePayload, defaultVoiceRoulettePanel } from '../lib/discord/voice-roulette'
@@ -90,4 +90,26 @@ test('a welcome can name who invited the member and their invite count', () => {
   const member = { userId: '1980000000000000002', username: 'Lilurz', server: 'Shop', count: 10, avatar: '' }
   assert.match(greetingPayload(rule, { ...member, inviterId: '1980000000000000009', invites: 144 }, 'n'.repeat(24)).content ?? '', /<@1980000000000000009> · 144/)
   assert.match(greetingPayload(rule, member, 'n'.repeat(24)).content ?? '', /ไม่ทราบ · -/)
+})
+
+test('ticket products: saved with the panel, shown as a menu and picked by position', () => {
+  const defaults = defaultCommunity().tickets
+  const products = [{ name: 'Nitro 1 เดือน', price: '150฿', description: 'ส่งภายใน 10 นาที' }, { name: 'Boost', price: '', description: '' }]
+  const saved = readCommunity({ ...defaultCommunity(), tickets: { ...defaults, products } })
+  assert.deepEqual(saved.tickets.products, products)
+  const { products: _drop, ...older } = defaults
+  void _drop
+  assert.deepEqual(readCommunity({ ...defaultCommunity(), tickets: older }).tickets.products, [], 'settings saved before products load with none')
+  for (const bad of [[{ name: '', price: '', description: '' }], [products[0], { ...products[0] }], Array.from({ length: 26 }, (_, i) => ({ name: 'p' + i, price: '', description: '' }))]) {
+    assert.deepEqual(readCommunity({ ...defaultCommunity(), tickets: { ...defaults, products: bad } }).tickets, defaults)
+  }
+  const panel = JSON.stringify(panelPayload({ ...defaults, products }))
+  assert.match(panel, /"custom_id":"prism:ticket:order"/)
+  assert.match(panel, /"description":"150฿ · ส่งภายใน 10 นาที"/)
+  assert.doesNotMatch(JSON.stringify(panelPayload(defaults)), /prism:ticket:order/)
+  assert.deepEqual(parseTicketCustomId('prism:ticket:order'), { action: 'order' })
+  assert.equal(pickedProduct(products, ['1']), products[1])
+  assert.equal(pickedProduct(products, ['2']), null)
+  assert.equal(pickedProduct(products, ['x']), null)
+  assert.match(JSON.stringify(orderPayload('1980000000000000002', products[0]!)), /Nitro 1 เดือน.*ราคา: 150฿/)
 })

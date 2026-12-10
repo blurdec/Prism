@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { permissionBits as p } from '../discord/permissions'
 import { isSnowflake } from '../../types/discord'
-import { buttonEmoji, isRecord, type TicketSettings } from './settings'
+import { buttonEmoji, isRecord, type TicketProduct, type TicketSettings } from './settings'
 
 export const ticketOpenId = 'prism:ticket:open'
+export const ticketOrderId = 'prism:ticket:order'
 export const componentsV2 = 1 << 15
 const memberAccess = p.VIEW_CHANNEL | p.SEND_MESSAGES | p.READ_MESSAGE_HISTORY | p.ATTACH_FILES | p.EMBED_LINKS
 const botAccess = memberAccess | p.MANAGE_CHANNELS | p.MANAGE_MESSAGES
@@ -28,8 +29,9 @@ export function ticketActionId(action: TicketAction, ticketId: string) {
   return `prism:ticket:${action}:${ticketId}`
 }
 
-export function parseTicketCustomId(customId: string): { action: 'open' } | { action: TicketAction; ticketId: string } | null {
+export function parseTicketCustomId(customId: string): { action: 'open' } | { action: 'order' } | { action: TicketAction; ticketId: string } | null {
   if (customId === ticketOpenId) return { action: 'open' }
+  if (customId === ticketOrderId) return { action: 'order' }
   const match = /^prism:ticket:(claim|close|reopen):([1-9][0-9]{0,18})$/.exec(customId)
   return match ? { action: match[1] as TicketAction, ticketId: match[2]! } : null
 }
@@ -56,7 +58,31 @@ const button = (label: string, customId: string, style: number, disabled = false
   ({ type: 2, style, label, custom_id: customId, disabled })
 
 // Components V2 panel members press to open a ticket.
-export function panelPayload(settings: Pick<TicketSettings, 'title' | 'message' | 'buttonLabel'> & Partial<Pick<TicketSettings, 'panelColor' | 'panelImage' | 'panelThumbnail' | 'buttonEmoji'>>) {
+/** Select options for the product menu. The value is the product's position, checked again when it is picked. */
+export function productOptions(products: TicketProduct[]) {
+  return products.map((product, index) => ({
+    label: product.name, value: String(index),
+    ...((product.price || product.description) && { description: [product.price, product.description].filter(Boolean).join(' · ').slice(0, 100) }),
+  }))
+}
+
+/** The product a member picked, by position, as long as it still exists. */
+export function pickedProduct(products: TicketProduct[], values: unknown) {
+  if (!Array.isArray(values) || values.length !== 1 || typeof values[0] !== 'string' || !/^\d{1,2}$/.test(values[0])) return null
+  return products[Number(values[0])] ?? null
+}
+
+export function orderPayload(ownerId: string, product: TicketProduct) {
+  return {
+    flags: componentsV2,
+    allowed_mentions: { parse: [] },
+    components: [{ type: 17, accent_color: 0xf9a8d4, components: [
+      textDisplay(`### 📦 คำสั่งซื้อ\n**${product.name}**${product.price ? `\nราคา: ${product.price}` : ''}${product.description ? `\n${product.description}` : ''}\n-# สั่งโดย <@${ownerId}> · Order details`),
+    ] }],
+  }
+}
+
+export function panelPayload(settings: Pick<TicketSettings, 'title' | 'message' | 'buttonLabel'> & Partial<Pick<TicketSettings, 'panelColor' | 'panelImage' | 'panelThumbnail' | 'buttonEmoji' | 'products'>>) {
   const text = textDisplay(`## ${settings.title}\n${settings.message}`)
   const emoji = buttonEmoji(settings.buttonEmoji ?? '')
   return {
@@ -66,6 +92,7 @@ export function panelPayload(settings: Pick<TicketSettings, 'title' | 'message' 
       // A small picture beside the text (Section with a Thumbnail), then an optional banner (Media Gallery).
       settings.panelThumbnail ? { type: 9, components: [text], accessory: { type: 11, media: { url: settings.panelThumbnail } } } : text,
       ...(settings.panelImage ? [{ type: 12, items: [{ media: { url: settings.panelImage } }] }] : []),
+      ...(settings.products?.length ? [{ type: 1, components: [{ type: 3, custom_id: ticketOrderId, placeholder: '🛒 เลือกสินค้าที่ต้องการสั่ง', min_values: 1, max_values: 1, options: productOptions(settings.products) }] }] : []),
       { type: 1, components: [{ ...button(settings.buttonLabel, ticketOpenId, 1), ...(emoji ? { emoji } : {}) }] },
     ] }],
   }

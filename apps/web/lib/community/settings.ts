@@ -11,7 +11,7 @@ export const communityModules = ['tickets', 'levels', 'customCommands', 'autores
 export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
-  ticketTitle: 100, ticketMessage: 1000, buttonLabel: 40, transcriptDays: [7, 365] as const,
+  ticketTitle: 100, ticketMessage: 1000, buttonLabel: 40, products: 25, productName: 80, productPrice: 40, productDescription: 90, transcriptDays: [7, 365] as const,
   xp: [1, 200] as const, voiceXp: [1, 30] as const, cooldownSeconds: [30, 3600] as const, ignored: 25, rewards: 10, rewardLevel: [1, 200] as const,
   commands: 10, commandName: 32, commandDescription: 100, response: 1000,
   autoresponders: 20, trigger: 100, triggerCooldown: [0, 3600] as const, triggerChannels: 25, triggerRoles: 10, embedTitle: 256,
@@ -29,7 +29,10 @@ export type TicketSettings = {
   panelChannelId: string | null; panelMessageId: string | null
   // Panel decoration: accent colour (#rrggbb), a banner under the text, a small picture beside it and an emoji on the button.
   panelColor: string; panelImage: string; panelThumbnail: string; buttonEmoji: string
+  // Products in a menu on the panel. Picking one opens a ticket that starts with the order details.
+  products: TicketProduct[]
 }
+export type TicketProduct = { name: string; price: string; description: string }
 
 export type LevelReward = { level: number; roleId: string }
 export type LevelSettings = {
@@ -95,7 +98,7 @@ export function defaultCommunity(): CommunitySettings {
       enabled: false, categoryId: null, staffRoleId: null, logChannelId: null,
       title: 'Need help?', message: 'Press the button to open a private ticket with the staff team.', buttonLabel: 'Open a ticket',
       transcripts: true, transcriptDays: 30, deleteOnClose: false, panelChannelId: null, panelMessageId: null,
-      panelColor: '#67e8f9', panelImage: '', panelThumbnail: '', buttonEmoji: '',
+      panelColor: '#67e8f9', panelImage: '', panelThumbnail: '', buttonEmoji: '', products: [],
     },
     levels: {
       enabled: false, announce: false, announceChannelId: null, minXp: 15, maxXp: 25, cooldownSeconds: 60,
@@ -137,7 +140,22 @@ function text(value: unknown, max: number, min = 1): string | null {
 
 const previousTicketKeys = ['enabled', 'categoryId', 'staffRoleId', 'logChannelId', 'title', 'message', 'buttonLabel', 'transcripts',
   'transcriptDays', 'deleteOnClose', 'panelChannelId', 'panelMessageId'] as const
-const ticketKeys = [...previousTicketKeys, 'panelColor', 'panelImage', 'panelThumbnail', 'buttonEmoji'] as const
+const decoratedTicketKeys = [...previousTicketKeys, 'panelColor', 'panelImage', 'panelThumbnail', 'buttonEmoji'] as const
+const ticketKeys = [...decoratedTicketKeys, 'products'] as const
+
+function ticketProducts(value: unknown): TicketProduct[] | null {
+  if (!Array.isArray(value) || value.length > communityLimits.products) return null
+  const products: TicketProduct[] = []
+  for (const item of value) {
+    if (!isRecord(item) || !exactKeys(item, ['name', 'price', 'description'] as const)) return null
+    const name = text(item.name, communityLimits.productName)
+    const price = typeof item.price === 'string' && item.price.trim().length <= communityLimits.productPrice ? item.price.trim() : null
+    const description = typeof item.description === 'string' && item.description.trim().length <= communityLimits.productDescription ? item.description.trim() : null
+    if (!name || price === null || description === null) return null
+    products.push({ name, price, description })
+  }
+  return new Set(products.map(product => product.name.toLowerCase())).size === products.length ? products : null
+}
 
 /** An https image link, or empty for none. */
 export function imageLink(value: unknown): value is string {
@@ -171,8 +189,12 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
   tickets(value) {
     if (!isRecord(value)) return null
     const previous = exactKeys(value, previousTicketKeys)
-    if (!previous && !exactKeys(value, ticketKeys)) return null
-    const v = previous ? { ...value, panelColor: '#67e8f9', panelImage: '', panelThumbnail: '', buttonEmoji: '' } : value
+    const decorated = exactKeys(value, decoratedTicketKeys)
+    if (!previous && !decorated && !exactKeys(value, ticketKeys)) return null
+    const v = previous ? { ...value, panelColor: '#67e8f9', panelImage: '', panelThumbnail: '', buttonEmoji: '', products: [] }
+      : decorated ? { ...value, products: [] } : value
+    const products = ticketProducts(v.products)
+    if (!products) return null
     if (typeof v.panelColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(v.panelColor) || !imageLink(v.panelImage) || !imageLink(v.panelThumbnail)
       || buttonEmoji(v.buttonEmoji) === undefined) return null
     const title = text(v.title, communityLimits.ticketTitle)
@@ -191,6 +213,7 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
       title, message, buttonLabel, transcripts: v.transcripts, transcriptDays: v.transcriptDays, deleteOnClose: v.deleteOnClose,
       panelChannelId: v.panelChannelId, panelMessageId: v.panelMessageId,
       panelColor: v.panelColor.toLowerCase(), panelImage: v.panelImage as string, panelThumbnail: v.panelThumbnail as string, buttonEmoji: v.buttonEmoji as string,
+      products,
     }
   },
   levels(value) {
