@@ -20,11 +20,13 @@ test('existing Light settings survive with voice off until explicitly configured
   const oldLevels: Partial<LevelSettings> = { ...defaultCommunity().levels }
   delete oldLevels.voiceEnabled
   delete oldLevels.voiceXpPerMinute
+  delete oldLevels.card
   const levels = readCommunity({ levels: { ...oldLevels, enabled: true, minXp: 7, maxXp: 9 } }).levels
   assert.equal(levels.enabled, true)
   assert.equal(levels.minXp, 7)
   assert.equal(levels.voiceEnabled, false)
   assert.equal(levels.voiceXpPerMinute, 5)
+  assert.deepEqual(levels.card, defaultCommunity().levels.card, 'saved settings get the default level-up card')
   assert.equal(parseCommunityChange({ module: 'levels', settings: { ...levels, voiceEnabled: true, voiceXpPerMinute: 31 } }), null)
   const valid = parseCommunityChange({ module: 'levels', settings: { ...levels, voiceEnabled: true, voiceXpPerMinute: 30 } })
   assert.equal(valid?.module === 'levels' && valid.settings.voiceEnabled, true)

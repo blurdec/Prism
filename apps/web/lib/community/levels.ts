@@ -1,4 +1,4 @@
-import type { LevelSettings } from './settings'
+import type { LevelCard, LevelSettings } from './settings'
 
 // Light: total XP needed to reach a level. Level n costs 5n² + 50n + 100 more XP than level n-1.
 export function xpForLevel(level: number) {
@@ -79,4 +79,62 @@ export function levelsText(locale: LevelLocale, top: { userId: string; level: nu
     ? (locale === 'th' ? `อันดับของคุณ: #${mine.rank} จาก ${mine.members}` : `Your rank: #${mine.rank} of ${mine.members}`)
     : levelCopy(locale, 'none')
   return `**${locale === 'th' ? 'อันดับ Light' : 'Light leaderboard'}**\n${lines.join('\n')}\n\n${footer}`
+}
+
+// ---------- Level-up message ----------
+
+const spectrumSquares = ['🟥', '🟧', '🟨', '🟩', '🟦', '🟪']
+
+/** Ten squares that fill in Prism's spectrum colours, red to violet, as the member nears the next level. */
+export function spectrumBar(xp: number, level: number) {
+  const from = xpForLevel(level), to = xpForLevel(level + 1)
+  const filled = to > from ? Math.max(0, Math.min(10, Math.floor(((xp - from) / (to - from)) * 10))) : 10
+  return Array.from({ length: 10 }, (_, i) => i < filled ? spectrumSquares[Math.floor(i * spectrumSquares.length / 10)] : '⬛').join('')
+}
+
+export type LevelUp = { userId: string; name: string; level: number; xp: number; server: string; avatar: string | null; rewardRoleIds: string[] }
+
+export function fillLevelText(text: string, event: LevelUp) {
+  return text.replaceAll('{member}', `<@${event.userId}>`).replaceAll('{name}', event.name).replaceAll('{level}', String(event.level))
+    .replaceAll('{server}', event.server).replaceAll('{xp}', String(event.xp))
+}
+
+/** The Discord message for a level-up. Components V2 for the card; one line of text otherwise. */
+export function levelUpPayload(card: LevelCard, event: LevelUp) {
+  const mentions = { users: [event.userId], roles: [] as string[] }
+  const message = fillLevelText(card.message, event)
+  if (card.style === 'text') return { content: message.slice(0, 2000), allowed_mentions: mentions }
+  const title = fillLevelText(card.title, event)
+  const next = xpForLevel(event.level + 1)
+  const lines = [
+    title ? `## ${title}` : '',
+    message,
+    card.showProgress && event.level < maxLevel ? `${spectrumBar(event.xp, event.level)}\n-# ${event.xp.toLocaleString('en')} / ${next.toLocaleString('en')} XP ถึงเลเวล ${event.level + 1}` : '',
+    event.rewardRoleIds.length ? `🎁 ได้รับยศ ${event.rewardRoleIds.map(id => `<@&${id}>`).join(' ')}` : '',
+  ].filter(Boolean).join('\n').slice(0, 3800)
+  const text = { type: 10, content: lines }
+  return {
+    flags: 1 << 15,
+    allowed_mentions: mentions,
+    components: [{ type: 17, accent_color: Number.parseInt(card.color.slice(1), 16), components: [
+      card.showAvatar && event.avatar ? { type: 9, components: [text], accessory: { type: 11, media: { url: event.avatar } } } : text,
+      ...(card.image ? [{ type: 12, items: [{ media: { url: card.image } }] }] : []),
+      { type: 10, content: `-# ✦ Light · ${event.server.replace(/[*_`~|>]/g, '')}` },
+    ] }],
+  }
+}
+
+/** Discord's CDN link for a member's server or global avatar, or the default one. */
+export function avatarUrl(guildId: string, member: unknown) {
+  const record = typeof member === 'object' && member !== null ? member as { avatar?: unknown; user?: { id?: unknown; avatar?: unknown } } : null
+  const id = typeof record?.user?.id === 'string' ? record.user.id : null
+  if (!id) return null
+  if (typeof record?.avatar === 'string' && /^(a_)?[0-9a-f]{32}$/.test(record.avatar)) return `https://cdn.discordapp.com/guilds/${guildId}/users/${id}/avatars/${record.avatar}.png?size=128`
+  if (typeof record?.user?.avatar === 'string' && /^(a_)?[0-9a-f]{32}$/.test(record.user.avatar)) return `https://cdn.discordapp.com/avatars/${id}/${record.user.avatar}.png?size=128`
+  return `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(id) >> 22n) % 6n)}.png`
+}
+
+export function memberName(member: unknown) {
+  const record = typeof member === 'object' && member !== null ? member as { nick?: unknown; user?: { global_name?: unknown; username?: unknown } } : null
+  return [record?.nick, record?.user?.global_name, record?.user?.username].find((value): value is string => typeof value === 'string' && value.length > 0) ?? 'Member'
 }

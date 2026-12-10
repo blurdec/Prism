@@ -5,7 +5,7 @@ import { readBotContext, nonceFor } from '@/lib/safety/engine'
 import { assignableRoleIssues, describeRoleIssues } from '@/lib/safety/roles'
 import { isSnowflake } from '@/types/discord'
 import * as db from './database'
-import { earnsXp, levelCopy, levelFromXp, levelsText, rankText, rewardChanges, rollXp } from './levels'
+import { avatarUrl, earnsXp, levelCopy, levelFromXp, levelUpPayload, levelsText, memberName, rankText, rewardChanges, rollXp } from './levels'
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
 import { bumpActivity } from './activity-server'
 import { canRunCustomCommand, isRecord, ruleApplies, type CommunitySettings, type LevelSettings, type TicketProduct } from './settings'
@@ -401,9 +401,14 @@ export async function applyLightLevel(rt: Runtime, guildId: string, guildName: s
   if (problem) await db.audit(rt.config, guildId, guildName, null, 'levels.reward_failed', { targetId: member.userId, level, reason: problem }).catch(() => {})
   const channelId = levels.announceChannelId ?? fallbackChannelId
   if (levels.announce && channelId) {
+    // The card shows the member's name and picture; one lookup per level-up, which is rare.
+    const profile = levels.card.style === 'card' ? await body(await send(rt, `/guilds/${guildId}/members/${member.userId}`, 'GET')) : null
+    const payload = levelUpPayload(levels.card, {
+      userId: member.userId, name: memberName(profile), level, xp: awarded.xp, server: guildName,
+      avatar: avatarUrl(guildId, profile), rewardRoleIds: problem ? [] : add,
+    })
     await done(await send(rt, `/channels/${channelId}/messages`, 'POST', {
-      content: `<@${member.userId}> reached **Light level ${level}**!`, allowed_mentions: { users: [member.userId] },
-      nonce: nonceFor(guildId, 'level', member.userId, String(level)), enforce_nonce: true,
+      ...payload, nonce: nonceFor(guildId, 'level', member.userId, String(level)), enforce_nonce: true,
     }))
   }
   return level

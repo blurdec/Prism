@@ -11,7 +11,7 @@ export const communityModules = ['tickets', 'levels', 'customCommands', 'autores
 export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
-  ticketTitle: 100, ticketMessage: 1000, buttonLabel: 40, products: 25, productName: 80, productPrice: 40, productDescription: 90, transcriptDays: [7, 365] as const,
+  ticketTitle: 100, ticketMessage: 1000, levelTitle: 120, levelMessage: 500, buttonLabel: 40, products: 25, productName: 80, productPrice: 40, productDescription: 90, transcriptDays: [7, 365] as const,
   xp: [1, 200] as const, voiceXp: [1, 30] as const, cooldownSeconds: [30, 3600] as const, ignored: 25, rewards: 10, rewardLevel: [1, 200] as const,
   commands: 10, commandName: 32, commandDescription: 100, response: 1000,
   autoresponders: 20, trigger: 100, triggerCooldown: [0, 3600] as const, triggerChannels: 25, triggerRoles: 10, embedTitle: 256,
@@ -39,6 +39,12 @@ export type LevelSettings = {
   enabled: boolean; announce: boolean; announceChannelId: string | null; minXp: number; maxXp: number; cooldownSeconds: number
   ignoredChannelIds: string[]; ignoredRoleIds: string[]; rewards: LevelReward[]; keepRewards: boolean
   voiceEnabled: boolean; voiceXpPerMinute: number
+  card: LevelCard
+}
+/** How the level-up message looks: a decorated card with a spectrum progress bar, or one plain line. */
+export type LevelCard = { style: 'card' | 'text'; title: string; message: string; color: string; image: string; showAvatar: boolean; showProgress: boolean }
+export function defaultLevelCard(): LevelCard {
+  return { style: 'card', title: '✨ เลเวลอัป!', message: '{member} ขึ้นเป็น **เลเวล {level}** แล้ว ส่องแสงต่อไปนะ', color: '#a5a1ff', image: '', showAvatar: true, showProgress: true }
 }
 
 export const commandAccessLimit = 10
@@ -103,6 +109,7 @@ export function defaultCommunity(): CommunitySettings {
     levels: {
       enabled: false, announce: false, announceChannelId: null, minXp: 15, maxXp: 25, cooldownSeconds: 60,
       ignoredChannelIds: [], ignoredRoleIds: [], rewards: [], keepRewards: true, voiceEnabled: false, voiceXpPerMinute: 5,
+      card: defaultLevelCard(),
     },
     customCommands: [],
     autoresponders: [],
@@ -177,7 +184,17 @@ export function buttonEmoji(value: unknown): { name: string; id?: string; animat
 }
 const previousLevelKeys = ['enabled', 'announce', 'announceChannelId', 'minXp', 'maxXp', 'cooldownSeconds', 'ignoredChannelIds',
   'ignoredRoleIds', 'rewards', 'keepRewards'] as const
-const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as const
+const voiceLevelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as const
+const levelKeys = [...voiceLevelKeys, 'card'] as const
+
+function levelCard(value: unknown): LevelCard | null {
+  if (!isRecord(value) || !exactKeys(value, ['style', 'title', 'message', 'color', 'image', 'showAvatar', 'showProgress'])) return null
+  const title = value.title === '' ? '' : text(value.title, communityLimits.levelTitle)
+  const message = text(value.message, communityLimits.levelMessage)
+  if ((value.style !== 'card' && value.style !== 'text') || title === null || !message || typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)
+    || !imageLink(value.image) || typeof value.showAvatar !== 'boolean' || typeof value.showProgress !== 'boolean') return null
+  return { style: value.style, title, message, color: value.color.toLowerCase(), image: value.image, showAvatar: value.showAvatar, showProgress: value.showProgress }
+}
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
@@ -219,8 +236,11 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
   levels(value) {
     if (!isRecord(value)) return null
     const previous = exactKeys(value, previousLevelKeys)
-    if (!previous && !exactKeys(value, levelKeys)) return null
-    const v = previous ? { ...value, voiceEnabled: false, voiceXpPerMinute: 5 } : value
+    const voice = exactKeys(value, voiceLevelKeys)
+    if (!previous && !voice && !exactKeys(value, levelKeys)) return null
+    const v = previous ? { ...value, voiceEnabled: false, voiceXpPerMinute: 5, card: defaultLevelCard() } : voice ? { ...value, card: defaultLevelCard() } : value
+    const card = levelCard(v.card)
+    if (!card) return null
     const ignoredChannelIds = idList(v.ignoredChannelIds, communityLimits.ignored)
     const ignoredRoleIds = idList(v.ignoredRoleIds, communityLimits.ignored)
     if (typeof v.enabled !== 'boolean' || typeof v.announce !== 'boolean' || typeof v.keepRewards !== 'boolean'
@@ -239,7 +259,7 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
     return {
       enabled: v.enabled, announce: v.announce, announceChannelId: v.announceChannelId, minXp: v.minXp, maxXp: v.maxXp,
       cooldownSeconds: v.cooldownSeconds, ignoredChannelIds, ignoredRoleIds, rewards, keepRewards: v.keepRewards,
-      voiceEnabled: v.voiceEnabled, voiceXpPerMinute: v.voiceXpPerMinute,
+      voiceEnabled: v.voiceEnabled, voiceXpPerMinute: v.voiceXpPerMinute, card,
     }
   },
   customCommands(value) {

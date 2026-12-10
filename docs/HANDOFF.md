@@ -6,6 +6,15 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · ข้อความเลเวลอัปแบบการ์ด
+
+- ข้อความเลเวลอัปแบบใหม่ (Light → Levels → ประกาศเลเวลอัป): การ์ด Components V2 มีรูปโปรไฟล์, หัวข้อ, ข้อความ, แถบสเปกตรัม 10 ช่องไปเลเวลถัดไป, ยศรางวัล (แสดงแต่ไม่แท็ก) และท้ายการ์ด "Light · ชื่อเซิร์ฟ" ตั้งหัวข้อ ข้อความ สี แบนเนอร์ และเปิดปิดรูปโปรไฟล์/แถบได้ หรือเลือกแบบข้อความธรรมดา
+- `LevelSettings.card` (style card|text, title, message, color, image, showAvatar, showProgress) ตั้งค่าที่บันทึกไว้ก่อนหน้าได้การ์ดค่าเริ่มต้นอัตโนมัติ ไม่ต้องรันฐานข้อมูล
+- Production: รัน migration `prism_spectrum_goals_focus` และ `prism_boost_voice_panel` แล้ว ตรวจแล้วว่าตารางและ check ครบ เห็น redeploy หลังใส่คีย์ Twitch/YouTube แล้ว
+- ตรวจในเครื่อง: lint ผ่าน, unit 266/266, integration 144/144, build ผ่าน ยังไม่ได้ลองโพสต์ใน Discord จริง และยังไม่ได้เปิดดูหน้าแดชบอร์ดด้วยตา
+- ค้าง: ลบ `NEON_PUBLIC_SITE_URL` ใน Vercel, Message Content Intent, Lavalink, อัปเดต Worker
+- โค้ด: `lib/community/levels.ts` (`levelUpPayload`, `spectrumBar`, `avatarUrl`), `runtime.ts` `applyLightLevel`, `levels-panel.tsx` `LevelCardEditor`; เทสต์ `tests/level-card.test.ts`
+
 ## 10 ธันวาคม 2026 · ประกาศแบบเว็บฮุค, เมนูสินค้า, พาร์ทเนอร์, ยืนยันตัวตน
 
 - ประกาศ: เลือกโพสต์ด้วยชื่อและรูปที่ตั้งเอง (สร้างหรือใช้เว็บฮุค "Prism announcements" ของห้อง ต้องมี Manage Webhooks) และใส่รูปใหญ่ เช่น รูปสินค้า ทั้งสองค่าใช้ตอนส่งเท่านั้น ไม่เก็บในแบบร่าง ไม่มี nonce ฝั่งเว็บฮุค การกันส่งซ้ำใช้ claim เดิม
