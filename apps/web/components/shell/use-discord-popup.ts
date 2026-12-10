@@ -59,6 +59,13 @@ export function useDiscordPopup() {
     const view = current.searchParams.get('view')
     const returnTo = flow === 'login' && view ? oauthReturnPath(current.pathname + '?view=' + view) : undefined
     if (returnTo) url.searchParams.set('returnTo', returnTo)
+    // Phones and tablets sign in in the same tab: a popup there opens as another tab, and Discord's app can
+    // send the callback to a different browser, which loses the sign-in cookie.
+    if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768) {
+      event.preventDefault()
+      window.location.assign(url.href)
+      return
+    }
     const width = 520
     const height = 760
     const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2))

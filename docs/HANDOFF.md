@@ -6,6 +6,12 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · ล็อกอินมือถือ
+
+- ล็อกอินมือถือหลุด: (1) เซสชันเดิมอยู่ได้แค่ 8 ชั่วโมง เปลี่ยนเป็นเท่าอายุโทเค็น Discord (สูงสุด 7 วัน) ออกจากระบบยังล้างทันที แก้หน้า privacy ให้ตรง (2) บนมือถือ/แท็บเล็ต (pointer: coarse หรือจอแคบกว่า 768px) ล็อกอินในแท็บเดิมแทน popup เพราะ popup บนมือถือเป็นแท็บใหม่ และแอป Discord อาจส่งกลับไปเบราว์เซอร์อื่นทำให้คุกกี้หาย ล็อกอินหลายเครื่องพร้อมกันได้อยู่แล้ว (แต่ละเครื่องมีคุกกี้และโทเค็นของตัวเอง ไม่มีการ revoke)
+- ยืนยันบน Production: build `8830567` พิมพ์ "Database migrations: up to date." และ `prism.schema_files` มี 37 ไฟล์ (baseline)
+- ตรวจ: lint, unit, security-routes integration 11/11 ผ่าน; ยังไม่ได้ลองล็อกอินบนมือถือจริง
+
 ## 10 ธันวาคม 2026 · migration อัตโนมัติ และ Lavalink ใน compose เดียว
 
 - ฐานข้อมูลอัปเดตเอง: `apps/web/scripts/migrate.ts` รันก่อน `next build` เฉพาะ Vercel production (หรือ `npm run db:migrate`) ใช้ `SUPABASE_DATABASE_URL` ที่มีอยู่แล้ว รันไฟล์ใหม่ใน `supabase/migrations` ทีละไฟล์ในทรานแซกชัน บันทึกใน `prism.schema_files` ไฟล์ไหนพัง build หยุดและเวอร์ชันเดิมยังออนไลน์ ไฟล์จนถึง `20261210000200_prism_boost_voice_panel.sql` ถือว่ารันแล้ว (baseline) ห้ามใช้ CONCURRENTLY

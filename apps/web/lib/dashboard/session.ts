@@ -6,7 +6,8 @@ import { nowSeconds, oauthReturnPath } from '../discord/oauth'
 import { DASHBOARD_PATH, isSnowflake, type DiscordOAuthConfig } from './config'
 
 export { nowSeconds, OAUTH_TTL } from '../discord/oauth'
-export const SESSION_TTL = 8 * 60 * 60
+// As long as Discord's access token (7 days), so phones stay signed in; signing out clears it at once.
+export const SESSION_TTL = 7 * 24 * 60 * 60
 
 // viewer: the Discord name and avatar read at sign-in, so the site nav can show them without asking Discord again.
 export type SessionViewer = { name: string; avatarUrl: string | null }

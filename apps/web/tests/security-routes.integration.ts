@@ -101,7 +101,7 @@ test('OAuth exchanges the authorization code with the matching verifier and sets
   assert.equal(response.headers.get('location'), origin + '/dashboard')
   const session = response.cookies.get(cookieName(auth, 'session'))
   assert.ok(session?.httpOnly && session.secure && session.sameSite === 'lax')
-  assert.equal(session.maxAge, 8 * 60 * 60)
+  assert.equal(session.maxAge, 100000, 'as long as the Discord token, up to 7 days')
   const signedIn = readSession(auth, session.value)
   assert.deepEqual(signedIn?.viewer, { name: 'fixture', avatarUrl: null })
   assert.ok(signedIn)
