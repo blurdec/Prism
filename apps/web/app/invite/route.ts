@@ -8,6 +8,7 @@ import { oauthLocale, OAUTH_TTL } from '@/lib/discord/oauth'
 import { localizePath } from '@/lib/i18n'
 import { popupResult } from '@/lib/discord/popup-result'
 import { isSnowflake } from '@/types/discord'
+import { readSource, sourceCookie } from '@/lib/growth/sources'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -38,6 +39,9 @@ export function GET(request: NextRequest) {
   response.cookies.set(inviteStateCookie(origin), createInviteAttempt({ state, verifier, guildId: requestedGuild ?? undefined, locale, popup }), {
     httpOnly: true, secure: origin.startsWith('https://'), sameSite: 'lax', path: '/', maxAge: OAUTH_TTL,
   })
+  // Where this invite came from (?ref=topgg, ?ref=tiktok, ...), counted once per server after the invite completes.
+  const ref = readSource(request.nextUrl.searchParams.get('ref')) ?? readSource(request.cookies.get(sourceCookie)?.value) ?? 'direct'
+  response.cookies.set(sourceCookie, ref, { httpOnly: true, secure: origin.startsWith('https://'), sameSite: 'lax', path: '/', maxAge: OAUTH_TTL })
   const config = inviteCookieConfig(origin)
   if (config) setCookie(response, config, 'invite-result', '', 0)
   return response

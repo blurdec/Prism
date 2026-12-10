@@ -23,3 +23,15 @@ test('the invite asks for everyday feature permissions, including events and pol
   }
   assert.equal(bits & (permissionBits.ADMINISTRATOR | permissionBits.BAN_MEMBERS | permissionBits.MANAGE_GUILD), 0n, 'no moderation powers by default')
 })
+
+test('invite sources, top.gg votes and the verification stage are read strictly', async () => {
+  const { readSource, readTopggVote, verificationStage, voteBonus } = await import('../lib/growth/sources')
+  assert.equal(readSource(' TopGG '), 'topgg')
+  assert.equal(readSource('<script>'), null)
+  assert.equal(readSource('a'.repeat(33)), null)
+  assert.deepEqual(readTopggVote({ bot: '1', user: '1000000000000000002', type: 'upvote', isWeekend: true }, '1'), { userId: '1000000000000000002', weekend: true, test: false })
+  assert.equal(readTopggVote({ bot: '2', user: '1000000000000000002', type: 'upvote' }, '1'), null, 'another bot’s vote')
+  assert.equal(readTopggVote({ user: 'x', type: 'upvote' }, undefined), null)
+  assert.equal(voteBonus(100), 150)
+  assert.deepEqual([10, 65, 80, 120].map(verificationStage), ['early', 'soon', 'apply', 'cap'])
+})

@@ -3,6 +3,9 @@ import { exchangeDiscordCode, readDiscordIdentity } from '@/lib/dashboard/discor
 import { nowSeconds, OAUTH_TTL, privateRedirect, seal, SESSION_TTL, setCookie } from '@/lib/dashboard/session'
 import { inviteOrigin, inviteStateCookie, INVITE_CALLBACK_PATH, parseInviteAttempt, readInviteCallback } from '@/lib/discord/invite'
 import { inviteCookieConfig } from '@/lib/discord/invite-result'
+import { dashboardConfig } from '@/lib/dashboard/config'
+import { recordInstall } from '@/lib/growth/server'
+import { readSource, sourceCookie } from '@/lib/growth/sources'
 import { localizePath } from '@/lib/i18n'
 import { popupResult } from '@/lib/discord/popup-result'
 import { isSnowflake } from '@/types/discord'
@@ -47,7 +50,11 @@ export async function GET(request: NextRequest) {
 
     const config = inviteCookieConfig(origin)
     if (!config) return makeResponse('unverified', guildId)
+    const source = readSource(request.cookies.get(sourceCookie)?.value)
+    const dashboard = dashboardConfig()
+    if (source && dashboard) await recordInstall(dashboard, guildId, source, viewer.id).catch(() => {})
     const response = makeResponse('verified', guildId)
+    response.cookies.set(sourceCookie, '', { path: '/', maxAge: 0 })
     const sessionAge = Math.min(expiresIn, SESSION_TTL)
     setCookie(response, config, 'session', seal(config, 'session', { accessToken, expiresAt: nowSeconds() + sessionAge, viewer: { name: viewer.name, avatarUrl: viewer.avatarUrl } }), sessionAge)
     setCookie(response, config, 'invite-result', seal(config, 'invite-result', { guildId, expiresAt: nowSeconds() + OAUTH_TTL }), OAUTH_TTL)

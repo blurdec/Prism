@@ -6,6 +6,8 @@ import { permissionBits as p } from '@/lib/discord/permissions'
 import { nonceFor, readBotContext } from '@/lib/safety/engine'
 import { isSnowflake } from '@/types/discord'
 import * as db from './database'
+import { votedRecently } from '../growth/server'
+import { voteBonus } from '../growth/sources'
 import type { InteractionContext, Runtime } from './runtime'
 import { isRecord, type CommunitySettings } from './settings'
 import * as tdb from './tools-db'
@@ -76,9 +78,15 @@ async function shardsCommand(rt: Runtime, ctx: InteractionContext, input: Input,
     }
     case 'daily': {
       const day = bangkokDay()
-      const result = await apply({ type: 'daily', amount: shards.dailyAmount, key: `daily:${ctx.member.userId}:${day}`, guard: { kind: 'daily', day } })
+      const voted = process.env.TOPGG_WEBHOOK_SECRET ? await votedRecently(rt.config, ctx.member.userId).catch(() => false) : false
+      const amount = voted ? voteBonus(shards.dailyAmount) : shards.dailyAmount
+      const result = await apply({ type: 'daily', amount, key: `daily:${ctx.member.userId}:${day}`, guard: { kind: 'daily', day } })
       if (!result) return 'Prism could not reach the Shards database. Try again shortly.'
-      if (result.status === 'ok') return `You collected **${shardText(result.amount)}**. Balance: ${shardText(result.balance)}.`
+      if (result.status === 'ok') {
+        const extra = voted ? ' (+50% for voting for Prism on top.gg)'
+          : process.env.TOPGG_WEBHOOK_SECRET ? `\nVote for Prism on top.gg to get 50% more next time: <https://top.gg/bot/${rt.botId}/vote>` : ''
+        return `You collected **${shardText(result.amount)}**${voted ? extra : ''}. Balance: ${shardText(result.balance)}.${voted ? '' : extra}`
+      }
       if (result.status === 'cooldown') return `You already collected today’s Shards. Come back ${later(result.availableAt)}.`
       return `You already collected today’s Shards. Balance: ${shardText(result.balance)}.`
     }
