@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { commandAccessLimit, communityLimits, commandNamePattern, reservedCommandNames, triggerMatches, type Autoresponder, type CustomCommand } from '@/lib/community/settings'
 import { moveItem, simulateAutoresponders } from '@/lib/community/automation-flow'
-import { Checklist, LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData, type PickerChannel, type PickerRole, type Result, EmptyState } from './form-kit'
+import { Checklist, LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData, type PickerChannel, type PickerRole, type Result, EmptyState, ColorField } from './form-kit'
 
 export type AutomationView = 'custom-commands' | 'autoresponders'
 type Pair = { you: boolean; prism: boolean }
@@ -88,9 +88,7 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
         <TextField label="Picture URL (optional)" example="https://example.com/payment-qr.png" value={command.image ?? ''} max={500} required={false}
           hint="Shows the reply as an embed with this picture, for example a payment QR code. Use an https link."
           onChange={image => { const { image: _image, color, ...rest } = command; void _image; editCommand(index, image ? { ...rest, image, color: color ?? '#f9a8d4' } : rest, true) }} />
-        {command.image && <label className="flex items-center gap-3 text-sm">Embed colour
-          <input type="color" value={command.color ?? '#f9a8d4'} onChange={event => editCommand(index, { color: event.target.value })} />
-        </label>}
+        {command.image && <ColorField label="Embed colour" value={command.color ?? '#f9a8d4'} onChange={color => editCommand(index, { color })} />}
         <Toggle label="Only the member who used it sees the reply" checked={command.private} onChange={value => editCommand(index, { private: value })} />
         <SelectField label="Also give a role (optional)" value={command.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editCommand(index, { roleId })} />
         <details className="space-y-3 rounded-lg border border-white/10 p-3">
@@ -158,9 +156,7 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
       </label>
       {rule.replyStyle === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
         <TextField label="Embed title (optional)" example="How to join" value={rule.embedTitle} max={communityLimits.embedTitle} required={false} onChange={embedTitle => editRule(index, { embedTitle })} />
-        <label className="flex min-h-11 items-center gap-3 text-sm">Accent color
-          <input type="color" value={rule.embedColor} onChange={event => editRule(index, { embedColor: event.target.value })} />
-        </label>
+        <ColorField label="Accent color" value={rule.embedColor} onChange={embedColor => editRule(index, { embedColor })} />
         <p className="muted text-xs">The reply above becomes the embed text. With no reply, Prism only gives the role.</p>
       </div>}
       <SelectField label="Give a role (optional)" value={rule.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editRule(index, { roleId })} />

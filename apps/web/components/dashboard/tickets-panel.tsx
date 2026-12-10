@@ -6,8 +6,7 @@ import { communityLimits } from '@/lib/community/settings'
 import type { Transcript } from '@/lib/community/tickets'
 import {
   LoadState, Notice, NumberField, SelectField, TextField, Toggle, channelLabel, dateFormat, errorText, roleOptions, send, useDashboardData,
-  type PickerChannel, type PickerRole, type Result,
-} from './form-kit'
+  type PickerChannel, type PickerRole, type Result, ColorField } from './form-kit'
 
 type Ticket = { id: string; ownerId: string; channelId: string | null; status: 'open' | 'claimed' | 'closed'; claimedBy: string | null; closedBy: string | null; createdAt: string; closedAt: string | null; transcript: boolean }
 type Loaded = {
@@ -131,9 +130,7 @@ export function TicketsPanel({ guildId, view, initialStatus }: {
       <TextField label="Button label" example="Open a ticket" value={settings.buttonLabel} max={communityLimits.buttonLabel} onChange={buttonLabel => update({ buttonLabel })} />
       <fieldset className="grid gap-3 rounded-lg border border-white/10 p-3">
         <legend className="px-1 text-sm font-semibold">Panel decoration</legend>
-        <label className="flex items-center gap-3 text-sm">Accent colour
-          <input type="color" value={settings.panelColor} onChange={event => update({ panelColor: event.target.value })} />
-        </label>
+        <ColorField label="Accent colour" value={settings.panelColor} onChange={panelColor => update({ panelColor })} />
         <TextField label="Banner image URL (optional)" example="https://example.com/ticket-banner.png" value={settings.panelImage} max={500} required={false} onChange={panelImage => update({ panelImage })} />
         <TextField label="Small picture URL (optional)" example="https://example.com/sticker.png" value={settings.panelThumbnail} max={500} required={false} onChange={panelThumbnail => update({ panelThumbnail })} />
         <TextField label="Button emoji (optional)" example="🎫 or <:ticket:123456789012345678>" value={settings.buttonEmoji} max={64} required={false} onChange={buttonEmoji => update({ buttonEmoji })} />

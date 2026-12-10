@@ -50,7 +50,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
   ] },
   { title: 'Live & announcements', features: [
     { title: 'Live alerts', description: 'Track Twitch, YouTube and TikTok accounts in one place, with custom messages, destinations and delivery status. YouTube accounts can also announce new uploads (not streams or premieres). Send test posts the saved alert once, labelled [TEST], without a live event.', state: 'setup', view: 'notifications' },
-    { title: 'Announcement embeds', description: 'Compose and preview a message, reuse server templates, or import and export supported Discord JSON.', state: 'setup', view: 'embeds' },
+    { title: 'Announcements', description: 'Write a sale, restock or news post, reuse server templates, or import and export supported Discord JSON.', state: 'setup', view: 'embeds' },
     { title: 'Shop status', description: 'Rename a channel on a weekly schedule with the shared 10-minute cooldown. Requires the Member Worker.', state: 'setup', view: 'shop-status' },
     { title: 'Scheduled messages & reminders', description: 'Post a message once, daily or weekly, and let members set reminders with /remind. Prism sends what is due every few minutes.', state: 'setup', view: 'scheduled' },
   ] },

@@ -413,6 +413,18 @@ export async function setChamberLocked(config: DashboardConfig, guildId: string,
   await sql`update prism_community.chambers set locked = ${locked} where guild_id = ${guildId} and id = ${id}::bigint`.signal(timeout())
 }
 
+/** Moves a Chamber to a new owner. False when the new owner already has a Chamber. */
+export async function transferChamber(config: DashboardConfig, guildId: string, id: string, ownerId: string) {
+  const sql = database(config)
+  const rows = await sql`
+    update prism_community.chambers set owner_id = ${ownerId}
+    where guild_id = ${guildId} and id = ${id}::bigint
+      and not exists (select 1 from prism_community.chambers where guild_id = ${guildId} and owner_id = ${ownerId})
+    returning id
+  `.signal(timeout())
+  return rows.length === 1
+}
+
 export async function listChambers(config: DashboardConfig, guildId: string) {
   const sql = database(config)
   return sql<ChamberRow[]>`

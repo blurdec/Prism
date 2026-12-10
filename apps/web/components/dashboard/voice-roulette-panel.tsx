@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { defaultVoiceRoulettePanel, type VoiceRoulettePanel } from '@/lib/discord/voice-roulette'
-import { LoadState, Notice, SelectField, TextField, errorText, send, useDashboardData, type Result } from './form-kit'
+import { LoadState, Notice, SelectField, TextField, errorText, send, useDashboardData, type Result, ColorField } from './form-kit'
 
 const endpoint = '/api/dashboard/voice-roulette'
 type Loaded = { channels: { id: string; name: string }[] }
@@ -39,9 +39,7 @@ export function VoiceRoulettePanelEditor({ guildId }: { guildId: string }) {
         options={data.channels.map(channel => ({ id: channel.id, label: '#' + channel.name }))} />
       <TextField label="Title" example="ระบบกดสุ่มลงห้องเสียง" value={panel.title} max={100} required={false} onChange={title => update({ title })} />
       <TextField label="Message" value={panel.message} max={1000} multiline rows={6} onChange={message => update({ message })} />
-      <label className="flex items-center gap-3 text-sm">Accent colour
-        <input type="color" value={panel.color} onChange={event => update({ color: event.target.value })} />
-      </label>
+      <ColorField label="Accent colour" value={panel.color} onChange={color => update({ color })} />
       <TextField label="Banner image URL (optional)" example="https://example.com/banner.png" value={panel.image} max={500} required={false} onChange={image => update({ image })} />
       <button type="submit" className="button button-primary min-h-11 w-fit" disabled={!channelId}>{busy ? 'Posting…' : 'Post panel'}</button>
     </fieldset>

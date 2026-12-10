@@ -63,7 +63,7 @@ const guildSections = [
   { hash: 'music', title: { th: 'เพลง', en: 'Music' }, keywords: 'music player คิว', icon: Headphones },
   { hash: 'economy', title: { th: 'เครดิต การ์ด และเลเวล', en: 'Credits, cards & leveling' }, keywords: 'economy cards leveling xp', icon: Coins },
   { hash: 'tickets', title: { th: 'Ticket และบันทึกเหตุการณ์', en: 'Tickets & logs' }, keywords: 'transcript logs ซัพพอร์ต', icon: Ticket },
-  { hash: 'embeds', title: { th: 'ตัวแก้ Embed', en: 'Embed editor' }, keywords: 'announcements discord ประกาศ ข้อความ embed', icon: MessageSquareText },
+  { hash: 'embeds', title: { th: 'ประกาศ', en: 'Announcements' }, keywords: 'announcements discord ประกาศ ข้อความ embed', icon: MessageSquareText },
   { hash: 'notifications', title: { th: 'แจ้งเตือนไลฟ์และ Embed', en: 'Live alerts & embeds' }, keywords: 'twitch youtube tiktok embeds notifications ไลฟ์', icon: BellRing },
   { hash: 'welcome', title: { th: 'ข้อความต้อนรับ', en: 'Welcome messages' }, keywords: 'join new members greetings', icon: UserPlus },
   { hash: 'goodbye', title: { th: 'ข้อความเมื่อสมาชิกออก', en: 'Goodbye messages' }, keywords: 'leave farewell members', icon: MessageSquareText },

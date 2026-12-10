@@ -272,3 +272,32 @@ export function Stats({ items }: { items: [string, string | number][] }) {
     </div>)}
   </dl>
 }
+
+const swatches = [
+  ['#a5a1ff', 'Prism'], ['#67e8f9', 'Cyan'], ['#60a5fa', 'Blue'], ['#34d399', 'Green'], ['#facc15', 'Yellow'],
+  ['#fb923c', 'Orange'], ['#f87171', 'Red'], ['#f9a8d4', 'Pink'], ['#c084fc', 'Purple'], ['#f4f4f5', 'White'], ['#18181b', 'Black'],
+] as const
+
+/** Colour choice: one-click swatches, the system picker, and a hex box. */
+export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const id = useId()
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  const current = value.toLowerCase()
+  return <fieldset className="grid gap-2 text-sm">
+    <legend className="mb-1">{label}</legend>
+    <div className="flex flex-wrap items-center gap-2">
+      {swatches.map(([hex, name]) => <button key={hex} type="button" title={name} aria-label={name} aria-pressed={current === hex}
+        onClick={() => onChange(hex)}
+        className={'size-7 rounded-full border border-white/20 outline-offset-2 focus-visible:outline-2 focus-visible:outline-indigo-300 ' + (current === hex ? 'ring-2 ring-white ring-offset-2 ring-offset-zinc-950' : '')}
+        style={{ background: hex }} />)}
+      <label className="relative grid size-7 cursor-pointer place-items-center rounded-full border border-dashed border-white/40 text-xs" title="Custom">
+        <span aria-hidden>+</span>
+        <input aria-label={label + ' (custom)'} type="color" value={value} onChange={event => onChange(event.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+      </label>
+      <input id={id} aria-label={label + ' (hex)'} className="field w-28 font-mono" value={draft} maxLength={7}
+        onChange={event => { const next = event.target.value.trim(); setDraft(next); if (/^#[0-9a-f]{6}$/i.test(next)) onChange(next.toLowerCase()) }}
+        onBlur={() => setDraft(value)} />
+    </div>
+  </fieldset>
+}

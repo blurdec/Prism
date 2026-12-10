@@ -5,7 +5,7 @@ import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
 import { handleCommand, handleGiveawayButton, handleTicketButton, handleTicketCommand, handleTicketRating, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { isTicketRating } from '@/lib/community/tickets'
-import { blackjackButton, deferredToolCommands, handleToolCommand, handleTradeButton, startBlackjack } from '@/lib/community/tools-runtime'
+import { blackjackButton, chamberPanelAction, deferredToolCommands, handleToolCommand, handleTradeButton, startBlackjack } from '@/lib/community/tools-runtime'
 import { blackjackPrefix } from '@/lib/community/blackjack'
 import { commandInput } from '@/lib/community/tools'
 import { readCommunitySettings } from '@/lib/community/database'
@@ -18,6 +18,7 @@ import { handleMusicSetup } from '@/lib/discord/music-setup'
 import { isRecord } from '@/lib/notifications/template'
 import { handleMusic } from '@/lib/music/queue-server'
 import { parseVoiceRouletteButton, voiceRoulettePrefix } from '@/lib/discord/voice-roulette'
+import { parseChamberAction } from '@/lib/community/chamber-panel'
 import { parseFocusCommand, spectrumTarget } from '@/lib/community/activity-commands'
 import { focusStatsEmbed, goalEmbed, spectrumEmbed, statsEmbed } from '@/lib/community/activity'
 import { readFocusStats, readMemberStats, readSpectrumTotals } from '@/lib/community/activity-server'
@@ -69,6 +70,13 @@ export async function POST(request: Request) {
         if (!context) return 'This button works only inside a server.'
         if (customId === musicRequestId) {
           return handleMusic(community.config, payload, context.guildId, context.member.userId, context.member.bot ? null : parseMusicRequestModal(payload.data))
+        }
+        const chamberAction = parseChamberAction(customId)
+        if (chamberAction) {
+          if (context.member.bot) return 'Bots cannot use this panel.'
+          const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
+          if (!settings) return 'Prism could not load this server’s settings. Try again shortly.'
+          return chamberPanelAction(community, context, chamberAction, payload.data, settings)
         }
         // Random voice room panel: works whether or not the music module is on, but needs the Music Worker.
         if (customId.startsWith(voiceRoulettePrefix)) {

@@ -1,8 +1,9 @@
 'use client'
 
-import { SampleBadge } from './form-kit'
+import { ColorField, SampleBadge } from './form-kit'
+import { useLocale } from '@/components/i18n/locale-provider'
 import Image from 'next/image'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { defaultGreeting, greetingFromEmbed, greetingPayload, templateOptions, type DeliveryOutcome, type Greeting, type GreetingDelivery, type GreetingKind } from '@/lib/greetings/template'
 import type { EmbedPreset } from '@/lib/embeds/presets'
 import { retryGet } from '@/lib/dashboard/retry-get'
@@ -10,13 +11,23 @@ import { retryGet } from '@/lib/dashboard/retry-get'
 type Channel = { id: string; name: string; canEmbed: boolean }
 type State = 'loading' | 'ready' | 'saving' | 'error'
 
-const outcomeText: Record<DeliveryOutcome, string> = {
-  sent: 'Sent',
-  'dm-closed': 'Skipped: the member doesn’t accept DMs from this server',
-  'missing-access': 'Not sent: Prism can’t view or post in the channel. Check its channel permissions',
-  'channel-missing': 'Not sent: the channel no longer exists. Choose another channel',
-  'rate-limited': 'Not sent: Discord rate limit. Prism retries once',
-  failed: 'Not sent: Discord returned an error',
+const outcomeText: Record<DeliveryOutcome, [string, string]> = {
+  sent: ['ส่งแล้ว', 'Sent'],
+  'dm-closed': ['ข้าม: สมาชิกปิดรับ DM จากเซิร์ฟเวอร์นี้', 'Skipped: the member doesn’t accept DMs from this server'],
+  'missing-access': ['ไม่ได้ส่ง: Prism มองไม่เห็นหรือโพสต์ในห้องไม่ได้ ตรวจสิทธิ์ของห้อง', 'Not sent: Prism can’t view or post in the channel. Check its channel permissions'],
+  'channel-missing': ['ไม่ได้ส่ง: ห้องถูกลบไปแล้ว เลือกห้องใหม่', 'Not sent: the channel no longer exists. Choose another channel'],
+  'rate-limited': ['ไม่ได้ส่ง: Discord จำกัดความถี่ Prism จะลองใหม่ 1 ครั้ง', 'Not sent: Discord rate limit. Prism retries once'],
+  failed: ['ไม่ได้ส่ง: Discord ตอบกลับว่าผิดพลาด', 'Not sent: Discord returned an error'],
+}
+
+function Step({ number, title, hint, children }: { number: number; title: string; hint?: string; children: ReactNode }) {
+  return <section className="min-w-0 space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+    <header className="flex items-start gap-3">
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-indigo-400/20 text-xs font-semibold text-indigo-100">{number}</span>
+      <div><h4 className="font-semibold leading-6">{title}</h4>{hint && <p className="muted text-xs">{hint}</p>}</div>
+    </header>
+    <div className="space-y-3">{children}</div>
+  </section>
 }
 
 async function responseJson(response: Response) {
@@ -38,6 +49,8 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
   const [delivery, setDelivery] = useState<GreetingDelivery | null>(null)
   const [presets, setPresets] = useState<EmbedPreset[]>([])
   const [imported, setImported] = useState('')
+  const th = useLocale() === 'th'
+  const t = (thai: string, english: string) => th ? thai : english
   const dm = kind === 'welcome-dm'
   const boost = kind === 'boost'
 
@@ -78,8 +91,8 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
     const result = greetingFromEmbed(rule, preset.template)
     update(result.rule)
     setImported(result.clipped
-      ? `Copied “${preset.name}”. Text over the greeting limits (title 120, message 1,000 characters) was cut.`
-      : `Copied “${preset.name}”. Edit it here; changes don’t affect the saved embed.`)
+      ? t(`คัดลอก “${preset.name}” แล้ว ข้อความที่ยาวเกิน (หัวข้อ 120, ข้อความ 1,000 ตัวอักษร) ถูกตัด`, `Copied “${preset.name}”. Text over the greeting limits (title 120, message 1,000 characters) was cut.`)
+      : t(`คัดลอก “${preset.name}” แล้ว แก้ที่นี่ได้เลย ประกาศเดิมไม่เปลี่ยน`, `Copied “${preset.name}”. Edit it here; changes don’t affect the saved announcement.`))
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -104,10 +117,10 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
     } finally { setState('ready') }
   }
 
-  if (state === 'loading') return <p className="muted text-sm" role="status">Loading message settings…</p>
+  if (state === 'loading') return <p className="muted text-sm" role="status">{t('กำลังโหลด…', 'Loading message settings…')}</p>
   if (state === 'error') return <div className="space-y-3">
     <p role="alert" className="text-sm text-rose-200">{error}</p>
-    <button className="button" onClick={() => { setState('loading'); setError(''); setRevision(value => value + 1) }}>Try again</button>
+    <button className="button" onClick={() => { setState('loading'); setError(''); setRevision(value => value + 1) }}>{t('ลองอีกครั้ง', 'Try again')}</button>
   </div>
 
   const sample = greetingPayload({ ...rule, ping: false }, {
@@ -116,84 +129,97 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
   }, 'preview', !dm && rule.card ? card : null)
   const embed = 'embeds' in sample ? sample.embeds[0] : undefined
   const choices = channels.filter(channel => rule.format === 'text' || channel.canEmbed)
+  const variables: [string, string][] = [
+    ['member', t('แท็กสมาชิก', 'Mention')], ['username', t('ชื่อสมาชิก', 'Name')], ['server', t('ชื่อเซิร์ฟ', 'Server')],
+    ['count', boost ? t('จำนวนบูสต์', 'Boosts') : t('จำนวนสมาชิก', 'Members')],
+    ...(kind === 'welcome' ? [['inviter', t('คนเชิญ', 'Inviter')], ['invites', t('ยอดเชิญ', 'Invites')]] as [string, string][] : []),
+  ]
   const showCard = !dm && rule.format === 'embed' && rule.card
   const banner = !showCard && embed?.image?.url.startsWith('https://') ? embed.image.url : undefined
 
   return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
     <form onSubmit={save} className="panel min-w-0 space-y-4">
       {delivery && <p role="status" className={'text-sm ' + (delivery.outcome === 'sent' ? 'text-emerald-200' : 'text-amber-100')}>
-        Last delivery: {outcomeText[delivery.outcome]} · <time dateTime={delivery.at}>{new Date(delivery.at).toLocaleString()}</time>
+        {t('ส่งล่าสุด', 'Last delivery')}: {outcomeText[delivery.outcome][th ? 0 : 1]} · <time dateTime={delivery.at}>{new Date(delivery.at).toLocaleString(th ? 'th-TH' : 'en')}</time>
       </p>}
-      {!relayConfigured && <p className="rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-sm text-amber-100">Settings can be saved. Automatic delivery starts when the member worker is connected.</p>}
+      {!relayConfigured && <p className="rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-sm text-amber-100">{t('บันทึกได้แล้ว แต่ข้อความจะส่งอัตโนมัติเมื่อ Member Worker เชื่อมต่อ', 'Settings can be saved. Automatic delivery starts when the member worker is connected.')}</p>}
       <fieldset disabled={state === 'saving'} className="min-w-0 space-y-4 disabled:opacity-60">
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.enabled} onChange={event => update({ enabled: event.target.checked })} /> Enable message</label>
-          {!dm && !boost && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.includeBots} onChange={event => update({ includeBots: event.target.checked })} /> Include bot accounts</label>}
-        </div>
-        {!dm && <label className="grid gap-1 text-sm">Destination channel
-          <select className="field w-full" value={rule.channelId} required={rule.enabled} onChange={event => update({ channelId: event.target.value })}>
-            <option value="">Choose a channel</option>
-            {rule.channelId && !choices.some(channel => channel.id === rule.channelId) && <option disabled value={rule.channelId}>Previously selected channel is unavailable</option>}
-            {choices.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
-          </select>
-        </label>}
-        <div>
-          <p className="mb-2 text-sm">Start from a template</p>
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
+          <span><span className="block font-semibold">{t('เปิดใช้ข้อความนี้', 'Enable this message')}</span>
+            <span className="muted text-xs">{t('ปิดไว้ก็ยังแก้และบันทึกได้', 'You can still edit and save while it’s off.')}</span></span>
+          <input type="checkbox" className="size-5" checked={rule.enabled} onChange={event => update({ enabled: event.target.checked })} />
+        </label>
+
+        <Step number={1} title={dm ? t('ส่งทาง DM', 'Sent by DM') : t('ส่งไปที่ไหน', 'Where to post')} hint={dm ? t('Prism ส่งข้อความนี้ทาง DM ให้สมาชิกใหม่ ส่งได้หรือไม่ขึ้นกับการตั้งค่า DM ของสมาชิก', 'Prism DMs this to new members. Delivery depends on their DM settings.') : undefined}>
+          {!dm && <label className="grid gap-1 text-sm">{t('ห้อง', 'Channel')}
+            <select className="field w-full" value={rule.channelId} required={rule.enabled} onChange={event => update({ channelId: event.target.value })}>
+              <option value="">{t('เลือกห้อง', 'Choose a channel')}</option>
+              {rule.channelId && !choices.some(channel => channel.id === rule.channelId) && <option disabled value={rule.channelId}>{t('ห้องที่เลือกไว้ใช้ไม่ได้แล้ว', 'Previously selected channel is unavailable')}</option>}
+              {choices.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+            </select>
+          </label>}
+          {!dm && !boost && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.includeBots} onChange={event => update({ includeBots: event.target.checked })} /> {t('รวมบัญชีบอทด้วย', 'Include bot accounts')}</label>}
+          {(kind === 'welcome' || boost) && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.ping} onChange={event => update({ ping: event.target.checked })} /> {t('แจ้งเตือนสมาชิกเมื่อข้อความมี {member}', 'Notify the member when the message includes {member}')}</label>}
+        </Step>
+
+        <Step number={2} title={t('เขียนข้อความ', 'Write the message')} hint={t('เลือกแบบสำเร็จรูปแล้วแก้ต่อ หรือเขียนเองก็ได้', 'Pick a template and edit it, or write your own.')}>
           <div className="flex flex-wrap gap-2">
             {templateOptions(kind).map(({ label, title, body }) => <button type="button" key={label} className="button" onClick={() => update({ title, body })}>{label}</button>)}
+            {presets.length > 0 && <select aria-label={t('คัดลอกจากประกาศที่บันทึกไว้', 'Copy from a saved announcement')} className="field" value="" onChange={event => importPreset(event.target.value)}>
+              <option value="">{t('คัดลอกจากประกาศ…', 'Copy from an announcement…')}</option>
+              {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+            </select>}
           </div>
-        </div>
-        {presets.length > 0 && <label className="grid gap-1 text-sm">Copy from a saved embed
-          <select className="field w-full" value="" onChange={event => importPreset(event.target.value)}>
-            <option value="">Choose a saved embed</option>
-            {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-          </select>
-          <span className="muted text-xs">Saved embeds come from the Embed editor. The title, text and color are copied into this message.</span>
-        </label>}
-        {imported && <p role="status" className="text-xs text-indigo-100">{imported}</p>}
-        <label className="grid gap-1 text-sm">Message format
-          <select className="field w-full" value={rule.format} onChange={event => update({ format: event.target.value === 'text' ? 'text' : 'embed' })}>
-            <option value="text">Plain text</option><option value="embed">Embed</option>
-          </select>
-        </label>
-        {rule.format === 'embed' && <label className="grid gap-1 text-sm">Embed title
-          <input className="field w-full" maxLength={120} value={rule.title} placeholder="e.g. Welcome to {server}!" onChange={event => update({ title: event.target.value })} />
-        </label>}
-        <label className="grid gap-1 text-sm">Message
-          <textarea className="field w-full" rows={4} required maxLength={1000} value={rule.body} placeholder="e.g. Welcome, {member}! You’re member #{count} in {server}." onChange={event => update({ body: event.target.value })} />
-        </label>
-        <div className="flex flex-wrap gap-2" aria-label="Message variables">
-          {['member', 'username', 'server', 'count', ...(kind === 'welcome' ? ['inviter', 'invites'] : [])].map(variable => <button type="button" key={variable}
-            className="rounded-lg border border-white/15 px-2 py-1 font-mono text-xs hover:border-indigo-300 disabled:opacity-50"
-            disabled={rule.body.length + variable.length + 3 > 1000}
-            onClick={() => update({ body: rule.body + (rule.body.endsWith(' ') || !rule.body ? '' : ' ') + '{' + variable + '}' })}>
-            {'{' + variable + '}'}
-          </button>)}
-        </div>
-        <p className="muted text-xs leading-relaxed">{'{member}'} mentions the member, {'{username}'} is their name without a mention, {'{server}'} is this server’s name and {'{count}'} is {boost ? 'the server’s boost count' : 'the member count'}.{kind === 'welcome' && <> {'{inviter}'} is who invited them and {'{invites}'} is that person’s invite count (turn on Invites to track them).</>}</p>
-        {(kind === 'welcome' || boost) && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.ping} onChange={event => update({ ping: event.target.checked })} /> Notify the new member when the message includes {'{member}'}</label>}
-        {rule.format === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
-          <label className="flex items-center gap-3 text-sm">Accent color
-            <input type="color" value={rule.color} onChange={event => update({ color: event.target.value })} />
+          {imported && <p role="status" className="text-xs text-indigo-100">{imported}</p>}
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/10 p-1 text-sm" role="radiogroup" aria-label={t('รูปแบบ', 'Format')}>
+            {(['embed', 'text'] as const).map(format => <button key={format} type="button" role="radio" aria-checked={rule.format === format}
+              className={'rounded-md px-3 py-2 ' + (rule.format === format ? 'bg-white/10 font-semibold' : 'muted hover:bg-white/5')}
+              onClick={() => update({ format })}>{format === 'embed' ? t('กล่องตกแต่ง (Embed)', 'Decorated box (embed)') : t('ข้อความธรรมดา', 'Plain text')}</button>)}
+          </div>
+          {rule.format === 'embed' && <label className="grid gap-1 text-sm">{t('หัวข้อ', 'Title')}
+            <input className="field w-full" maxLength={120} value={rule.title} placeholder={t('เช่น ยินดีต้อนรับสู่ {server}!', 'e.g. Welcome to {server}!')} onChange={event => update({ title: event.target.value })} />
+          </label>}
+          <label className="grid gap-1 text-sm">{t('ข้อความ', 'Message')}
+            <textarea className="field w-full" rows={5} required maxLength={1000} value={rule.body} placeholder={t('เช่น สวัสดี {member} คุณคือสมาชิกคนที่ {count}', 'e.g. Welcome, {member}! You’re member #{count} in {server}.')} onChange={event => update({ body: event.target.value })} />
+            <span className="muted text-right text-xs">{rule.body.length}/1000</span>
           </label>
-          <label className="grid gap-1 text-sm">Banner image URL
-            <input className="field w-full" type="url" placeholder="e.g. https://example.com/banner.png" maxLength={500} value={rule.banner} onChange={event => update({ banner: event.target.value })} />
+          <div className="space-y-2">
+            <p className="muted text-xs">{t('กดเพื่อแทรกข้อมูลอัตโนมัติ', 'Click to insert')}</p>
+            <div className="flex flex-wrap gap-2" aria-label={t('ตัวแปร', 'Message variables')}>
+              {variables.map(([variable, label]) => <button type="button" key={variable} title={'{' + variable + '}'}
+                className="rounded-lg border border-white/15 px-2 py-1 text-xs hover:border-indigo-300 disabled:opacity-50"
+                disabled={rule.body.length + variable.length + 3 > 1000}
+                onClick={() => update({ body: rule.body + (rule.body.endsWith(' ') || rule.body.endsWith('\n') || !rule.body ? '' : ' ') + '{' + variable + '}' })}>
+                {label} <span className="muted font-mono">{'{' + variable + '}'}</span>
+              </button>)}
+            </div>
+            {kind === 'welcome' && <p className="muted text-xs">{t('“คนเชิญ” ต้องเปิดหน้า คำเชิญ ก่อน', '“Inviter” needs Invites turned on.')}</p>}
+          </div>
+        </Step>
+
+        {rule.format === 'embed' && <Step number={3} title={t('ตกแต่ง', 'Look')} hint={t('สีแถบข้าง รูป และข้อความท้าย', 'Side colour, pictures and footer.')}>
+          <ColorField label={t('สีแถบข้าง', 'Accent colour')} value={rule.color} onChange={color => update({ color })} />
+          <label className="grid gap-1 text-sm">{t('รูปแบนเนอร์ (ลิงก์ https)', 'Banner image (https link)')}
+            <input className="field w-full" type="url" placeholder="https://example.com/banner.png" maxLength={500} value={rule.banner} onChange={event => update({ banner: event.target.value })} />
           </label>
-          <label className="grid gap-1 text-sm">Footer
-            <input className="field w-full" maxLength={120} value={rule.footer} placeholder="e.g. Enjoy your stay" onChange={event => update({ footer: event.target.value })} />
+          <label className="grid gap-1 text-sm">{t('ข้อความท้าย', 'Footer')}
+            <input className="field w-full" maxLength={120} value={rule.footer} placeholder={t('เช่น ขอให้สนุกนะ', 'e.g. Enjoy your stay')} onChange={event => update({ footer: event.target.value })} />
           </label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.avatar} onChange={event => update({ avatar: event.target.checked })} /> Show member avatar</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.avatar} onChange={event => update({ avatar: event.target.checked })} /> {t('แสดงรูปโปรไฟล์สมาชิก', 'Show member avatar')}</label>
           {!dm && !boost && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rule.card} onChange={event => update({ card: event.target.checked })} />
-            <span>Attach a member card image<span className="muted block text-xs">Shows the member’s avatar, name and member number. Replaces the banner image.</span></span></label>}
-        </div>}
-        <button className="button button-primary" type="submit">{state === 'saving' ? 'Saving…' : 'Save message'}</button>
+            <span>{t('แนบการ์ดรูปภาพสมาชิก', 'Attach a member card image')}<span className="muted block text-xs">{t('มีรูปโปรไฟล์ ชื่อ และลำดับสมาชิก ใช้แทนรูปแบนเนอร์', 'Shows the member’s avatar, name and member number. Replaces the banner image.')}</span></span></label>}
+        </Step>}
+
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-zinc-950/90 p-3 backdrop-blur">
+          <button className="button button-primary" type="submit">{state === 'saving' ? t('กำลังบันทึก…', 'Saving…') : t('บันทึก', 'Save message')}</button>
+          {error && <p role="alert" className="text-sm text-rose-200">{error}</p>}
+          {saved && <p role="status" className="text-sm text-emerald-200">{t('บันทึกแล้ว', 'Saved.')}</p>}
+        </div>
       </fieldset>
-      {error && <p role="alert" className="text-sm text-rose-200">{error}</p>}
-      {saved && <p role="status" className="text-sm text-emerald-200">Message settings saved.</p>}
     </form>
-    <section className="panel min-w-0 space-y-3">
-      <h3 className="flex flex-wrap items-center gap-2 font-semibold">Message preview <SampleBadge /></h3>
-      <p className="muted text-xs">Variables are filled with sample values. Nothing is posted until a member joins or leaves.</p>
+    <section className="panel min-w-0 space-y-3 xl:sticky xl:top-4">
+      <h3 className="flex flex-wrap items-center gap-2 font-semibold">{t('ตัวอย่าง', 'Message preview')} <SampleBadge label={t('ตัวอย่าง', 'Sample')} /></h3>
+      <p className="muted text-xs">{t('ใส่ค่าตัวอย่างแทนตัวแปร ยังไม่มีการโพสต์จริง', 'Variables are filled with sample values. Nothing is posted until a member joins or leaves.')}</p>
       <div className="rounded-lg bg-[#191925] p-3">
         <p className="text-sm font-semibold text-indigo-200">Prism</p>
         {embed ? <div className="mt-2 min-w-0 space-y-2 rounded border-l-4 bg-black/25 p-3" style={{ borderColor: rule.color }}>
@@ -201,13 +227,12 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
           {embed.title && <p className="wrap-anywhere font-semibold">{embed.title}</p>}
           <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-100">{embed.description}</p>
           {showCard && (card ? <Image src={card} width={1100} height={380} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded" alt="Member card preview" />
-            : <p className="muted rounded border border-white/10 p-3 text-xs">Card preview is unavailable.</p>)}
+            : <p className="muted rounded border border-white/10 p-3 text-xs">{t('ดูตัวอย่างการ์ดไม่ได้', 'Card preview is unavailable.')}</p>)}
           {banner && <Image src={banner} width={640} height={240} unoptimized referrerPolicy="no-referrer" className="h-auto w-full rounded" alt="" />}
           {embed.footer && <p className="wrap-anywhere text-xs text-zinc-400">{embed.footer.text}</p>}
         </div> : <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm">{sample.content}</p>}
       </div>
       {showCard && <p className="muted text-sm">The card preview uses your Discord name and avatar with a sample member number{cardColor && cardColor !== rule.color ? '. Save to see the new accent color on the card' : ''}.</p>}
-      {dm && <p className="muted text-sm">Delivery depends on the member’s Discord DM settings.</p>}
     </section>
   </div>
 }

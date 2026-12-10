@@ -11,6 +11,7 @@ import { isRecord, type CommunitySettings } from './settings'
 import * as tdb from './tools-db'
 import { blackjackButtons, blackjackDeck, blackjackText, parseBlackjackButton, playBlackjack, type BlackjackState } from './blackjack'
 import { drawCard } from '@/components/cards/catalog'
+import { changeOverwrites, chamberModalValue, chamberPanelPayload, selectedUser, type ChamberAction, type OverwriteChange } from './chamber-panel'
 import {
   cardPrices, cardsCopy, drawText, findCard, inventoryText, isPack, notEnoughText, parseTradeButton, tradeCopy, tradeInsufficientText,
   tradeOfferMessage, tradeOutcomeText, tradeSentText,
@@ -268,6 +269,92 @@ async function chamberCommand(rt: Runtime, ctx: InteractionContext, input: Input
   return 'Choose a /voice subcommand.'
 }
 
+// ---------- Chamber control panel ----------
+
+async function voiceChannelOf(rt: Runtime, guildId: string, userId: string) {
+  const state = await body(await send(rt, `/guilds/${guildId}/voice-states/${userId}`, 'GET'))
+  return isRecord(state) && isSnowflake(state.channel_id) ? state.channel_id : null
+}
+
+/** Buttons, menus and modals of the panel Prism posts inside each Chamber. The panel lives in the Chamber's own chat. */
+export async function chamberPanelAction(rt: Runtime, ctx: InteractionContext, action: ChamberAction, data: unknown, settings: CommunitySettings) {
+  if (!settings.chambers.enabled) return 'Chambers ถูกปิดอยู่ในเซิร์ฟเวอร์นี้'
+  const chamber = await tdb.readChamber(rt.config, ctx.guildId, { channelId: ctx.channelId }).catch(() => undefined)
+  if (chamber === undefined) return 'Prism ติดต่อฐานข้อมูลไม่ได้ ลองอีกครั้ง'
+  if (!chamber?.channelId) return 'แผงนี้ใช้ไม่ได้แล้ว ห้องนี้ไม่ใช่ห้อง Chamber ที่ยังเปิดอยู่'
+  const path = `/channels/${chamber.channelId}`
+  const userId = ctx.member.userId
+  const owner = chamber.ownerId === userId
+
+  if (action === 'claim') {
+    if (owner) return 'คุณเป็นเจ้าของห้องนี้อยู่แล้ว'
+    if (await voiceChannelOf(rt, ctx.guildId, userId) !== chamber.channelId) return 'เข้าห้องเสียงนี้ก่อนจึงจะรับเป็นเจ้าของได้'
+    if (await voiceChannelOf(rt, ctx.guildId, chamber.ownerId) === chamber.channelId) return 'เจ้าของยังอยู่ในห้อง รับเป็นเจ้าของได้เมื่อเจ้าของออกไปแล้ว'
+    return moveOwner(rt, ctx, chamber.id, chamber.ownerId, userId, path)
+  }
+  if (!owner) return `เฉพาะเจ้าของห้อง <@${chamber.ownerId}> ที่ใช้แผงนี้ได้`
+
+  if (action === 'rename-submit') {
+    const name = plainText(chamberModalValue(data), 40).replace(/[\r\n]/g, ' ')
+    if (!name) return 'ใส่ชื่อห้อง'
+    const allowed = await reserveChannelRename(chamber.channelId).catch(() => null)
+    if (allowed === null) return 'Prism ตรวจระยะเวลาเปลี่ยนชื่อไม่ได้ ลองอีกครั้ง'
+    if (!allowed) return 'เปลี่ยนชื่อห้องได้ 1 ครั้งทุก 10 นาที (ข้อจำกัดของ Discord)'
+    return await done(await send(rt, path, 'PATCH', { name }, 'Prism Chamber rename')) ? `เปลี่ยนชื่อห้องเป็น **${name}** แล้ว` : 'Discord ไม่ยอมรับชื่อนี้'
+  }
+  if (action === 'limit-submit') {
+    const value = chamberModalValue(data)
+    const members = /^\d{1,2}$/.test(value) ? Number(value) : -1
+    if (members < 0 || members > 99) return 'ใส่ตัวเลข 0 ถึง 99'
+    return await done(await send(rt, path, 'PATCH', { user_limit: members }, 'Prism Chamber limit'))
+      ? members ? `ห้องนี้รับได้ ${members} คนแล้ว` : 'ห้องนี้ไม่จำกัดจำนวนคนแล้ว' : 'Discord ไม่ยอมรับค่านี้'
+  }
+
+  const context = await readBotContext(rt, ctx.guildId).catch(() => null)
+  if (!context || (context.botBits & p.MANAGE_ROLES) === 0n) return 'Prism ต้องมีสิทธิ์ Manage Roles จึงจะเปลี่ยนสิทธิ์ของห้องได้'
+
+  if (action === 'transfer') {
+    const target = selectedUser(data)
+    if (!target || target === userId) return 'เลือกคนอื่นที่อยู่ในห้องนี้'
+    if (await voiceChannelOf(rt, ctx.guildId, target) !== chamber.channelId) return 'คนที่จะรับห้องต้องอยู่ในห้องเสียงนี้'
+    return moveOwner(rt, ctx, chamber.id, userId, target, path)
+  }
+
+  let change: OverwriteChange
+  if (action === 'kick') {
+    const target = selectedUser(data)
+    if (!target || target === userId || target === rt.botId) return 'เลือกคนที่จะเตะออก'
+    change = { kind: 'block', userId: target }
+  } else if (action === 'lock' || action === 'unlock' || action === 'hide' || action === 'show') {
+    change = { kind: action }
+  } else return 'ปุ่มนี้ใช้ไม่ได้แล้ว'
+
+  const channel = await body(await send(rt, path, 'GET'))
+  if (!isRecord(channel)) return 'Prism อ่านข้อมูลห้องไม่ได้ ลองอีกครั้ง'
+  const overwrites = changeOverwrites(channel.permission_overwrites, ctx.guildId, userId, rt.botId, change)
+  if (!await done(await send(rt, path, 'PATCH', { permission_overwrites: overwrites }, `Prism Chamber ${action}`))) return 'Discord ไม่ยอมรับการเปลี่ยนนี้'
+  if (action === 'lock' || action === 'unlock') await tdb.setChamberLocked(rt.config, ctx.guildId, chamber.id, action === 'lock').catch(() => {})
+  if (change.kind === 'block') {
+    const inside = await voiceChannelOf(rt, ctx.guildId, change.userId) === chamber.channelId
+    if (inside) await done(await send(rt, `/guilds/${ctx.guildId}/members/${change.userId}`, 'PATCH', { channel_id: null }, 'Prism Chamber kick'))
+    return `เตะ <@${change.userId}> ออกและบล็อกไม่ให้เข้าห้องนี้อีกแล้ว`
+  }
+  return { lock: '🔒 ล็อกห้องแล้ว คนใหม่เข้าไม่ได้', unlock: '🔓 ปลดล็อกแล้ว', hide: '🙈 ซ่อนห้องแล้ว คนอื่นมองไม่เห็น', show: '👁️ แสดงห้องแล้ว' }[change.kind]
+}
+
+async function moveOwner(rt: Runtime, ctx: InteractionContext, id: string, from: string, to: string, path: string) {
+  const moved = await tdb.transferChamber(rt.config, ctx.guildId, id, to).catch(() => null)
+  if (moved === null) return 'Prism ติดต่อฐานข้อมูลไม่ได้ ลองอีกครั้ง'
+  if (!moved) return `<@${to}> มีห้อง Chamber ของตัวเองอยู่แล้ว`
+  const channel = await body(await send(rt, path, 'GET'))
+  if (isRecord(channel)) {
+    await done(await send(rt, path, 'PATCH', {
+      permission_overwrites: changeOverwrites(channel.permission_overwrites, ctx.guildId, from, rt.botId, { kind: 'owner', from, to }),
+    }, 'Prism Chamber owner'))
+  }
+  return `👑 <@${to}> เป็นเจ้าของห้องนี้แล้ว`
+}
+
 async function remindCommand(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {
   if (!settings.reminders.enabled) return 'Reminders are turned off in this server.'
   if (input.sub === 'list') {
@@ -359,6 +446,7 @@ export async function handleVoiceEvent(rt: Runtime, guildId: string, guildName: 
   await tdb.attachChamber(rt.config, id, channel.id)
   result.created = channel.id
   result.moved = await move(channel.id)
+  if (result.moved) await done(await send(rt, `/channels/${channel.id}/messages`, 'POST', chamberPanelPayload(event.userId)))
   if (!result.moved) {
     // The member left the lobby before the channel was ready.
     await done(await send(rt, `/channels/${channel.id}`, 'DELETE', undefined, 'Prism Chamber owner left'))

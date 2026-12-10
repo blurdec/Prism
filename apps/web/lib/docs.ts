@@ -44,7 +44,7 @@ export const guides: [Guide, ...Guide[]] = [
     "sections": [
       {
         "title": "Pick a module",
-        "body": "Overview, Setup, Channels, Roles, Activity, Embed editor, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, Anti-spam, Welcome, Goodbye, Welcome DMs, and Prism Club each open independently. You can bookmark a module’s URL."
+        "body": "Overview, Setup, Channels, Roles, Activity, Announcements, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, Anti-spam, Welcome, Goodbye, Welcome DMs, and Prism Club each open independently. You can bookmark a module’s URL."
       },
       {
         "title": "Switch servers",
@@ -98,7 +98,7 @@ export const guides: [Guide, ...Guide[]] = [
     "sections": [
       {
         "title": "Create a draft",
-        "body": "In your server dashboard, open Embed editor. Select a channel Prism can write to and fill in the message details."
+        "body": "In your server dashboard, open Messages → Announcements. Select a channel Prism can write to and fill in the message details."
       },
       {
         "title": "Preview the message",
@@ -111,7 +111,7 @@ export const guides: [Guide, ...Guide[]] = [
     ],
     "links": [
       {
-        "label": "Open Embed editor",
+        "label": "Open Announcements",
         "href": "/dashboard?view=embeds"
       }
     ]
@@ -250,7 +250,7 @@ export const guides: [Guide, ...Guide[]] = [
     sections: [
       { title: 'ทิกเก็ตสั่งซื้อ', body: 'แดชบอร์ด → Ticket settings ตั้งหมวด ยศทีมงาน หัวข้อ ข้อความ และปุ่ม ในส่วน Panel decoration เลือกสี ใส่รูปแบนเนอร์ รูปเล็กข้างข้อความ และอีโมจิบนปุ่มได้ (อีโมจิของเซิร์ฟเวอร์ใส่แบบ <:name:id>) แล้วไปที่ Ticket panels เพื่อโพสต์หรืออัปเดตแผง' },
       { title: 'ขอบคุณคนบูสต์', body: 'แดชบอร์ด → Boost thank-you เลือกห้อง ข้อความ สี รูป และติ๊กแจ้งเตือนคนบูสต์ได้ ตัวแปร {count} คือจำนวนบูสต์ของเซิร์ฟเวอร์ ต้องใช้ Member Worker' },
-      { title: 'ประกาศขายของและรีสต็อก', body: 'แดชบอร์ด → Announcement embeds เขียนหัวข้อ ข้อความ ลิงก์ร้าน รูปสินค้า และสี แล้วโพสต์หรือตั้งเวลาโพสต์ได้ บันทึกเป็นแบบไว้ใช้ซ้ำได้' },
+      { title: 'ประกาศขายของและรีสต็อก', body: 'แดชบอร์ด → ข้อความ → ประกาศ เขียนหัวข้อ ข้อความ ลิงก์ร้าน รูปสินค้า และสี แล้วโพสต์หรือตั้งเวลาโพสต์ได้ บันทึกเป็นแบบไว้ใช้ซ้ำได้' },
       { title: 'คำสั่งแจ้งชำระเงิน', body: 'แดชบอร์ด → Rays · Custom commands สร้างคำสั่ง เช่น /howtopay ใส่ข้อความ และใส่ Picture URL เป็นรูป QR จ่ายเงิน Prism จะตอบเป็น embed พร้อมรูป' },
       { title: 'แจกของ จำนวนสมาชิก รับยศ ยืนยันตัวตน', body: 'Giveaways จับรางวัลแบบยุติธรรมและประกาศผู้ชนะ · Discord counters แสดงจำนวนสมาชิกในชื่อห้อง · Button roles โพสต์ปุ่มรับยศหรือเมนูเลือกยศ · Verification โพสต์ปุ่มยืนยันเพื่อรับยศเห็นห้อง' },
       { title: 'ข้อความปักหมุด สุ่มลงห้องเสียง ป้องกันดิส', body: 'Sticky messages ดึงข้อความไว้ล่างสุดของห้อง · Random voice panel โพสต์ปุ่มสุ่มลงห้องเสียง ห้องที่มีคน ห้องว่าง และออกห้อง (ต้องใช้ Music Worker และสิทธิ์ Move Members) · Anti-spam, Raid protection และ Server logs กันสแปมและบันทึกการเตะ แบน' },

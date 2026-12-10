@@ -120,7 +120,7 @@ const groups = [
   ] },
   { title: 'Live', items: [
     { id: 'notifications', label: 'Live alerts & embeds', icon: Radio },
-    { id: 'embeds', label: 'Announcement embeds', icon: MessageSquareText },
+    { id: 'embeds', label: 'Announcements', icon: MessageSquareText },
     { id: 'shop-status', label: 'Shop status', icon: Store },
   ] },
   { title: 'Tools', items: [
@@ -171,10 +171,7 @@ const pages: { title: string; items: { label: string; icon: typeof House; tabs: 
     { label: 'Server setup', icon: Wand2, tabs: ['server-setup'] },
     { label: 'Activity log', icon: History, tabs: ['activity'] },
     { label: 'Staff & managers', icon: UsersRound, tabs: ['staff'] },
-  ] },
-  { title: 'Customization', items: [
     { label: 'Bot profile', icon: ContactRound, tabs: ['bot-profile'] },
-    { label: 'Embed editor', icon: MessageSquareText, tabs: ['embeds'] },
   ] },
   { title: 'Moderation', items: [
     { label: 'Verification', icon: Fingerprint, tabs: ['verification'] },
@@ -201,6 +198,7 @@ const pages: { title: string; items: { label: string; icon: typeof House; tabs: 
   ] },
   { title: 'Messages', items: [
     { label: 'Welcome & goodbye', icon: UserPlus, tabs: ['welcome', 'goodbye', 'welcome-dm', 'boost'] },
+    { label: 'Announcements', icon: MessageSquareText, tabs: ['embeds'] },
     { label: 'Live alerts', icon: Radio, tabs: ['notifications'] },
     { label: 'Commands & replies', icon: Zap, tabs: ['custom-commands', 'autoresponders'] },
     { label: 'Message tools', icon: Clock, tabs: ['scheduled', 'sticky-messages', 'auto-reacts', 'auto-delete'] },
@@ -223,7 +221,7 @@ const tabLabels: Partial<Record<Section['id'], string>> = {
   honeypot: 'Honeypot', immunity: 'Protected roles', cases: 'Cases', 'member-actions': 'Member actions', welcome: 'Welcome',
   goodbye: 'Goodbye', 'welcome-dm': 'Welcome DM', boost: 'Boost', 'join-roles': 'Auto roles', 'button-roles': 'Button roles',
   'reaction-roles': 'Reaction roles', tickets: 'Settings', 'ticket-panels': 'Panels', 'ticket-history': 'History', 'ticket-insights': 'Analytics', 'custom-commands': 'Custom commands',
-  autoresponders: 'Autoresponders', embeds: 'Embed editor', 'shop-status': 'Shop status', scheduled: 'Scheduled',
+  autoresponders: 'Autoresponders', embeds: 'Announcements', 'shop-status': 'Shop status', scheduled: 'Scheduled',
   'sticky-messages': 'Sticky', 'auto-delete': 'Auto delete', starboard: 'Starboard', commands: 'Commands',
   'discord-faq': 'Discord FAQ', 'request-composer': 'Request composer', features: 'Feature library', 'bot-profile': 'Bot profile',
 }
@@ -276,10 +274,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   const viewLink = (id: string) => `${serverPath}?view=${id}`
   const closedTickets = active.id === 'ticket-history' && tab === 'closed'
   const embedSection = selectedGuild && data.viewer && (
-    <GuildSection primary id="embeds" title={t('ตัวแก้ Embed', 'Embed editor')} description={t('สร้างข้อความประกาศ บันทึกแบบร่าง และส่งผ่าน Prism ไปยังห้อง Discord ที่คุณเลือก', 'Compose an announcement, save a draft, and send it through Prism to a Discord channel you select.')}>
+    <GuildSection primary id="embeds" title={t('ประกาศ', 'Announcements')} description={t('เขียนประกาศ เช่น ของเข้าใหม่ ลดราคา หรือข่าวเซิร์ฟเวอร์ บันทึกเป็นแบบร่าง แล้วส่งไปห้องที่เลือก', 'Write an announcement such as a restock, a sale or server news, save it as a draft, and post it to a channel you choose.')}>
       {preview ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="muted max-w-md text-sm">{t('เข้าสู่ระบบด้วยบัญชี Discord ของคุณ แล้วเลือกเซิร์ฟเวอร์ที่คุณมีสิทธิ์จัดการเพื่อใช้ตัวแก้ Embed', 'Sign in with your Discord account and choose a server you can manage to use the Embed editor.')}</p>
+          <p className="muted max-w-md text-sm">{t('เข้าสู่ระบบด้วยบัญชี Discord ของคุณ แล้วเลือกเซิร์ฟเวอร์ที่คุณมีสิทธิ์จัดการเพื่อเขียนประกาศ', 'Sign in with your Discord account and choose a server you can manage to write announcements.')}</p>
           <a href={localizePath('/api/auth/discord', locale)} className="button button-primary"><LogIn size={16} aria-hidden="true" />{t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>
         </div>
       ) : <EmbedEditor key={selectedGuild.id} guildId={selectedGuild.id} />}

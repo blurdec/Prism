@@ -1,4 +1,5 @@
 import { createPublicKey, verify } from 'node:crypto'
+import { chamberModal, chamberPanelPrefix, parseChamberAction } from '@/lib/community/chamber-panel'
 import { isSnowflake, type Interaction, type InteractionTarget, type MessageBody } from '../../types/discord'
 import { type Locale } from '../i18n'
 import { suggestionPrefix, type suggestionModal } from '../community/suggestion-signing'
@@ -308,8 +309,22 @@ export async function handleInteraction(request: Request, options: Options): Pro
     return json({ type: 5, data: { flags: 64 } })
   }
 
+  // Chamber control panel: rename and limit open a text box first; everything else answers privately.
+  if ((interaction.type === 3 || interaction.type === 5) && interaction.customId.startsWith(chamberPanelPrefix)) {
+    const action = parseChamberAction(interaction.customId)
+    if (interaction.type === 3 && (action === 'rename' || action === 'limit')) return json({ type: 9, data: chamberModal(action) })
+    const component = options.community?.component
+    if (!component || !recordPayload || !action) return privateReply(copy.unsupported)
+    options.schedule(async () => {
+      const reply = await component(interaction.customId, recordPayload).catch(() => 'Prism could not finish that action. Try again shortly.')
+      const content = typeof reply === 'string' ? reply : reply.content
+      await options.edit(interaction, { content, allowed_mentions: { parse: [] } }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
+  }
+
   if (interaction.type === 3 && interaction.componentType === 2
-    && ['prism:ticket:', 'prism:giveaway:', 'prism:music:', 'prism:trade:'].some(prefix => interaction.customId.startsWith(prefix))) {
+    && ['prism:ticket:', 'prism:vroom:', 'prism:giveaway:', 'prism:music:', 'prism:trade:'].some(prefix => interaction.customId.startsWith(prefix))) {
     const component = options.community?.component
     if (!component || !recordPayload) return privateReply(copy.unsupported)
     options.schedule(async () => {

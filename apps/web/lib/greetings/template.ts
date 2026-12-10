@@ -154,7 +154,7 @@ export function parseDelivery(value: unknown): GreetingDelivery | null {
   return { at: value.at, outcome: value.outcome as DeliveryOutcome }
 }
 
-/** Copies a saved Embed editor preset into a greeting. Text longer than the greeting limits is cut. */
+/** Copies a saved announcement preset into a greeting. Text longer than the greeting limits is cut. */
 export function greetingFromEmbed(rule: Greeting, embed: { content: string; title: string; description: string; color: string }) {
   const body = (embed.description.trim() || embed.content.trim())
   const title = embed.title.trim()
