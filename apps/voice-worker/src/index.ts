@@ -13,6 +13,7 @@ import { MusicQueue, type Request as TrackRequest } from './queue.js'
 import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
 import { startShardReporter } from './shard-status.js'
+import { createSourceHealth } from './source-health.js'
 import { languageName, speechText, ttsUrl, type TtsLanguage } from './tts.js'
 import { countActivity, focusLine, type FocusPlan } from './activity.js'
 import { EmbedBuilder, type TextBasedChannel } from 'discord.js'
@@ -249,7 +250,16 @@ async function run() {
     const session = sessions.get(player.guild)
     return session?.player === player ? session : null
   }
+  const sourceHealth = createSourceHealth()
+  const sourceOfPayload = (payload: { track?: { info?: { sourceName?: unknown } } }) => payload.track?.info?.sourceName
+  lavalink.on('trackStart', (player, _track, payload) => {
+    if (!sessionFor(player)?.tts) sourceHealth.record(sourceOfPayload(payload as never), true)
+  })
+  lavalink.on('trackError', (player, _track, payload) => {
+    if (!sessionFor(player)?.tts) sourceHealth.record(sourceOfPayload(payload as never), false)
+  })
   lavalink.on('trackEnd', (player, _track, payload) => {
+    if (payload.reason === 'loadFailed' && !sessionFor(player)?.tts) sourceHealth.record(sourceOfPayload(payload as never), false)
     const session = sessionFor(player)
     if (session?.tts) {
       onSpeechFinished(player.guild, session, payload.track)
@@ -648,7 +658,10 @@ async function run() {
       if (!resumed) {
         await Promise.allSettled([...sessions.keys()].map(guildId => serialize(guildId, () => disconnect(guildId))))
       }
-      if (connection === nodeConnection) nodeVersionVerified = true
+      if (connection === nodeConnection) {
+        nodeVersionVerified = true
+        void sourceHealth.probe(lavalink.nodes.get(nodeOption.identifier))
+      }
     })().catch(() => log.error('The Lavalink node version could not be verified.'))
   })
   lavalink.on('nodeError', () => log.error('A Lavalink connection or request failed.'))
@@ -724,7 +737,11 @@ async function run() {
   client.on(Events.GuildCreate, guild => { if (!config.guildIds || config.guildIds.has(guild.id)) refreshSetupPanel(guild.id) })
   client.on(Events.Error, () => log.error('Discord Gateway connection error.'))
 
-  const stopShardReporter = startShardReporter(client, () => nodeVersionVerified ? 'ready' : 'connecting')
+  const probeTimer = setInterval(() => {
+    if (nodeVersionVerified) void sourceHealth.probe(lavalink.nodes.get(nodeOption.identifier))
+  }, 30 * 60_000)
+  probeTimer.unref()
+  const stopShardReporter = startShardReporter(client, () => ({ lavalink: nodeVersionVerified ? 'ready' : 'connecting', sources: sourceHealth.report() }))
 
   // /music: requests the website queued for this worker's servers.
   const queueSql = postgres(queueUrl, {
@@ -747,6 +764,7 @@ async function run() {
     if (shuttingDown) return
     shuttingDown = true
     stopShardReporter()
+    clearInterval(probeTimer)
     for (const timer of panelTimers.values()) clearTimeout(timer)
     panelTimers.clear()
     musicQueue.stop()
@@ -764,6 +782,7 @@ async function run() {
 
   await client.login(config.token).catch((error: unknown) => {
     stopShardReporter()
+    clearInterval(probeTimer)
     musicQueue.stop()
     void queueSql.end({ timeout: 5 }).catch(() => {})
     // The music room and /tts read messages, so the bot needs Message Content Intent in the Developer Portal.

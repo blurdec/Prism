@@ -203,3 +203,15 @@ test('partners, boost, TTS and live alerts say what is missing', () => {
   assert.match(missing.checks.find(check => check.state === 'fail')?.fix ?? '', /TWITCH_CLIENT_ID/)
   assert.equal(find(evaluateReadiness(input({ alerts: { counts: { twitch: 0, youtube: 0, tiktok: 0 }, keys: { twitch: false, youtube: false, tiktok: false } } })), 'live-alerts').status, 'off')
 })
+
+test('Music warns when YouTube fails on the Lavalink node and fails when no music site works', () => {
+  const ok = { search: 'ok' as const, plays: 2, failures: 0 }
+  const music = (sources: Platform['musicSources']) => find(evaluateReadiness(input({ musicEnabled: true, platform: { ...platform, musicSources: sources } }, mask('CONNECT', 'SPEAK'))), 'music')
+  assert.equal(music({ youtube: ok, soundcloud: ok }).status, 'ready')
+  const youtubeDown = music({ youtube: { search: 'failing', plays: 0, failures: 0 }, soundcloud: ok })
+  assert.equal(youtubeDown.checks.find(check => check.label === 'YouTube search and playback')?.state, 'warn')
+  const playbackDown = music({ youtube: { search: 'ok', plays: 1, failures: 5 }, soundcloud: ok })
+  assert.match(playbackDown.checks.find(check => check.label === 'YouTube search and playback')?.fix ?? '', /5 of the last 6/)
+  const allDown = music({ youtube: { search: 'failing', plays: 0, failures: 0 }, soundcloud: { search: 'failing', plays: 0, failures: 0 } })
+  assert.equal(allDown.status, 'needs-setup')
+})

@@ -27,3 +27,16 @@ test('accepts the Music Worker Lavalink state and rejects anything else', () => 
   assert.equal(parseShardSnapshot({ shardCount: 1, shards: [shard], music: { lavalink: 'up' } }), null)
   assert.equal(parseShardSnapshot({ shardCount: 1, shards: [shard], music: null }), null)
 })
+
+const musicOf = (value: unknown) => { const parsed = parseShardSnapshot(value); return parsed && 'music' in parsed ? parsed.music : undefined }
+
+test('keeps Music Worker source health when well formed and drops it otherwise', () => {
+  const shard = { id: 0, connected: true, latencyMs: 10, servers: 2 }
+  const youtube = { search: 'failing', plays: 1, failures: 4 }
+  const soundcloud = { search: 'ok', plays: 3, failures: 0 }
+  assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', sources: { youtube, soundcloud } } }),
+    { lavalink: 'ready', sources: { youtube, soundcloud } })
+  // Older workers and malformed sources still parse, without sources.
+  assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready' } }), { lavalink: 'ready' })
+  assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', sources: { youtube: { search: 'maybe' } } } }), { lavalink: 'ready' })
+})

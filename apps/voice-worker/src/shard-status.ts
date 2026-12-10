@@ -1,7 +1,8 @@
 import { Events, Status, type Client } from 'discord.js'
 import { log } from './log.js'
+import type { SourcesReport } from './source-health.js'
 
-export type MusicState = 'ready' | 'connecting'
+export type MusicState = { lavalink: 'ready' | 'connecting'; sources?: SourcesReport }
 
 /** `music` reports whether this worker's Lavalink node is verified, so the dashboard can show Music readiness. */
 export function startShardReporter(client: Client, music?: () => MusicState) {
@@ -45,7 +46,7 @@ export function startShardReporter(client: Client, music?: () => MusicState) {
       const response = await fetch(endpoint, {
         method: 'POST', redirect: 'error',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(music ? { shardCount, shards, music: { lavalink: music() } } : { shardCount, shards }),
+        body: JSON.stringify(music ? { shardCount, shards, music: music() } : { shardCount, shards }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]),
       })
       if (!response.ok) throw new Error('Shard snapshot rejected')

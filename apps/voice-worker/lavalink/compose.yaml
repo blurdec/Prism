@@ -5,7 +5,7 @@
 #   LAVALINK_PASSWORD=<same as LAVALINK_PASSWORD below, default "prism-local">
 services:
   lavalink:
-    image: ghcr.io/lavalink-devs/lavalink:4
+    image: ghcr.io/lavalink-devs/lavalink:4.2.2   # pinned: Discord voice encryption (DAVE) needs 4.2.2+; change only after testing a newer one
     container_name: prism-lavalink
     restart: unless-stopped
     environment:

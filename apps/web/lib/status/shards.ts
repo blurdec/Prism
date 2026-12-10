@@ -5,8 +5,18 @@ export type Shard = {
   servers: number
 }
 
-/** Reported only by the Music Worker: whether its Lavalink node is connected and verified. */
-export type MusicReport = { lavalink: 'ready' | 'connecting' }
+/** Reported only by the Music Worker: whether its Lavalink node is connected and verified, and whether
+ * each music site still searches and plays through it (plays and failures over the last hour). */
+export type SourceReport = { search: 'ok' | 'failing' | 'unknown'; plays: number; failures: number }
+export type MusicSources = { youtube: SourceReport; soundcloud: SourceReport }
+export type MusicReport = { lavalink: 'ready' | 'connecting'; sources?: MusicSources }
+
+function parseSource(value: unknown): SourceReport | null {
+  if (!value || typeof value !== 'object') return null
+  const { search, plays, failures } = value as Record<string, unknown>
+  if ((search !== 'ok' && search !== 'failing' && search !== 'unknown') || !integer(plays, 0, 1_000_000) || !integer(failures, 0, 1_000_000)) return null
+  return { search, plays, failures }
+}
 
 export type ShardReport =
   | { mode: 'unconfigured' | 'waiting' | 'unavailable' }
@@ -37,7 +47,11 @@ export function parseShardSnapshot(value: unknown) {
   if (!('music' in value) || value.music === undefined) return result
   const music = value.music
   if (!music || typeof music !== 'object' || !('lavalink' in music) || (music.lavalink !== 'ready' && music.lavalink !== 'connecting')) return null
-  return { ...result, music: { lavalink: music.lavalink } satisfies MusicReport }
+  // Older workers send no sources; a malformed sources object is dropped rather than rejecting the whole report.
+  const raw = 'sources' in music && music.sources && typeof music.sources === 'object' ? music.sources as Record<string, unknown> : null
+  const youtube = raw && parseSource(raw.youtube)
+  const soundcloud = raw && parseSource(raw.soundcloud)
+  return { ...result, music: { lavalink: music.lavalink, ...(youtube && soundcloud && { sources: { youtube, soundcloud } }) } satisfies MusicReport }
 }
 
 export function shardForServer(value: string, shardCount: number) {

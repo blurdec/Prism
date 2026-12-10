@@ -6,7 +6,7 @@ import type { Greeting } from '../greetings/template'
 import type { SafetySettings } from '../safety/settings'
 import { highestRole, memberGuildPermissions, roleAbove, roleList, type HierarchyRole } from './role-hierarchy'
 import type { MemberWorkerState } from './member-worker-health'
-import type { ShardReport } from '../status/shards'
+import type { MusicSources, ShardReport, SourceReport } from '../status/shards'
 
 // Wave 4: go-live readiness. One pure evaluation of every Wave 0–3 module against the server's real
 // Discord state (Prism's permissions, role order, channels) and the platform (Interactions endpoint,
@@ -35,6 +35,8 @@ export type Platform = {
   intents: IntentState
   memberWorker: MemberWorkerState
   musicWorker: MusicWorkerState
+  /** Music site health from the Music Worker; absent from older workers. */
+  musicSources?: MusicSources | null
   database: boolean
 }
 
@@ -301,8 +303,25 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
       : 'The Music Worker is connected to Discord but its Lavalink node is not ready.'
     return { label: 'Music Worker and Lavalink online', state: 'fail', fix: `${reason} Start the Music Worker with a Lavalink v4 host.` }
   }
+  const sourceCheck = (name: string, source: SourceReport | undefined, fallback: string): ReadinessCheck => {
+    const label = `${name} search and playback`
+    if (platform.musicWorker !== 'online' || !source) return { label, state: 'unknown', fix: 'Shown once the current Music Worker reports with Lavalink online.' }
+    if (source.search === 'unknown') return { label, state: 'unknown', fix: 'The Music Worker has not finished its first search test yet.' }
+    if (source.search === 'failing') return { label, state: 'warn', fix: `${name} searches fail on this Lavalink node. ${fallback}` }
+    if (source.failures >= 3 && source.failures > source.plays) return { label, state: 'warn', fix: `${source.failures} of the last ${source.failures + source.plays} ${name} songs failed to play this hour. ${fallback}` }
+    return { label, state: 'pass' }
+  }
+  const sources = platform.musicSources ?? undefined
+  const youtubeFix = 'Update youtube-plugin in lavalink/application.yml to the newest release, and consider a remote cipher server (see apps/voice-worker/README.md). Songs fall back to SoundCloud meanwhile.'
+  const bothDown = sources?.youtube.search === 'failing' && sources.soundcloud.search === 'failing'
   add('music', 'Music', 'music', input.musicEnabled, [
     musicWorker(),
+    // Only workers that report source health get these checks; an older worker keeps its earlier status.
+    ...(sources ? [
+      sourceCheck('YouTube', sources.youtube, youtubeFix),
+      bothDown ? { label: 'At least one music site works', state: 'fail' as const, fix: 'Neither YouTube nor SoundCloud searches work, so no song can be found. Check the Lavalink host can reach them.' }
+        : sourceCheck('SoundCloud', sources.soundcloud, 'Check the Lavalink host can reach soundcloud.com.'),
+    ] : []),
     guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to play audio'),
   ])
   // /tts and /focus speak through the same Music Worker and Lavalink.

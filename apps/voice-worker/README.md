@@ -81,6 +81,27 @@ plugins:
 Check with `curl -H "Authorization: <password>" http://<node>:2333/v4/info`: `sourceManagers` should list
 `youtube`, `spotify`, `applemusic` and `soundcloud`. Without the plugins, titles still play from SoundCloud.
 
+## When YouTube stops playing
+
+YouTube changes how its videos are served every few weeks, so YouTube songs can stop finding or playing while SoundCloud still works. The Music Worker tests a YouTube and a SoundCloud search every 30 minutes and counts failed songs over the last hour. Dashboard → Readiness → Music shows the result.
+
+When the YouTube check warns:
+
+1. Update the plugin. In `lavalink/application.yml` set `dev.lavalink.youtube:youtube-plugin:` to the newest release from https://github.com/lavalink-devs/youtube-source/releases, then restart Lavalink: `docker compose up -d --force-recreate lavalink`.
+2. If it still fails, run a remote cipher server ([yt-cipher](https://github.com/kikkia/yt-cipher)) on the same machine and add under `plugins: youtube:` in `lavalink/application.yml`:
+
+   ```yaml
+   remoteCipher:
+     url: "http://yt-cipher:8001"
+     password: "a long random password"
+   ```
+
+3. Keep running on a home connection if you can: YouTube blocks many datacenter (VPS) addresses.
+
+Don't log Lavalink in with your own Google account. The plugin's own guide warns the account can be terminated.
+
+The Lavalink image is pinned to `4.2.2` in `compose.yaml`. Discord requires voice encryption (DAVE) since March 2026, which needs Lavalink 4.2.2 or newer. Change the tag only after testing the newer version.
+
 ## Optional audio catalog
 
 Mount only audio that the server has permission to stream. Place your catalog under `apps/voice-worker/media` and set `PRISM_MUSIC_CATALOG=/media/catalog.json` to enable it.
