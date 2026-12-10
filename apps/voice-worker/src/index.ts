@@ -14,6 +14,8 @@ import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelM
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
 import { startShardReporter } from './shard-status.js'
 import { languageName, speechText, ttsUrl, type TtsLanguage } from './tts.js'
+import { countActivity, focusLine, type FocusPlan } from './activity.js'
+import { EmbedBuilder, type TextBasedChannel } from 'discord.js'
 
 type PlaybackCommand = Exclude<Command, { type: 'help' | 'ping' | 'list' | 'invalid' }>
 
@@ -24,8 +26,12 @@ type Session = {
   disconnectTimer: NodeJS.Timeout | null
   // Set while Prism reads the chat aloud (/tts join) instead of playing music; one voice connection does either.
   tts: Tts | null
+  // A focus timer (/focus start): Prism speaks each step through the TTS player and does not read the chat.
+  focus: Focus | null
 }
-type Tts = { textChannelId: string; lang: TtsLanguage; lines: string[]; speaking: string | null; lastSpeakerId: string | null }
+type Tts = { textChannelId: string; lang: TtsLanguage; lines: string[]; speaking: string | null; lastSpeakerId: string | null; readChat: boolean }
+type Focus = { plan: FocusPlan; textChannelId: string; locale: Locale; round: number; phase: 'focus' | 'break'; startedAt: number; endsAt: number
+  timer: NodeJS.Timeout | null; messageId: string | null; total: number }
 
 // Slash commands go to the website, which queues them here. Messages are read only in the music room from /setup
 // (a typed song name plays it) and, for TTS, in the channel that /tts join chose; this needs Message Content.
@@ -142,6 +148,7 @@ async function run() {
     if (!session || (expected && expected !== session)) return
     sessions.delete(guildId)
     if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
+    if (session.focus?.timer) clearTimeout(session.focus.timer)
     try {
       await session.player.destroy({ reason: 'manual' })
     } finally {
@@ -233,7 +240,7 @@ async function run() {
       return null
     }
 
-    const session: Session = { channelId: channel.id, player, queue: new MusicQueue(), disconnectTimer: null, tts: null }
+    const session: Session = { channelId: channel.id, player, queue: new MusicQueue(), disconnectTimer: null, tts: null, focus: null }
     sessions.set(guild.id, session)
     return session
   }
@@ -300,7 +307,7 @@ async function run() {
   function onTtsMessage(message: import('discord.js').Message<true>) {
     const session = sessions.get(message.guildId)
     const tts = session?.tts
-    if (!session || !tts || (message.channelId !== tts.textChannelId && message.channelId !== session.channelId)) return
+    if (!session || !tts?.readChat || (message.channelId !== tts.textChannelId && message.channelId !== session.channelId)) return
     if (message.member?.voice.channelId !== session.channelId || tts.lines.length >= 10) return
     const line = speechText({
       content: message.cleanContent, attachments: message.attachments.size, lang: tts.lang,
@@ -310,6 +317,80 @@ async function run() {
     tts.lastSpeakerId = message.author.id
     tts.lines.push(line)
     void serialize(message.guildId, () => speakNext(message.guildId, session)).catch(() => {})
+  }
+
+  // ---------- Focus room ----------
+  const say = (guildId: string, session: Session, line: string) => {
+    session.tts?.lines.push(line)
+    void serialize(guildId, () => speakNext(guildId, session)).catch(() => {})
+  }
+  const listeners = (guild: Guild, session: Session) => {
+    const room = guild.channels.cache.get(session.channelId)
+    return room?.isVoiceBased() ? [...room.members.values()].filter(member => !member.user.bot).map(member => member.id) : []
+  }
+  // Focus minutes go to the members in the voice channel when a focus round ends (or is stopped part way).
+  async function creditFocus(guild: Guild, session: Session, minutes: number) {
+    const focus = session.focus
+    if (!focus || minutes <= 0) return
+    focus.total += minutes
+    await countActivity(queueSql, guild.id, 'focus', listeners(guild, session), minutes).catch(() => log.warn('Prism could not count focus minutes.'))
+  }
+
+  async function showFocus(guild: Guild, session: Session, done = false) {
+    const focus = session.focus
+    const channel = focus ? guild.channels.cache.get(focus.textChannelId) : null
+    if (!focus || !channel?.isTextBased()) return
+    const th = focus.locale === 'th'
+    const end = Math.floor(focus.endsAt / 1000)
+    const embed = new EmbedBuilder().setColor(0xf2c94c).setTitle(th ? '🟨 ห้องโฟกัส' : '🟨 Focus room')
+      .setDescription(done
+        ? (th ? `ครบ ${focus.plan.rounds} รอบแล้ว! โฟกัสรวม **${focus.total} นาที**` : `All ${focus.plan.rounds} rounds done! **${focus.total} minutes** of focus.`)
+        : [
+          th ? `รอบ **${focus.round}/${focus.plan.rounds}** · ${focus.phase === 'focus' ? '**กำลังโฟกัส**' : '**พัก**'}` : `Round **${focus.round}/${focus.plan.rounds}** · ${focus.phase === 'focus' ? '**Focus**' : '**Break**'}`,
+          (th ? 'จบ ' : 'Ends ') + `<t:${end}:R>`,
+          '', `🔊 <#${session.channelId}> · ${listeners(guild, session).length} ${th ? 'คน' : 'people'}`,
+        ].join('\n'))
+      .setFooter({ text: th ? 'นับเวลาโฟกัสให้คนที่อยู่ในห้องเสียงตอนจบรอบ · /focus stats' : 'Focus time counts for everyone in voice when a round ends · /focus stats' })
+    const text = channel as TextBasedChannel & { send: (body: object) => Promise<{ id: string }>; messages: { edit: (id: string, body: object) => Promise<unknown> } }
+    try {
+      if (focus.messageId) await text.messages.edit(focus.messageId, { embeds: [embed] })
+      else focus.messageId = (await text.send({ embeds: [embed], allowedMentions: { parse: [] } })).id
+    } catch {
+      focus.messageId = null
+    }
+  }
+
+  function nextFocusStep(guild: Guild, session: Session) {
+    const focus = session.focus
+    if (!focus || sessions.get(guild.id) !== session) return
+    void serialize(guild.id, async () => {
+      if (focus.phase === 'focus') {
+        await creditFocus(guild, session, focus.plan.focus)
+        if (focus.round >= focus.plan.rounds) {
+          say(guild.id, session, focusLine({ phase: 'done', round: focus.round, plan: focus.plan, total: focus.total }, focus.locale))
+          await showFocus(guild, session, true)
+          session.focus = null
+          // Let the last announcement play, then leave.
+          setTimeout(() => { void serialize(guild.id, () => disconnect(guild.id, session)).catch(() => {}) }, 15_000).unref()
+          return
+        }
+        startFocusPhase(guild, session, 'break')
+      } else {
+        focus.round++
+        startFocusPhase(guild, session, 'focus')
+      }
+    }).catch(() => log.error('Prism could not advance a focus timer.'))
+  }
+
+  function startFocusPhase(guild: Guild, session: Session, phase: 'focus' | 'break') {
+    const focus = session.focus
+    if (!focus) return
+    const minutes = phase === 'focus' ? focus.plan.focus : focus.plan.rest
+    Object.assign(focus, { phase, startedAt: Date.now(), endsAt: Date.now() + minutes * 60_000 })
+    say(guild.id, session, focusLine({ phase, round: focus.round, plan: focus.plan }, focus.locale))
+    void showFocus(guild, session)
+    focus.timer = setTimeout(() => nextFocusStep(guild, session), minutes * 60_000)
+    focus.timer.unref()
   }
 
   // Shared by the music slash commands and the dashboard (the member's language). Returns the reply instead of sending it.
@@ -324,6 +405,13 @@ async function run() {
     if (!member || channel?.type !== ChannelType.GuildVoice) return say(remote && command.type !== 'play' ? 'nothingPlaying' : 'joinVoice')
     const mustStay = !remote || !existing
     let session = existing
+    if (command.type === 'focus-stop') {
+      if (!session?.focus) return say('focusOff')
+      await creditFocus(guild, session, session.focus.phase === 'focus' ? Math.floor((Date.now() - session.focus.startedAt) / 60_000) : 0)
+      await disconnect(guildId, session)
+      return say('focusStopped')
+    }
+    if (session?.focus && command.type !== 'queue') return say('focusBusy')
     if (command.type === 'tts-leave') {
       if (!session?.tts) return say('ttsOff')
       await disconnect(guildId, session)
@@ -334,6 +422,21 @@ async function run() {
       if (!session?.tts) return say('ttsOff')
       session.tts.lang = command.lang
       return say('ttsVoice', { voice: languageName(command.lang, locale) })
+    }
+    if (command.type === 'focus-start') {
+      if (session) return say(session.tts ? 'ttsBusy' : 'ttsMusicBusy', {}, !!session.queue.current)
+      if (!nodeVersionVerified || !lavalink.nodes.get(nodeOption.identifier)?.connected) return say('reconnecting')
+      const botMember = guild.members.me ?? await guild.members.fetchMe()
+      if (!channel.permissionsFor(botMember)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) {
+        return say('needPermissions')
+      }
+      const joined = await connect(channel)
+      if (!joined) return say('connectFailed')
+      const plan = { focus: command.focus, rest: command.rest, rounds: command.rounds }
+      joined.tts = { textChannelId: command.textChannelId, lang: locale === 'en' ? 'en' : 'th', lines: [], speaking: null, lastSpeakerId: null, readChat: false }
+      joined.focus = { plan, textChannelId: command.textChannelId, locale, round: 1, phase: 'focus', startedAt: 0, endsAt: 0, timer: null, messageId: null, total: 0 }
+      startFocusPhase(guild, joined, 'focus')
+      return say('focusStarted', plan)
     }
     if (command.type === 'tts-join') {
       const voice = languageName(command.lang, locale)
@@ -349,7 +452,7 @@ async function run() {
       }
       const joined = await connect(channel)
       if (!joined) return say('connectFailed')
-      joined.tts = { textChannelId: command.textChannelId, lang: command.lang, lines: [], speaking: null, lastSpeakerId: null }
+      joined.tts = { textChannelId: command.textChannelId, lang: command.lang, lines: [], speaking: null, lastSpeakerId: null, readChat: true }
       return say('ttsJoined', { channel: command.textChannelId, voice })
     }
     if (session?.tts && (command.type === 'play' || command.type === 'join')) return say('ttsBusy')
@@ -586,6 +689,7 @@ async function run() {
           refreshSetupPanel(message.guildId)
         }
       }).catch(() => ({ text: text(locale, 'failed'), playing: false } as Reply))
+      if (reply.notice) void countActivity(queueSql, message.guildId, 'music', [message.author.id], 1).catch(() => {})
       const sent = await room.send(reply.notice
         ? { embeds: [requestCard(reply.notice.track, reply.notice.position, message.author.id)], allowedMentions: { parse: [] } }
         : { content: `<@${message.author.id}> ${reply.text}`, allowedMentions: { users: [message.author.id] } })

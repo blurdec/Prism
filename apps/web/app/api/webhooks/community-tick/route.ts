@@ -10,6 +10,8 @@ import { runAutoDelete, runScheduled } from '@/lib/community/tools-runtime'
 import { notificationBaseConfig } from '@/lib/notifications/config'
 import { drainNotifications } from '@/lib/notifications/drain'
 import { isGitHubSchedulerToken, looksLikeJwt } from '@/lib/community/scheduler-auth'
+import { runGoals } from '@/lib/community/goals-server'
+import { runSpectrumRoles } from '@/lib/community/spectrum-server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -48,13 +50,14 @@ export async function POST(request: Request) {
     const rt: Runtime = { config, botId: bot.discordBotId, origin: config.origin, discord: (path, init) => discordFetch(bot, path, init) }
     // Each job is independent: one failing does not stop the others.
     const alerts = notificationBaseConfig()
-    const [ended, sent, deleted, shops, counters, , liveAlerts] = await Promise.all([
+    const [ended, sent, deleted, shops, counters, , liveAlerts, goals, spectrum] = await Promise.all([
       finishDueGiveaways(rt).catch(() => null), runScheduled(rt).catch(() => null), runAutoDelete(rt).catch(() => null),
       syncShopStatuses(rt).catch(() => null), syncDiscordCounters(rt).catch(() => null), pruneInviteTracking(config).catch(() => null),
       alerts ? drainNotifications(alerts).catch(() => null) : null,
+      runGoals(rt).catch(() => null), runSpectrumRoles(rt).catch(() => null),
     ])
     if (ended === null && sent === null && deleted === null && shops === null && counters === null) return new Response(null, { status: 502 })
-    return Response.json({ ended, sent, deleted, shops, counters, liveAlerts })
+    return Response.json({ ended, sent, deleted, shops, counters, liveAlerts, goals, spectrum })
   } catch {
     return new Response(null, { status: 502 })
   }

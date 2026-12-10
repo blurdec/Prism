@@ -51,6 +51,10 @@ const copy = {
   ttsVoice: ['เปลี่ยนเสียงเป็น{voice}แล้ว', 'Voice changed to {voice}.'],
   ttsMusicBusy: ['Prism กำลังเปิดเพลงอยู่ในเซิร์ฟเวอร์นี้ หยุดเพลงด้วย /stop ก่อนเปิด TTS', 'Prism is playing music in this server. Stop it with /stop before turning on TTS.'],
   ttsBusy: ['Prism กำลังอ่านข้อความ (TTS) อยู่ ปิดด้วย /tts leave ก่อนเปิดเพลง', 'Prism is reading messages aloud (TTS). Turn it off with /tts leave before playing music.'],
+  focusStarted: ['เริ่มห้องโฟกัสแล้ว: โฟกัส {focus} นาที พัก {rest} นาที {rounds} รอบ Prism จะบอกเวลาด้วยเสียงในห้องนี้', 'Focus timer started: {focus} minutes focus, {rest} minutes break, {rounds} rounds. Prism announces each step aloud.'],
+  focusStopped: ['หยุดห้องโฟกัสแล้ว นับเวลาโฟกัสที่ผ่านมาให้ทุกคนในห้องแล้ว', 'Focus timer stopped. Focus time so far was counted for everyone here.'],
+  focusOff: ['ตอนนี้ไม่มีห้องโฟกัสที่เปิดอยู่', 'No focus timer is running.'],
+  focusBusy: ['Prism กำลังจับเวลาโฟกัสอยู่ หยุดด้วย /focus stop ก่อน', 'Prism is running a focus timer. Stop it with /focus stop first.'],
   playlistQueued: ['เพิ่ม {added} จาก {total} เพลงใน playlist เข้าคิวแล้ว', 'Queued {added} of {total} playlist tracks.'],
 } as const satisfies Record<string, readonly [string, string]>
 

@@ -17,6 +17,10 @@ import { musicButtonPrefix, musicRequestId, parseMusicButton, parseMusicCommand,
 import { handleMusicSetup } from '@/lib/discord/music-setup'
 import { isRecord } from '@/lib/notifications/template'
 import { handleMusic } from '@/lib/music/queue-server'
+import { parseFocusCommand, spectrumTarget } from '@/lib/community/activity-commands'
+import { focusStatsEmbed, goalEmbed, spectrumEmbed } from '@/lib/community/activity'
+import { readFocusStats, readSpectrumTotals } from '@/lib/community/activity-server'
+import { goalViews } from '@/lib/community/goals-server'
 import { ticketReply } from '@/lib/community/tickets'
 import { toolReply } from '@/lib/community/tool-replies'
 import { finishSuggestion, openSuggestion } from '@/lib/community/suggestions-discord'
@@ -91,6 +95,23 @@ export async function POST(request: Request) {
           const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicCommand(payload.data))
           return { ...reply, private: true }
         }
+        if (name === 'spectrum') {
+          const target = spectrumTarget(payload.data, context.member)
+          if (!target) return { content: context.locale === 'en' ? 'Bots have no spectrum.' : 'บอทไม่มีสเปกตรัม', private: true }
+          const totals = await readSpectrumTotals(community.config, context.guildId, target.userId)
+          return { content: '', embeds: [spectrumEmbed(target.name, totals, context.locale ?? 'th')], private: false }
+        }
+        if (name === 'goal') {
+          const goals = await goalViews(community.config, context.guildId)
+          return goals.length
+            ? { content: '', embeds: goals.map(goalEmbed), private: false }
+            : { content: 'ตอนนี้ยังไม่มีเป้าหมายของเซิร์ฟเวอร์ แอดมินสร้างได้ที่แดชบอร์ด → Spectrum & goals', private: false }
+        }
+        if (name === 'focus') {
+          const request = context.member.bot ? null : parseFocusCommand(payload.data, context.channelId)
+          if (request === 'stats') return { content: '', embeds: [focusStatsEmbed(await readFocusStats(community.config, context.guildId, context.member.userId))], private: true }
+          return { ...await handleMusic(community.config, payload, context.guildId, context.member.userId, request), private: true }
+        }
         if (name === 'tts') {
           const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId,
             context.member.bot ? null : parseTtsCommand(payload.data, context.channelId))
@@ -115,7 +136,8 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'setup', 'ticket'],
+      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket'],
+      publicDeferred: ['spectrum', 'goal'],
     } : undefined,
   })
 }

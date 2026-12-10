@@ -4,6 +4,7 @@ import type { DashboardConfig } from '@/lib/dashboard/config'
 import { database, readMusicEnabled } from '@/lib/dashboard/database'
 import { musicButtons, musicCopy, musicRow, type MusicRequest, type MusicRow } from './commands'
 import { musicCardEmbed, readMusicCard } from './card'
+import { bumpActivity } from '@/lib/community/activity-server'
 import type { MessageEmbed } from '../../types/discord'
 
 type Outcome = { state: string; result: string | null; playing: boolean }
@@ -11,6 +12,8 @@ export type MusicStore = {
   insert(row: MusicRow): Promise<boolean>
   read(id: string): Promise<Outcome | null>
   expire(id: string): Promise<boolean>
+  /** Counts a song request toward Spectrum and server goals. */
+  counted?(row: MusicRow): Promise<void>
 }
 
 export function musicStore(config: DashboardConfig): MusicStore {
@@ -29,6 +32,9 @@ export function musicStore(config: DashboardConfig): MusicStore {
         select state, result, playing from prism.music_commands where id = ${id}
       `.signal(AbortSignal.timeout(2_000))
       return row ?? null
+    },
+    async counted(row) {
+      await bumpActivity(config, row.guildId, 'music', [row.userId])
     },
     async expire(id) {
       const rows = await sql()`
@@ -49,6 +55,7 @@ export async function runMusicRequest(store: MusicStore, row: MusicRow, wait: Wa
   const copy = (key: keyof typeof musicCopy) => musicCopy[key][row.locale]
   const inserted = await store.insert(row).catch(() => null)
   if (inserted === null) return { content: copy('database') }
+  if (inserted && row.action === 'play') await store.counted?.(row).catch(() => {})
   const deadline = Date.now() + wait.timeoutMs
   let claimed = false
   while (Date.now() < deadline) {

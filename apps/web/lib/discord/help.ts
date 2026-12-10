@@ -22,7 +22,7 @@ const categories: Category[] = [
     commands: ['balance', 'daily', 'work', 'pay', 'leaderboard', 'history', 'coinflip', 'dice', 'slots', 'blackjack', 'cards'], popular: ['daily', 'balance', 'cards'] },
   { id: 'levels', th: 'เลเวล', en: 'Levels', summaryTh: 'XP และอันดับ', summaryEn: 'XP and rankings', commands: ['rank', 'levels'], popular: ['rank', 'levels'] },
   { id: 'community', th: 'ชุมชน', en: 'Community', summaryTh: 'โปรไฟล์ ห้องเสียงส่วนตัว การเตือน', summaryEn: 'Profiles, private voice rooms, reminders',
-    commands: ['profile', 'voice', 'remind'], popular: ['profile', 'voice', 'remind'] },
+    commands: ['profile', 'spectrum', 'goal', 'focus', 'voice', 'remind'], popular: ['profile', 'spectrum', 'focus'] },
   { id: 'tickets', th: 'ทิกเก็ต', en: 'Tickets', summaryTh: 'ติดต่อทีมงาน', summaryEn: 'Reach the staff team', commands: ['ticket'], popular: ['ticket'] },
   { id: 'moderation', th: 'ดูแลเซิร์ฟเวอร์', en: 'Moderation', summaryTh: 'สำหรับทีมงาน', summaryEn: 'For staff',
     commands: ['warn', 'warns', 'timeout', 'kick', 'ban', 'purge'], popular: ['warn', 'timeout', 'purge'] },
@@ -34,7 +34,7 @@ const custom = { id: 'custom', th: 'คำสั่งของเซิร์�
 const thaiDescriptions: Record<string, string> = {
   play: 'เปิดเพลงจากชื่อหรือลิงก์', queue: 'ดูคิวเพลง', skip: 'ข้ามเพลง', pause: 'หยุดเพลงชั่วคราว', resume: 'เล่นเพลงต่อ',
   stop: 'หยุดและล้างคิว', shuffle: 'สลับลำดับคิว', clear: 'ล้างคิว', remove: 'ลบเพลงออกจากคิว', volume: 'ปรับเสียง',
-  join: 'ให้ Prism เข้าห้องเสียง', tts: 'อ่านข้อความในแชทออกเสียงในห้องเสียง', leave: 'ให้ Prism ออกจากห้องเสียง', setup: 'สร้างห้องเพลงและแผงควบคุม',
+  join: 'ให้ Prism เข้าห้องเสียง', tts: 'อ่านข้อความในแชทออกเสียงในห้องเสียง', spectrum: 'ดูสเปกตรัมกิจกรรมและสี Prism ของคุณ', goal: 'ดูเป้าหมายร่วมของเซิร์ฟเวอร์', focus: 'จับเวลาโฟกัสในห้องเสียง', leave: 'ให้ Prism ออกจากห้องเสียง', setup: 'สร้างห้องเพลงและแผงควบคุม',
   balance: 'ดู Shards ของคุณ', daily: 'รับ Shards รายวัน', work: 'ทำงานรับ Shards', pay: 'โอน Shards ให้สมาชิก',
   leaderboard: 'อันดับ Shards', history: 'ประวัติ Shards', coinflip: 'ทายหัวก้อย', dice: 'ทายลูกเต๋า', slots: 'หมุนสล็อต',
   blackjack: 'เล่นแบล็กแจ็ก', cards: 'สุ่มและดูการ์ดสะสม', rank: 'ดูเลเวลและอันดับของคุณ', levels: '10 อันดับเลเวลสูงสุด',
@@ -44,7 +44,7 @@ const thaiDescriptions: Record<string, string> = {
 }
 
 const thaiSubcommands: Record<string, string> = {
-  'tts join': 'ให้ Prism เข้าห้องเสียงและอ่านข้อความในห้องนี้', 'tts voice': 'เปลี่ยนภาษาเสียงอ่าน', 'tts leave': 'หยุดอ่านและออกจากห้องเสียง',
+  'tts join': 'ให้ Prism เข้าห้องเสียงและอ่านข้อความในห้องนี้', 'tts voice': 'เปลี่ยนภาษาเสียงอ่าน', 'tts leave': 'หยุดอ่านและออกจากห้องเสียง', 'focus start': 'เริ่มจับเวลาโฟกัสในห้องเสียงของคุณ', 'focus stop': 'หยุดจับเวลาโฟกัส', 'focus stats': 'เวลาโฟกัสของคุณและอันดับสัปดาห์นี้',
 }
 
 /** Discord's list of commands, reduced to what /help shows. */

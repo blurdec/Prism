@@ -139,7 +139,7 @@ const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
 // Includes the short names Discord shows (/play, /daily, /warns ...) and the internal ones they map to.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban', 'warn', 'warnings', 'purge', 'music', 'tts', 'ticket', ...shortCommandNames]
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban', 'warn', 'warnings', 'purge', 'music', 'tts', 'ticket', 'spectrum', 'goal', 'focus', ...shortCommandNames]
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),

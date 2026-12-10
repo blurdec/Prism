@@ -9,7 +9,7 @@ import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
 import { localize, localizePath } from '@/lib/i18n'
 import { getLocale } from '@/lib/site-locale'
-import { ArrowUpRight, BadgeCheck, CalendarDays, ChevronDown, CirclePlay, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, ListFilter, LifeBuoy, ListChecks, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, Smile, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
+import { ArrowUpRight, Rainbow, BadgeCheck, CalendarDays, ChevronDown, CirclePlay, ChartColumnIncreasing, ChartNoAxesCombined, Clock, ContactRound, Crown, DoorClosed, Fingerprint, Gavel, Gem, Gift, Hash, Headphones, History, House, LayoutGrid, ListFilter, LifeBuoy, ListChecks, LogIn, Mail, MessageCircleReply, MessageSquareText, MousePointerClick, Pin, Radio, ScrollText, Shield, ShieldAlert, ShieldCheck, ShieldX, Siren, Sparkles, Star, Tags, Terminal, Ticket, Timer, TrendingUp, UserCog, UserMinus, UserPlus, UsersRound, Vote, Zap, Route, SmilePlus, Store, Smile, CircleHelp, ClipboardPen, Wand2, Gauge, ShieldQuestion, Lightbulb } from 'lucide-react'
 import { ActivityChart } from '@/components/dashboard/activity-chart'
 import { MobileCollapse } from '@/components/dashboard/mobile-collapse'
 import { DashboardNotice, FuiAvatar } from '@/components/dashboard/dashboard-shell'
@@ -56,6 +56,7 @@ import { InviteInsightsPanel, TicketInsightsPanel } from '@/components/dashboard
 import { TicketsPanel } from '@/components/dashboard/tickets-panel'
 import { CommunityPanel } from '@/components/dashboard/community-panel'
 import { LevelsPanel } from '@/components/dashboard/levels-panel'
+import { SpectrumGoalsPanel } from '@/components/dashboard/spectrum-goals-panel'
 import { BotProfileEditor } from '@/components/dashboard/bot-profile-editor'
 import { StickyEditor } from '@/components/dashboard/sticky-editor'
 import { AutomationPanel } from '@/components/dashboard/automation-panel'
@@ -137,6 +138,7 @@ const groups = [
     { id: 'ticket-history', label: 'Ticket history', icon: ListChecks },
     { id: 'ticket-insights', label: 'Ticket analytics', icon: ChartColumnIncreasing },
     { id: 'levels', label: 'Light · Levels', icon: TrendingUp },
+    { id: 'spectrum-goals', label: 'Spectrum & goals', icon: Rainbow },
     { id: 'events', label: 'Events', icon: CalendarDays },
     { id: 'polls', label: 'Polls', icon: Vote },
     { id: 'suggestions', label: 'Suggestions', icon: Lightbulb },
@@ -192,6 +194,7 @@ const pages: { title: string; items: { label: string; icon: typeof House; tabs: 
     { label: 'Analytics & insights', icon: ChartNoAxesCombined, tabs: ['analytics', 'discord-counters'] },
     { label: 'Invites', icon: Route, tabs: ['invite-tracking'] },
     { label: 'Levels', icon: TrendingUp, tabs: ['levels'] },
+    { label: 'Spectrum & goals', icon: Rainbow, tabs: ['spectrum-goals'] },
   ] },
   { title: 'Messages', items: [
     { label: 'Welcome & goodbye', icon: UserPlus, tabs: ['welcome', 'goodbye', 'welcome-dm'] },
@@ -229,11 +232,11 @@ const thaiLabels: Record<string, string> = {
   'All settings': 'ตั้งค่าทั้งหมด', 'Ticket settings': 'ตั้งค่าทิกเก็ต', 'Ticket panels': 'แผงเปิดทิกเก็ต',
   'Ticket history': 'ประวัติทิกเก็ต', 'Auto reaction': 'รีแอคชันอัตโนมัติ',
   Settings: 'ตั้งค่า', Panels: 'แผงเปิดทิกเก็ต', History: 'ประวัติ',
-"Server": "เซิร์ฟเวอร์","Moderation": "ดูแลความปลอดภัย","Members": "สมาชิก","Community": "ชุมชน","Messages": "ข้อความ","Help": "ช่วยเหลือ","Overview": "ภาพรวม","Setup & permissions": "ตั้งค่าและสิทธิ์","Server setup": "จัดโครงเซิร์ฟเวอร์","Activity log": "บันทึกกิจกรรม","Staff & managers": "ทีมงานและผู้จัดการ","Protection": "การป้องกัน","Cases & actions": "เคสและการลงโทษ","Server logs": "บันทึกเซิร์ฟเวอร์","Welcome & goodbye": "ต้อนรับและอำลา","Roles": "ยศ","Verification": "ยืนยันตัวตน","Invites": "คำเชิญ","Music": "เพลง","Tickets": "ทิกเก็ต","Levels": "เลเวล","Events & polls": "อีเวนต์และโพล","Commands & replies": "คำสั่งและตอบกลับ","Shards": "Shards","Profiles & Facets": "โปรไฟล์และ Facets","Chambers": "Chambers","Prism Club": "Prism Club","Live alerts": "แจ้งเตือนไลฟ์","Announcements": "ประกาศ","Message tools": "เครื่องมือข้อความ","Guides": "คู่มือ","Analytics & insights": "สถิติและข้อมูลเชิงลึก","Bot profile": "โปรไฟล์บอท","Feature library": "คลังฟีเจอร์","Discord channels": "ห้อง Discord","Discord counters": "ตัวนับ Discord","Discord roles": "ยศ Discord","Button roles": "ยศจากปุ่ม","Reactions & roles": "รีแอคชันและยศ","Anti-spam": "กันสแปม","Raid protection": "กันเรด","Member actions": "จัดการสมาชิก","Moderation cases": "เคสการลงโทษ","Protected roles": "ยศที่ได้รับการยกเว้น","Anti-nuke": "กันการทำลายเซิร์ฟเวอร์","Honeypot alerts": "กับดักบอท","Welcome messages": "ข้อความต้อนรับ","Goodbye messages": "ข้อความอำลา","Welcome DMs": "DM ต้อนรับ","Refract · Auto roles": "Refract · ยศอัตโนมัติ","Live alerts & embeds": "แจ้งเตือนไลฟ์และ Embed","Announcement embeds": "Embed ประกาศ","Shop status": "สถานะร้าน","Command guide": "คู่มือคำสั่ง","Request composer": "ตัวช่วยเขียนคำขอ","Discord FAQ": "FAQ ใน Discord","Starboard": "Starboard","Scheduled messages & reminders": "ข้อความตั้งเวลาและการเตือน","Auto delete & slowmode": "ลบอัตโนมัติและ Slowmode","Ticket analytics": "สถิติทิกเก็ต","Light · Levels": "Light · เลเวล","Events": "อีเวนต์","Polls": "โพล","Suggestions": "ข้อเสนอแนะ","Giveaways": "กิฟอะเวย์","Rays · Custom commands": "Rays · คำสั่งกำหนดเอง","Rays · Autoresponders": "Rays · ตอบกลับอัตโนมัติ","Sticky messages": "ข้อความปักหมุด","Summary": "สรุป","Analytics": "สถิติ","Permissions": "สิทธิ์","Channels": "ห้อง","Templates": "เทมเพลต","Counters": "ตัวนับ","Raids": "เรด","Honeypot": "กับดักบอท","Cases": "เคส","Welcome": "ต้อนรับ","Goodbye": "อำลา","Welcome DM": "DM ต้อนรับ","Auto roles": "ยศอัตโนมัติ","Reaction roles": "ยศจากรีแอคชัน","Custom commands": "คำสั่งกำหนดเอง","Autoresponders": "ตอบกลับอัตโนมัติ","Embed editor": "ตัวแก้ Embed","Scheduled": "ตั้งเวลา","Sticky": "ปักหมุด","Auto delete": "ลบอัตโนมัติ","Commands": "คำสั่ง"}
+"Server": "เซิร์ฟเวอร์","Moderation": "ดูแลความปลอดภัย","Members": "สมาชิก","Community": "ชุมชน","Messages": "ข้อความ","Help": "ช่วยเหลือ","Overview": "ภาพรวม","Setup & permissions": "ตั้งค่าและสิทธิ์","Server setup": "จัดโครงเซิร์ฟเวอร์","Activity log": "บันทึกกิจกรรม","Staff & managers": "ทีมงานและผู้จัดการ","Protection": "การป้องกัน","Cases & actions": "เคสและการลงโทษ","Server logs": "บันทึกเซิร์ฟเวอร์","Welcome & goodbye": "ต้อนรับและอำลา","Roles": "ยศ","Verification": "ยืนยันตัวตน","Invites": "คำเชิญ","Music": "เพลง","Tickets": "ทิกเก็ต","Levels": "เลเวล","Events & polls": "อีเวนต์และโพล","Commands & replies": "คำสั่งและตอบกลับ","Shards": "Shards","Profiles & Facets": "โปรไฟล์และ Facets","Chambers": "Chambers","Prism Club": "Prism Club","Live alerts": "แจ้งเตือนไลฟ์","Announcements": "ประกาศ","Message tools": "เครื่องมือข้อความ","Guides": "คู่มือ","Analytics & insights": "สถิติและข้อมูลเชิงลึก","Bot profile": "โปรไฟล์บอท","Feature library": "คลังฟีเจอร์","Discord channels": "ห้อง Discord","Discord counters": "ตัวนับ Discord","Discord roles": "ยศ Discord","Button roles": "ยศจากปุ่ม","Reactions & roles": "รีแอคชันและยศ","Anti-spam": "กันสแปม","Raid protection": "กันเรด","Member actions": "จัดการสมาชิก","Moderation cases": "เคสการลงโทษ","Protected roles": "ยศที่ได้รับการยกเว้น","Anti-nuke": "กันการทำลายเซิร์ฟเวอร์","Honeypot alerts": "กับดักบอท","Welcome messages": "ข้อความต้อนรับ","Goodbye messages": "ข้อความอำลา","Welcome DMs": "DM ต้อนรับ","Refract · Auto roles": "Refract · ยศอัตโนมัติ","Live alerts & embeds": "แจ้งเตือนไลฟ์และ Embed","Announcement embeds": "Embed ประกาศ","Shop status": "สถานะร้าน","Command guide": "คู่มือคำสั่ง","Request composer": "ตัวช่วยเขียนคำขอ","Discord FAQ": "FAQ ใน Discord","Starboard": "Starboard","Scheduled messages & reminders": "ข้อความตั้งเวลาและการเตือน","Auto delete & slowmode": "ลบอัตโนมัติและ Slowmode","Ticket analytics": "สถิติทิกเก็ต","Light · Levels": "Light · เลเวล","Spectrum & goals": "สเปกตรัมและเป้าหมาย","Events": "อีเวนต์","Polls": "โพล","Suggestions": "ข้อเสนอแนะ","Giveaways": "กิฟอะเวย์","Rays · Custom commands": "Rays · คำสั่งกำหนดเอง","Rays · Autoresponders": "Rays · ตอบกลับอัตโนมัติ","Sticky messages": "ข้อความปักหมุด","Summary": "สรุป","Analytics": "สถิติ","Permissions": "สิทธิ์","Channels": "ห้อง","Templates": "เทมเพลต","Counters": "ตัวนับ","Raids": "เรด","Honeypot": "กับดักบอท","Cases": "เคส","Welcome": "ต้อนรับ","Goodbye": "อำลา","Welcome DM": "DM ต้อนรับ","Auto roles": "ยศอัตโนมัติ","Reaction roles": "ยศจากรีแอคชัน","Custom commands": "คำสั่งกำหนดเอง","Autoresponders": "ตอบกลับอัตโนมัติ","Embed editor": "ตัวแก้ Embed","Scheduled": "ตั้งเวลา","Sticky": "ปักหมุด","Auto delete": "ลบอัตโนมัติ","Commands": "คำสั่ง"}
 
 // Views a Prism Manager role can open (Wave 3 staff management), by staff module.
 const managerViews: Record<string, StaffModule> = {
-  tickets: 'tickets', 'ticket-panels': 'tickets', 'ticket-history': 'tickets', levels: 'levels', events: 'community', polls: 'community', giveaways: 'community',
+  tickets: 'tickets', 'ticket-panels': 'tickets', 'ticket-history': 'tickets', levels: 'levels', 'spectrum-goals': 'levels', events: 'community', polls: 'community', giveaways: 'community',
   'custom-commands': 'automation', autoresponders: 'automation', cases: 'cases', shards: 'shards', profiles: 'profiles',
   chambers: 'chambers', starboard: 'starboard', scheduled: 'scheduled', 'auto-delete': 'autoDelete',
 }
@@ -520,6 +523,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         {active.id === 'discord-counters' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Display live server counts in Discord channel names.">
           {!preview && <DiscordCountersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
+        </GuildSection>}
+        {active.id === 'spectrum-goals' && <GuildSection primary id={active.id} title={L(active.label)}
+          description={L('Colour roles from each member’s activity mix, and goals the whole server works toward together.')}>
+          {!preview && <SpectrumGoalsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'honeypot' && <GuildSection primary id={active.id} title={L(active.label)}
           description="Send private staff alerts when someone posts in a designated decoy channel.">

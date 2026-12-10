@@ -5,6 +5,7 @@ import { isRecord, type CommunitySettings } from './settings'
 import { commandShape, toolCommands, type GuildCommand } from './tools'
 import { moderationCommands } from '@/lib/safety/mod-commands'
 import { musicCommand, ttsCommand } from '@/lib/music/commands'
+import { focusCommand, goalCommand, spectrumCommand } from './activity-commands'
 import { cardsCommand } from '@/lib/cards/discord'
 import { toShortCommands } from '@/lib/discord/short-commands'
 import { ticketCommand } from './tickets'
@@ -27,6 +28,9 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     // /setup builds the music rooms and panel; Manage Channels (16) only.
     ...(settings.musicEnabled ? [musicCommand, { name: 'setup', description: 'Create the Prism Music rooms and publish the music panel', default_member_permissions: '16' }, ttsCommand] : []),
     ...(settings.tickets.enabled ? [ticketCommand] : []),
+    // Spectrum and server goals read chat, voice, Shards games and music: offered once any of them is on.
+    ...(settings.levels.enabled || settings.levels.voiceEnabled || settings.shards.enabled || settings.musicEnabled ? [spectrumCommand, goalCommand] : []),
+    ...(settings.musicEnabled ? [focusCommand] : []),
   ])
 }
 

@@ -58,6 +58,8 @@ type Options = {
     command: (name: string, payload: Record<string, unknown>) => Promise<{ content: string; private: boolean; components?: MessageBody['components']; embeds?: MessageBody['embeds']; after?: () => Promise<void> } | null>
     // Wave 3: commands that use the database for longer (Shards, profiles, Chambers, reminders) reply privately after a deferral.
     deferred?: readonly string[]
+    // Deferred commands whose answer everyone in the channel sees (Spectrum cards, server goals).
+    publicDeferred?: readonly string[]
   }
   // Forms builder: the panel button reads the form from the database before answering with its modal.
   forms?: {
@@ -220,7 +222,8 @@ export async function handleInteraction(request: Request, options: Options): Pro
   if (interaction.type === 2 && interaction.commandType === 1 && !builtIn.includes(interaction.command)) {
     const command = options.community?.command
     if (!command || !recordPayload) return privateReply(copy.unsupported)
-    if (options.community?.deferred?.includes(interaction.command)) {
+    const publicDefer = options.community?.publicDeferred?.includes(interaction.command) ?? false
+    if (publicDefer || options.community?.deferred?.includes(interaction.command)) {
       options.schedule(async () => {
         const reply = await command(interaction.command, recordPayload).catch(() => null)
         await options.edit(interaction, {
@@ -230,7 +233,7 @@ export async function handleInteraction(request: Request, options: Options): Pro
         }).catch(() => {})
         if (reply?.after) await reply.after().catch(() => {})
       })
-      return json({ type: 5, data: { flags: 64 } })
+      return json(publicDefer ? { type: 5 } : { type: 5, data: { flags: 64 } })
     }
     // Discord allows three seconds for the first response.
     const reply = await Promise.race([

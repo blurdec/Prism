@@ -7,6 +7,7 @@ import { isSnowflake } from '@/types/discord'
 import * as db from './database'
 import { earnsXp, levelCopy, levelFromXp, levelsText, rankText, rewardChanges, rollXp } from './levels'
 import { giveawayPattern, giveawayPayload, winnerAnnouncement } from './posts'
+import { bumpActivity } from './activity-server'
 import { canRunCustomCommand, isRecord, ruleApplies, type CommunitySettings, type LevelSettings } from './settings'
 import {
   buildTranscript, parseTicketCustomId, ticketActionId, ticketOpenId, ticketBotPermissions, ticketChannelName, ticketLogPayload, ticketOverwrites,
@@ -271,7 +272,7 @@ export async function finishDueGiveaways(rt: Runtime) {
 
 // ---------- Roles given by commands, autoresponders and level rewards ----------
 
-async function changeRoles(rt: Runtime, guildId: string, userId: string, add: string[], remove: string[], reason: string) {
+export async function changeRoles(rt: Runtime, guildId: string, userId: string, add: string[], remove: string[], reason: string) {
   if (!add.length && !remove.length) return null
   const context = await readBotContext(rt, guildId).catch(() => null)
   if (!context) return 'Prism could not read the server roles.'
@@ -354,6 +355,7 @@ export async function handleMessageEvent(rt: Runtime, guildId: string, guildName
   if (event.xp && earnsXp(levels, event.channelId, event.parentId, event.roles)) {
     const awarded = await db.awardXp(rt.config, guildId, guildName, event.userId, rollXp(levels), levels.cooldownSeconds)
     if (awarded) {
+      await bumpActivity(rt.config, guildId, 'message', [event.userId]).catch(() => console.error('Prism could not count a message for Spectrum.'))
       result.xp = awarded.xp
       const level = await applyLightLevel(rt, guildId, guildName, event, levels, awarded, event.channelId)
       if (level !== null) result.levelUp = level

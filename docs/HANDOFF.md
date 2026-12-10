@@ -6,6 +6,14 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · สเปกตรัม, เป้าหมาย, ห้องโฟกัส
+
+- Web: `lib/community/activity.ts` (ส่วนที่ไม่แตะฐานข้อมูล), `activity-server.ts` (ตัวนับ), `goals-server.ts` และ `spectrum-server.ts` (งานใน `/api/webhooks/community-tick`), `activity-commands.ts` (คำสั่ง), API `/api/dashboard/spectrum-goals` และแผง `spectrum-goals-panel.tsx`
+- ตัวนับถูกเพิ่มที่ `handleMessageEvent` (ข้อความ), `voice-xp` webhook (นาทีเสียง), `queue-server.ts` (เพลงจาก /play) และ worker (เพลงที่พิมพ์ในห้องเพลง, นาทีโฟกัส)
+- Worker: `src/activity.ts`, session `focus` ใน `src/index.ts` ใช้ตัวเล่น TTS (`readChat:false`) ระหว่างโฟกัสเปิดเพลง/TTS ไม่ได้
+- Migration ที่ยังต้องรันบน Production: `20261209000100_prism_music_loop_tts.sql` และ `20261210000100_prism_spectrum_goals_focus.sql`
+- คู่มือใหม่ `/docs/spectrum-goals` และ `/docs/focus`
+
 ## 10 ธันวาคม 2026 · ลดข้อความซ้ำและข้อเสนอ Prism Club
 
 - ตรวจ Carl-bot หลังล็อกอินแบบอ่านอย่างเดียว หน้า Bot Settings แยกฟอร์มชื่อ สถานะแพ็กเกจ และประวัติกิจกรรม ส่วนหน้า Premium อธิบายโควตาที่เพิ่มและฟีเจอร์ปรับรูปโปรไฟล์ [Carl-bot Premium](https://carl.gg/get-premium)

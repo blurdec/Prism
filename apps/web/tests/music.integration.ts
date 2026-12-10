@@ -25,8 +25,10 @@ test('music commands are registered only while Settings → Music is on, and oth
   const music = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'join', 'leave', 'setup', 'tts']
   assert.deepEqual(names(defaultCommunity()), [])
   const stored = readCommunity({ musicEnabled: true })
-  assert.deepEqual(names(stored), music)
-  assert.deepEqual(names({ ...stored, modCommands: { enabled: true } }), ['timeout', 'kick', 'ban', 'warn', 'warns', 'purge', ...music])
+  // /spectrum and /goal come with any activity module; /focus speaks through the music worker.
+  const activity = ['spectrum', 'goal', 'focus']
+  assert.deepEqual(names(stored), [...music, ...activity])
+  assert.deepEqual(names({ ...stored, modCommands: { enabled: true } }), ['timeout', 'kick', 'ban', 'warn', 'warns', 'purge', ...music, ...activity])
 })
 
 test('the worker reply is returned with queue buttons while a song is playing', async () => {
