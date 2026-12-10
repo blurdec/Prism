@@ -447,27 +447,22 @@ export const guides: [Guide, ...Guide[]] = [
   {
     "slug": "changelog",
     "title": "Changelog",
-    "summary": "Review Prism’s recent releases and development work.",
+    "summary": "อัปเดตใหญ่ของ Prism เรียงจากใหม่ไปเก่า",
     "sections": [
       {
-        "title": "What changed",
-        "body": "Prism’s dashboard is organized into individual modules. Docs have their own topics, and the homepage includes a playable track queue."
+        "title": "ธันวาคม 2026 · ชุดร้านค้าและห้องเสียง",
+        "body": "แผงทิกเก็ตตกแต่งได้ ข้อความขอบคุณคนบูสต์ ปุ่มสุ่มลงห้องเสียง คำสั่งตอบกลับเป็นรูป (เช่น QR ชำระเงิน) หน้าประกาศสำหรับขายของและรีสต็อก แผงควบคุมห้อง Chambers (ตั้งชื่อ จำกัดคน ล็อก ซ่อน เตะ โอนห้อง) หน้าต้อนรับแบบ 3 ขั้นพร้อมตัวเลือกสี บันทึกการเข้าออกห้องเสียง ชื่อเล่นอัตโนมัติ /stats และบอกว่าใครเชิญมา"
       },
       {
-        "title": "Follow development",
-        "body": "Review GitHub history for individual changes and README for completed work, pending dependencies and verification."
+        "title": "ธันวาคม 2026 · สเปกตรัม เป้าหมาย และห้องโฟกัส",
+        "body": "/spectrum แสดงสไตล์การใช้เซิร์ฟเวอร์ของแต่ละคนเป็นสี เป้าหมายร่วมรายสัปดาห์พร้อมหลอดความคืบหน้าและรางวัล และ /focus จับเวลาโฟกัสในห้องเสียงโดยบอทพูดบอกเวลาพัก"
+      },
+      {
+        "title": "ธันวาคม 2026 · เพลงและ TTS",
+        "body": "/help แบบรายการเดียว การ์ด /play ห้องเพลงที่พิมพ์ชื่อเพลงแล้วเล่นได้เลย (สร้างด้วย /setup) ปุ่มวนซ้ำและขอเพลง และ /tts ให้บอทอ่านแชทออกเสียงเป็นภาษาไทย"
       }
     ],
-    "links": [
-      {
-        "label": "Commit history",
-        "href": "https://github.com/blurdec/Prism/commits/main/"
-      },
-      {
-        "label": "Project README",
-        "href": "https://github.com/blurdec/Prism#readme"
-      }
-    ]
+    "links": []
   }
 ]
 

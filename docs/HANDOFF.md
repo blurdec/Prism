@@ -6,6 +6,11 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · หน้า Changelog
+
+- เอาปุ่ม Commit history และ Project README ออกจาก `/docs/changelog` หน้านี้เป็นรายการอัปเดตใหญ่แทน (แก้ใน `lib/docs.ts`) เพิ่มหัวข้อใหม่เมื่อมีอัปเดตใหญ่เท่านั้น
+- ตรวจในเครื่อง: typecheck, unit 260/260 ผ่าน
+
 ## 10 ธันวาคม 2026 · ประกาศ, หน้าต้อนรับ, แผงควบคุม Chambers
 
 - เมนู Customization → Embed editor ถูกเอาออก ตัวเขียนประกาศย้ายไปที่ ข้อความ → ประกาศ (view `embeds` เดิม ลิงก์เก่ายังเปิดได้) Bot profile ย้ายไปกลุ่ม Server
