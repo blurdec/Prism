@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { BarChart3, Check, CreditCard, Gem, Image as ImageIcon, Lock, Music, QrCode, Radio, Sparkles, Target, Timer, X } from 'lucide-react'
+import { BarChart3, Check, Gem, Image as ImageIcon, Lock, Music, QrCode, Radio, Sparkles, Target, Timer, X } from 'lucide-react'
 import Link from '@/components/i18n/link'
 import type { Locale } from '@/lib/i18n'
 import type { limits as Limits, premiumFeatures as Features, premiumPrice as Price } from '@/lib/premium/plans'
@@ -10,13 +10,13 @@ type Guild = { id: string; name: string; iconUrl: string | null }
 type Billing = 'monthly' | 'yearly'
 type Props = {
   locale: Locale; guilds: Guild[]; signedIn: boolean
-  features: typeof Features; limits: typeof Limits; price: typeof Price; trialDays: number
+  features: typeof Features; limits: typeof Limits; price: typeof Price; trialDays: number; payments: boolean
 }
 
 const icons = { radio: Radio, target: Target, timer: Timer, gem: Gem, music: Music, image: ImageIcon, chart: BarChart3 } as const
 const baht = (value: number) => '฿' + value.toLocaleString('en')
 
-export function PremiumPlans({ locale, guilds, signedIn, features, limits, price, trialDays }: Props) {
+export function PremiumPlans({ locale, guilds, signedIn, features, limits, price, trialDays, payments }: Props) {
   const th = locale === 'th'
   const t = (thai: string, english: string) => th ? thai : english
   const [billing, setBilling] = useState<Billing>('monthly')
@@ -86,17 +86,23 @@ export function PremiumPlans({ locale, guilds, signedIn, features, limits, price
       {[
         [t('หมดทดลองแล้วเกิดอะไรขึ้น', 'What happens when the trial ends?'), t('เซิร์ฟเวอร์กลับเป็นแผนฟรีเอง ไม่มีการเก็บเงิน ของที่ตั้งไว้ยังอยู่ แต่เพิ่มเกินโควตาฟรีไม่ได้', 'The server goes back to Free on its own and nothing is charged. What you set up stays; you just can’t add past the free limits.')],
         [t('ทดลองได้กี่ครั้ง', 'How many trials can I get?'), t('เซิร์ฟเวอร์ละ 1 ครั้ง เปิดได้โดยคนที่มีสิทธิ์ Manage Server', 'One per server, started by someone with Manage Server.')],
-        [t('จ่ายเงินยังไง', 'How do I pay?'), t('ระบบชำระเงินยังไม่เปิด ตอนนี้ใช้ได้เฉพาะทดลองฟรี เราจะแจ้งก่อนเปิดรับชำระเงิน', 'Payments aren’t open yet; for now only the free trial is available. We’ll announce before payments open.')],
+        [t('จ่ายเงินยังไง', 'How do I pay?'), payments
+          ? t('เลือก PromptPay ในหน้าต่างสั่งซื้อ สแกน QR ด้วยแอปธนาคาร แล้วแนบสลิป ทีมงานตรวจภายใน 24 ชั่วโมง เป็นแบบจ่ายล่วงหน้า ไม่ตัดเงินอัตโนมัติ', 'Choose PromptPay in the checkout, scan the QR with your banking app and attach the slip. It’s checked within 24 hours. It’s prepaid and never charged automatically.')
+          : t('ระบบชำระเงินยังไม่เปิด ตอนนี้ใช้ได้เฉพาะทดลองฟรี เราจะแจ้งก่อนเปิดรับชำระเงิน', 'Payments aren’t open yet; for now only the free trial is available. We’ll announce before payments open.')],
       ].map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
     </section>
 
-    {open && <Checkout locale={locale} guilds={guilds} signedIn={signedIn} billing={billing} amount={amount} per={per} trialDays={trialDays} onClose={() => setOpen(false)} />}
+    {open && <Checkout locale={locale} guilds={guilds} signedIn={signedIn} billing={billing} amount={amount} per={per} trialDays={trialDays} payments={payments} onClose={() => setOpen(false)} />}
   </>
 }
 
 type Step = 'pick' | 'starting' | 'done'
-function Checkout({ locale, guilds, signedIn, billing, amount, per, trialDays, onClose }: {
-  locale: Locale; guilds: Guild[]; signedIn: boolean; billing: Billing; amount: number; per: string; trialDays: number; onClose: () => void
+type Order = { id: string; amountSatang: number; status: 'awaiting_slip' | 'review'; createdAt: string; plan: Billing; qr: { svg: string } | null }
+type GuildState = { status: string; order: Order | null }
+type Mode = 'trial' | 'pay'
+
+function Checkout({ locale, guilds, signedIn, billing, amount, per, trialDays, payments, onClose }: {
+  locale: Locale; guilds: Guild[]; signedIn: boolean; billing: Billing; amount: number; per: string; trialDays: number; payments: boolean; onClose: () => void
 }) {
   const th = locale === 'th'
   const t = (thai: string, english: string) => th ? thai : english
@@ -105,7 +111,8 @@ function Checkout({ locale, guilds, signedIn, billing, amount, per, trialDays, o
   const [guildId, setGuildId] = useState(guilds[0]?.id ?? '')
   const [step, setStep] = useState<Step>('pick')
   const [error, setError] = useState('')
-  const [status, setStatus] = useState<Record<string, string>>({})
+  const [state, setState] = useState<Record<string, GuildState>>({})
+  const [chosen, setChosen] = useState<Mode | null>(null)
   const ends = new Date(Date.now() + trialDays * 86_400_000).toLocaleDateString(th ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
   useEffect(() => {
@@ -114,33 +121,55 @@ function Checkout({ locale, guilds, signedIn, billing, amount, per, trialDays, o
     return () => element?.close()
   }, [])
   useEffect(() => {
-    if (!guildId || status[guildId]) return
+    if (!guildId || state[guildId]) return
     const controller = new AbortController()
     fetch('/api/dashboard/premium?' + new URLSearchParams({ guildId }), { signal: controller.signal, cache: 'no-store' })
-      .then(response => response.ok ? response.json() as Promise<{ status: string }> : null)
-      .then(body => { if (body) setStatus(current => ({ ...current, [guildId]: body.status })) })
+      .then(response => response.ok ? response.json() as Promise<GuildState> : null)
+      .then(body => { if (body) setState(current => ({ ...current, [guildId]: { status: body.status, order: body.order ?? null } })) })
       .catch(() => {})
     return () => controller.abort()
-  }, [guildId, status])
+  }, [guildId, state])
 
-  const current = status[guildId]
-  const blocked = current === 'trial' || current === 'active' || current === 'expired'
-  async function start() {
+  const current = state[guildId]
+  const trialUsed = !!current && current.status !== 'none'
+  const mode: Mode = chosen ?? (trialUsed || current?.order ? 'pay' : 'trial')
+  const order = current?.order ?? null
+  const setOrder = (next: Order | null) => setState(value => ({ ...value, [guildId]: { status: value[guildId]?.status ?? 'none', order: next } }))
+  const fallback = t('ทำรายการไม่สำเร็จ ลองอีกครั้ง', 'That didn’t work. Try again.')
+
+  async function post(changes: Record<string, unknown>) {
+    const response = await fetch('/api/dashboard/premium', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ guildId, changes }),
+    })
+    const body = await response.json().catch(() => null) as { error?: string; order?: Order } | null
+    if (!response.ok) throw new Error(body?.error || fallback)
+    return body
+  }
+  async function run(work: () => Promise<void>) {
     setStep('starting')
     setError('')
     try {
-      const response = await fetch('/api/dashboard/premium', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ guildId, changes: { action: 'trial' } }),
-      })
-      const body = await response.json().catch(() => null) as { error?: string } | null
-      if (!response.ok) throw new Error(body?.error || t('เริ่มทดลองไม่สำเร็จ', 'Could not start the trial.'))
-      setStep('done')
+      await work()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('เริ่มทดลองไม่สำเร็จ', 'Could not start the trial.'))
+      setError(cause instanceof Error ? cause.message : fallback)
       setStep('pick')
     }
   }
+  const startTrial = () => run(async () => { await post({ action: 'trial' }); setStep('done') })
+  const createOrder = () => run(async () => { setOrder((await post({ action: 'order', plan: billing }))?.order ?? null); setStep('pick') })
+  async function uploadSlip(file: File | undefined) {
+    if (!file || !order) return
+    if (file.size > 2_000_000) return setError(t('รูปสลิปต้องไม่เกิน 2 MB', 'The slip image must be 2 MB or smaller.'))
+    const image = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(new Error(fallback))
+      reader.readAsDataURL(file)
+    })
+    await run(async () => { setOrder((await post({ action: 'slip', orderId: order.id, image }))?.order ?? null); setStep('pick') })
+  }
 
+  const due = mode === 'pay' ? (order ? order.amountSatang / 100 : amount) : 0
   return <dialog ref={dialog} className="pp-dialog" aria-labelledby={titleId} onClose={onClose} onClick={event => { if (event.target === dialog.current) onClose() }}>
     <div className="pp-sheet">
       <button type="button" className="pp-x" aria-label={t('ปิด', 'Close')} onClick={onClose}><X aria-hidden="true" /></button>
@@ -149,11 +178,18 @@ function Checkout({ locale, guilds, signedIn, billing, amount, per, trialDays, o
         <h2 id={titleId}>Prism Premium</h2>
         <p className="muted">{billing === 'monthly' ? t('รายเดือน', 'Monthly') : t('รายปี', 'Yearly')} · {t('ต่อเซิร์ฟเวอร์', 'per server')}</p>
         <dl>
-          <div><dt>{t(`ทดลองฟรี ${trialDays} วัน`, `${trialDays}-day free trial`)}</dt><dd>฿0</dd></div>
-          <div><dt>{t('หลังทดลอง', 'After the trial')}</dt><dd>{baht(amount)}{per}</dd></div>
-          <div className="pp-total"><dt>{t('ชำระวันนี้', 'Due today')}</dt><dd>฿0</dd></div>
+          {mode === 'trial' ? <>
+            <div><dt>{t(`ทดลองฟรี ${trialDays} วัน`, `${trialDays}-day free trial`)}</dt><dd>฿0</dd></div>
+            <div><dt>{t('หลังทดลอง', 'After the trial')}</dt><dd>{baht(amount)}{per}</dd></div>
+          </> : <>
+            <div><dt>{billing === 'monthly' ? t('Premium 30 วัน', 'Premium, 30 days') : t('Premium 365 วัน', 'Premium, 365 days')}</dt><dd>{baht(amount)}</dd></div>
+            {order && <div><dt>{t('เศษสตางค์สำหรับตรวจยอด', 'Satang to match your payment')}</dt><dd>+฿{((order.amountSatang % 100) / 100).toFixed(2)}</dd></div>}
+          </>}
+          <div className="pp-total"><dt>{t('ชำระวันนี้', 'Due today')}</dt><dd>฿{due.toFixed(due % 1 ? 2 : 0)}</dd></div>
         </dl>
-        <p className="pp-fine">{t(`ทดลองถึง ${ends} หมดแล้วกลับเป็นแผนฟรีเอง ไม่มีการเก็บเงิน`, `Trial runs until ${ends}, then the server returns to Free. Nothing is charged.`)}</p>
+        <p className="pp-fine">{mode === 'trial'
+          ? t(`ทดลองถึง ${ends} หมดแล้วกลับเป็นแผนฟรีเอง ไม่มีการเก็บเงิน`, `Trial runs until ${ends}, then the server returns to Free. Nothing is charged.`)
+          : t('จ่ายล่วงหน้า ไม่ตัดเงินอัตโนมัติ ต่ออายุจากวันหมดเดิมถ้ายังใช้อยู่', 'Prepaid, never charged automatically. Extends from the current end date if Premium is still on.')}</p>
       </aside>
 
       <div className="pp-steps">
@@ -171,28 +207,45 @@ function Checkout({ locale, guilds, signedIn, billing, amount, per, trialDays, o
             <p className="muted">{t('ยังไม่มีเซิร์ฟเวอร์ที่มี Prism และคุณมีสิทธิ์ Manage Server', 'No server has Prism where you have Manage Server yet.')}</p>
             <Link className="btn pri" href="/invite">{t('เพิ่ม Prism เข้าเซิร์ฟเวอร์', 'Add Prism to a server')}</Link>
           </div> : <div className="pp-guilds" role="radiogroup" aria-label={t('เซิร์ฟเวอร์', 'Server')}>
-            {guilds.map(guild => <button key={guild.id} type="button" role="radio" aria-checked={guildId === guild.id} className="pp-guild" onClick={() => { setGuildId(guild.id); setError('') }}>
+            {guilds.map(guild => <button key={guild.id} type="button" role="radio" aria-checked={guildId === guild.id} className="pp-guild" onClick={() => { setGuildId(guild.id); setChosen(null); setError('') }}>
               {guild.iconUrl
                 // eslint-disable-next-line @next/next/no-img-element -- Discord's icon CDN
                 ? <img src={guild.iconUrl} alt="" width={32} height={32} />
                 : <span className="pp-gi" aria-hidden="true">{guild.name.slice(0, 1)}</span>}
               <span className="pp-gn">{guild.name}</span>
-              {status[guild.id] && status[guild.id] !== 'none' && <span className="pp-chip">{status[guild.id] === 'expired' ? t('ใช้ทดลองแล้ว', 'Trial used') : 'Premium'}</span>}
+              {state[guild.id] && state[guild.id]!.status !== 'none' && <span className="pp-chip">{state[guild.id]!.status === 'expired' ? t('หมดอายุ', 'Expired') : state[guild.id]!.status === 'trial' ? t('ทดลองอยู่', 'On trial') : 'Premium'}</span>}
             </button>)}
           </div>}
 
-          <h3><span className="pp-n">2</span>{t('วิธีชำระเงิน', 'Payment method')}</h3>
-          <div className="pp-pay" aria-disabled="true">
-            <span><QrCode aria-hidden="true" />PromptPay</span>
-            <span><CreditCard aria-hidden="true" />{t('บัตรเครดิต/เดบิต', 'Credit/debit card')}</span>
+          <h3><span className="pp-n">2</span>{t('วิธีรับ Premium', 'How to get Premium')}</h3>
+          <div className="pp-modes" role="radiogroup" aria-label={t('วิธีรับ Premium', 'How to get Premium')}>
+            <button type="button" role="radio" aria-checked={mode === 'trial'} disabled={trialUsed} onClick={() => setChosen('trial')}><Sparkles aria-hidden="true" />{t(`ทดลองฟรี ${trialDays} วัน`, `${trialDays}-day free trial`)}</button>
+            <button type="button" role="radio" aria-checked={mode === 'pay'} disabled={!payments} onClick={() => setChosen('pay')}><QrCode aria-hidden="true" />PromptPay</button>
           </div>
-          <p className="pp-fine"><Lock aria-hidden="true" />{t('ระบบชำระเงินยังไม่เปิด ทดลองฟรีไม่ต้องใส่ข้อมูลการชำระเงิน', 'Payments aren’t open yet. The free trial needs no payment details.')}</p>
+          {!payments && <p className="pp-fine"><Lock aria-hidden="true" />{t('ยังไม่เปิดรับชำระด้วย PromptPay ตอนนี้ใช้ได้เฉพาะทดลองฟรี', 'PromptPay payments aren’t open yet. Only the free trial is available.')}</p>}
+
+          {mode === 'pay' && payments && signedIn && guildId && (order?.status === 'review' ? <p className="pp-fine" role="status"><Check aria-hidden="true" />{t('ได้รับสลิปแล้ว รอตรวจภายใน 24 ชั่วโมง เมื่ออนุมัติ Premium จะเปิดให้เซิร์ฟเวอร์นี้เอง', 'Slip received. It’s checked within 24 hours, and Premium turns on for this server once approved.')}</p>
+            : order?.qr ? <div className="pp-qr">
+              <div className="pp-qr-img" role="img" aria-label={t('QR PromptPay', 'PromptPay QR code')} dangerouslySetInnerHTML={{ __html: order.qr.svg }} />
+              <div>
+                <b>฿{(order.amountSatang / 100).toFixed(2)}</b>
+                <p>{t('สแกนด้วยแอปธนาคาร โอนให้ตรงยอดนี้รวมเศษสตางค์ แล้วแนบสลิป QR ใช้ได้ 24 ชั่วโมง', 'Scan with your banking app, pay exactly this amount including satang, then attach the slip. The QR is valid for 24 hours.')}</p>
+                <label className="btn sm pp-upload" style={{ marginTop: 12 }}>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => void uploadSlip(event.target.files?.[0])} disabled={step === 'starting'} />
+                  {step === 'starting' ? t('กำลังส่ง…', 'Sending…') : t('แนบสลิป', 'Attach slip')}
+                </label>
+              </div>
+            </div> : null)}
 
           {error && <p className="pp-error" role="alert">{error}</p>}
-          {blocked && <p className="pp-error" role="status">{current === 'expired' ? t('เซิร์ฟเวอร์นี้ใช้ทดลองไปแล้ว', 'This server has already used its trial.') : t('เซิร์ฟเวอร์นี้มี Premium อยู่แล้ว', 'This server already has Premium.')}</p>}
-          <button type="button" className="btn pri pp-cta" disabled={!signedIn || !guildId || blocked || step === 'starting'} onClick={() => void start()}>
-            {step === 'starting' ? t('กำลังเปิด…', 'Starting…') : t(`เริ่มทดลองฟรี ${trialDays} วัน · ฿0`, `Start ${trialDays}-day free trial · ฿0`)}
-          </button>
+          {mode === 'trial' && current && current.status !== 'none' && <p className="pp-error" role="status">{t('เซิร์ฟเวอร์นี้ใช้ทดลองไปแล้ว', 'This server has already used its trial.')}</p>}
+          {mode === 'trial'
+            ? <button type="button" className="btn pri pp-cta" disabled={!signedIn || !guildId || trialUsed || step === 'starting'} onClick={() => void startTrial()}>
+              {step === 'starting' ? t('กำลังเปิด…', 'Starting…') : t(`เริ่มทดลองฟรี ${trialDays} วัน · ฿0`, `Start ${trialDays}-day free trial · ฿0`)}
+            </button>
+            : !order && <button type="button" className="btn pri pp-cta" disabled={!signedIn || !guildId || !payments || step === 'starting'} onClick={() => void createOrder()}>
+              {step === 'starting' ? t('กำลังสร้าง QR…', 'Making the QR…') : t(`สร้าง QR PromptPay · ${baht(amount)}`, `Make a PromptPay QR · ${baht(amount)}`)}
+            </button>}
         </>}
       </div>
     </div>

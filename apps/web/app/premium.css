@@ -114,3 +114,28 @@
   .fui .pp-hot, .fui .pp-price b, .fui .pp-dialog[open], .fui .pp-burst { animation: none; }
   .fui .pp-bill-pill, .fui .pp-cta::after { transition: none; }
 }
+
+/* Owner slip review (/plans/review). */
+.fui .pp-review { display: grid; gap: 16px; margin-top: 28px; }
+.fui .pp-slip { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+.fui .pp-slip img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; background: #fff; }
+.fui .pp-slip h2 { font-size: 1.3rem; }
+.fui .pp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fui .pp-actions svg { width: 16px; height: 16px; }
+@media (max-width: 760px) { .fui .pp-slip { grid-template-columns: 1fr; } }
+
+/* PromptPay QR in the checkout. */
+.fui .pp-qr { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 18px; align-items: center; padding: 16px; border: 1px solid var(--line2); border-radius: 16px; background: #ffffff05; }
+.fui .pp-qr-img { padding: 8px; border-radius: 12px; background: #fff; line-height: 0; }
+.fui .pp-qr-img svg { width: 100%; height: auto; }
+.fui .pp-qr b { display: block; font: 700 1.8rem var(--sans); letter-spacing: -.02em; }
+.fui .pp-qr p { margin: 6px 0 0; color: var(--dim); font-size: 13.5px; }
+.fui .pp-upload { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.fui .pp-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.fui .pp-upload:focus-within { outline: 2px solid var(--cy); outline-offset: 2px; }
+.fui .pp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fui .pp-modes button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 14px; color: var(--dim); font-size: 14px; text-align: left; }
+.fui .pp-modes button[aria-checked='true'] { border-color: #b48cffaa; background: #b48cff12; color: var(--ink); box-shadow: 0 0 0 1px #b48cff55 inset; }
+.fui .pp-modes button:disabled { opacity: .45; cursor: not-allowed; }
+.fui .pp-modes svg { width: 18px; height: 18px; }
+@media (max-width: 760px) { .fui .pp-qr { grid-template-columns: 1fr; justify-items: center; text-align: center; } .fui .pp-qr-img { width: 200px; } }

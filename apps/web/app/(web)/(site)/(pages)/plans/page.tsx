@@ -4,6 +4,7 @@ import { PremiumPlans } from '@/components/premium/premium-plans'
 import { getDashboard } from '@/lib/dashboard'
 import { localize } from '@/lib/i18n'
 import { limits, premiumFeatures, premiumPrice, trialDays } from '@/lib/premium/plans'
+import { paymentsOpen } from '@/lib/premium/orders'
 import { getLocale } from '@/lib/site-locale'
 import { pageMetadata } from '@/lib/site-metadata'
 
@@ -32,6 +33,6 @@ export default async function PlansPage() {
           `Everything you use today stays free. Premium raises the limits and adds extras for the whole server. Try it free for ${trialDays} days, no card needed.`)}</p>
       </div>
     </div>
-    <PremiumPlans locale={locale} guilds={guilds} signedIn={live} features={premiumFeatures} limits={limits} price={premiumPrice} trialDays={trialDays} />
+    <PremiumPlans locale={locale} guilds={guilds} signedIn={live} features={premiumFeatures} limits={limits} price={premiumPrice} trialDays={trialDays} payments={paymentsOpen()} />
   </div></main>
 }
