@@ -12,6 +12,7 @@ Develop and commit Prism changes directly on `main`. Before editing, fast-forwar
 - Add the feature to the go-live readiness report (`lib/dashboard/readiness.ts`) so the dashboard shows what is missing (permissions, channels, worker, keys) and how to fix it.
 - It must work after deploy without manual steps beyond the documented one-time setup. Settings saved before the change keep loading (backward-compatible parsers).
 - Cover the bot path and the dashboard API with tests.
+- Database changes go in a new `supabase/migrations/<14-digit timestamp>_<name>.sql` file. Production builds apply it automatically (`apps/web/scripts/migrate.ts`), each file in one transaction: never edit an applied file, and don't use `CONCURRENTLY`.
 
 ## Required handoff for every agent
 

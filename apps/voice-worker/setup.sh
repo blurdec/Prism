@@ -22,8 +22,8 @@ ask BOT_TOKEN "Discord bot token (Developer Portal → Bot → Reset Token)" sec
 ask GUILDS "Limit music to these server IDs, comma-separated [empty: every server the bot is in]"
 ask DATABASE_URL "Supabase Postgres connection string (Connect → Session pooler, with password)" secret
 ask SITE "Prism website [https://prism-bot-community.vercel.app]"
-ask LAVALINK_URL "Lavalink node, e.g. http://100.87.0.1:2333"
-ask LAVALINK_PASSWORD "Lavalink password" secret
+ask LAVALINK_URL "Your own Lavalink node, e.g. http://100.87.0.1:2333 [empty: run one here with Docker]"
+if [ -n "$LAVALINK_URL" ]; then ask LAVALINK_PASSWORD "Lavalink password" secret; fi
 SITE=${SITE:-https://prism-bot-community.vercel.app}
 SITE=${SITE%/}
 
@@ -34,6 +34,13 @@ case "$DATABASE_URL" in postgres://*|postgresql://*) ;; *) echo "The connection 
 
 MEMBER_TOKEN=$(openssl rand -hex 32)
 SHARD_TOKEN=$(openssl rand -hex 32)
+PROFILES=
+if [ -z "$LAVALINK_URL" ]; then
+  # Lavalink runs next to the workers (compose profile "lavalink"), reachable only on the Compose network.
+  LAVALINK_URL=http://lavalink:2333
+  LAVALINK_PASSWORD=$(openssl rand -hex 24)
+  PROFILES=lavalink
+fi
 LAVALINK_URL=${LAVALINK_URL%/}
 [[ "$LAVALINK_URL" =~ ^https?://[^/@]+$ ]] || { echo "Enter the Lavalink node as http://host:port with no path." >&2; exit 1; }
 [ ${#LAVALINK_PASSWORD} -ge 8 ] || { echo "The Lavalink password must have at least 8 characters." >&2; exit 1; }
@@ -50,6 +57,7 @@ PRISM_MUSIC_DATABASE_URL=$DATABASE_URL
 PRISM_MEMBER_MESSAGE_CONTENT=true
 LAVALINK_URL=$LAVALINK_URL
 LAVALINK_PASSWORD=$LAVALINK_PASSWORD
+COMPOSE_PROFILES=$PROFILES
 EOF
 mkdir -p media
 
@@ -67,6 +75,7 @@ Saved .env (readable only by you).
 
 3. Start everything:  docker compose up -d --build
    Check:             docker compose logs --tail=50 members music
+   (Lavalink, when it runs here, takes about a minute to start; Music waits for it.)
 
 4. Optional, once: register /help, /ping and /status (replaces any older global commands):
      cd ../web && DISCORD_APPLICATION_ID=<app id> DISCORD_BOT_TOKEN=<token> node scripts/register-global-commands.mjs

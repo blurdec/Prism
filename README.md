@@ -8,6 +8,11 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**10 ธันวาคม 2026 · รันแล้วใช้ได้เลย: migration อัตโนมัติ, Lavalink ใน compose เดียว**
+- ฐานข้อมูลอัปเดตเอง: `apps/web/scripts/migrate.ts` รันก่อน `next build` เฉพาะ Vercel production (หรือ `npm run db:migrate`) ใช้ `SUPABASE_DATABASE_URL` ที่มีอยู่แล้ว รันไฟล์ใหม่ใน `supabase/migrations` ทีละไฟล์ในทรานแซกชัน บันทึกใน `prism.schema_files` ไฟล์ไหนพัง build หยุดและเวอร์ชันเดิมยังออนไลน์ ไฟล์จนถึง `20261210000200_prism_boost_voice_panel.sql` ถือว่ารันแล้ว (baseline) ห้ามใช้ CONCURRENTLY
+- Lavalink อยู่ใน `apps/voice-worker/compose.yaml` แล้ว (profile `lavalink`): `./setup.sh` ปล่อยว่างคำถาม Lavalink = สร้างรหัสให้และรันในเครื่องเดียวกัน คำสั่งเดียว `docker compose up -d --build` เปิดครบ
+- ตรวจ: lint, typecheck, unit 269/269, migrate integration 2/2 (Postgres ในเครื่อง), build ผ่าน; `docker compose config` ผ่านทั้งแบบมีและไม่มี Lavalink แต่ไม่ได้เปิด container จริง (ไม่มี Docker daemon); ยังไม่เห็น log migration บน Vercel
+
 **10 ธันวาคม 2026 · กติกาฟีเจอร์ใหม่ต้องเชื่อมแดชบอร์ด และรีเสิร์ชฟีเจอร์**
 - เพิ่มหัวข้อใน AGENTS.md: ทุกฟีเจอร์บอทต้องมีหน้าแดชบอร์ด, อยู่ในรายงานความพร้อม (readiness), ใช้ได้หลัง deploy โดยไม่ต้องทำมือ และมีเทสต์
 - พบว่ารายงานความพร้อมยังไม่ครอบคลุมโมดูลใหม่ (ยืนยันตัวตน, ต้อนรับ/บูสต์, giveaway, โพล, ข้อเสนอแนะ, อีเวนต์, สเปกตรัม/เป้าหมาย/โฟกัส, พาร์ทเนอร์, ปุ่มสุ่มห้อง, แจ้งเตือนไลฟ์, TTS, sticky, ตัวนับ, invites) และไม่เช็คว่า migration ครบ; Lavalink ยังแยก compose

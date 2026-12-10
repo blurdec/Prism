@@ -1,8 +1,10 @@
 # Everything Prism runs outside Vercel, started together with: docker compose up -d --build
 # - members: Discord events (welcome, logs, levels, autoresponders, starboard, ...) and the once-a-minute scheduler
 # - music:   /music playback, the music panel and the dashboard music controls
-# Music plays through your own Lavalink node (for example over Tailscale), set by LAVALINK_URL and LAVALINK_PASSWORD.
-# Both services read the same .env. Run ./setup.sh once to create it.
+# - lavalink: the audio server Music and /tts play through. Started when .env has COMPOSE_PROFILES=lavalink
+#   (./setup.sh sets it when you leave the Lavalink question empty). To use your own node instead, set
+#   LAVALINK_URL and LAVALINK_PASSWORD to it and remove COMPOSE_PROFILES.
+# All services read the same .env. Run ./setup.sh once to create it.
 services:
   members:
     build: .
@@ -22,4 +24,32 @@ services:
     env_file: .env
     volumes:
       - ./media:/media:ro
+    depends_on:
+      lavalink:
+        condition: service_healthy
+        required: false
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    profiles: ["lavalink"]
+    restart: unless-stopped
+    environment:
+      - _JAVA_OPTIONS=-Xmx512m
+      - LAVALINK_SERVER_PASSWORD=${LAVALINK_PASSWORD:-}
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:-}
+    volumes:
+      - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
+      - ./media:/media:ro
+      - lavalink-plugins:/opt/Lavalink/plugins
+    # No published port: only the music service reaches it, at http://lavalink:2333 on the Compose network.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null -H \"Authorization: $$LAVALINK_SERVER_PASSWORD\" http://localhost:2333/v4/info"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+
+volumes:
+  lavalink-plugins:
 

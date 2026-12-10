@@ -6,6 +6,12 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · migration อัตโนมัติ และ Lavalink ใน compose เดียว
+
+- ฐานข้อมูลอัปเดตเอง: `apps/web/scripts/migrate.ts` รันก่อน `next build` เฉพาะ Vercel production (หรือ `npm run db:migrate`) ใช้ `SUPABASE_DATABASE_URL` ที่มีอยู่แล้ว รันไฟล์ใหม่ใน `supabase/migrations` ทีละไฟล์ในทรานแซกชัน บันทึกใน `prism.schema_files` ไฟล์ไหนพัง build หยุดและเวอร์ชันเดิมยังออนไลน์ ไฟล์จนถึง `20261210000200_prism_boost_voice_panel.sql` ถือว่ารันแล้ว (baseline) ห้ามใช้ CONCURRENTLY
+- Lavalink อยู่ใน `apps/voice-worker/compose.yaml` แล้ว (profile `lavalink`): `./setup.sh` ปล่อยว่างคำถาม Lavalink = สร้างรหัสให้และรันในเครื่องเดียวกัน คำสั่งเดียว `docker compose up -d --build` เปิดครบ
+- ตรวจ: lint, typecheck, unit 269/269, migrate integration 2/2 (Postgres ในเครื่อง), build ผ่าน; `docker compose config` ผ่านทั้งแบบมีและไม่มี Lavalink แต่ไม่ได้เปิด container จริง (ไม่มี Docker daemon); ยังไม่เห็น log migration บน Vercel
+
 ## 10 ธันวาคม 2026 · ธีมและรูปภาพเลเวลอัป
 
 - ปรับแต่งข้อความเลเวลอัปได้มากขึ้น: 3 แบบ (การ์ดตกแต่ง, รูปภาพ, ข้อความ), ธีมสำเร็จรูป 7 แบบ (ปริซึม, ออโรรา, ซากุระ, พระอาทิตย์ตก, ทะเล, ทองคำ, ขาวดำ), ข้อความสำเร็จรูป 5 แบบ กดแล้วแก้ต่อได้

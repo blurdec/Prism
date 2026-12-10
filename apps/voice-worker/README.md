@@ -15,9 +15,11 @@ Prism uses **slash commands only** (`/play`, `/rank`, `/help` …). There are no
 On an always-on machine with Docker (a small VPS or a home server):
 
 1. Discord Developer Portal → Bot: turn on **Server Members Intent** and **Message Content Intent** (Message Content lets autoresponders match text and logs show edited/deleted text).
-2. In `apps/voice-worker`, run `./setup.sh`. It asks for the bot token, optional server IDs to limit music to (empty means every server the bot is in) and the website's Supabase connection string (Supabase → Connect → Session pooler), creates `.env` (mode 600) with fresh shared secrets, and prints the three values to add on Vercel.
+2. In `apps/voice-worker`, run `./setup.sh`. It asks for the bot token, optional server IDs to limit music to (empty means every server the bot is in) the website's Supabase connection string (Supabase → Connect → Session pooler) and your own Lavalink node (leave it empty to run Lavalink in the same stack), creates `.env` (mode 600) with fresh shared secrets, and prints the three values to add on Vercel.
 3. On Vercel (Production) add `PRISM_MEMBER_EVENTS_TOKEN` and `PRISM_SHARD_STATUS_TOKEN` exactly as printed, then redeploy.
-4. `docker compose up -d --build`, then `docker compose logs --tail=50 members music`.
+4. `docker compose up -d --build`, then `docker compose logs --tail=50 members music`. The bundled Lavalink takes about a minute to start; Music waits for it.
+
+Database changes need no manual step: every Vercel production build applies new files from `supabase/migrations` first (see `apps/web/scripts/migrate.ts`).
 5. Optional, once: from `apps/web`, `DISCORD_APPLICATION_ID=… DISCORD_BOT_TOKEN=… node scripts/register-global-commands.mjs` registers `/help`, `/ping` and `/status` and removes any older global command.
 6. In the dashboard, open **Setup & permissions**: Member Worker and Music should show ready within a minute. Turn on Music in **Dashboard → Music** to add `/music` to a server.
 
@@ -25,11 +27,11 @@ Still optional after this: Live alerts need `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_S
 
 Run exactly one copy of this stack per bot token. Two copies would answer every event twice.
 
-The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. Compose does not run Lavalink: set `LAVALINK_URL=http://<host>:2333` and `LAVALINK_PASSWORD` for your own node, for example one on Tailscale, and run the workers on a machine that can reach it (on the same tailnet); use TLS outside a trusted network. That node must enable the HTTP source for `/tts` (`lavalink.server.sources.http: true`; the speech comes from Google Translate's voice) and SoundCloud (and hold the same `/media` files if you use the catalog). Prism searches SoundCloud and plays local catalog files only; links and other sources are refused. `/play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
+The worker keeps a Discord Gateway connection and hands voice playback to Lavalink through the [Moodenglink](https://github.com/Moodeng-LAB/moodenglink) client (pinned to 1.11.1). Prism keeps its own queue; the client's queue, autoplay and voice retries are off. By default Compose also runs Lavalink: leave the Lavalink question in `./setup.sh` empty and it writes `COMPOSE_PROFILES=lavalink`, `LAVALINK_URL=http://lavalink:2333` and a random `LAVALINK_PASSWORD`, so `docker compose up -d --build` starts the members worker, the music worker and Lavalink together (Lavalink has no published port). To use your own node instead, for example one on Tailscale, answer with its URL and password; Compose then skips its own Lavalink. Use TLS outside a trusted network. That node must enable the HTTP source for `/tts` (`lavalink.server.sources.http: true`; the speech comes from Google Translate's voice) and SoundCloud (and hold the same `/media` files if you use the catalog). Prism searches SoundCloud and plays local catalog files only; links and other sources are refused. `/play` takes a song title (letters, numbers and simple punctuation, up to 120 characters) or a catalog ID.
 
 ## Local Lavalink for testing
 
-`lavalink/` holds a ready-to-run Lavalink node for local tests (not part of the main Compose stack). It runs Lavalink 4 with the YouTube and LavaSrc plugins and SoundCloud on, and listens on `127.0.0.1:2333` only.
+`lavalink/application.yml` is the config the bundled Lavalink uses. `lavalink/compose.yaml` still runs that node on its own for local tests outside the main stack. It runs Lavalink 4 with the YouTube and LavaSrc plugins and SoundCloud on, and listens on `127.0.0.1:2333` only.
 
 ```bash
 cd lavalink
