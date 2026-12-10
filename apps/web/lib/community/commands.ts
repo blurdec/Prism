@@ -10,9 +10,10 @@ import { cardsCommand } from '@/lib/cards/discord'
 import { toShortCommands } from '@/lib/discord/short-commands'
 import { ticketCommand } from './tickets'
 import { partnerCommand } from './partners'
+import { birthdayCommand, timedRoleCommand } from './birthdays'
 
 export type { GuildCommand } from './tools'
-export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled' | 'tickets' | 'partners'>
+export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled' | 'tickets' | 'partners' | 'birthdays' | 'timedRoles'>
 
 // Prism's guild-scoped commands for the modules that are turned on, registered under their short names
 // (/play, /daily, /warns, /voice ...; see lib/discord/short-commands.ts).
@@ -34,6 +35,9 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     ...(settings.musicEnabled ? [focusCommand] : []),
     // Staff only: Discord shows /partner to Manage Server by default; the staff role is checked when it runs.
     ...(settings.partners.enabled ? [{ ...partnerCommand, default_member_permissions: '32' }] : []),
+    ...(settings.birthdays.enabled ? [birthdayCommand] : []),
+    // Manage Roles (268435456) only; the role position is checked when it runs.
+    ...(settings.timedRoles.enabled ? [{ ...timedRoleCommand, default_member_permissions: '268435456' }] : []),
   ])
 }
 

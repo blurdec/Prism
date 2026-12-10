@@ -21,6 +21,7 @@ import { parseVoiceRouletteButton, voiceRoulettePrefix } from '@/lib/discord/voi
 import { parseChamberAction } from '@/lib/community/chamber-panel'
 import { parsePartnerInput, partnerEmbed } from '@/lib/community/partners'
 import { recordPartner } from '@/lib/community/partners-server'
+import { handleBirthdayCommand, handleTimedRoleCommand } from '@/lib/community/birthdays-server'
 import { parseFocusCommand, spectrumTarget } from '@/lib/community/activity-commands'
 import { focusStatsEmbed, goalEmbed, spectrumEmbed, statsEmbed } from '@/lib/community/activity'
 import { readFocusStats, readMemberStats, readSpectrumTotals } from '@/lib/community/activity-server'
@@ -136,6 +137,14 @@ export async function POST(request: Request) {
             ? `บันทึกแล้ว · สัปดาห์นี้คุณได้ ${counts.week} พาร์ทเนอร์ · ทั้งหมด ${counts.total} · โพสต์ใน <#${partners.channelId}>`
             : `บันทึกแล้ว (สัปดาห์นี้ ${counts.week} · ทั้งหมด ${counts.total}) แต่ Prism โพสต์ใน <#${partners.channelId}> ไม่ได้ ตรวจสิทธิ์ส่งข้อความและ Embed Links`, private: true }
         }
+        if (name === 'birthday' || name === 'temprole') {
+          const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
+          if (!settings) return { content: 'Prism โหลดการตั้งค่าของเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง', private: true }
+          const content = name === 'birthday'
+            ? await handleBirthdayCommand(community, context, payload.data, settings)
+            : await handleTimedRoleCommand(community, context, payload.data, settings)
+          return { content, private: true }
+        }
         if (name === 'stats') {
           const target = spectrumTarget(payload.data, context.member)
           if (!target) return { content: context.locale === 'en' ? 'Bots have no stats.' : 'บอทไม่มีสถิติ', private: true }
@@ -177,7 +186,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket', 'partner'],
+      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket', 'partner', 'birthday', 'temprole'],
       publicDeferred: ['spectrum', 'stats', 'goal'],
     } : undefined,
   })

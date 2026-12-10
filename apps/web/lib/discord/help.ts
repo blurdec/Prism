@@ -22,10 +22,10 @@ const categories: Category[] = [
     commands: ['balance', 'daily', 'work', 'pay', 'leaderboard', 'history', 'coinflip', 'dice', 'slots', 'blackjack', 'cards'], popular: ['daily', 'balance', 'cards'] },
   { id: 'levels', th: 'เลเวล', en: 'Levels', summaryTh: 'XP และอันดับ', summaryEn: 'XP and rankings', commands: ['rank', 'levels'], popular: ['rank', 'levels'] },
   { id: 'community', th: 'ชุมชน', en: 'Community', summaryTh: 'โปรไฟล์ ห้องเสียงส่วนตัว การเตือน', summaryEn: 'Profiles, private voice rooms, reminders',
-    commands: ['profile', 'stats', 'spectrum', 'goal', 'focus', 'voice', 'remind'], popular: ['profile', 'stats', 'spectrum'] },
+    commands: ['profile', 'stats', 'spectrum', 'goal', 'focus', 'voice', 'remind', 'birthday'], popular: ['profile', 'stats', 'spectrum'] },
   { id: 'tickets', th: 'ทิกเก็ต', en: 'Tickets', summaryTh: 'ติดต่อทีมงาน', summaryEn: 'Reach the staff team', commands: ['ticket'], popular: ['ticket'] },
   { id: 'moderation', th: 'ดูแลเซิร์ฟเวอร์', en: 'Moderation', summaryTh: 'สำหรับทีมงาน', summaryEn: 'For staff',
-    commands: ['warn', 'warns', 'timeout', 'kick', 'ban', 'purge', 'partner'], popular: ['warn', 'timeout', 'purge'] },
+    commands: ['warn', 'warns', 'timeout', 'kick', 'ban', 'purge', 'partner', 'temprole'], popular: ['warn', 'timeout', 'purge'] },
   { id: 'prism', th: 'Prism', en: 'Prism', summaryTh: 'สถานะบอทและคำสั่งช่วยเหลือ', summaryEn: 'Bot status and help', commands: ['help', 'ping', 'status'], popular: ['help', 'ping', 'status'] },
 ]
 const custom = { id: 'custom', th: 'คำสั่งของเซิร์ฟเวอร์', en: 'Server commands', summaryTh: 'คำสั่งที่แอดมินสร้างเอง', summaryEn: 'Made by this server’s admins' }
@@ -34,7 +34,7 @@ const custom = { id: 'custom', th: 'คำสั่งของเซิร์�
 const thaiDescriptions: Record<string, string> = {
   play: 'เปิดเพลงจากชื่อหรือลิงก์', queue: 'ดูคิวเพลง', skip: 'ข้ามเพลง', pause: 'หยุดเพลงชั่วคราว', resume: 'เล่นเพลงต่อ',
   stop: 'หยุดและล้างคิว', shuffle: 'สลับลำดับคิว', clear: 'ล้างคิว', remove: 'ลบเพลงออกจากคิว', volume: 'ปรับเสียง',
-  join: 'ให้ Prism เข้าห้องเสียง', tts: 'อ่านข้อความในแชทออกเสียงในห้องเสียง', spectrum: 'ดูสเปกตรัมกิจกรรมและสี Prism ของคุณ', stats: 'ดูจำนวนข้อความ ชั่วโมงในห้องเสียง และอันดับ', goal: 'ดูเป้าหมายร่วมของเซิร์ฟเวอร์', partner: 'บันทึกพาร์ทเนอร์และโพสต์ข้อความขอบคุณ', focus: 'จับเวลาโฟกัสในห้องเสียง', leave: 'ให้ Prism ออกจากห้องเสียง', setup: 'สร้างห้องเพลงและแผงควบคุม',
+  join: 'ให้ Prism เข้าห้องเสียง', tts: 'อ่านข้อความในแชทออกเสียงในห้องเสียง', spectrum: 'ดูสเปกตรัมกิจกรรมและสี Prism ของคุณ', stats: 'ดูจำนวนข้อความ ชั่วโมงในห้องเสียง และอันดับ', goal: 'ดูเป้าหมายร่วมของเซิร์ฟเวอร์', partner: 'บันทึกพาร์ทเนอร์และโพสต์ข้อความขอบคุณ', birthday: 'บันทึกวันเกิดและดูวันเกิดที่กำลังจะมาถึง', temprole: 'ให้ยศที่หมดอายุเอง', focus: 'จับเวลาโฟกัสในห้องเสียง', leave: 'ให้ Prism ออกจากห้องเสียง', setup: 'สร้างห้องเพลงและแผงควบคุม',
   balance: 'ดู Shards ของคุณ', daily: 'รับ Shards รายวัน', work: 'ทำงานรับ Shards', pay: 'โอน Shards ให้สมาชิก',
   leaderboard: 'อันดับ Shards', history: 'ประวัติ Shards', coinflip: 'ทายหัวก้อย', dice: 'ทายลูกเต๋า', slots: 'หมุนสล็อต',
   blackjack: 'เล่นแบล็กแจ็ก', cards: 'สุ่มและดูการ์ดสะสม', rank: 'ดูเลเวลและอันดับของคุณ', levels: '10 อันดับเลเวลสูงสุด',

@@ -321,6 +321,14 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     interactions(), database(), ...channel(partners?.channelId, 'Partner', [0, 5], text),
     ...existingRoles(partners?.staffRoleId ? [partners.staffRoleId] : [], 'Partner staff role exists'),
   ])
+  const birthdays = community?.birthdays
+  add('birthdays', 'Birthdays', 'birthdays', !!birthdays?.enabled, [
+    interactions(), database(), timedJobs(), ...channel(birthdays?.channelId, 'Birthday', [0, 5], text),
+    ...(birthdays?.roleId ? [guildPermission('MANAGE_ROLES', 'to give the birthday role'), ...assignable([birthdays.roleId], 'Birthday role can be given')] : []),
+  ])
+  add('timed-roles', 'Timed roles', 'birthdays', !!community?.timedRoles?.enabled, [
+    interactions(), database(), timedJobs(), guildPermission('MANAGE_ROLES', 'to give and remove timed roles'),
+  ])
   add('mod-commands', 'Moderation commands', 'member-actions', !!community?.modCommands.enabled, [
     interactions(), guildPermission('MODERATE_MEMBERS', 'for /timeout'), guildPermission('KICK_MEMBERS', 'for /kick'),
     guildPermission('BAN_MEMBERS', 'for /ban'), guildPermission('MANAGE_MESSAGES', 'for /purge'),
