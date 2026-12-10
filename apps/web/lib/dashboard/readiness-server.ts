@@ -12,6 +12,8 @@ import type { CheckResult } from './needs-attention'
 import { evaluateReadiness, musicWorkerState, readInteractions, readIntents, type ModuleReadiness } from './readiness'
 import { readShardReport } from '@/lib/status/shard-database'
 import { readMusicEnabled } from './database'
+import { notificationBaseConfig, notificationConfig } from '@/lib/notifications/config'
+import { readAlertCounts } from '@/lib/notifications/database'
 
 function botConfig(): DiscordBotConfig | null {
   const discordBotId = process.env.DISCORD_APPLICATION_ID?.trim()
@@ -26,8 +28,9 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
   const bot = botConfig()
   if (!bot) return { state: 'unconfigured' }
   const config = dashboardConfig()
+  const notifications = notificationBaseConfig()
   try {
-    const [application, guild, roles, member, channels, memberWorker, safety, community, greetings, shardReport, musicEnabled] = await Promise.all([
+    const [application, guild, roles, member, channels, memberWorker, safety, community, greetings, shardReport, musicEnabled, alertCounts] = await Promise.all([
       quiet(discordRead(bot, '/applications/@me')),
       discordRead(bot, `/guilds/${guildId}`),
       discordRead(bot, `/guilds/${guildId}/roles`),
@@ -39,6 +42,7 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
       config ? quiet(readGreetings(config, guildId)) : undefined,
       readShardReport(),
       config ? quiet(readMusicEnabled(config, guildId)) : undefined,
+      notifications ? quiet(readAlertCounts(notifications, guildId)) : undefined,
     ])
     if (!isRecord(guild) || !Array.isArray(roles) || !isRecord(member) || !Array.isArray(member.roles) || !Array.isArray(channels))
       return { state: 'unavailable' }
@@ -54,6 +58,7 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
         },
         guild: { guildId, botId: bot.discordBotId, ownerId: guild.owner_id, roles, botRoles: member.roles, channels },
         safety: safety ?? null, community: community ?? null, greetings: greetings ?? [], musicEnabled: musicEnabled ?? false,
+        alerts: { counts: alertCounts ?? null, keys: { twitch: !!notificationConfig(notifications), youtube: !!notifications?.youtubeApiKey, tiktok: !!notifications?.tiktokRelaySecret } },
       }),
     }
   } catch {

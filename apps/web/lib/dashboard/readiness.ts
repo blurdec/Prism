@@ -55,6 +55,8 @@ export type ReadinessInput = {
   greetings: Greeting[]
   /** Dashboard Settings → Music. */
   musicEnabled: boolean
+  /** Enabled live-alert accounts per platform, and which platform keys the site has. null when unknown. */
+  alerts?: { counts: { twitch: number; youtube: number; tiktok: number } | null; keys: { twitch: boolean; youtube: boolean; tiktok: boolean } }
 }
 
 // Discord application flags for privileged gateway intents (full or limited approval both count).
@@ -303,6 +305,42 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     musicWorker(),
     guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to play audio'),
   ])
+  // /tts and /focus speak through the same Music Worker and Lavalink.
+  add('tts-focus', 'TTS & focus room', 'music', input.musicEnabled, [
+    musicWorker(), interactions(), intent('messageContent', 'Message Content Intent', true),
+    guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to speak'),
+  ])
+
+  // ---- Shop kit and newer modules ----
+  const boost = input.greetings.find(entry => entry.kind === 'boost')
+  add('boost', 'Boost thank-you', 'boost', !!boost?.enabled, [
+    worker('boosts reach Prism'), intent('members', 'Server Members Intent', true), ...channel(boost?.channelId, 'Boost', [0, 5], text),
+  ])
+  const partners = community?.partners
+  add('partners', 'Partners', 'partners', !!partners?.enabled, [
+    interactions(), database(), ...channel(partners?.channelId, 'Partner', [0, 5], text),
+    ...existingRoles(partners?.staffRoleId ? [partners.staffRoleId] : [], 'Partner staff role exists'),
+  ])
+  add('mod-commands', 'Moderation commands', 'member-actions', !!community?.modCommands.enabled, [
+    interactions(), guildPermission('MODERATE_MEMBERS', 'for /timeout'), guildPermission('KICK_MEMBERS', 'for /kick'),
+    guildPermission('BAN_MEMBERS', 'for /ban'), guildPermission('MANAGE_MESSAGES', 'for /purge'),
+  ])
+  const alerts = input.alerts
+  if (alerts) {
+    const counts = alerts.counts
+    const on = !!counts && counts.twitch + counts.youtube + counts.tiktok > 0
+    const key = (platform: 'twitch' | 'youtube' | 'tiktok', name: string, variables: string): ReadinessCheck[] => !counts || counts[platform] === 0 ? []
+      : alerts.keys[platform] ? [{ label: `${name} key`, state: 'pass' }]
+      : [{ label: `${name} key`, state: 'fail', fix: platform === 'tiktok'
+        ? 'TikTok alerts need the TikTok relay, which is not built yet. Remove the TikTok account or wait for the relay.'
+        : `Add ${variables} on Vercel (Settings → Environment Variables, Production), then redeploy.` }]
+    add('live-alerts', 'Live alerts', 'notifications', on, [
+      database(), timedJobs(),
+      ...key('twitch', 'Twitch', 'TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET and TWITCH_EVENTSUB_SECRET'),
+      ...key('youtube', 'YouTube', 'YOUTUBE_DATA_API_KEY'),
+      ...key('tiktok', 'TikTok', 'TIKTOK_LIVE_RELAY_SECRET'),
+    ])
+  }
   return modules
 }
 

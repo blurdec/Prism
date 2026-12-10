@@ -47,8 +47,8 @@ function input(overrides: Partial<ReadinessInput> = {}, botPermissions = mask('M
 const find = (result: ReturnType<typeof evaluateReadiness>, moduleId: string) => result.find(module => module.id === moduleId)!
 
 test('empty settings report every module as off, never as ready', () => {
-  const result = evaluateReadiness(input({ safety: null, community: null }))
-  assert.equal(result.length, 21)
+  const result = evaluateReadiness(input({ safety: null, community: null, alerts: { counts: null, keys: { twitch: false, youtube: false, tiktok: false } } }))
+  assert.equal(result.length, 26)
   assert.ok(result.every(module => module.status === 'off' && !module.enabled))
   assert.deepEqual(readinessSummary(result), { ready: 0, needsSetup: 0, cantCheck: 0, off: result.length })
 })
@@ -184,4 +184,22 @@ test('an open form needs a usable review channel, an approval role below Prism a
   assert.equal(high.status, 'needs-setup')
   assert.match(high.checks.find(check => check.state === 'fail')!.fix!, /@Moderator/)
   assert.ok(high.checks.some(check => check.state === 'warn' && /panel published/.test(check.label)))
+})
+
+test('partners, boost, TTS and live alerts say what is missing', () => {
+  const partners = community(value => { value.partners = { ...value.partners, enabled: true, channelId: textChannel } })
+  assert.equal(find(evaluateReadiness(input({ community: partners })), 'partners').status, 'ready')
+  const noChannel = community(value => { value.partners = { ...value.partners, enabled: true, channelId: null } })
+  assert.equal(find(evaluateReadiness(input({ community: noChannel })), 'partners').status, 'needs-setup')
+
+  const tts = find(evaluateReadiness(input({ musicEnabled: true, platform: { ...platform, intents: { members: true, messageContent: false } } }, mask('CONNECT', 'SPEAK'))), 'tts-focus')
+  assert.equal(tts.status, 'needs-setup')
+  assert.match(tts.checks.find(check => check.state === 'fail')?.fix ?? '', /Message Content Intent/)
+
+  const alerts = (keys: { twitch: boolean; youtube: boolean; tiktok: boolean }) => find(evaluateReadiness(input({ alerts: { counts: { twitch: 1, youtube: 2, tiktok: 0 }, keys } })), 'live-alerts')
+  assert.equal(alerts({ twitch: true, youtube: true, tiktok: false }).status, 'ready', 'TikTok has no accounts, so its key is not needed')
+  const missing = alerts({ twitch: false, youtube: true, tiktok: false })
+  assert.equal(missing.status, 'needs-setup')
+  assert.match(missing.checks.find(check => check.state === 'fail')?.fix ?? '', /TWITCH_CLIENT_ID/)
+  assert.equal(find(evaluateReadiness(input({ alerts: { counts: { twitch: 0, youtube: 0, tiktok: 0 }, keys: { twitch: false, youtube: false, tiktok: false } } })), 'live-alerts').status, 'off')
 })

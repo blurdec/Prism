@@ -21,6 +21,17 @@ export function notificationDatabase(config: NotificationBaseConfig) {
   return connection
 }
 
+/** Enabled live-alert accounts per platform, for the go-live check. */
+export async function readAlertCounts(config: NotificationBaseConfig, guildId: string) {
+  const sql = notificationDatabase(config)
+  const [row] = await sql<{ twitch: number; youtube: number; tiktok: number }[]>`
+    select (select count(*)::int from prism_notifications.twitch_rules where guild_id = ${guildId} and enabled) as twitch,
+      (select count(*)::int from prism_notifications.external_rules where guild_id = ${guildId} and enabled and platform = 'youtube') as youtube,
+      (select count(*)::int from prism_notifications.external_rules where guild_id = ${guildId} and enabled and platform = 'tiktok') as tiktok
+  `
+  return row ?? { twitch: 0, youtube: 0, tiktok: 0 }
+}
+
 export async function readNotificationRules(config: NotificationBaseConfig, guildId: string) {
   const sql = notificationDatabase(config)
   return sql<NotificationRule[]>`
