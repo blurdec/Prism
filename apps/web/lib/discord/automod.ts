@@ -3,11 +3,14 @@ import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord
 import { isRecord } from '@/lib/notifications/template'
 import { isSnowflake } from '@/types/discord'
 import { autoModKinds, type AutoModChange, type AutoModKind, type AutoModRule } from '@/types/automod'
+import { scamAllowList, scamKeywords, scamRegexPatterns, scamTimeouts } from '@/lib/safety/scam-patterns'
 
 const policies = {
   content: { trigger: 3, name: 'Prism · Spam content' },
   mentions: { trigger: 5, name: 'Prism · Mention spam' },
+  scam: { trigger: 1, name: 'Prism · Scam links' },
 } as const
+const scamMessage = 'Prism บล็อกข้อความนี้เพราะดูเหมือนลิงก์หลอกลวง (Nitro/Steam ปลอม) · Blocked: this looks like a scam link.'
 
 type DiscordRule = {
   id: string
@@ -31,9 +34,15 @@ function validLimit(value: unknown): value is number {
 
 export function parseAutoModChange(value: unknown): AutoModChange | null {
   if (!isRecord(value) || typeof value.enabled !== 'boolean') return null
-  if (value.kind === 'content') return { kind: 'content', enabled: value.enabled, mentionLimit: 5, detectRaids: false }
+  const plain = { mentionLimit: 5, detectRaids: false, alertChannelId: null, timeoutMinutes: 0 }
+  if (value.kind === 'content') return { kind: 'content', enabled: value.enabled, ...plain }
+  if (value.kind === 'scam') {
+    const alert = value.alertChannelId === null || value.alertChannelId === undefined || value.alertChannelId === '' ? null : value.alertChannelId
+    if ((alert !== null && !isSnowflake(alert)) || !(scamTimeouts as readonly unknown[]).includes(value.timeoutMinutes)) return null
+    return { kind: 'scam', enabled: value.enabled, ...plain, alertChannelId: alert, timeoutMinutes: value.timeoutMinutes as number }
+  }
   if (value.kind !== 'mentions' || !validLimit(value.mentionLimit) || typeof value.detectRaids !== 'boolean') return null
-  return { kind: 'mentions', enabled: value.enabled, mentionLimit: value.mentionLimit, detectRaids: value.detectRaids }
+  return { kind: 'mentions', enabled: value.enabled, ...plain, mentionLimit: value.mentionLimit, detectRaids: value.detectRaids }
 }
 
 function parseRule(rule: unknown): DiscordRule {
@@ -69,6 +78,10 @@ function isPrismRule(rule: DiscordRule, kind: AutoModKind, botId: string) {
 
 function summarize(kind: AutoModKind, botId: string, rule?: DiscordRule): AutoModRule {
   const limit = rule?.trigger_metadata.mention_total_limit
+  const alert = rule?.actions.find(action => action.type === 2)
+  const timeout = rule?.actions.find(action => action.type === 3)
+  const alertChannel = isRecord(alert?.metadata) && isSnowflake(alert.metadata.channel_id) ? alert.metadata.channel_id : null
+  const seconds = isRecord(timeout?.metadata) && typeof timeout.metadata.duration_seconds === 'number' ? timeout.metadata.duration_seconds : 0
   return {
     kind,
     source: rule ? (isPrismRule(rule, kind, botId) ? 'prism' : 'discord') : 'none',
@@ -76,13 +89,16 @@ function summarize(kind: AutoModKind, botId: string, rule?: DiscordRule): AutoMo
     blocks: rule?.actions.some(action => action.type === 1) ?? false,
     mentionLimit: validLimit(limit) ? limit : 5,
     detectRaids: kind === 'mentions' && (!rule || rule.trigger_metadata.mention_raid_protection_enabled === true),
+    alertChannelId: kind === 'scam' ? alertChannel : null,
+    timeoutMinutes: kind === 'scam' ? Math.round(seconds / 60) : 0,
   }
 }
 
 async function list(config: DiscordBotConfig, path: string) {
   const items = await request(config, path)
   if (!Array.isArray(items)) throw new AutoModError(502, 'Discord returned an unexpected rule list. Try refreshing.')
-  return items.filter(rule => isRecord(rule) && (rule.trigger_type === 3 || rule.trigger_type === 5)).map(parseRule)
+  // Spam and mention rules are one per server; keyword rules can be many, so only Prism's scam rule is read.
+  return items.filter(rule => isRecord(rule) && (rule.trigger_type === 3 || rule.trigger_type === 5 || (rule.trigger_type === 1 && rule.name === policies.scam.name))).map(parseRule)
 }
 
 export async function readAutoMod(config: DiscordBotConfig, guildId: string) {
@@ -94,7 +110,7 @@ export async function saveAutoMod(config: DiscordBotConfig, guildId: string, act
   const path = '/guilds/' + guildId + '/auto-moderation/rules'
   const policy = policies[change.kind]
   const rules = await list(config, path)
-  const existing = rules.find(rule => rule.trigger_type === policy.trigger)
+  const existing = rules.find(rule => rule.trigger_type === policy.trigger && (change.kind !== 'scam' || isPrismRule(rule, 'scam', config.discordBotId)))
   if (existing && !isPrismRule(existing, change.kind, config.discordBotId)) {
     throw new AutoModError(409, 'This filter already has a Discord rule. Manage it in Server Settings → AutoMod.')
   }
@@ -108,8 +124,18 @@ export async function saveAutoMod(config: DiscordBotConfig, guildId: string, act
     }
   }
 
+  if (change.kind === 'scam') {
+    changes.trigger_metadata = { keyword_filter: [...scamKeywords], regex_patterns: [...scamRegexPatterns], allow_list: [...scamAllowList] }
+    changes.actions = [
+      { type: 1, metadata: { custom_message: scamMessage } },
+      ...(change.alertChannelId ? [{ type: 2, metadata: { channel_id: change.alertChannelId } }] : []),
+      ...(change.timeoutMinutes ? [{ type: 3, metadata: { duration_seconds: change.timeoutMinutes * 60 } }] : []),
+    ]
+  }
   if (!existing) {
-    Object.assign(changes, { name: policy.name, trigger_type: policy.trigger, event_type: 1, actions: [{ type: 1 }], ...(exemptRoles.length && { exempt_roles: exemptRoles.slice(0, 20) }) })
+    Object.assign(changes, { name: policy.name, trigger_type: policy.trigger, event_type: 1, actions: changes.actions ?? [{ type: 1 }], ...(exemptRoles.length && { exempt_roles: exemptRoles.slice(0, 20) }) })
+  } else if (change.kind === 'scam') {
+    // Actions and patterns were set above; keeping the pattern list current on every save.
   } else if (change.enabled && !existing.actions.some(action => action.type === 1)) {
     changes.actions = [...existing.actions, { type: 1 }]
   }

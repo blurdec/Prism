@@ -50,7 +50,7 @@ test('permission audit and AutoMod read only the requested guild from Discord', 
   const audit = await getPermissionAudit(ids.guild, ids.viewer)
   assert.equal(audit.state, 'ready')
   assert.deepEqual(audit.state === 'ready' && audit.value.map(issue => issue.kind), ['missing-permission', 'role-below'])
-  assert.deepEqual(await getAutoModState(ids.guild), { state: 'ready', value: [{ kind: 'content', enabled: false }, { kind: 'mentions', enabled: false }] })
+  assert.deepEqual(await getAutoModState(ids.guild), { state: 'ready', value: [{ kind: 'content', enabled: false }, { kind: 'mentions', enabled: false }, { kind: 'scam', enabled: false }] })
   assert.deepEqual(await getMemberNames(ids.guild, ids.viewer + ',not-an-id'), { [ids.viewer]: 'Server admin' })
   assert.ok(paths.every(path => path.startsWith(root)))
 })

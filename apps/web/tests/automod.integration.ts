@@ -88,7 +88,7 @@ test('creates only the selected filter and edits it without replacing configured
   assert.equal((await first.json()).rule.source, 'prism')
   const read = await GET(request('owner'))
   assert.equal(read.headers.get('cache-control'), 'no-store')
-  assert.deepEqual((await read.json()).rules.map((filter: { source: string }) => filter.source), ['none', 'prism'])
+  assert.deepEqual((await read.json()).rules.map((filter: { source: string }) => filter.source), ['none', 'prism', 'none'])
   const second = await PATCH(request('owner', { ...changes, enabled: false, mentionLimit: 10, detectRaids: false }))
   assert.equal(second.status, 200)
   assert.equal((await second.json()).rule.enabled, false)
@@ -132,7 +132,7 @@ test('shows an existing Discord rule and rejects changes even if its name matche
   })
   const response = await GET(request('external'))
   const { rules } = await response.json()
-  assert.deepEqual(rules[1], { kind: 'mentions', source: 'discord', enabled: true, blocks: false, mentionLimit: 7, detectRaids: false })
+  assert.deepEqual(rules[1], { kind: 'mentions', source: 'discord', enabled: true, blocks: false, mentionLimit: 7, detectRaids: false, alertChannelId: null, timeoutMinutes: 0 })
   assert.equal((await PATCH(request('external', changes))).status, 409)
 })
 
@@ -193,4 +193,40 @@ test('protected roles sync only to AutoMod rules that Prism created', async t =>
   const count = await syncAutoModExemptRoles({ discordBotId: botId, discordBotToken: 'fixture-bot' }, guildId, viewerId, [viewerId])
   assert.equal(count, 1)
   assert.deepEqual(patched, [{ path: endpoint + '/' + ruleId, body: { exempt_roles: [viewerId] } }])
+})
+
+test('scam links: creates a keyword rule with block, alert and timeout, ignoring other keyword rules', async t => {
+  const channelId = '1100000000000000009'
+  const other = { id: '1100000000000000008', name: 'Bad words', creator_id: viewerId, trigger_type: 1, enabled: true, actions: [{ type: 1 }], trigger_metadata: { keyword_filter: ['x'] } }
+  let rule: Record<string, unknown> | undefined
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname.replace('/api/v10', '')
+    const user = identity(path)
+    if (user) return user
+    if (!init?.method) return Response.json(rule ? [other, rule] : [other])
+    const body = JSON.parse(String(init.body))
+    if (init.method === 'POST') {
+      assert.equal(body.name, 'Prism · Scam links')
+      assert.equal(body.trigger_type, 1)
+      assert.ok(body.trigger_metadata.regex_patterns.length <= 10 && body.trigger_metadata.regex_patterns.every((pattern: string) => pattern.length <= 260))
+      assert.ok(body.trigger_metadata.allow_list.includes('discord.gift'))
+      assert.deepEqual(body.actions.map((action: { type: number }) => action.type), [1, 2, 3])
+      assert.deepEqual(body.actions[1].metadata, { channel_id: channelId })
+      assert.deepEqual(body.actions[2].metadata, { duration_seconds: 3600 })
+      rule = { ...body, id: ruleId, creator_id: botId }
+    } else {
+      assert.equal(path, endpoint + '/' + ruleId, 'edits Prism’s rule, not the server’s own keyword rule')
+      assert.deepEqual(body.actions.map((action: { type: number }) => action.type), [1])
+      rule = { ...rule, ...body }
+    }
+    return Response.json(rule)
+  })
+  const created = await PATCH(request('scam', { kind: 'scam', enabled: true, alertChannelId: channelId, timeoutMinutes: 60 }))
+  assert.equal(created.status, 200)
+  assert.deepEqual(await created.json().then(result => [result.rule.alertChannelId, result.rule.timeoutMinutes, result.rule.blocks]), [channelId, 60, true])
+  const read = await GET(request('scam'))
+  assert.deepEqual((await read.json()).rules.map((filter: { kind: string; source: string }) => [filter.kind, filter.source]), [['content', 'none'], ['mentions', 'none'], ['scam', 'prism']])
+  const plain = await PATCH(request('scam', { kind: 'scam', enabled: true, alertChannelId: null, timeoutMinutes: 0 }))
+  assert.equal((await plain.json()).rule.alertChannelId, null)
+  assert.equal((await PATCH(request('scam', { kind: 'scam', enabled: true, alertChannelId: null, timeoutMinutes: 5 }))).status, 400, 'only listed timeouts')
 })

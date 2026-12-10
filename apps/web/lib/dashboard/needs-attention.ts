@@ -21,7 +21,7 @@ export type AttentionInput = {
   permissions: CheckResult<PermissionIssue[]>
 }
 
-const automodNames: Record<string, string> = { content: 'Spam content', mentions: 'Mention spam' }
+const automodNames: Record<string, string> = { content: 'Spam content', mentions: 'Mention spam', scam: 'Scam links' }
 
 export function permissionIssueCount(result: CheckResult<PermissionIssue[]>) {
   return result.state === 'ready' ? result.value.length : null

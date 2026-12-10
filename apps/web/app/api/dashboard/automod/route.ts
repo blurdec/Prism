@@ -45,7 +45,7 @@ async function handle(request: NextRequest, write: boolean) {
     if ('error' in parsed) return fail(parsed.error === 'request_too_large' ? 413 : 400, 'Invalid AutoMod request.')
     guildId = parsed.body.guildId
     change = parseAutoModChange(parsed.body.changes)
-    if (!change) return fail(400, 'Choose a filter and enter a mention limit between 1 and 50.')
+    if (!change) return fail(400, 'Choose a filter, a mention limit between 1 and 50, and a listed timeout.')
   }
   if (!isSnowflake(guildId)) return fail(400, 'Invalid Discord server.')
 
@@ -60,7 +60,7 @@ async function handle(request: NextRequest, write: boolean) {
       const safety = database ? await readSafetySettings(database, guildId).catch(() => null) : null
       const rule = await saveAutoMod(config, guildId, viewer.id, change, safety?.immunityRoles.roleIds ?? [])
       if (database) await recordAudit(database, guildId, guild.name, { actorId: viewer.id, eventType: 'automod.updated',
-        details: { filter: change.kind, enabled: change.enabled, ...(change.kind === 'mentions' && { mentionLimit: change.mentionLimit, detectRaids: change.detectRaids }) } })
+        details: { filter: change.kind, enabled: change.enabled, ...(change.kind === 'mentions' && { mentionLimit: change.mentionLimit, detectRaids: change.detectRaids }), ...(change.kind === 'scam' && { alertChannelId: change.alertChannelId, timeoutMinutes: change.timeoutMinutes }) } })
         .catch(() => console.error('Prism could not record an AutoMod change.'))
       return json({ rule })
     }

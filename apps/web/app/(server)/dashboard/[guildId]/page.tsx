@@ -490,7 +490,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           }[active.id]}>
           {!preview && <SafetyEditor key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
-        {active.id === 'anti-spam' && <GuildSection primary id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam and excessive mentions before messages appear.">
+        {active.id === 'anti-spam' && <GuildSection primary id="anti-spam" title="Anti-spam" description="Manage the Discord AutoMod rules that block spam, excessive mentions and scam links before messages appear.">
           <AutoModEditor key={selectedGuild.id} guildId={selectedGuild.id} />
           <Link className="button" href="/docs/anti-spam">Read the AutoMod setup guide</Link>
         </GuildSection>}

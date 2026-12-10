@@ -8,6 +8,11 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**10 ธันวาคม 2026 · กันลิงก์หลอกลวง**
+- กันลิงก์หลอกลวง (Protection → Anti-spam): กฎ Discord AutoMod แบบ keyword ชื่อ "Prism · Scam links" (regex 6 ตัว + keyword 8 ตัว + allow list โดเมนจริงของ Discord/Steam) บล็อกข้อความพร้อมข้อความแจ้งไทย/อังกฤษ เลือกห้องแจ้งเตือนและ timeout (0/10 นาที/1 ชม./1 วัน/7 วัน) ได้ มีช่องลองวางข้อความทดสอบ ทำงานฝั่ง Discord ไม่ต้องมี Member Worker; กฎ keyword อื่นของเซิร์ฟเวอร์ไม่ถูกแตะ; ต้องมี Manage Server
+- โค้ด: `lib/safety/scam-patterns.ts`, `lib/discord/automod.ts`, `types/automod.ts`, `components/dashboard/automod-editor.tsx`; หน้า Overview นับกฎนี้ใน "AutoMod rules are off"
+- ตรวจ: lint, typecheck, unit 272/272, integration 147/147, build ผ่าน; ยังไม่ได้สร้างกฎใน Discord จริง
+
 **10 ธันวาคม 2026 · รายงานความพร้อมครอบคลุมโมดูลใหม่**
 - รายงานความพร้อม (Setup & permissions) เพิ่ม 5 โมดูล: TTS & ห้องโฟกัส (Music Worker, Message Content Intent, Connect/Speak), ขอบคุณคนบูสต์, พาร์ทเนอร์, คำสั่งดูแลเซิร์ฟเวอร์ (/timeout /kick /ban /purge), แจ้งเตือนไลฟ์ (นับบัญชีที่เปิดต่อแพลตฟอร์ม แล้วบอกชื่อตัวแปร Vercel ที่ขาด) รวม 26 โมดูล
 - ตรวจ: lint, typecheck, unit 270/270, integration 146/146, build ผ่าน
