@@ -65,7 +65,8 @@ export async function pruneInviteTracking(config: DashboardConfig) {
   `.signal(timeout())
 }
 
-export async function recordInviteJoin(config: DashboardConfig, bot: DiscordBotConfig, guildId: string, event: { id: string; memberId: string }) {
+/** Records a join and, when the invite can be matched, returns who invited them and how many joins they have now. */
+export async function recordInviteJoin(config: DashboardConfig, bot: DiscordBotConfig, guildId: string, event: { id: string; memberId: string }): Promise<{ inviterId: string; invites: number } | null> {
   const sql = database(config)
   const eventKey = createHash('sha256').update(event.id).digest('hex')
   const [claim] = await sql<{ generation: string; claimed: boolean; previous: InviteSnapshot | null }[]>`
@@ -87,12 +88,12 @@ export async function recordInviteJoin(config: DashboardConfig, bot: DiscordBotC
     returning tracking.generation::text, (tracking.lease_key = ${eventKey}) as claimed,
       case when state.lease_key is null then state.snapshot else null end as previous
   `.signal(timeout())
-  if (!claim?.claimed) return
+  if (!claim?.claimed) return null
 
   const { snapshot } = await readDiscordInviteSnapshot(config, bot, guildId).catch(() => ({ snapshot: null }))
   const inviterId = matchInviteJoin(claim.previous, snapshot)
   // If a second member joined during the fetch, both joins remain unknown and the baseline is re-seeded.
-  await sql`
+  const [matched] = await sql<{ invites: number }[]>`
     with completed as (
       update prism_community.invite_tracking
       set snapshot = case when generation = ${claim.generation}::bigint then ${jsonSnapshot(sql, snapshot)}::jsonb else null end,
@@ -100,8 +101,14 @@ export async function recordInviteJoin(config: DashboardConfig, bot: DiscordBotC
       where guild_id = ${guildId} and enabled and lease_key = ${eventKey}
       returning generation
     )
-    update prism_community.invite_joins set inviter_id = ${inviterId}
-    from completed where guild_id = ${guildId} and event_key = ${eventKey}
-      and completed.generation = ${claim.generation}::bigint
+    , joined as (
+      update prism_community.invite_joins set inviter_id = ${inviterId}
+      from completed where guild_id = ${guildId} and event_key = ${eventKey}
+        and completed.generation = ${claim.generation}::bigint
+      returning inviter_id
+    )
+    select (select count(*)::int from prism_community.invite_joins where guild_id = ${guildId} and inviter_id = joined.inviter_id) + 1 as invites
+    from joined where joined.inviter_id is not null
   `.signal(timeout())
+  return inviterId && matched ? { inviterId, invites: matched.invites } : null
 }

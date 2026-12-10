@@ -185,6 +185,8 @@ function probe(guildId: string) {
 client.on(Events.VoiceStateUpdate, (before, after) => {
   if (before.channelId === after.channelId || !after.member || after.member.user.bot) return
   const guild = after.guild
+  // Server logs → voice: joined, left or moved (sent only while logging is on for this server).
+  logEvent(guild.id, guild.name, { kind: 'voice-log', id: eventKey('vlog', after.id, Date.now()), userId: after.id, joinedId: after.channelId, leftId: before.channelId })
   const leftEmpty = !!before.channel && before.channel.members.size === 0
   const rules = probe(guild.id)
   if (!voiceForward(rules, after.channelId, before.channelId, leftEmpty)) return

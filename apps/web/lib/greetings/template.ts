@@ -36,6 +36,7 @@ export function templateOptions(kind: GreetingKind) {
     { label: 'Simple', title: 'Welcome to {server}', body: 'Glad you’re here, {username}!' },
     { label: 'Community', title: 'A new member just joined', body: 'Welcome, {member}! You’re member #{count} in {server}. Come say hello!' },
     { label: 'ภาษาไทย', title: 'ยินดีต้อนรับสู่ {server}', body: 'สวัสดี {member} ✨ แวะอ่านกฎแล้วมาทักทายกันได้เลย!' },
+    { label: 'ใครเชิญมา', title: '', body: '🐰 · ใครเข้ามา · {member}\n🐰 · เชิญจาก · {inviter}\n🐰 · จำนวนการเชิญ · {invites}' },
   ]
 }
 
@@ -86,6 +87,9 @@ export type GreetingMember = {
   server: string
   count: number
   avatar: string
+  // Welcome only, when invite tracking matched the join: who invited them and their total joins.
+  inviterId?: string | null
+  invites?: number | null
 }
 
 function escapeMarkdown(value: string) {
@@ -93,7 +97,9 @@ function escapeMarkdown(value: string) {
 }
 
 function render(text: string, member: GreetingMember, ping: boolean) {
-  return text.replace(/\{(member|username|server|count)\}/g, (_, token: string) => {
+  return text.replace(/\{(member|username|server|count|inviter|invites)\}/g, (_, token: string) => {
+    if (token === 'inviter') return member.inviterId ? '<@' + member.inviterId + '>' : 'ไม่ทราบ'
+    if (token === 'invites') return member.invites ? String(member.invites) : '-'
     if (token === 'member' && ping) return '<@' + member.userId + '>'
     if (token === 'server') return escapeMarkdown(member.server)
     if (token === 'count') return String(member.count)
@@ -117,7 +123,7 @@ export function greetingPayload(rule: Greeting, member: GreetingMember, nonce: s
     ...base,
     ...(canPing && rule.body.includes('{member}') ? { content: '<@' + member.userId + '>' } : {}),
     embeds: [{
-      title: clip(render(rule.title, member, false), 256),
+      ...(rule.title.trim() ? { title: clip(render(rule.title, member, false), 256) } : {}),
       description: clip(render(rule.body, member, false), 4096),
       color: Number.parseInt(rule.color.slice(1), 16),
       ...(rule.avatar && member.avatar && !(rule.card && cardImage) ? { thumbnail: { url: member.avatar } } : {}),

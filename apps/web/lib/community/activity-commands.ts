@@ -11,6 +11,10 @@ export const spectrumCommand: GuildCommand = {
   name: 'spectrum', description: 'Show your activity spectrum and Prism colour',
   options: [{ type: 6, name: 'member', description: 'Someone else in this server', required: false }],
 }
+export const statsCommand: GuildCommand = {
+  name: 'stats', description: 'Messages, voice hours and server ranks for the last 30 days',
+  options: [{ type: 6, name: 'member', description: 'Someone else in this server', required: false }],
+}
 export const goalCommand: GuildCommand = { name: 'goal', description: 'Show this server’s goals and how close everyone is' }
 export const focusCommand: GuildCommand = {
   name: 'focus', description: 'Focus timer in your voice channel, announced aloud',

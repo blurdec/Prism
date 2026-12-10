@@ -186,6 +186,7 @@ export const commands: Command[] = [
     ['/remind list', 'ดูเตือนความจำของคุณ', 'Show your reminders.', '/remind list', 'reminders'],
     ['/remind cancel', 'ยกเลิกเตือนความจำตามหมายเลขจาก /remind list', 'Cancel a reminder by its number from /remind list.', '/remind cancel id:1', 'reminders'],
     ['/spectrum', 'ดูสเปกตรัมกิจกรรม 30 วันและสี Prism ของคุณหรือของสมาชิกคนอื่น', 'Show your (or a member’s) 30-day activity spectrum and Prism colour.', '/spectrum member:@Ari', 'spectrum'],
+    ['/stats', 'ดูข้อความ ชั่วโมงในห้องเสียง (1, 7, 30 วัน) และอันดับในเซิร์ฟเวอร์', 'Show messages, voice hours (1, 7, 30 days) and server ranks.', '/stats member:@Ari', 'spectrum'],
     ['/goal', 'ดูเป้าหมายร่วมของเซิร์ฟเวอร์และความคืบหน้า', 'Show the server’s shared goals and progress.', '/goal', 'spectrum'],
     ['/focus start', 'เริ่มจับเวลาโฟกัสในห้องเสียง Prism พูดบอกตอนเริ่มและพัก', 'Start a focus timer in your voice channel. Prism announces focus and breaks aloud.', '/focus start minutes:25 break:5 rounds:4', 'focus'],
     ['/focus stop', 'หยุดจับเวลาโฟกัส', 'Stop the focus timer.', '/focus stop', 'focus'],

@@ -59,3 +59,35 @@ test('a custom command can reply with a picture, such as a payment QR code', () 
   assert.equal(readCommunity({ customCommands: [{ ...command, image: 'https://cdn.example.com/qr.png' }] }).customCommands.length, 0)
   assert.equal(readCommunity({ customCommands: [command] }).customCommands[0]?.image, undefined)
 })
+
+test('voice joins, leaves and moves are logged when the voice group is on, and older log settings still load', async () => {
+  const { parseSafetyEvent, shouldLog, logMessagePayload } = await import('../lib/safety/events')
+  const { defaultSafety, readSafety } = await import('../lib/safety/settings')
+  const event = parseSafetyEvent({ kind: 'voice-log', id: 'vlog:1', userId: '1980000000000000002', joinedId: '1980000000000000003', leftId: null })!
+  assert.equal(event.kind, 'voice-log')
+  const logs = { ...defaultSafety().serverLogs, channelId, events: { ...defaultSafety().serverLogs.events, voice: true } }
+  assert.equal(shouldLog(logs, event), true)
+  assert.equal(shouldLog({ ...logs, events: { ...logs.events, voice: false } }, event), false)
+  assert.match(logMessagePayload(event, 'n').embeds[0]!.title, /Joined voice channel/)
+  const old = { channelId, events: { messages: true, members: false, roles: false, channels: false }, ignoredChannelIds: [], ignoredRoleIds: [], retentionDays: 30 }
+  assert.equal(readSafety({ serverLogs: old }).serverLogs.events.voice, false)
+})
+
+test('the join nickname template fills the name, keeps 32 characters and needs {name}', async () => {
+  const { joinNickname, readSafety, defaultSafety } = await import('../lib/safety/settings')
+  assert.equal(joinNickname('୨୧ ˚₊ {name}', 'Arinus'), '୨୧ ˚₊ Arinus')
+  assert.equal(joinNickname('{name}', 'x'.repeat(40)).length, 32)
+  const roles = defaultSafety().joinRoles
+  assert.equal(readSafety({ joinRoles: { ...roles, nickname: '୨୧ {name}' } }).joinRoles.nickname, '୨୧ {name}')
+  assert.equal(readSafety({ joinRoles: { ...roles, nickname: 'no placeholder' } }).joinRoles.nickname, '')
+  const { nickname: _n, ...previous } = roles
+  void _n
+  assert.equal(readSafety({ joinRoles: previous }).joinRoles.nickname, '')
+})
+
+test('a welcome can name who invited the member and their invite count', () => {
+  const rule = parseGreeting({ ...defaultGreeting('welcome'), enabled: true, channelId, format: 'text', body: 'ใครเข้ามา {member} · เชิญจาก {inviter} · {invites}' })!
+  const member = { userId: '1980000000000000002', username: 'Lilurz', server: 'Shop', count: 10, avatar: '' }
+  assert.match(greetingPayload(rule, { ...member, inviterId: '1980000000000000009', invites: 144 }, 'n'.repeat(24)).content ?? '', /<@1980000000000000009> · 144/)
+  assert.match(greetingPayload(rule, member, 'n'.repeat(24)).content ?? '', /ไม่ทราบ · -/)
+})

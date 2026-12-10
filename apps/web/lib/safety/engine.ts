@@ -5,7 +5,7 @@ import { highestRole, memberGuildPermissions, roleAbove, roleList, type Hierarch
 import { logMessagePayload, shouldLog, type LoggedEvent, type SafetyEvent } from './events'
 import { scoreJoin, type JoinRisk } from './risk'
 import { assignableRoleIssues, describeRoleIssues, isImmune } from './roles'
-import type { JoinRoles, SafetySettings } from './settings'
+import { joinNickname, type JoinRoles, type SafetySettings } from './settings'
 
 // Runs Wave 1 safety work for one relayed Discord event. Dependencies are injected so the
 // permission, idempotency and empty-settings paths can be tested without Discord or PostgreSQL.
@@ -20,7 +20,7 @@ export type SafetyDeps = {
   now(): number
 }
 
-export type JoinEvent = { id: string; userId: string; bot: boolean; avatar: string }
+export type JoinEvent = { id: string; userId: string; bot: boolean; avatar: string; username?: string }
 export type SafetyOutcome = { logEvents: boolean; followUp?: { kind: 'autorole'; userId: string; delaySeconds: number } }
 
 export function nonceFor(...parts: string[]) {
@@ -29,7 +29,7 @@ export function nonceFor(...parts: string[]) {
 
 export function forwardsLogEvents(settings: SafetySettings | null) {
   const logs = settings?.serverLogs
-  return !!logs?.channelId && (logs.events.messages || logs.events.roles || logs.events.channels)
+  return !!logs?.channelId && (logs.events.messages || logs.events.roles || logs.events.channels || logs.events.voice)
 }
 
 async function json(response: Response): Promise<unknown> {
@@ -169,6 +169,17 @@ export async function handleJoin(deps: SafetyDeps, guildId: string, event: JoinE
 
   const roles = settings.joinRoles
   const held = roles.holdFlagged && !!risk && risk.score >= raid.threshold
+  // Nickname template (Auto roles page). Works without auto roles; skipped for bots and held or removed joins.
+  if (roles.nickname && event.username && !event.bot && !held && !removed) {
+    const nick = joinNickname(roles.nickname, event.username)
+    if (nick) {
+      const response = await deps.discord(`/guilds/${guildId}/members/${event.userId}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Audit-Log-Reason': 'Prism%20join%20nickname' }, body: JSON.stringify({ nick }),
+      }).catch(() => null)
+      await response?.body?.cancel().catch(() => {})
+      if (!response?.ok) await deps.record(guildId, { actorId: null, eventType: 'joinroles.nickname_failed', details: { targetId: event.userId, status: response?.status ?? 0 } }).catch(() => {})
+    }
+  }
   if (roles.enabled && (!event.bot || roles.includeBots) && !held && !removed) {
     if (roles.delayMinutes === 0) await assignJoinRoles(deps, guildId, event.userId, roles)
     else outcome.followUp = { kind: 'autorole', userId: event.userId, delaySeconds: roles.delayMinutes * 60 }

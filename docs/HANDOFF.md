@@ -6,6 +6,13 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · บันทึกห้องเสียง, ชื่อเล่น, /stats, ใครเชิญมา
+
+- `logEventGroups` เพิ่ม `voice` และเหตุการณ์ `voice-log` (`lib/safety/events.ts`)
+- `JoinRoles.nickname` และ `joinNickname` (`lib/safety/settings.ts`), ใช้ใน `handleJoin`
+- `readMemberStats` (`activity-server.ts`), `statsEmbed` (`activity.ts`), คำสั่ง `statsCommand`
+- `recordInviteJoin` คืน `{ inviterId, invites }` และ route รอผลก่อนส่งข้อความต้อนรับ
+
 ## 10 ธันวาคม 2026 · ชุดร้านค้า
 
 - ทิกเก็ต: `TicketSettings` เพิ่ม `panelColor`, `panelImage`, `panelThumbnail`, `buttonEmoji` (`imageLink`, `buttonEmoji` ใน `lib/community/settings.ts`) และ `panelPayload` ใช้ Section + Thumbnail และ Media Gallery ของ Components V2

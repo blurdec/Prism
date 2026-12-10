@@ -26,7 +26,7 @@ test('music commands are registered only while Settings → Music is on, and oth
   assert.deepEqual(names(defaultCommunity()), [])
   const stored = readCommunity({ musicEnabled: true })
   // /spectrum and /goal come with any activity module; /focus speaks through the music worker.
-  const activity = ['spectrum', 'goal', 'focus']
+  const activity = ['spectrum', 'stats', 'goal', 'focus']
   assert.deepEqual(names(stored), [...music, ...activity])
   assert.deepEqual(names({ ...stored, modCommands: { enabled: true } }), ['timeout', 'kick', 'ban', 'warn', 'warns', 'purge', ...music, ...activity])
 })

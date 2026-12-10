@@ -190,3 +190,23 @@ export function spectrumChanges(roles: Partial<Record<SpectrumKind, string>>, cu
   return changes
 }
 
+
+// ---------- /stats ----------
+
+/** The /stats card: server ranks, messages and voice hours over 1, 7 and 30 days. */
+export function statsEmbed(name: string, stats: { messages: number[]; voiceMinutes: number[]; messageRank: number | null; voiceRank: number | null }, locale: 'th' | 'en') {
+  const t = (th: string, en: string) => locale === 'th' ? th : en
+  const days = ['1d', '7d', '30d']
+  const hours = (minutes: number) => (minutes / 60).toFixed(2)
+  const rank = (value: number | null) => value === null ? '—' : `#${value}`
+  return {
+    title: t(`สถิติของ ${name}`, `${name}’s stats`).slice(0, 256),
+    color: 0x8c9bff,
+    fields: [
+      { name: t('🏆 อันดับในเซิร์ฟเวอร์', '🏆 Server ranks'), value: `${t('ข้อความ', 'Message')} \`${rank(stats.messageRank)}\`\n${t('ห้องเสียง', 'Voice')} \`${rank(stats.voiceRank)}\``, inline: true },
+      { name: t('# ข้อความ', '# Messages'), value: days.map((day, i) => `**${day}** \`${(stats.messages[i] ?? 0).toLocaleString('en-US')}\` ${t('ข้อความ', 'messages')}`).join('\n'), inline: true },
+      { name: t('🔊 ห้องเสียง', '🔊 Voice activity'), value: days.map((day, i) => `**${day}** \`${hours(stats.voiceMinutes[i] ?? 0)}\` ${t('ชม.', 'hours')}`).join('\n'), inline: true },
+    ],
+    footer: { text: t('ย้อนหลัง 30 วัน · เวลาไทย · นับข้อความที่ได้ XP และนาทีในห้องเสียง', 'Last 30 days · Bangkok time · counts XP-earning messages and voice minutes') },
+  }
+}

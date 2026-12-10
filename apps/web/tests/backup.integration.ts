@@ -26,7 +26,7 @@ Object.assign(process.env, {
 const auth = discordOAuthConfig()!
 const cookie = (token: string) => cookieName(auth, 'session') + '=' + seal(auth, 'session', { accessToken: token, expiresAt: nowSeconds() + 600 })
 
-const logs = { ...defaultSafety().serverLogs, channelId: logChannel, events: { messages: true, members: false, roles: false, channels: false } }
+const logs = { ...defaultSafety().serverLogs, channelId: logChannel, events: { messages: true, members: false, roles: false, channels: false, voice: false } }
 const joinRoles = { ...defaultSafety().joinRoles, enabled: true, roleIds: [missingRole] }
 
 test('a backup keeps only stored, valid modules and never defaults or unknown keys', () => {

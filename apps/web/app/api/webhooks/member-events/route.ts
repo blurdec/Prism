@@ -123,7 +123,7 @@ export async function POST(request: Request) {
 
   const inviteTracking = event.kind === 'join' && !event.bot
     ? recordInviteJoin(config, bot, guildId, { id: event.id, memberId: event.userId })
-      .catch(() => console.error('Prism could not record an invite join.'))
+      .catch(() => { console.error('Prism could not record an invite join.'); return null })
     : null
   const activity = { id: event.id, kind: event.kind, count: event.count } as const
   // Record the join before raid scoring so the join-burst count includes it.
@@ -132,13 +132,16 @@ export async function POST(request: Request) {
   let outcome: SafetyOutcome = { logEvents: false }
   try {
     outcome = event.kind === 'join'
-      ? await handleJoin(deps, guildId, { id: event.id, userId: event.userId, bot: event.bot, avatar: event.avatar })
+      ? await handleJoin(deps, guildId, { id: event.id, userId: event.userId, bot: event.bot, avatar: event.avatar, username: event.username })
       : await handleSafetyEvent(deps, guildId, { kind: 'leave', id: event.id, userId: event.userId, bot: event.bot })
   } catch {
     console.error('Prism could not run member safety checks.')
   }
 
-  const member = { userId: event.userId, username: event.username, server: event.server, count: event.count, avatar: event.avatar }
+  // The welcome can name the inviter, so wait for the invite match first.
+  const invite = await inviteTracking
+  const member = { userId: event.userId, username: event.username, server: event.server, count: event.count, avatar: event.avatar,
+    inviterId: invite?.inviterId ?? null, invites: invite?.invites ?? null }
   try {
     const rules = await readGreetings(config, guildId, event.kind === 'leave' ? 'goodbye' : undefined)
     const active = rules.filter(rule => rule.enabled && (!event.bot || rule.includeBots)

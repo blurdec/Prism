@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import postgres from 'postgres'
 import { emptyTotals, weekStart } from '../lib/community/activity'
-import { bumpActivity, readFocusStats, readGoalProgress, readSpectrumTotals } from '../lib/community/activity-server'
+import { bumpActivity, readFocusStats, readGoalProgress, readMemberStats, readSpectrumTotals } from '../lib/community/activity-server'
 import { createGoal, endGoal, goalViews, listGoals } from '../lib/community/goals-server'
 import type { DashboardConfig } from '../lib/dashboard/config'
 
@@ -46,6 +46,13 @@ test('activity counters add up per member and feed spectrum, goals and focus sta
     assert.equal(await createGoal(config, guildId, 'Activity test', { title: 'Four', metric: 'voice', target: 60, channelId: channel, rewardShards: 0, rewardRoleId: null, repeatWeekly: false, days: 3 }), null)
     await endGoal(config, guildId, id!)
     assert.equal((await listGoals(config, guildId)).length, 2)
+
+    const stats = await readMemberStats(config, guildId, ari)
+    assert.deepEqual(stats.messages, [2, 2, 2])
+    assert.deepEqual(stats.voiceMinutes, [30, 30, 30])
+    assert.equal(stats.messageRank, 1)
+    assert.equal(stats.voiceRank, 1)
+    assert.equal((await readMemberStats(config, guildId, mint)).messageRank, 2)
 
     const focus = await readFocusStats(config, guildId, ari)
     assert.equal(focus.today, 25)

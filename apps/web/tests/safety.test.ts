@@ -71,7 +71,7 @@ test('relay events are validated and message text is bounded', () => {
 })
 
 test('server logs honor event toggles, ignore lists, and never log the log channel itself', () => {
-  const logs = { ...defaultSafety().serverLogs, channelId: channel, events: { messages: true, members: true, roles: false, channels: true }, ignoredChannelIds: ['1100000000000000011'], ignoredRoleIds: [highRole] }
+  const logs = { ...defaultSafety().serverLogs, channelId: channel, events: { messages: true, members: true, roles: false, channels: true, voice: false }, ignoredChannelIds: ['1100000000000000011'], ignoredRoleIds: [highRole] }
   const message = { kind: 'message-delete' as const, id: 'd:1', channelId: '1100000000000000012', messageId: '1100000000000000040', authorId: owner, authorRoles: [], bot: false, content: 'hi' }
   assert.equal(shouldLog(logs, message), true)
   assert.equal(shouldLog(logs, { ...message, channelId: channel }), false)
@@ -280,7 +280,7 @@ test('a join burst pauses invites once, keeping an existing DM pause', async () 
 
 test('server log events post once per event id and store metadata only, with retention', async () => {
   const { calls, discord } = fakeDiscord()
-  const settings = withSettings({ serverLogs: { channelId: channel, events: { messages: true, members: false, roles: false, channels: false }, retentionDays: 14 } })
+  const settings = withSettings({ serverLogs: { channelId: channel, events: { messages: true, members: false, roles: false, channels: false, voice: false }, retentionDays: 14 } })
   const { value, records } = deps(settings, discord)
   const event = { kind: 'message-delete' as const, id: 'delete:1', channelId: '1100000000000000012', messageId: '1100000000000000040',
     authorId: owner, authorRoles: [], bot: false, content: 'private text' }
@@ -311,7 +311,7 @@ test('auto roles wait for Membership Screening and keep a held high-risk join he
 test('a rejected safety change says what to fix instead of a generic error', () => {
   const join = { ...defaultSafety().joinRoles, enabled: true }
   assert.equal(safetyProblem({ module: 'joinRoles', settings: join }), 'Choose at least one role to give, or turn off Give roles when a member joins.')
-  const logs = { ...defaultSafety().serverLogs, events: { messages: true, members: false, roles: false, channels: false } }
+  const logs = { ...defaultSafety().serverLogs, events: { messages: true, members: false, roles: false, channels: false, voice: false } }
   assert.match(safetyProblem({ module: 'serverLogs', settings: logs }), /Choose a log channel/)
   assert.equal(safetyProblem({ module: 'raidProtection', settings: { ...defaultSafety().raidProtection, threshold: 5 } }),
     'Risk score must be a whole number from 10 to 100.')

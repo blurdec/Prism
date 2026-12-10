@@ -9,6 +9,7 @@ export type SafetyEvent =
   | { kind: 'message-edit'; id: string; channelId: string; messageId: string; authorId: string; authorRoles: string[]; bot: boolean; before: string | null; after: string | null }
   | { kind: 'channel'; id: string; action: 'create' | 'update' | 'delete'; channelId: string; name: string; type: number; parentId: string | null }
   | { kind: 'autorole'; id: string; userId: string }
+  | { kind: 'voice-log'; id: string; userId: string; joinedId: string | null; leftId: string | null }
 
 export const maxForwardedText = 1_000
 
@@ -42,6 +43,10 @@ export function parseSafetyEvent(value: unknown): SafetyEvent | null {
         && typeof value.type === 'number' && Number.isInteger(value.type) && value.type >= 0 && value.type <= 20
         && (value.parentId === null || isSnowflake(value.parentId))
         ? { kind: 'channel', id, action: value.action, channelId: value.channelId, name: value.name, type: value.type, parentId: value.parentId } : null
+    case 'voice-log':
+      return isSnowflake(value.userId) && (value.joinedId === null || isSnowflake(value.joinedId)) && (value.leftId === null || isSnowflake(value.leftId))
+        && value.joinedId !== value.leftId
+        ? { kind: 'voice-log', id, userId: value.userId, joinedId: value.joinedId, leftId: value.leftId } : null
     case 'autorole':
       return isSnowflake(value.userId) ? { kind: 'autorole', id, userId: value.userId } : null
     default:
@@ -57,6 +62,7 @@ export function eventGroup(event: LoggedEvent): LogEventGroup {
   if (event.kind === 'message-delete' || event.kind === 'message-edit') return 'messages'
   if (event.kind === 'join' || event.kind === 'leave') return 'members'
   if (event.kind === 'member-roles') return 'roles'
+  if (event.kind === 'voice-log') return 'voice'
   return 'channels'
 }
 
@@ -64,7 +70,7 @@ export function shouldLog(settings: ServerLogs, event: LoggedEvent) {
   if (!settings.channelId || !settings.events[eventGroup(event)]) return false
   // Never log activity in the log channel itself, which would loop on Prism's own posts.
   const channelId = event.kind === 'message-delete' || event.kind === 'message-edit' ? event.channelId
-    : event.kind === 'channel' ? event.channelId : null
+    : event.kind === 'channel' ? event.channelId : event.kind === 'voice-log' ? event.joinedId ?? event.leftId : null
   if (channelId && (channelId === settings.channelId || settings.ignoredChannelIds.includes(channelId))) return false
   if (event.kind === 'channel' && event.parentId && settings.ignoredChannelIds.includes(event.parentId)) return false
   const roles = event.kind === 'message-delete' || event.kind === 'message-edit' ? event.authorRoles
@@ -82,7 +88,7 @@ function quote(value: string | null) {
   return '```\n' + clip(value.replaceAll('```', '`​``'), 990) + '\n```'
 }
 
-const colors = { messages: 0xf59e0b, members: 0x22d3ee, roles: 0xa78bfa, channels: 0x34d399 } as const
+const colors = { messages: 0xf59e0b, members: 0x22d3ee, roles: 0xa78bfa, channels: 0x34d399, voice: 0x60a5fa } as const
 const mention = (id: string) => '<@' + id + '>'
 
 export function logMessagePayload(event: LoggedEvent, nonce: string) {
@@ -106,6 +112,12 @@ export function logMessagePayload(event: LoggedEvent, nonce: string) {
       title = 'Message edited'
       description = mention(event.authorId) + ' in <#' + event.channelId + '>'
       fields.push({ name: 'Before', value: quote(event.before) }, { name: 'After', value: quote(event.after) })
+      break
+    case 'voice-log':
+      title = event.joinedId && event.leftId ? 'Moved voice channel' : event.joinedId ? 'Joined voice channel' : 'Left voice channel'
+      description = mention(event.userId) + (event.joinedId && event.leftId ? ' moved from <#' + event.leftId + '> to <#' + event.joinedId + '>'
+        : event.joinedId ? ' joined <#' + event.joinedId + '>' : ' left <#' + event.leftId + '>')
+      fields.push({ name: 'ID', value: event.userId, inline: true })
       break
     case 'channel':
       title = { create: 'Channel created', update: 'Channel updated', delete: 'Channel deleted' }[event.action]

@@ -119,3 +119,41 @@ export async function readFocusStats(config: DashboardConfig, guildId: string, u
     top: top.map(row => ({ userId: row.userId, minutes: Number(row.minutes) })),
   }
 }
+
+export type MemberStats = {
+  messages: [number, number, number]; voiceMinutes: [number, number, number]
+  messageRank: number | null; voiceRank: number | null
+}
+
+/** /stats: messages and voice minutes over 1, 7 and 30 Bangkok days, and the member's 30-day rank for each. */
+export async function readMemberStats(config: DashboardConfig, guildId: string, userId: string): Promise<MemberStats> {
+  const sql = database(config)
+  const [row] = await sql<{ m1: string; m7: string; m30: string; v1: string; v7: string; v30: string; mrank: number | null; vrank: number | null }[]>`
+    with today as (select (now() at time zone 'Asia/Bangkok')::date as d),
+    mine as (
+      select kind, day, amount from prism_community.activity_daily, today
+      where guild_id = ${guildId} and user_id = ${userId} and kind in ('message', 'voice') and day > today.d - 30
+    ),
+    ranks as (
+      select kind, user_id, rank() over (partition by kind order by sum(amount) desc) as r
+      from prism_community.activity_daily, today
+      where guild_id = ${guildId} and kind in ('message', 'voice') and day > today.d - 30
+      group by kind, user_id
+    )
+    select
+      coalesce(sum(amount) filter (where kind = 'message' and day = (select d from today)), 0)::text as m1,
+      coalesce(sum(amount) filter (where kind = 'message' and day > (select d from today) - 7), 0)::text as m7,
+      coalesce(sum(amount) filter (where kind = 'message'), 0)::text as m30,
+      coalesce(sum(amount) filter (where kind = 'voice' and day = (select d from today)), 0)::text as v1,
+      coalesce(sum(amount) filter (where kind = 'voice' and day > (select d from today) - 7), 0)::text as v7,
+      coalesce(sum(amount) filter (where kind = 'voice'), 0)::text as v30,
+      (select r::int from ranks where kind = 'message' and user_id = ${userId}) as mrank,
+      (select r::int from ranks where kind = 'voice' and user_id = ${userId}) as vrank
+    from mine
+  `.signal(timeout())
+  const n = (value: string | undefined) => Number(value ?? 0)
+  return {
+    messages: [n(row?.m1), n(row?.m7), n(row?.m30)], voiceMinutes: [n(row?.v1), n(row?.v7), n(row?.v30)],
+    messageRank: row?.mrank ?? null, voiceRank: row?.vrank ?? null,
+  }
+}

@@ -19,8 +19,8 @@ import { isRecord } from '@/lib/notifications/template'
 import { handleMusic } from '@/lib/music/queue-server'
 import { parseVoiceRouletteButton, voiceRoulettePrefix } from '@/lib/discord/voice-roulette'
 import { parseFocusCommand, spectrumTarget } from '@/lib/community/activity-commands'
-import { focusStatsEmbed, goalEmbed, spectrumEmbed } from '@/lib/community/activity'
-import { readFocusStats, readSpectrumTotals } from '@/lib/community/activity-server'
+import { focusStatsEmbed, goalEmbed, spectrumEmbed, statsEmbed } from '@/lib/community/activity'
+import { readFocusStats, readMemberStats, readSpectrumTotals } from '@/lib/community/activity-server'
 import { goalViews } from '@/lib/community/goals-server'
 import { ticketReply } from '@/lib/community/tickets'
 import { toolReply } from '@/lib/community/tool-replies'
@@ -107,6 +107,12 @@ export async function POST(request: Request) {
           const totals = await readSpectrumTotals(community.config, context.guildId, target.userId)
           return { content: '', embeds: [spectrumEmbed(target.name, totals, context.locale ?? 'th')], private: false }
         }
+        if (name === 'stats') {
+          const target = spectrumTarget(payload.data, context.member)
+          if (!target) return { content: context.locale === 'en' ? 'Bots have no stats.' : 'บอทไม่มีสถิติ', private: true }
+          const stats = await readMemberStats(community.config, context.guildId, target.userId)
+          return { content: '', embeds: [statsEmbed(target.name, stats, context.locale ?? 'th')], private: false }
+        }
         if (name === 'goal') {
           const goals = await goalViews(community.config, context.guildId)
           return goals.length
@@ -143,7 +149,7 @@ export async function POST(request: Request) {
         return handleCommand(community, context, name)
       },
       deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket'],
-      publicDeferred: ['spectrum', 'goal'],
+      publicDeferred: ['spectrum', 'stats', 'goal'],
     } : undefined,
   })
 }

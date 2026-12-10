@@ -6,7 +6,8 @@ import { isSnowflake } from '../../types/discord'
 export const safetyModules = ['serverLogs', 'joinRoles', 'immunityRoles', 'raidProtection', 'warnEscalation'] as const
 export type SafetyModule = typeof safetyModules[number]
 
-export const logEventGroups = ['messages', 'members', 'roles', 'channels'] as const
+export const logEventGroups = ['messages', 'members', 'roles', 'channels', 'voice'] as const
+const previousLogEventGroups = ['messages', 'members', 'roles', 'channels'] as const
 export type LogEventGroup = typeof logEventGroups[number]
 
 export type ServerLogs = {
@@ -23,6 +24,13 @@ export type JoinRoles = {
   delayMinutes: number
   includeBots: boolean
   holdFlagged: boolean
+  // Nickname given on join, such as "୨୧ ˚₊ {name}". Empty: leave nicknames alone.
+  nickname: string
+}
+
+/** The nickname a template gives a member, cut to Discord's 32 characters. */
+export function joinNickname(template: string, name: string) {
+  return template.replaceAll('{name}', name).trim().slice(0, 32).replace(/[\uD800-\uDBFF]$/, '')
 }
 
 export type ImmunityRoles = { roleIds: string[] }
@@ -81,10 +89,10 @@ export const safetyLimits = {
 export function defaultSafety(): SafetySettings {
   return {
     serverLogs: {
-      channelId: null, events: { messages: false, members: false, roles: false, channels: false },
+      channelId: null, events: { messages: false, members: false, roles: false, channels: false, voice: false },
       ignoredChannelIds: [], ignoredRoleIds: [], retentionDays: 30,
     },
-    joinRoles: { enabled: false, roleIds: [], delayMinutes: 0, includeBots: false, holdFlagged: true },
+    joinRoles: { enabled: false, roleIds: [], delayMinutes: 0, includeBots: false, holdFlagged: true, nickname: '' },
     immunityRoles: { roleIds: [] },
     raidProtection: {
       enabled: false, threshold: 70, action: 'log', timeoutMinutes: 60, minAccountAgeDays: 7,
@@ -116,8 +124,10 @@ function exactKeys(value: Record<string, unknown>, keys: readonly string[]) {
 const parsers: { [K in SafetyModule]: (value: unknown) => SafetySettings[K] | null } = {
   serverLogs(value) {
     if (!isRecord(value) || !exactKeys(value, ['channelId', 'events', 'ignoredChannelIds', 'ignoredRoleIds', 'retentionDays'])) return null
-    const { channelId, events, retentionDays } = value
+    const { channelId, retentionDays } = value
     if (channelId !== null && !isSnowflake(channelId)) return null
+    // Logs saved before voice logging existed have four groups; voice starts off for them.
+    const events = isRecord(value.events) && exactKeys(value.events, previousLogEventGroups) ? { ...value.events, voice: false } : value.events
     if (!isRecord(events) || !exactKeys(events, logEventGroups) || !logEventGroups.every(key => typeof events[key] === 'boolean')) return null
     const ignoredChannelIds = idList(value.ignoredChannelIds, safetyLimits.ignoredChannels)
     const ignoredRoleIds = idList(value.ignoredRoleIds, safetyLimits.ignoredRoles)
@@ -128,12 +138,18 @@ const parsers: { [K in SafetyModule]: (value: unknown) => SafetySettings[K] | nu
     return { channelId, events: flags, ignoredChannelIds, ignoredRoleIds, retentionDays }
   },
   joinRoles(value) {
-    if (!isRecord(value) || !exactKeys(value, ['enabled', 'roleIds', 'delayMinutes', 'includeBots', 'holdFlagged'])) return null
+    const keys = ['enabled', 'roleIds', 'delayMinutes', 'includeBots', 'holdFlagged']
+    if (!isRecord(value)) return null
+    const previous = exactKeys(value, keys)
+    if (!previous && !exactKeys(value, [...keys, 'nickname'])) return null
     const roleIds = idList(value.roleIds, safetyLimits.joinRoles)
     const { enabled, delayMinutes, includeBots, holdFlagged } = value
+    const nickname = previous ? '' : value.nickname
+    if (typeof nickname !== 'string' || nickname.length > 64 || (nickname.trim() !== '' && !nickname.includes('{name}'))
+      || /[\u0000-\u001f\u007f]/.test(nickname)) return null
     if (!roleIds || typeof enabled !== 'boolean' || typeof includeBots !== 'boolean' || typeof holdFlagged !== 'boolean'
       || !inRange(delayMinutes, safetyLimits.delayMinutes) || (enabled && !roleIds.length)) return null
-    return { enabled, roleIds, delayMinutes, includeBots, holdFlagged }
+    return { enabled, roleIds, delayMinutes, includeBots, holdFlagged, nickname: nickname.trim() }
   },
   immunityRoles(value) {
     if (!isRecord(value) || !exactKeys(value, ['roleIds'])) return null

@@ -163,14 +163,14 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
           <textarea className="field w-full" rows={4} required maxLength={1000} value={rule.body} placeholder="e.g. Welcome, {member}! You’re member #{count} in {server}." onChange={event => update({ body: event.target.value })} />
         </label>
         <div className="flex flex-wrap gap-2" aria-label="Message variables">
-          {['member', 'username', 'server', 'count'].map(variable => <button type="button" key={variable}
+          {['member', 'username', 'server', 'count', ...(kind === 'welcome' ? ['inviter', 'invites'] : [])].map(variable => <button type="button" key={variable}
             className="rounded-lg border border-white/15 px-2 py-1 font-mono text-xs hover:border-indigo-300 disabled:opacity-50"
             disabled={rule.body.length + variable.length + 3 > 1000}
             onClick={() => update({ body: rule.body + (rule.body.endsWith(' ') || !rule.body ? '' : ' ') + '{' + variable + '}' })}>
             {'{' + variable + '}'}
           </button>)}
         </div>
-        <p className="muted text-xs leading-relaxed">{'{member}'} mentions the member, {'{username}'} is their name without a mention, {'{server}'} is this server’s name and {'{count}'} is {boost ? 'the server’s boost count' : 'the member count'}.</p>
+        <p className="muted text-xs leading-relaxed">{'{member}'} mentions the member, {'{username}'} is their name without a mention, {'{server}'} is this server’s name and {'{count}'} is {boost ? 'the server’s boost count' : 'the member count'}.{kind === 'welcome' && <> {'{inviter}'} is who invited them and {'{invites}'} is that person’s invite count (turn on Invites to track them).</>}</p>
         {(kind === 'welcome' || boost) && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.ping} onChange={event => update({ ping: event.target.checked })} /> Notify the new member when the message includes {'{member}'}</label>}
         {rule.format === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
           <label className="flex items-center gap-3 text-sm">Accent color

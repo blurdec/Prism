@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { Checklist, EmptyState, Notice, NumberField, Toggle, useListFilter } from './form-kit'
+import { Checklist, EmptyState, Notice, NumberField, TextField, Toggle, useListFilter } from './form-kit'
 import { roleIssueText, type RoleIssue } from '@/lib/safety/roles'
 import { riskFactorLabels, type RiskFactor } from '@/lib/safety/risk'
 import {
@@ -174,7 +174,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
 
     {view === 'server-logs' && (() => {
       const logs: ServerLogs = draft.serverLogs
-      const labels = { messages: 'Message edits and deletions', members: 'Members joining and leaving', roles: 'Member role changes', channels: 'Channels created, renamed, moved, or deleted' }
+      const labels = { messages: 'Message edits and deletions', members: 'Members joining and leaving', roles: 'Member role changes', channels: 'Channels created, renamed, moved, or deleted', voice: 'Members joining, leaving or moving voice channels' }
       return <form onSubmit={save} className="grid max-w-2xl gap-4">
         <label className="grid gap-1 text-sm font-medium">Log channel
           <select className="field min-h-11 w-full" value={logs.channelId ?? ''} onChange={event => update('serverLogs', { channelId: event.target.value || null })}>
@@ -215,6 +215,9 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
         <Toggle label="Also give roles to bots" checked={roles.includeBots} onChange={value => update('joinRoles', { includeBots: value })} />
         <Toggle label="Hold roles for joins flagged by raid protection" checked={roles.holdFlagged} onChange={value => update('joinRoles', { holdFlagged: value })}
           hint="Use this with a member role to keep high-risk accounts unverified until a moderator reviews them." />
+        <TextField label="Nickname on join (optional)" example="୨୧ ˚₊ {name}" value={roles.nickname} max={64} required={false}
+          hint="{name} is the member’s name. Prism needs Manage Nicknames and a role above the member. Nicknames are cut to 32 characters."
+          onChange={value => update('joinRoles', { nickname: value })} />
         <p className="muted text-xs">Prism checks its role position and permissions before every assignment. Delayed roles are held by the Member Worker and are lost if it restarts before the delay ends.</p>
         {footer}
         <h3 className="mt-2 text-base font-semibold">Recent problems</h3>
