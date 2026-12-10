@@ -149,10 +149,27 @@ async function run() {
     panelTimers.set(guildId, timer)
   }
 
+  // The voice channel status ("🎵 Song — Artist") while music plays. Best effort: a server where Discord refuses
+  // (no Set Voice Channel Status permission) is skipped for an hour so Prism doesn't repeat rejected requests.
+  const voiceStatus = new Map<string, string | null>()
+  const voiceStatusRefused = new Map<string, number>()
+  function setVoiceStatus(guildId: string, channelId: string, status: string | null) {
+    const key = guildId + ':' + channelId
+    if (voiceStatus.get(key) === status || (voiceStatusRefused.get(guildId) ?? 0) > Date.now()) return
+    voiceStatus.set(key, status)
+    if (status === null) voiceStatus.delete(key)
+    void client.rest.put(`/channels/${channelId}/voice-status`, { body: { status: status ? status.slice(0, 500) : null } }).catch((error: { status?: number }) => {
+      voiceStatus.delete(key)
+      if (error?.status === 403 || error?.status === 404) voiceStatusRefused.set(guildId, Date.now() + 3_600_000)
+    })
+  }
+  const songStatus = (track: { title: string; artist?: string }) => `🎵 ${track.title}${track.artist ? ' — ' + track.artist : ''}`
+
   async function disconnect(guildId: string, expected?: Session) {
     const session = sessions.get(guildId)
     if (!session || (expected && expected !== session)) return
     sessions.delete(guildId)
+    setVoiceStatus(guildId, session.channelId, null)
     if (session.disconnectTimer) clearTimeout(session.disconnectTimer)
     if (session.focus?.timer) clearTimeout(session.focus.timer)
     try {
@@ -178,6 +195,7 @@ async function run() {
           throw error
         }
       }
+      setVoiceStatus(guildId, session.channelId, null)
       leaveWhenIdle(guildId, session, 30_000)
       refreshSetupPanel(guildId)
       return
@@ -200,6 +218,7 @@ async function run() {
     try {
       // If voice is still connecting, the client holds the track paused and starts it once Lavalink reports the connection.
       await session.player.play({ track: playerTrack(request.track, request.id) })
+      setVoiceStatus(guildId, session.channelId, songStatus(request.track))
       refreshSetupPanel(guildId)
     } catch (error) {
       // An uncertain REST result must not leave a phantom current track or start another one.

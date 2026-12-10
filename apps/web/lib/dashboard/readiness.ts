@@ -103,7 +103,7 @@ const labels: Partial<Record<Permission, string>> = {
   VIEW_CHANNEL: 'View Channel', SEND_MESSAGES: 'Send Messages', EMBED_LINKS: 'Embed Links', READ_MESSAGE_HISTORY: 'Read Message History',
   MANAGE_MESSAGES: 'Manage Messages', MANAGE_CHANNELS: 'Manage Channels', MANAGE_ROLES: 'Manage Roles', MOVE_MEMBERS: 'Move Members',
   VIEW_AUDIT_LOG: 'View Audit Log', MODERATE_MEMBERS: 'Timeout Members', KICK_MEMBERS: 'Kick Members', BAN_MEMBERS: 'Ban Members',
-  MANAGE_GUILD: 'Manage Server', CONNECT: 'Connect', SPEAK: 'Speak',
+  MANAGE_GUILD: 'Manage Server', CONNECT: 'Connect', SPEAK: 'Speak', SET_VOICE_CHANNEL_STATUS: 'Set Voice Channel Status',
 }
 const label = (permission: Permission) => labels[permission] ?? permission
 
@@ -330,6 +330,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
         : sourceCheck('SoundCloud', sources.soundcloud, 'Check the Lavalink host can reach soundcloud.com.'),
     ] : []),
     guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to play audio'),
+    guildPermission('SET_VOICE_CHANNEL_STATUS', 'to show the playing song as the voice channel status', false),
   ])
   // /tts and /focus speak through the same Music Worker and Lavalink.
   add('tts-focus', 'TTS & focus room', 'music', input.musicEnabled, [

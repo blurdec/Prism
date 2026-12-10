@@ -27,6 +27,7 @@ export const permissionBits = {
   MANAGE_EVENTS: 1n << 33n,
   MODERATE_MEMBERS: 1n << 40n,
   CREATE_EVENTS: 1n << 44n,
+  SET_VOICE_CHANNEL_STATUS: 1n << 48n,
   SEND_POLLS: 1n << 49n,
 } as const
 
