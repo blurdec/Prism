@@ -6,6 +6,13 @@ Before changing files, read the [README work log](README.md#สถานะง�
 
 Develop and commit Prism changes directly on `main`. Before editing, fast-forward local `main` from `origin/main` while preserving any unrelated work.
 
+## Every feature connects bot and dashboard
+
+- A new bot feature ships with its dashboard page (settings, preview where it helps, and Thai text) in the same change. No bot-only or dashboard-only features.
+- Add the feature to the go-live readiness report (`lib/dashboard/readiness.ts`) so the dashboard shows what is missing (permissions, channels, worker, keys) and how to fix it.
+- It must work after deploy without manual steps beyond the documented one-time setup. Settings saved before the change keep loading (backward-compatible parsers).
+- Cover the bot path and the dashboard API with tests.
+
 ## Required handoff for every agent
 
 These rules apply to every bot, AI agent, and automated contributor working in this repository. Human contributors should use the same log.
