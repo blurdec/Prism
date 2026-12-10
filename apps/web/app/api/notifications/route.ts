@@ -5,9 +5,11 @@ import { DiscordRequestError, discordFailure, readDiscordIdentity } from '@/lib/
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter } from '@/lib/dashboard/settings-request'
 import { notificationBaseConfig, notificationConfig } from '@/lib/notifications/config'
-import { deleteNotificationRule, readNotificationRules, saveNotificationRule } from '@/lib/notifications/database'
+import { deleteNotificationRule, notificationDatabase, readNotificationRules, saveNotificationRule } from '@/lib/notifications/database'
 import { deleteExternalRule, readExternalRules, saveExternalRule, UploadsUnavailableError } from '@/lib/notifications/external-database'
-import { notificationAccountLimit, notificationPlatforms, parseExternalRule, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
+import { notificationPlatforms, parseExternalRule, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
+import { limitsFor, noPremium } from '@/lib/premium/plans'
+import { premiumWith } from '@/lib/premium/server'
 import { readLatestDeliveries } from '@/lib/notifications/delivery-history'
 import { canUseNotificationChannel, discordFetch, discordNotificationPayload, listMessageChannels } from '@/lib/notifications/discord'
 import { labelTestPayload, testAlertVariables } from '@/lib/notifications/test-alert'
@@ -141,11 +143,12 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
       return NextResponse.json({ sent: true, channelId: stored.channelId }, { headers: responseHeaders })
     }
 
+    const accountLimit = limitsFor((await premiumWith(notificationDatabase(base), guildId).catch(() => noPremium)).active).liveAlerts
     if (operation === 'read') {
       const channelsRequest = listMessageChannels(base, guildId, viewer.id).catch(() => null)
       const rules = await (platform === 'twitch' ? readNotificationRules(base, guildId) : readExternalRules(base, guildId, platform))
       const [channels, deliveries] = await Promise.all([channelsRequest, readLatestDeliveries(base, guildId, platform).catch(() => null)])
-      return NextResponse.json({ rules, rule: rules[0] ?? null, providerReady, channels, deliveries }, { headers: responseHeaders })
+      return NextResponse.json({ rules, rule: rules[0] ?? null, providerReady, channels, deliveries, accountLimit }, { headers: responseHeaders })
     }
 
     if (platform !== 'twitch') {
@@ -153,7 +156,7 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
       if (!rule || !('platform' in rule)) return fail('invalid_request')
       const stored = rules.find(item => item.source === rule.source)
       if (createOnly && stored) return fail('account_exists')
-      if (!stored && rules.length >= notificationAccountLimit) return fail('account_limit')
+      if (!stored && rules.length >= accountLimit) return fail('account_limit')
       if (rule.enabled && !providerReady) return fail('unavailable')
 
       const canPause = !rule.enabled && stored?.channelId === rule.channelId
@@ -174,7 +177,7 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
     if (!rule || 'platform' in rule) return fail('invalid_request')
     const stored = rules.find(item => item.twitchLogin === rule.twitchLogin)
     if (createOnly && stored) return fail('account_exists')
-    if (!stored && rules.length >= notificationAccountLimit) return fail('account_limit')
+    if (!stored && rules.length >= accountLimit) return fail('account_limit')
     if (rule.enabled && !config) return fail('unavailable')
     // Allow pausing an existing account even when its destination was removed.
     const keepingDisabledDestination = !rule.enabled && stored?.channelId === rule.channelId

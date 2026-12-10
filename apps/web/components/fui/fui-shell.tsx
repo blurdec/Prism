@@ -53,7 +53,7 @@ const PAGES: Item[] = [
   { href: '/login', title: { th: 'เข้าสู่ระบบ', en: 'Log in' }, kind: 'PAGE' },
   { href: '/dashboard', title: { th: 'แดชบอร์ด', en: 'Dashboard' }, kind: 'PAGE' },
   { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' }, kind: 'PAGE' },
-  { href: '/plans', title: { th: 'แพ็กเกจ', en: 'Plans' }, kind: 'PAGE' },
+  { href: '/plans', title: { th: 'Prism Premium', en: 'Prism Premium' }, kind: 'PAGE' },
   { href: '/leaderboard', title: { th: 'กระดานอันดับ', en: 'Leaderboards' }, kind: 'PAGE' },
   { href: '/cards', title: { th: 'กาชาและคลังการ์ดสะสม', en: 'Gacha & Card Codex' }, kind: 'FEATURE' },
   { href: '/features/music', title: { th: 'ระบบเพลงและซาวด์แล็บ', en: 'Music & Sound Lab' }, kind: 'FEATURE' },
@@ -90,6 +90,7 @@ const NAV = [
   { href: '/commands', icon: 'i-cmd', title: { th: 'คำสั่ง', en: 'Commands' } },
   { href: '/docs', icon: 'i-doc', title: { th: 'คู่มือ', en: 'Docs' } },
   { href: '/status', icon: 'i-pulse', title: { th: 'สถานะ', en: 'Status' } },
+  { href: '/plans', icon: 'i-gem', title: { th: 'Premium', en: 'Premium' } },
 ] as const
 
 type NavViewer = { name: string; avatarUrl: string | null } | null
@@ -230,7 +231,7 @@ export function FuiNav() {
 
 const FOOTER = [
   { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' } },
-  { href: '/plans', title: { th: 'แพ็กเกจ', en: 'Plans' } },
+  { href: '/plans', title: { th: 'Premium', en: 'Premium' } },
   { href: '/leaderboard', title: { th: 'กระดานอันดับ', en: 'Leaderboards' } },
   { href: '/terms', title: { th: 'ข้อกำหนดการใช้งาน', en: 'Terms of service' } },
   { href: '/privacy', title: { th: 'นโยบายความเป็นส่วนตัว', en: 'Privacy policy' } },

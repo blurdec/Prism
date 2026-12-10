@@ -8,6 +8,7 @@ import { bangkokToday, birthdayMessage, daysUntil, formatDuration, parseBirthday
 import * as communityDb from './database'
 import { changeRoles, type InteractionContext, type Runtime } from './runtime'
 import type { CommunitySettings } from './settings'
+import { premiumLimits } from '@/lib/premium/server'
 
 const timeout = () => AbortSignal.timeout(5000)
 const ensureGuild = (sql: ReturnType<typeof database>, guildId: string, name: string) =>
@@ -120,7 +121,6 @@ export async function listTimedRoles(config: DashboardConfig, guildId: string) {
   `.signal(timeout())
 }
 
-export const timedRoleLimit = 100
 
 /** Records a timed role (a repeat grant replaces the end time). Returns false when the server is at the limit. */
 export async function recordTimedRole(config: DashboardConfig, guildId: string, guildName: string, grant: { userId: string; roleId: string; minutes: number; grantedBy: string }) {
@@ -130,7 +130,7 @@ export async function recordTimedRole(config: DashboardConfig, guildId: string, 
     await tx`select pg_advisory_xact_lock(hashtextextended('prism:timed-roles:' || ${guildId}, 0))`
     const [count] = await tx<{ n: number }[]>`select count(*)::int as n from prism_community.timed_roles where guild_id = ${guildId}
       and not (user_id = ${grant.userId} and role_id = ${grant.roleId})`
-    if ((count?.n ?? 0) >= timedRoleLimit) return false
+    if ((count?.n ?? 0) >= (await premiumLimits(config, guildId)).timedRoles) return false
     await tx`
       insert into prism_community.timed_roles (guild_id, user_id, role_id, expires_at, granted_by)
       values (${guildId}, ${grant.userId}, ${grant.roleId}, now() + ${grant.minutes}::int * interval '1 minute', ${grant.grantedBy})
@@ -153,7 +153,7 @@ export async function grantTimedRole(rt: Runtime, guildId: string, guildName: st
   if (member?.status === 404) return 'That member is not in this server.'
   const problem = await changeRoles(rt, guildId, grant.userId, [grant.roleId], [], `Prism timed role (${formatDuration(grant.minutes)})`)
   if (problem) return problem
-  return await recordTimedRole(rt.config, guildId, guildName, grant) ? null : `A server can run up to ${timedRoleLimit} timed roles at once.`
+  return await recordTimedRole(rt.config, guildId, guildName, grant) ? null : 'This server has reached its timed-role limit. Remove one, or try Prism Premium for more.'
 }
 
 export async function revokeTimedRole(rt: Runtime, guildId: string, userId: string, roleId: string) {

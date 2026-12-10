@@ -1,30 +1,37 @@
+import '../../../../premium.css'
+import Link from '@/components/i18n/link'
+import { PremiumPlans } from '@/components/premium/premium-plans'
+import { getDashboard } from '@/lib/dashboard'
+import { localize } from '@/lib/i18n'
+import { limits, premiumFeatures, premiumPrice, trialDays } from '@/lib/premium/plans'
 import { getLocale } from '@/lib/site-locale'
-import { localize, localizePath } from '@/lib/i18n'
 import { pageMetadata } from '@/lib/site-metadata'
-
-import { AvailabilityBadge } from '@/components/product/availability'
-import { accentTitle } from '@/components/fui/accent-title'
-import { notificationAccountLimit } from '@/lib/notifications/platforms'
 
 export async function generateMetadata() {
   const locale = await getLocale()
-  return pageMetadata({ title: localize(locale, 'แผนใช้งาน Prism', 'Prism plans'), description: localize(locale, 'ฟีเจอร์ในแผนฟรีและแผนพัฒนา', 'See what is included for free and what is on the roadmap.'), path: '/plans', locale })
+  return pageMetadata({
+    title: 'Prism Premium',
+    description: localize(locale, `ทดลอง Prism Premium ฟรี ${trialDays} วัน แล้ว ${premiumPrice.monthly} บาทต่อเดือน`, `Try Prism Premium free for ${trialDays} days, then ${premiumPrice.monthly} THB a month.`),
+    path: '/plans', locale,
+  })
 }
 
 export default async function PlansPage() {
   const locale = await getLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
-  return <main className="page-shell product-page">
-    <header className="product-page-header"><h1>{accentTitle(t('เริ่มใช้ฟรีกับ Prism', 'Start with Prism for free'))}</h1><p>{t('ดูสิ่งที่เปิดให้ใช้และข้อจำกัดของเบต้าก่อนติดตั้ง', 'See what you can use today and review beta limits before installing.')}</p></header>
-    <div className="product-plans">
-      <section className="product-plan"><AvailabilityBadge status="available" locale={locale} /><h2>{t('แผนฟรี', 'Free')}</h2><p className="product-plan-price">{t('ฟรี', '$0')}</p>
-        <ul><li>{t('คู่มือคำสั่ง สารานุกรมการ์ด และเดโมเว็บ', 'Command guide, Card Codex, and web demos')}</li><li>{t('แดชบอร์ดเบต้าต้องเชื่อม Discord และฐานข้อมูล', 'Beta dashboard requires Discord and a configured database')}</li><li>{t(`แจ้งเตือนได้สูงสุด ${notificationAccountLimit} บัญชีต่อแพลตฟอร์มในแต่ละเซิร์ฟเวอร์`, `Follow up to ${notificationAccountLimit} accounts per platform in each server`)}</li><li>{t('เพลงเบต้าต้องมี Voice Worker และคลังเสียง', 'Beta music requires a hosted Voice Worker and Lavalink')}</li></ul>
-        <a className="button button-primary" href={localizePath('/invite', locale)}>{t('เพิ่มใน Discord', 'Add to Discord')}</a>
-      </section>
-      <section className="product-plan"><AvailabilityBadge status="coming-soon" locale={locale} /><h2>{t('แผนพัฒนา', 'Roadmap')}</h2>
-        <ul><li>{t('ข้อจำกัดและสิทธิ์ของแผนในอนาคตยังอยู่ระหว่างกำหนด', 'Future plan limits and entitlements are still to be decided.')}</li></ul>
-        <a className="button" href={localizePath('/docs#roadmap', locale)}>{t('ดูแผนพัฒนา', 'View roadmap')}</a>
-      </section>
+  const data = await getDashboard(undefined, locale, false).catch(() => null)
+  const live = data?.mode === 'live' && !!data.viewer
+  const guilds = live ? data.guilds.filter(guild => guild.botPresence === 'installed').map(({ id, name, iconUrl }) => ({ id, name, iconUrl })) : []
+  return <main className="page pp"><div className="wrap">
+    <div className="crumb"><Link href="/">{t('หน้าแรก', 'Home')}</Link><span>›</span><span>Premium</span></div>
+    <div className="ph1">
+      <div>
+        <p className="m">PRISM PREMIUM // {premiumPrice.monthly} THB {t('ต่อเดือน', 'PER MONTH')}</p>
+        <h1>{t('ปลดล็อก ', 'Unlock the ')}<span>{t('สเปกตรัมเต็ม', 'full spectrum')}</span></h1>
+        <p className="lead">{t(`ทุกอย่างที่ใช้อยู่ยังฟรีเหมือนเดิม Premium เพิ่มโควตาและของพิเศษให้ทั้งเซิร์ฟเวอร์ ทดลองฟรี ${trialDays} วัน ไม่ต้องใส่บัตร`,
+          `Everything you use today stays free. Premium raises the limits and adds extras for the whole server. Try it free for ${trialDays} days, no card needed.`)}</p>
+      </div>
     </div>
-  </main>
+    <PremiumPlans locale={locale} guilds={guilds} signedIn={live} features={premiumFeatures} limits={limits} price={premiumPrice} trialDays={trialDays} />
+  </div></main>
 }

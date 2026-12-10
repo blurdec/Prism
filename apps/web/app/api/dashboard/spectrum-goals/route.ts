@@ -6,7 +6,8 @@ import { authorize, fail, has, json, readGuildContext } from '@/lib/safety/reque
 import { assignableRoleIssues, describeRoleIssues } from '@/lib/safety/roles'
 import { pickerChannels, pickerRoles } from '@/lib/community/request'
 import { isRecord } from '@/lib/community/settings'
-import { createGoal, endGoal, goalLimit, listGoals, parseGoalInput } from '@/lib/community/goals-server'
+import { createGoal, endGoal, listGoals, parseGoalInput } from '@/lib/community/goals-server'
+import { premiumLimits } from '@/lib/premium/server'
 import { parseSpectrumSettings, readSpectrumSettings, saveSpectrumSettings } from '@/lib/community/spectrum-server'
 import { discordFailureResponse } from '@/lib/dashboard/discord'
 
@@ -31,9 +32,9 @@ export async function GET(request: NextRequest) {
   if (auth instanceof Response) return auth
   const { config, bot, viewer, guildId } = auth
   try {
-    const [context, channels, spectrum, goals] = await Promise.all([
+    const [context, channels, spectrum, goals, { goals: goalLimit }] = await Promise.all([
       readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id),
-      readSpectrumSettings(config, guildId), listGoals(config, guildId),
+      readSpectrumSettings(config, guildId), listGoals(config, guildId), premiumLimits(config, guildId),
     ])
     if (!context || !channels) return fail(403, 'Prism can’t see this server. Add Prism (or re-add it if it was removed), then refresh.')
     return json({
@@ -74,8 +75,9 @@ export async function POST(request: NextRequest) {
     if (problem) return fail(403, problem)
     if (!await canUseNotificationChannel(bot, guildId, goal.channelId, viewer.id, true))
       return fail(403, 'Choose a channel where you and Prism can view and send messages with embeds.')
-    const id = await createGoal(config, guildId, guildName, goal)
-    return id ? json({ saved: true, id }) : fail(409, `A server can run up to ${goalLimit} goals at once. End one first.`)
+    const { goals: goalLimit } = await premiumLimits(config, guildId)
+    const id = await createGoal(config, guildId, guildName, goal, goalLimit)
+    return id ? json({ saved: true, id }) : fail(409, `A server can run up to ${goalLimit} goals at once. End one first, or try Prism Premium for more.`)
   } catch {
     return fail(502, 'Could not reach Discord or the settings database. Try again.')
   }

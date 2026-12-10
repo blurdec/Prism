@@ -29,14 +29,14 @@ export async function listGoals(config: DashboardConfig, guildId: string) {
   return sql<GoalRow[]>`select ${columns(sql)} from prism_community.server_goals where guild_id = ${guildId} and ended_at is null order by id`.signal(timeout())
 }
 
-export async function createGoal(config: DashboardConfig, guildId: string, guildName: string, input: GoalInput) {
+export async function createGoal(config: DashboardConfig, guildId: string, guildName: string, input: GoalInput, limit = goalLimit) {
   const sql = database(config)
   const { start, end } = goalPeriod(input)
   return sql.begin(async tx => {
     await tx`insert into prism.guilds (guild_id, name) values (${guildId}, ${guildName.slice(0, 100) || guildId}) on conflict (guild_id) do nothing`
     await tx`select pg_advisory_xact_lock(hashtextextended('prism:goals:' || ${guildId}, 0))`
     const [count] = await tx<{ n: number }[]>`select count(*)::int as n from prism_community.server_goals where guild_id = ${guildId} and ended_at is null`
-    if ((count?.n ?? 0) >= goalLimit) return null
+    if ((count?.n ?? 0) >= limit) return null
     const [row] = await tx<{ id: string }[]>`
       insert into prism_community.server_goals (guild_id, title, metric, target, channel_id, reward_shards, reward_role_id, repeat_weekly, period_start, period_end)
       values (${guildId}, ${input.title}, ${input.metric}, ${input.target}, ${input.channelId}, ${input.rewardShards}, ${input.rewardRoleId},

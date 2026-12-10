@@ -30,7 +30,7 @@ const statusPage = { href: '/status', title: { th: 'สถานะระบบ'
 const commands = { href: '/commands', title: { th: 'คำสั่ง', en: 'Commands' }, keywords: 'slash commands permissions คูลดาวน์', icon: Terminal } as const
 const faq = { href: '/faq', title: { th: 'สิทธิ์ที่บอทขอ & FAQ', en: 'Permissions & FAQ' }, keywords: 'permissions faq administrator ช่วยเหลือ', icon: Shield } as const
 
-const pricing = { href: '/plans', title: { th: 'แพ็กเกจ', en: 'Plans' }, keywords: 'pricing premium prism pro vote โหวต', icon: Gem } as const
+const pricing = { href: '/plans', title: { th: 'Premium', en: 'Premium' }, keywords: 'pricing premium prism pro vote โหวต', icon: Gem } as const
 const dashboard = { href: '/dashboard', title: { th: 'แดชบอร์ดแอดมิน', en: 'Admin dashboard' }, keywords: 'dashboard discord admin เซิร์ฟเวอร์ จัดการ เข้าสู่ระบบ', icon: Shield } as const
 const footerPages = [
   faq,

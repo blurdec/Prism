@@ -180,7 +180,14 @@
 | การ์ด /play | worker `withCard` (`music-queue.ts`) → web `lib/music/card.ts` | pushed |
 | ห้องเพลง | worker `MessageCreate` + `roomPanel`/`requestCard` (`music-embed.ts`), loop ใน `queue.ts`, ปุ่มขอเพลง `prism:music:request` (modal ใน `handler.ts`) | pushed, ยังไม่ทดสอบกับ Discord จริง |
 | /tts | worker `tts.ts` + session `tts` ใน `index.ts`, web `ttsCommand`/`parseTtsCommand`, คู่มือ `/docs/tts` | pushed, ต้องมี Lavalink `http: true` |
-| Migration | `20261209000100_prism_music_loop_tts.sql` | **ยังไม่ได้รันบน Production** (เครื่องมือถูกปฏิเสธสิทธิ์) |
+| Migration | `20261209000100_prism_music_loop_tts.sql` | **10 ธันวาคม 2026 · หน้า Premium และทดลองใช้ฟรี 30 วัน**
+- หน้า `/plans` ออกแบบใหม่เป็นหน้า Premium (79 บาท/เดือน หรือ 790 บาท/ปี) มีลิงก์ Premium ใน navbar, ตารางเทียบแผน, FAQ และหน้าต่างสั่งซื้อ (สรุปคำสั่งซื้อ + เลือกเซิร์ฟเวอร์ + ช่องชำระเงินที่ระบุชัดว่ายังไม่เปิด)
+- ใช้ได้จริงตอนนี้: ทดลองฟรี 30 วัน เซิร์ฟเวอร์ละ 1 ครั้ง (ต้องมี Manage Server) ผ่าน `POST /api/dashboard/premium` ระหว่าง Premium: แจ้งเตือนไลฟ์ 20 บัญชีต่อแพลตฟอร์ม (ฟรี 5, บังคับใน trigger ฐานข้อมูลด้วย), เป้าหมาย 10 (ฟรี 3), ยศชั่วคราว 1,000 (ฟรี 100) โควตาฟรีไม่ลดลง
+- ยังไม่ทำ: รับชำระเงินจริง (ต้องมีผู้ให้บริการและคีย์จากเจ้าของ), เพลง 24/7, ธีมการ์ดพิเศษ, สถิติ 1 ปี (ติดป้าย "เร็ว ๆ นี้"), แท็บ Premium ในแดชบอร์ด
+- Migration ใหม่: `supabase/migrations/20261210000500_prism_premium_trial.sql` (ลง Production อัตโนมัติตอน build)
+- ตรวจแล้ว: lint, typecheck, unit 275/275, integration 155/155, build ผ่าน; ถ่ายภาพหน้าจอในเครื่องที่ 1440 และ 390 ไม่มีล้นแนวนอน ยังไม่ได้ลองกับบัญชี Discord จริง
+
+**ยังไม่ได้รันบน Production** (เครื่องมือถูกปฏิเสธสิทธิ์) |
 
 Worker เพลงขอ GuildMessages + MessageContent แล้ว ถ้า Developer Portal ไม่เปิด Message Content Intent การล็อกอินจะล้มพร้อมข้อความบอกวิธีแก้
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { Plus, Save, Send, Trash2 } from 'lucide-react'
-import { liveUrl, notificationAccountLimit, notificationPlatforms, parseExternalRule, platformNames, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
+import { liveUrl, notificationAccountLimit as freeAccountLimit, notificationPlatforms, parseExternalRule, platformNames, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { EmbedPreview } from './embed-preview'
 import { ChannelPicker, EmptyState, SampleBadge } from './form-kit'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
@@ -107,6 +107,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   const [problem, setProblem] = useState<ErrorCode | null>(null)
   const [testState, setTestState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [providerReady, setProviderReady] = useState(true)
+  const [notificationAccountLimit, setAccountLimit] = useState<number>(freeAccountLimit)
   const [retry, setRetry] = useState(0)
   // A new Twitch account needs Twitch's API to find the broadcaster, so it can't be saved until Twitch is connected.
   const twitchBlocked = !preview && platform === 'twitch' && !providerReady
@@ -136,7 +137,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     async function load() {
       try {
         const response = await retryGet(`/api/notifications?guildId=${encodeURIComponent(guildId)}&platform=${platform}`, { cache: 'no-store', headers: { 'accept-language': locale }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
-        const result = await response.json() as { rules?: (NotificationRule | ExternalRule)[]; rule?: NotificationRule | ExternalRule | null; code?: unknown; providerReady?: boolean; channels?: AlertChannel[] | null; deliveries?: Delivery[] | null }
+        const result = await response.json() as { rules?: (NotificationRule | ExternalRule)[]; rule?: NotificationRule | ExternalRule | null; code?: unknown; providerReady?: boolean; channels?: AlertChannel[] | null; deliveries?: Delivery[] | null; accountLimit?: number }
         if (controller.signal.aborted) return
         if (!response.ok) {
           setProblem(errorCode(result.code))
@@ -144,6 +145,7 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           return
         }
         setProviderReady(result.providerReady !== false)
+        if (typeof result.accountLimit === 'number') setAccountLimit(result.accountLimit)
         setChannels(result.channels ?? null)
         setDeliveries(result.deliveries ?? null)
         const loaded = (result.rules ?? (result.rule ? [result.rule] : [])).map(accountFromRule)
