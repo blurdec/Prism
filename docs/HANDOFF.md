@@ -6,6 +6,20 @@
 
 <a id="dashboard-variables-2026-12-11"></a>
 
+## 11 ธันวาคม 2026 · ต่อยอดตามรายงาน (9 ข้อ)
+
+| ส่วน | ไฟล์หลัก | หมายเหตุ |
+| --- | --- | --- |
+| สุขภาพแหล่งเพลง | `apps/voice-worker/src/source-health.ts`, `lib/status/shards.ts`, `lib/dashboard/readiness.ts` | Worker รุ่นเก่าไม่ส่ง `sources` จึงไม่มีเช็คนี้ |
+| จำนวนสมาชิกและ intent | `shard-status.ts` (`reach`), `docs/discord-intents.md` | `/api/status` ตัด `reach` ออกจากหน้าสาธารณะ |
+| PromptPay | `lib/premium/promptpay.ts`, `lib/premium/orders.ts`, `app/api/admin/payments`, `/plans/review` | ปิดเมื่อไม่มี `PRISM_PROMPTPAY_ID`; สลิปลบหลังตรวจ |
+| คำขอผิดพลาด | `lib/discord/invalid-guard.ts` | งบ 2,000 ต่อ 10 นาที ต่อ instance |
+| ที่มาเซิร์ฟเวอร์และโหวต | `lib/growth/*`, `app/api/webhooks/topgg` | cookie `prism-invite-ref` ใช้ครั้งเดียว |
+| สถานะห้องเสียง | `apps/voice-worker/src/index.ts` (`setVoiceStatus`) | 403/404 ข้ามเซิร์ฟเวอร์นั้น 1 ชั่วโมง |
+| TTS Cloud | `apps/voice-worker/src/tts-cloud.ts` | คลิปอยู่ในหน่วยความจำ 1 นาที เสิร์ฟพอร์ต 8090 ใน compose (`PRISM_TTS_URL`) |
+
+การตรวจ: lint, typecheck, unit 288, integration 158, build, worker 62 ผ่าน และทดสอบ Lavalink 4.2.2 จริงในเครื่อง (รายละเอียดใน README) ยังไม่ได้ทดสอบกับ Discord จริง
+
 ## 11 ธันวาคม 2026 · อ่านแดชบอร์ดจากมุมคนใช้ครั้งแรกและแทรกตัวแปร
 
 - อัปเดตจาก main ที่เพิ่ม Announcements, RSS, ขอบคุณบูสต์, วันเกิด, ข้อความเลเวลอัป, พาร์ทเนอร์ และชื่อเล่นเมื่อเข้าร่วม แล้วตรวจหัวเรื่อง ป้ายช่องกรอก จุดเริ่มต้นและข้อความแจ้งปัญหาครบ 61 มุมมอง ปรับคำอธิบายใน Overview, สิทธิ์, แจ้งเตือน, กฎข้อความ, เพลงและฟอร์มให้ระบุว่ามีผลกับผู้ใช้อย่างไรและทำอะไรต่อได้

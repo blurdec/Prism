@@ -100,6 +100,8 @@ When the YouTube check warns:
 
 Don't log Lavalink in with your own Google account. The plugin's own guide warns the account can be terminated.
 
+If Lavalink stops at start with `Failed to initialize token manager` and `music.apple.com`, the Apple Music source couldn't fetch its token, and that stops the whole node (music and TTS). Set `applemusic: false` under `plugins: lavasrc: sources:` in `lavalink/application.yml` and restart Lavalink; Apple Music links stop working until you turn it back on.
+
 The Lavalink image is pinned to `4.2.2` in `compose.yaml`. Discord requires voice encryption (DAVE) since March 2026, which needs Lavalink 4.2.2 or newer. Change the tag only after testing the newer version.
 
 ## Licensed TTS voice
