@@ -7,7 +7,7 @@ import { defaultForms, parseForms, type FormSettings } from './forms'
 // xpEnabled / levelNotifications keys, so older dashboard views read the same state.
 
 export const communityModules = ['tickets', 'levels', 'customCommands', 'autoresponders',
-  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke', 'modCommands', 'forms', 'partners'] as const
+  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke', 'modCommands', 'forms', 'partners', 'verification'] as const
 export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
@@ -345,6 +345,7 @@ export function readCommunity(value: unknown): CommunitySettings {
     modCommands: parsers.modCommands(value.modCommands) ?? defaults.modCommands,
     forms: parsers.forms(value.forms) ?? defaults.forms,
     partners: parsers.partners(value.partners) ?? defaults.partners,
+    verification: parsers.verification(value.verification) ?? defaults.verification,
     musicEnabled: value.musicEnabled === true,
   }
 }
@@ -361,7 +362,7 @@ export function mirroredKeys(change: CommunityChange): Record<string, unknown> {
 export const toolLimits = {
   shardAmount: [1, 100_000] as const, workCooldownMinutes: [5, 1440] as const, maxBet: [10, 1_000_000] as const,
   facets: 20, facetName: 32, facetDescription: 100, facetLevel: [1, 200] as const, bio: 160,
-  chamberName: 40, userLimit: [0, 99] as const, partnerTitle: 120, partnerMessage: 1000, partnerName: 100,
+  chamberName: 40, userLimit: [0, 99] as const, verifyWhy: 1000, verifySuccess: 500, partnerTitle: 120, partnerMessage: 1000, partnerName: 100,
   starThreshold: [1, 50] as const, starIgnored: 25,
   remindersPerMember: [1, 10] as const, scheduledPerGuild: 25, scheduledContent: 2000, reminderContent: 300,
   autoDeleteRules: 10, autoDeleteMinutes: [1, 10_080] as const,
@@ -403,7 +404,11 @@ export type ServerToolSettings = {
   modCommands: ModCommandSettings
   forms: FormSettings
   partners: PartnerSettings
+  verification: VerificationSettings
 }
+
+/** Texts for the verification panel: the "why verify" answer (empty hides the button) and the reply after verifying. */
+export type VerificationSettings = { why: string; success: string }
 
 /** /partner: staff log a partnership; Prism posts a thank-you with that staff member's weekly and total count. */
 export type PartnerSettings = { enabled: boolean; channelId: string | null; staffRoleId: string | null; title: string; message: string; color: string; image: string }
@@ -421,6 +426,7 @@ export function defaultServerTools(): ServerToolSettings {
       enabled: false, channelId: null, staffRoleId: null, title: '🤝 ขอบคุณสำหรับพาร์ทเนอร์',
       message: '✿ พาร์ทเนอร์: {partner}\n✿ ดูแลโดย: {staff}\n✿ สัปดาห์นี้: {week} · ทั้งหมด: {total}', color: '#f9a8d4', image: '',
     },
+    verification: { why: '', success: '' },
     autoDelete: { rules: [] },
     staff: { managers: [] },
     antiNuke: { enabled: false, mode: 'alert', logChannelId: null, threshold: 3, windowSeconds: 60, actions: [...antiNukeActions], trustedUserIds: [], trustedRoleIds: [] },
@@ -461,6 +467,12 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
         facets.push({ id: item.id, name, emoji: item.emoji as string, description, autoLevel: item.autoLevel as number | null })
       }
       return { enabled: value.enabled, facets }
+    },
+    verification(value) {
+      if (!isRecord(value) || !exactKeys(value, ['why', 'success'])) return null
+      const why = value.why === '' ? '' : text(value.why, toolLimits.verifyWhy)
+      const success = value.success === '' ? '' : text(value.success, toolLimits.verifySuccess)
+      return why === null || success === null ? null : { why, success }
     },
     partners(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled', 'channelId', 'staffRoleId', 'title', 'message', 'color', 'image'])) return null

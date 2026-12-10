@@ -76,3 +76,21 @@ test('the rename button opens a modal without waiting for the database', async (
   assert.equal(reply.type, 9)
   assert.equal(reply.data.custom_id, 'prism:chamber:rename-submit')
 })
+
+test('the “why verify” button answers with the server’s text, privately', async () => {
+  const { generateKeyPairSync, sign } = await import('node:crypto')
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const publicKeyHex = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex')
+  const body = JSON.stringify({ type: 3, id: '1', application_id: '2', token: 't', guild_id: guild, channel_id: other,
+    member: { user: { id: owner }, roles: [], permissions: '0' }, data: { custom_id: 'prism:verify:why', component_type: 2 } })
+  const timestamp = String(Math.floor(Date.now() / 1000))
+  const signature = sign(null, Buffer.from(timestamp + body), privateKey).toString('hex')
+  const request = new Request('https://example.test', { method: 'POST', body, headers: { 'x-signature-ed25519': signature, 'x-signature-timestamp': timestamp } })
+  const jobs: (() => Promise<void>)[] = []
+  const edits: unknown[] = []
+  const response = await handleInteraction(request, { publicKeyHex, applicationId: '2', schedule: (job: () => Promise<void>) => { jobs.push(job) },
+    edit: async (_: unknown, message: unknown) => { edits.push(message) }, verificationText: async () => ({ why: 'กันบอท', success: '' }) } as never)
+  assert.deepEqual(await response.json(), { type: 5, data: { flags: 64 } })
+  await Promise.all(jobs.map(job => job()))
+  assert.deepEqual(edits, [{ content: 'กันบอท', allowed_mentions: { parse: [] } }])
+})

@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import type { NextRequest } from 'next/server'
-import { discordOAuthConfig } from '@/lib/dashboard/config'
+import { dashboardConfig, discordOAuthConfig } from '@/lib/dashboard/config'
+import { saveCommunityModule } from '@/lib/community/database'
+import { parseCommunityChange, type VerificationSettings } from '@/lib/community/settings'
 import { DiscordRequestError, discordFailureResponse, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
 import { createSettingsRateLimiter, readSettingsRequest } from '@/lib/dashboard/settings-request'
@@ -33,7 +35,7 @@ async function handle(request: NextRequest, publish: boolean) {
 
   const guildIds = request.nextUrl.searchParams.getAll('guildId')
   let guildId = guildIds[0]
-  let input: { channelId: string; roleIds: string[]; message: string; nonce: string; kind?: RolePanelKind | 'menu'; multi?: boolean } | null = null
+  let input: { channelId: string; roleIds: string[]; message: string; nonce: string; kind?: RolePanelKind | 'menu'; multi?: boolean; texts?: VerificationSettings } | null = null
   if (publish) {
     if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') return fail(415, 'Expected JSON.')
     const parsed = await readSettingsRequest(request)
@@ -48,8 +50,13 @@ async function handle(request: NextRequest, publish: boolean) {
       || typeof changes.message !== 'string' || !changes.message.trim() || changes.message.length > 500
       || (changes.kind !== undefined && changes.kind !== 'roles' && changes.kind !== 'verification' && changes.kind !== 'menu')
       || typeof changes.nonce !== 'string' || !/^[0-9a-f]{24}$/.test(changes.nonce)) return fail(400, 'Choose a channel and role and enter a message of up to 500 characters.')
+    // Verification panels may carry the "why verify" answer and the success reply; they are saved for the buttons to read.
+    const texts = changes.kind === 'verification' && (changes.why !== undefined || changes.success !== undefined)
+      ? parseCommunityChange({ module: 'verification', settings: { why: changes.why ?? '', success: changes.success ?? '' } }, 'verification') : undefined
+    if (texts === null) return fail(400, 'Keep the “why verify” text under 1,000 characters and the success message under 500.')
     input = { channelId: changes.channelId, roleIds, message: changes.message.trim(), nonce: changes.nonce,
-      ...(changes.kind === 'verification' || menu ? { kind: changes.kind as RolePanelKind | 'menu' } : {}), ...(menu ? { multi: changes.multi as boolean } : {}) }
+      ...(changes.kind === 'verification' || menu ? { kind: changes.kind as RolePanelKind | 'menu' } : {}), ...(menu ? { multi: changes.multi as boolean } : {}),
+      ...(texts?.module === 'verification' ? { texts: texts.settings } : {}) }
   }
   if (!isSnowflake(guildId) || (!publish && guildIds.length !== 1)) return fail(400, 'Invalid Discord server.')
 
@@ -71,6 +78,11 @@ async function handle(request: NextRequest, publish: boolean) {
     ])
     const chosen = roleIds.map(id => roles?.find(role => role.id === id))
     if (!chosen.every(role => role !== undefined) || !allowedChannel) return fail(403, 'Prism or your account cannot use this role or channel.')
+    if (input.texts) {
+      const db = dashboardConfig(auth)
+      if (!db) return fail(503, 'The settings database is not configured, so the verification texts can’t be saved.')
+      await saveCommunityModule(db, guildId, guilds.find(guild => guild.id === guildId)?.name ?? guildId, viewer.id, { module: 'verification', settings: input.texts })
+    }
 
     const response = await discordFetch(config, `/channels/${input.channelId}/messages`, {
       method: 'POST',
@@ -80,7 +92,7 @@ async function handle(request: NextRequest, publish: boolean) {
         nonce: createHash('sha256').update(`${guildId}:${viewer.id}:${JSON.stringify(input)}`).digest('hex').slice(0, 24), enforce_nonce: true,
         components: input.kind === 'menu'
           ? roleMenuComponents(guildId, chosen as { id: string; name: string }[], input.multi ?? true, auth.sessionSecret)
-          : rolePanelComponents(guildId, roleIds[0]!, input.kind ?? 'roles', auth.sessionSecret),
+          : rolePanelComponents(guildId, roleIds[0]!, input.kind ?? 'roles', auth.sessionSecret, { why: !!input.texts?.why }),
       }),
     })
     if (!response.ok) {

@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     edit: editOriginal,
     help: config && dashboard ? (payload, view, locale) => buildHelp(config, dashboard.origin, payload, view, locale) : undefined,
     changeRole: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeButtonRole(config, secret, input) : undefined,
+    verificationText: dashboard ? async guildId => (await readCommunitySettings(dashboard, guildId))?.verification ?? null : undefined,
     changeMenu: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeMenuRoles(config, secret, input) : undefined,
     forms: community ? {
       open: (customId, payload) => openForm(community, customId, payload),

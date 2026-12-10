@@ -12,13 +12,15 @@ const endpoint = '/api/dashboard/button-roles'
 
 export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string; kind?: RolePanelKind }) {
   const verification = kind === 'verification'
-  const [message, setMessage] = useState(verification ? 'Read the server rules above, then select Accept rules to get your member role.' : 'Choose whether you want this role.')
+  const [message, setMessage] = useState(verification ? 'อ่านกฎของเซิร์ฟเวอร์ แล้วกด ✅ ยืนยันตัวตน เพื่อรับยศสมาชิกและเห็นห้องทั้งหมด' : 'Choose whether you want this role.')
   const [options, setOptions] = useState<Choices | null>(null)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [url, setUrl] = useState('')
   const [reload, setReload] = useState(0)
   const [style, setStyle] = useState<'buttons' | 'menu'>('buttons')
+  const [why, setWhy] = useState('การยืนยันตัวตนช่วยกันบอทและแอคเคาท์สแปม ทำให้ทุกคนในเซิร์ฟเวอร์ปลอดภัย กดยืนยันแล้วจะเห็นห้องทั้งหมดทันที')
+  const [success, setSuccess] = useState('✅ ยืนยันตัวตนสำเร็จ ยินดีต้อนรับเข้าสู่เซิร์ฟเวอร์นะ!')
   const menu = !verification && style === 'menu'
   const attempt = useRef<{ key: string; nonce: string } | null>(null)
 
@@ -48,7 +50,7 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
     if (menu && (!roleIds.length || roleIds.length > 25)) { setError('Choose between 1 and 25 roles for the menu.'); return }
     const changes = menu
       ? { kind: 'menu', roleIds, multi: form.get('multi') === 'on', channelId: form.get('channelId'), message }
-      : { roleId: form.get('roleId'), channelId: form.get('channelId'), message, ...(verification ? { kind } : {}) }
+      : { roleId: form.get('roleId'), channelId: form.get('channelId'), message, ...(verification ? { kind, why: why.trim(), success: success.trim() } : {}) }
     const key = JSON.stringify(changes)
     const current = attempt.current?.key === key ? attempt.current : { key, nonce: crypto.randomUUID().replaceAll('-', '').slice(0, 24) }
     attempt.current = current
@@ -110,12 +112,23 @@ export function ButtonRoleEditor({ guildId, kind = 'roles' }: { guildId: string;
       <label className="grid gap-1 text-sm sm:col-span-2">Panel message
         <textarea className="field" name="message" rows={3} maxLength={500} value={message} onChange={event => setMessage(event.target.value)} required placeholder="e.g. Pick the games you play to get pinged for game nights." />
       </label>
+      {verification && <>
+        <label className="grid gap-1 text-sm sm:col-span-2">คำตอบของปุ่ม “ทำไมต้องยืนยัน?” (เว้นว่างเพื่อซ่อนปุ่ม)
+          <textarea className="field" rows={3} maxLength={1000} value={why} onChange={event => setWhy(event.target.value)} />
+        </label>
+        <label className="grid gap-1 text-sm sm:col-span-2">ข้อความเมื่อยืนยันสำเร็จ (เห็นเฉพาะคนที่กด)
+          <textarea className="field" rows={2} maxLength={500} value={success} onChange={event => setSuccess(event.target.value)} />
+        </label>
+      </>}
     </fieldset>
     {verification ? <>
       <div className="rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-4">
         <p className="muted mb-2 flex items-center gap-2 text-xs font-semibold">Discord preview <SampleBadge /></p>
         <p className="whitespace-pre-wrap break-words text-sm">{message.trim() || 'Your message appears here.'}</p>
-        <span className="mt-3 inline-block rounded-lg bg-indigo-400/20 px-3 py-2 text-sm font-semibold text-indigo-100">Accept rules</span>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className="rounded-lg bg-emerald-500/30 px-3 py-2 text-sm font-semibold text-emerald-50">✅ ยืนยันตัวตน · Verify</span>
+          {why.trim() && <span className="rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold">❔ ทำไมต้องยืนยัน?</span>}
+        </div>
       </div>
       <p className="muted text-sm">Link or post your server rules where new members can see them. If you want the role to unlock other channels, set those channel permissions in Discord and keep the verification channel visible to new members.</p>
     </> : <p className="muted text-sm">{menu

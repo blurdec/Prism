@@ -3,12 +3,13 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { isSnowflake } from '@/types/discord'
 import { discordFetch, discordRead, type DiscordBotConfig } from '@/lib/notifications/discord'
 import { isRecord } from '@/lib/notifications/template'
+import { verifyWhyId } from './verify'
 
 const manage = (1n << 3n) | (1n << 28n)
 const ordinary = [6, 10, 11, 14, 15, 16, 18, 20, 21, 25, 31, 35, 36, 37, 38, 46]
   .reduce((value, bit) => value | (1n << BigInt(bit)), 0n)
 const prefix = 'prism:role:'
-type RoleAction = 'add' | 'remove'
+type RoleAction = 'add' | 'remove' | 'verify'
 type Role = { id: string; name: string; position: number; permissions: bigint; managed: boolean }
 
 function bits(value: unknown) {
@@ -82,9 +83,11 @@ export function signRoleButton(guildId: string, roleId: string, action: RoleActi
 
 export type RolePanelKind = 'roles' | 'verification'
 
-export function rolePanelComponents(guildId: string, roleId: string, kind: RolePanelKind, secret: string) {
-  const buttons = [{ type: 2, style: 1, label: kind === 'verification' ? 'Accept rules' : 'Get role',
-    custom_id: signRoleButton(guildId, roleId, 'add', secret) }]
+export function rolePanelComponents(guildId: string, roleId: string, kind: RolePanelKind, secret: string, options: { why?: boolean } = {}) {
+  // Verification buttons are signed with 'verify' so Prism can answer with the server's own success message.
+  const buttons = [{ type: 2, style: kind === 'verification' ? 3 : 1, label: kind === 'verification' ? '✅ ยืนยันตัวตน · Verify' : 'Get role',
+    custom_id: signRoleButton(guildId, roleId, kind === 'verification' ? 'verify' : 'add', secret) }]
+  if (kind === 'verification' && options.why) buttons.push({ type: 2, style: 2, label: '❔ ทำไมต้องยืนยัน?', custom_id: verifyWhyId })
   if (kind === 'roles') buttons.push({ type: 2, style: 2, label: 'Remove role',
     custom_id: signRoleButton(guildId, roleId, 'remove', secret) })
   return [{ type: 1, components: buttons }]
@@ -93,7 +96,7 @@ export function rolePanelComponents(guildId: string, roleId: string, kind: RoleP
 export function verifyRoleButton(customId: string, guildId: string, secret: string) {
   const [, , boundGuild, roleId, action, tag, extra] = customId.split(':')
   if (!customId.startsWith(prefix) || boundGuild !== guildId || !isSnowflake(roleId)
-    || (action !== 'add' && action !== 'remove') || !tag || !/^[\w-]{22}$/.test(tag) || extra !== undefined) return null
+    || (action !== 'add' && action !== 'remove' && action !== 'verify') || !tag || !/^[\w-]{22}$/.test(tag) || extra !== undefined) return null
   const expected = signature(`${guildId}:${roleId}:${action}`, secret)
   return timingSafeEqual(Buffer.from(tag), Buffer.from(expected)) ? { roleId, action } : null
 }
@@ -105,11 +108,11 @@ export async function changeButtonRole(config: DiscordBotConfig, secret: string,
   const eligible = await eligibleButtonRoles(config, guildId)
   if (!eligible?.some(role => role.id === button.roleId)) return 'unavailable'
   const response = await discordFetch(config, `/guilds/${guildId}/members/${userId}/roles/${button.roleId}`, {
-    method: button.action === 'add' ? 'PUT' : 'DELETE',
-    headers: { 'X-Audit-Log-Reason': encodeURIComponent('Prism button role: member ' + (button.action === 'add' ? 'took' : 'removed') + ' the role') },
+    method: button.action === 'remove' ? 'DELETE' : 'PUT',
+    headers: { 'X-Audit-Log-Reason': encodeURIComponent(button.action === 'verify' ? 'Prism verification' : 'Prism button role: member ' + (button.action === 'add' ? 'took' : 'removed') + ' the role') },
   })
   await response.body?.cancel().catch(() => {})
-  return response.ok ? button.action === 'add' ? 'added' : 'removed' : 'unavailable'
+  return response.ok ? button.action === 'verify' ? 'verified' : button.action === 'add' ? 'added' : 'removed' : 'unavailable'
 }
 
 // Role menus: one Discord dropdown with up to 25 roles. The custom_id is signed over the guild, the mode and the exact

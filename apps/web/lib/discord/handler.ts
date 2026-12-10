@@ -1,5 +1,6 @@
 import { createPublicKey, verify } from 'node:crypto'
 import { chamberModal, chamberPanelPrefix, parseChamberAction } from '@/lib/community/chamber-panel'
+import { verifyWhyId } from './verify'
 import { isSnowflake, type Interaction, type InteractionTarget, type MessageBody } from '../../types/discord'
 import { type Locale } from '../i18n'
 import { suggestionPrefix, type suggestionModal } from '../community/suggestion-signing'
@@ -49,7 +50,9 @@ type Options = {
   applicationId: string | undefined
   schedule: (job: () => Promise<void>) => void
   edit: (target: InteractionTarget, body: MessageBody) => Promise<void>
-  changeRole?: (input: { customId: string; guildId: string; userId: string }) => Promise<'added' | 'removed' | 'unavailable'>
+  changeRole?: (input: { customId: string; guildId: string; userId: string }) => Promise<'added' | 'removed' | 'verified' | 'unavailable'>
+  /** The server's verification texts: the answer to "why verify" and the reply after verifying. */
+  verificationText?: (guildId: string) => Promise<{ why: string; success: string } | null>
   changeMenu?: (input: { customId: string; guildId: string; userId: string; message: unknown; held: string[]; selected: string[] })
     => Promise<{ added: string[]; removed: string[]; failed: number } | 'unavailable'>
   // Wave 2: ticket and giveaway buttons, /rank and server custom commands. Payload is the verified interaction.
@@ -354,6 +357,17 @@ export async function handleInteraction(request: Request, options: Options): Pro
     return privateReply(confirmed ? copy.confirmed : copy.invalid)
   }
 
+  if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId === verifyWhyId) {
+    const guildId = recordPayload?.guild_id
+    const fallback = locale === 'th' ? 'การยืนยันตัวตนช่วยกันบอทและสแปม ทำให้เซิร์ฟเวอร์ปลอดภัยสำหรับทุกคน' : 'Verification keeps bots and spam out so the server stays safe for everyone.'
+    if (!isSnowflake(guildId)) return privateReply(fallback)
+    options.schedule(async () => {
+      const text = await options.verificationText?.(guildId).catch(() => null)
+      await options.edit(interaction, { content: text?.why || fallback, allowed_mentions: { parse: [] } }).catch(() => {})
+    })
+    return json({ type: 5, data: { flags: 64 } })
+  }
+
   if (interaction.type === 3 && interaction.componentType === 2 && interaction.customId.startsWith('prism:role:')) {
     const guildId = recordPayload?.guild_id
     const member = record(recordPayload?.member)
@@ -362,11 +376,12 @@ export async function handleInteraction(request: Request, options: Options): Pro
     const change = options.changeRole
     const unavailable = locale === 'th' ? 'ปุ่มบทบาทนี้ใช้ไม่ได้ โปรดติดต่อผู้ดูแลเซิร์ฟเวอร์' : 'This role is unavailable. Contact a server manager.'
     if (!change || !isSnowflake(guildId) || !isSnowflake(userId) || user?.bot === true || member?.pending === true) return privateReply(unavailable)
-    const copy = locale === 'th' ? { added: 'เพิ่มบทบาทให้แล้ว', removed: 'นำบทบาทออกแล้ว', unavailable }
-      : { added: 'Role added.', removed: 'Role removed.', unavailable }
+    const copy = locale === 'th' ? { added: 'เพิ่มบทบาทให้แล้ว', removed: 'นำบทบาทออกแล้ว', verified: '✅ ยืนยันตัวตนสำเร็จ ยินดีต้อนรับ!', unavailable }
+      : { added: 'Role added.', removed: 'Role removed.', verified: '✅ You’re verified. Welcome!', unavailable }
     options.schedule(async () => {
       const result = await change({ customId: interaction.customId, guildId, userId }).catch(() => 'unavailable' as const)
-      await options.edit(interaction, { content: copy[result], allowed_mentions: { parse: [] } }).catch(() => {})
+      const custom = result === 'verified' ? (await options.verificationText?.(guildId).catch(() => null))?.success : ''
+      await options.edit(interaction, { content: custom || copy[result], allowed_mentions: { parse: [] } }).catch(() => {})
     })
     return json({ type: 5, data: { flags: 64 } })
   }

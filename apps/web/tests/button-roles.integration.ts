@@ -28,7 +28,10 @@ test('verification publishes one signed role grant while role panels retain both
   const [roles] = rolePanelComponents(guildId, roleId, 'roles', secret)
   assert.ok(verification && roles)
   assert.deepEqual(verification.components.map(button => [button.label, verifyRoleButton(button.custom_id, guildId, secret)]),
-    [['Accept rules', { roleId, action: 'add' }]])
+    [['✅ ยืนยันตัวตน · Verify', { roleId, action: 'verify' }]])
+  const [withWhy] = rolePanelComponents(guildId, roleId, 'verification', secret, { why: true })
+  assert.deepEqual(withWhy?.components.map(button => button.custom_id).slice(1), ['prism:verify:why'])
+  assert.equal(verifyRoleButton('prism:verify:why', guildId, secret), null, 'the why button grants nothing')
   assert.deepEqual(roles.components.map(button => [button.label, verifyRoleButton(button.custom_id, guildId, secret)?.action]),
     [['Get role', 'add'], ['Remove role', 'remove']])
 })
@@ -57,14 +60,14 @@ test('only ordinary roles below Prism and the publisher can be offered or change
     throw new Error('Unexpected Discord request')
   })
   assert.deepEqual(await eligibleButtonRoles(config, guildId, actorId), [{ id: roleId, name: 'Community' }])
-  for (const action of ['add', 'remove'] as const) {
+  for (const action of ['add', 'remove', 'verify'] as const) {
     const customId = signRoleButton(guildId, roleId, action, secret)
-    assert.equal(await changeButtonRole(config, secret, { customId, guildId, userId }), action === 'add' ? 'added' : 'removed')
+    assert.equal(await changeButtonRole(config, secret, { customId, guildId, userId }), { add: 'added', remove: 'removed', verify: 'verified' }[action])
   }
   const customId = signRoleButton(guildId, roleId, 'add', secret)
   rolePermissions = '8'
   assert.equal(await changeButtonRole(config, secret, { customId, guildId, userId }), 'unavailable')
-  assert.deepEqual(mutations, ['PUT', 'DELETE'])
+  assert.deepEqual(mutations, ['PUT', 'DELETE', 'PUT'])
 })
 
 test('panel options and publishing are protected before any call to Discord', async t => {
