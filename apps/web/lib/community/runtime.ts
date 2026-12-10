@@ -60,7 +60,7 @@ export function readInteractionContext(payload: Record<string, unknown>): Intera
   }
 }
 
-const isStaff = (member: Member, staffRoleId: string | null) =>
+export const isStaff = (member: Member, staffRoleId: string | null) =>
   (member.permissions & (p.ADMINISTRATOR | p.MANAGE_GUILD)) !== 0n || (!!staffRoleId && member.roles.includes(staffRoleId))
 
 async function settingsFor(rt: Runtime, guildId: string): Promise<CommunitySettings | null> {

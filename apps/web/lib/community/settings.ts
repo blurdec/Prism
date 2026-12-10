@@ -7,7 +7,7 @@ import { defaultForms, parseForms, type FormSettings } from './forms'
 // xpEnabled / levelNotifications keys, so older dashboard views read the same state.
 
 export const communityModules = ['tickets', 'levels', 'customCommands', 'autoresponders',
-  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke', 'modCommands', 'forms'] as const
+  'shards', 'profiles', 'chambers', 'starboard', 'reminders', 'autoDelete', 'staff', 'antiNuke', 'modCommands', 'forms', 'partners'] as const
 export type CommunityModule = (typeof communityModules)[number]
 
 export const communityLimits = {
@@ -182,7 +182,7 @@ const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
 // Includes the short names Discord shows (/play, /daily, /warns ...) and the internal ones they map to.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban', 'warn', 'warnings', 'purge', 'music', 'tts', 'ticket', 'spectrum', 'stats', 'goal', 'focus', ...shortCommandNames]
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'kick', 'ban', 'warn', 'warnings', 'purge', 'music', 'tts', 'ticket', 'spectrum', 'stats', 'goal', 'focus', 'partner', ...shortCommandNames]
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),
@@ -344,6 +344,7 @@ export function readCommunity(value: unknown): CommunitySettings {
     antiNuke: parsers.antiNuke(value.antiNuke) ?? defaults.antiNuke,
     modCommands: parsers.modCommands(value.modCommands) ?? defaults.modCommands,
     forms: parsers.forms(value.forms) ?? defaults.forms,
+    partners: parsers.partners(value.partners) ?? defaults.partners,
     musicEnabled: value.musicEnabled === true,
   }
 }
@@ -360,7 +361,7 @@ export function mirroredKeys(change: CommunityChange): Record<string, unknown> {
 export const toolLimits = {
   shardAmount: [1, 100_000] as const, workCooldownMinutes: [5, 1440] as const, maxBet: [10, 1_000_000] as const,
   facets: 20, facetName: 32, facetDescription: 100, facetLevel: [1, 200] as const, bio: 160,
-  chamberName: 40, userLimit: [0, 99] as const,
+  chamberName: 40, userLimit: [0, 99] as const, partnerTitle: 120, partnerMessage: 1000, partnerName: 100,
   starThreshold: [1, 50] as const, starIgnored: 25,
   remindersPerMember: [1, 10] as const, scheduledPerGuild: 25, scheduledContent: 2000, reminderContent: 300,
   autoDeleteRules: 10, autoDeleteMinutes: [1, 10_080] as const,
@@ -401,7 +402,11 @@ export type ServerToolSettings = {
   reminders: ReminderSettings; autoDelete: AutoDeleteSettings; staff: StaffSettings; antiNuke: AntiNukeSettings
   modCommands: ModCommandSettings
   forms: FormSettings
+  partners: PartnerSettings
 }
+
+/** /partner: staff log a partnership; Prism posts a thank-you with that staff member's weekly and total count. */
+export type PartnerSettings = { enabled: boolean; channelId: string | null; staffRoleId: string | null; title: string; message: string; color: string; image: string }
 
 export function defaultServerTools(): ServerToolSettings {
   return {
@@ -412,6 +417,10 @@ export function defaultServerTools(): ServerToolSettings {
     reminders: { enabled: false, maxPerMember: 3 },
     modCommands: { enabled: false },
     forms: defaultForms(),
+    partners: {
+      enabled: false, channelId: null, staffRoleId: null, title: '🤝 ขอบคุณสำหรับพาร์ทเนอร์',
+      message: '✿ พาร์ทเนอร์: {partner}\n✿ ดูแลโดย: {staff}\n✿ สัปดาห์นี้: {week} · ทั้งหมด: {total}', color: '#f9a8d4', image: '',
+    },
     autoDelete: { rules: [] },
     staff: { managers: [] },
     antiNuke: { enabled: false, mode: 'alert', logChannelId: null, threshold: 3, windowSeconds: 60, actions: [...antiNukeActions], trustedUserIds: [], trustedRoleIds: [] },
@@ -452,6 +461,16 @@ function serverToolParsers(): { [K in keyof ServerToolSettings]: (value: unknown
         facets.push({ id: item.id, name, emoji: item.emoji as string, description, autoLevel: item.autoLevel as number | null })
       }
       return { enabled: value.enabled, facets }
+    },
+    partners(value) {
+      if (!isRecord(value) || !exactKeys(value, ['enabled', 'channelId', 'staffRoleId', 'title', 'message', 'color', 'image'])) return null
+      const v = value
+      const title = v.title === '' ? '' : text(v.title, toolLimits.partnerTitle)
+      const message = text(v.message, toolLimits.partnerMessage)
+      if (typeof v.enabled !== 'boolean' || !optionalId(v.channelId) || !optionalId(v.staffRoleId) || title === null || !message
+        || typeof v.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(v.color) || !imageLink(v.image)) return null
+      if (v.enabled && !v.channelId) return null
+      return { enabled: v.enabled, channelId: v.channelId, staffRoleId: v.staffRoleId, title, message, color: v.color.toLowerCase(), image: v.image }
     },
     chambers(value) {
       if (!isRecord(value) || !exactKeys(value, ['enabled', 'lobbyChannelId', 'categoryId', 'nameTemplate', 'userLimit'])) return null

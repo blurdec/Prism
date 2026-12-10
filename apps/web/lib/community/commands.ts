@@ -9,9 +9,10 @@ import { focusCommand, goalCommand, spectrumCommand, statsCommand } from './acti
 import { cardsCommand } from '@/lib/cards/discord'
 import { toShortCommands } from '@/lib/discord/short-commands'
 import { ticketCommand } from './tickets'
+import { partnerCommand } from './partners'
 
 export type { GuildCommand } from './tools'
-export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled' | 'tickets'>
+export type CommandSettings = Pick<CommunitySettings, 'levels' | 'customCommands' | 'shards' | 'profiles' | 'chambers' | 'reminders' | 'modCommands' | 'musicEnabled' | 'tickets' | 'partners'>
 
 // Prism's guild-scoped commands for the modules that are turned on, registered under their short names
 // (/play, /daily, /warns, /voice ...; see lib/discord/short-commands.ts).
@@ -31,6 +32,8 @@ export function desiredGuildCommands(settings: CommandSettings): GuildCommand[] 
     // Spectrum and server goals read chat, voice, Shards games and music: offered once any of them is on.
     ...(settings.levels.enabled || settings.levels.voiceEnabled || settings.shards.enabled || settings.musicEnabled ? [spectrumCommand, statsCommand, goalCommand] : []),
     ...(settings.musicEnabled ? [focusCommand] : []),
+    // Staff only: Discord shows /partner to Manage Server by default; the staff role is checked when it runs.
+    ...(settings.partners.enabled ? [{ ...partnerCommand, default_member_permissions: '32' }] : []),
   ])
 }
 

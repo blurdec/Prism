@@ -3,7 +3,7 @@ import { isSnowflake } from '@/types/discord'
 import { after } from 'next/server'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
-import { handleCommand, handleGiveawayButton, handleTicketButton, handleTicketCommand, handleTicketRating, readInteractionContext, type Runtime } from '@/lib/community/runtime'
+import { isStaff, handleCommand, handleGiveawayButton, handleTicketButton, handleTicketCommand, handleTicketRating, readInteractionContext, type Runtime } from '@/lib/community/runtime'
 import { isTicketRating } from '@/lib/community/tickets'
 import { blackjackButton, chamberPanelAction, deferredToolCommands, handleToolCommand, handleTradeButton, startBlackjack } from '@/lib/community/tools-runtime'
 import { blackjackPrefix } from '@/lib/community/blackjack'
@@ -19,6 +19,8 @@ import { isRecord } from '@/lib/notifications/template'
 import { handleMusic } from '@/lib/music/queue-server'
 import { parseVoiceRouletteButton, voiceRoulettePrefix } from '@/lib/discord/voice-roulette'
 import { parseChamberAction } from '@/lib/community/chamber-panel'
+import { parsePartnerInput, partnerEmbed } from '@/lib/community/partners'
+import { recordPartner } from '@/lib/community/partners-server'
 import { parseFocusCommand, spectrumTarget } from '@/lib/community/activity-commands'
 import { focusStatsEmbed, goalEmbed, spectrumEmbed, statsEmbed } from '@/lib/community/activity'
 import { readFocusStats, readMemberStats, readSpectrumTotals } from '@/lib/community/activity-server'
@@ -115,6 +117,24 @@ export async function POST(request: Request) {
           const totals = await readSpectrumTotals(community.config, context.guildId, target.userId)
           return { content: '', embeds: [spectrumEmbed(target.name, totals, context.locale ?? 'th')], private: false }
         }
+        if (name === 'partner') {
+          const settings = await readCommunitySettings(community.config, context.guildId).catch(() => null)
+          const partners = settings?.partners
+          if (!partners?.enabled || !partners.channelId) return { content: 'ตัวนับพาร์ทเนอร์ยังไม่ได้เปิด ตั้งค่าได้ที่แดชบอร์ด → พาร์ทเนอร์', private: true }
+          if (context.member.bot || !isStaff(context.member, partners.staffRoleId)) return { content: 'คำสั่งนี้ใช้ได้เฉพาะทีมงาน', private: true }
+          const input = parsePartnerInput(payload.data)
+          if (!input) return { content: 'ใส่ชื่อเซิร์ฟเวอร์พาร์ทเนอร์', private: true }
+          const counts = await recordPartner(community.config, context.guildId, context.guildName, context.member.userId, input.partner, input.contactId).catch(() => null)
+          if (!counts) return { content: 'Prism บันทึกพาร์ทเนอร์ไม่ได้ ลองอีกครั้ง', private: true }
+          const posted = await community.discord(`/channels/${partners.channelId}/messages`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ embeds: [partnerEmbed(partners, { ...input, staffId: context.member.userId }, counts)], allowed_mentions: { parse: [] } }),
+          }).catch(() => null)
+          await posted?.body?.cancel().catch(() => {})
+          return { content: posted?.ok
+            ? `บันทึกแล้ว · สัปดาห์นี้คุณได้ ${counts.week} พาร์ทเนอร์ · ทั้งหมด ${counts.total} · โพสต์ใน <#${partners.channelId}>`
+            : `บันทึกแล้ว (สัปดาห์นี้ ${counts.week} · ทั้งหมด ${counts.total}) แต่ Prism โพสต์ใน <#${partners.channelId}> ไม่ได้ ตรวจสิทธิ์ส่งข้อความและ Embed Links`, private: true }
+        }
         if (name === 'stats') {
           const target = spectrumTarget(payload.data, context.member)
           if (!target) return { content: context.locale === 'en' ? 'Bots have no stats.' : 'บอทไม่มีสถิติ', private: true }
@@ -156,7 +176,7 @@ export async function POST(request: Request) {
         }
         return handleCommand(community, context, name)
       },
-      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket'],
+      deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket', 'partner'],
       publicDeferred: ['spectrum', 'stats', 'goal'],
     } : undefined,
   })

@@ -74,6 +74,7 @@ export const dashboardFeatureGroups: readonly { title: string; features: readonl
     { title: 'Ticket analytics', description: 'Review ticket volume, current backlog, median resolution time, time to first claim, tickets unclaimed over 24 hours and average rating.', state: 'available', view: 'ticket-insights' },
     { title: 'Card collection', description: 'Explore Prism cards, rarity tiers, and drop rates.', state: 'available', href: '/cards' },
     { title: 'Light · Levels', description: 'Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Includes /rank and an anonymous leaderboard. Requires the Member Worker.', state: 'setup', view: 'levels' },
+    { title: 'Partners', description: 'Staff log partner servers with /partner. Prism posts a decorated thank-you and keeps weekly and total counts per staff member.', state: 'setup', view: 'partners' },
     { title: 'Spectrum & goals', description: 'Shows each member’s activity mix as a Prism colour (/spectrum), optional colour roles, and up to three shared server goals with a live progress message and rewards (/goal).', state: 'setup', view: 'spectrum-goals' },
     { title: 'Events', description: 'Create Discord scheduled events from the dashboard and see who is interested.', state: 'setup', view: 'events' },
     { title: 'Suggestions & forms', description: 'Publish a suggestion panel or custom forms (up to five questions) and review responses, with an optional role on approval.', state: 'setup', view: 'suggestions' },

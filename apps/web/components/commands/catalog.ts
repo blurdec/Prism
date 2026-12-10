@@ -191,6 +191,7 @@ export const commands: Command[] = [
     ['/focus start', 'เริ่มจับเวลาโฟกัสในห้องเสียง Prism พูดบอกตอนเริ่มและพัก', 'Start a focus timer in your voice channel. Prism announces focus and breaks aloud.', '/focus start minutes:25 break:5 rounds:4', 'focus'],
     ['/focus stop', 'หยุดจับเวลาโฟกัส', 'Stop the focus timer.', '/focus stop', 'focus'],
     ['/focus stats', 'เวลาโฟกัสของคุณและ 10 อันดับสัปดาห์นี้', 'Your focus time and this week’s top 10.', '/focus stats', 'focus'],
+    ['/partner', 'บันทึกเซิร์ฟเวอร์พาร์ทเนอร์ใหม่ Prism โพสต์ข้อความขอบคุณพร้อมยอดสัปดาห์นี้และยอดรวมของคุณ (ทีมงาน)', 'Log a new partner server. Prism posts a thank-you with your count this week and in total (staff).', '/partner server:Sweet Bunny Shop contact:@Mint', 'partners'],
   ] as const).map(([name, th, en, example, module]): Command => ({
     category: 'admin', name, description: copy(th, en), example, status: 'beta',
     bot: module === 'chambers' && /lock/.test(name) ? ['MANAGE_ROLES'] : module === 'chambers' ? ['MANAGE_CHANNELS'] : name === '/focus start' ? ['VIEW_CHANNEL', 'CONNECT', 'SPEAK'] : [],
@@ -199,6 +200,7 @@ export const commands: Command[] = [
       chambers: copy('เปิดได้ที่แดชบอร์ด → Chambers ต้องเป็นเจ้าของห้อง และต้องใช้ Member Worker เพื่อสร้างห้อง', 'Turn on in Dashboard → Chambers. You must own the Chamber; creating Chambers needs the Member Worker.'),
       reminders: copy('เปิดได้ที่แดชบอร์ด → Scheduled messages & reminders ส่งเตือนภายในไม่กี่นาทีหลังถึงเวลา', 'Turn on in Dashboard → Scheduled messages & reminders. Reminders arrive within a few minutes of the time set.'),
       spectrum: copy('ขึ้นเมื่อเปิด Light, Shards หรือ Music ตั้งเป้าหมายและยศสีได้ที่แดชบอร์ด → สเปกตรัมและเป้าหมาย ดูวิธีที่ /docs/spectrum-goals', 'Added when Light, Shards or Music is on. Set goals and colour roles in Dashboard → Spectrum & goals. Guide: /docs/spectrum-goals.'),
+      partners: copy('เปิดได้ที่แดชบอร์ด → พาร์ทเนอร์ ใช้ได้เฉพาะยศทีมงานที่ตั้งไว้หรือผู้มีสิทธิ์ Manage Server', 'Turn on in Dashboard → Partners. Only the chosen staff role or members with Manage Server can use it.'),
       focus: copy('ขึ้นพร้อมคำสั่งเพลง ต้องใช้ Music Worker และ Lavalink ดูวิธีที่ /docs/focus', 'Added with the music commands. Needs the Music Worker and Lavalink. Guide: /docs/focus.'),
     }[module],
     cooldown: name === '/voice name' ? copy('เปลี่ยนชื่อได้ 1 ครั้งทุก 10 นาที', 'One rename every 10 minutes.') : copy('ไม่มีคูลดาวน์เฉพาะคำสั่ง', 'No command-specific cooldown.'),
