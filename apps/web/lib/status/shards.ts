@@ -9,7 +9,8 @@ export type Shard = {
  * each music site still searches and plays through it (plays and failures over the last hour). */
 export type SourceReport = { search: 'ok' | 'failing' | 'unknown'; plays: number; failures: number }
 export type MusicSources = { youtube: SourceReport; soundcloud: SourceReport }
-export type MusicReport = { lavalink: 'ready' | 'connecting'; sources?: MusicSources }
+export type TtsReport = { voice: 'cloud' | 'translate'; cloud: number; fallback: number }
+export type MusicReport = { lavalink: 'ready' | 'connecting'; sources?: MusicSources; tts?: TtsReport }
 
 function parseSource(value: unknown): SourceReport | null {
   if (!value || typeof value !== 'object') return null
@@ -52,7 +53,10 @@ export function parseShardSnapshot(value: unknown) {
   const raw = 'sources' in music && music.sources && typeof music.sources === 'object' ? music.sources as Record<string, unknown> : null
   const youtube = raw && parseSource(raw.youtube)
   const soundcloud = raw && parseSource(raw.soundcloud)
-  return { ...result, music: { lavalink: music.lavalink, ...(youtube && soundcloud && { sources: { youtube, soundcloud } }) } satisfies MusicReport }
+  const rawTts = 'tts' in music && music.tts && typeof music.tts === 'object' ? music.tts as Record<string, unknown> : null
+  const tts = rawTts && (rawTts.voice === 'cloud' || rawTts.voice === 'translate') && integer(rawTts.cloud, 0, 1_000_000) && integer(rawTts.fallback, 0, 1_000_000)
+    ? { voice: rawTts.voice, cloud: rawTts.cloud, fallback: rawTts.fallback } satisfies TtsReport : null
+  return { ...result, music: { lavalink: music.lavalink, ...(youtube && soundcloud && { sources: { youtube, soundcloud } }), ...(tts && { tts }) } satisfies MusicReport }
 }
 
 export function shardForServer(value: string, shardCount: number) {

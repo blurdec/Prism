@@ -6,7 +6,7 @@ import type { Greeting } from '../greetings/template'
 import type { SafetySettings } from '../safety/settings'
 import { highestRole, memberGuildPermissions, roleAbove, roleList, type HierarchyRole } from './role-hierarchy'
 import type { MemberWorkerState } from './member-worker-health'
-import type { MusicSources, ShardReport, SourceReport } from '../status/shards'
+import type { MusicSources, ShardReport, SourceReport, TtsReport } from '../status/shards'
 
 // Wave 4: go-live readiness. One pure evaluation of every Wave 0–3 module against the server's real
 // Discord state (Prism's permissions, role order, channels) and the platform (Interactions endpoint,
@@ -42,6 +42,8 @@ export type Platform = {
   reach?: number | null
   /** Music site health from the Music Worker; absent from older workers. */
   musicSources?: MusicSources | null
+  /** Which TTS voice the Music Worker uses; absent from older workers. */
+  ttsVoice?: TtsReport | null
   database: boolean
 }
 
@@ -108,6 +110,14 @@ const labels: Partial<Record<Permission, string>> = {
 const label = (permission: Permission) => labels[permission] ?? permission
 
 /** Evaluates every module. The input is never mutated, so repeated runs return the same result. */
+/** /tts speaks with Google Translate's unofficial voice unless the owner added a Cloud Text-to-Speech key. */
+export function ttsVoiceCheck(tts: TtsReport): ReadinessCheck {
+  const label = 'Licensed TTS voice'
+  if (tts.voice === 'translate') return { label, state: 'warn', fix: "TTS uses Google Translate's free, unofficial voice, which can stop working. Add GOOGLE_TTS_API_KEY to the worker's .env (apps/voice-worker/README.md → Licensed TTS voice)." }
+  if (tts.fallback >= 3 && tts.fallback > tts.cloud) return { label, state: 'warn', fix: `${tts.fallback} of the last ${tts.fallback + tts.cloud} lines this hour fell back to the Translate voice. Check the Cloud Text-to-Speech API is enabled for the key and that Lavalink can reach the worker (PRISM_TTS_URL).` }
+  return { label, state: 'pass' }
+}
+
 export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   const { platform, guild } = input
   const roles = roleList(guild.roles)
@@ -335,6 +345,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   // /tts and /focus speak through the same Music Worker and Lavalink.
   add('tts-focus', 'TTS & focus room', 'music', input.musicEnabled, [
     musicWorker(), interactions(), intent('messageContent', 'Message Content Intent', true),
+    ...(platform.ttsVoice ? [ttsVoiceCheck(platform.ttsVoice)] : []),
     guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to speak'),
   ])
 

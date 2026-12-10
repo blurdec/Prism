@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defaultCommunity, type CommunitySettings } from '../lib/community/settings'
 import { permissionBits as p } from '../lib/discord/permissions'
-import { evaluateReadiness, musicWorkerState, readinessSummary, readInteractions, readIntents, type Platform, type ReadinessInput } from '../lib/dashboard/readiness'
+import { evaluateReadiness, musicWorkerState, readinessSummary, readInteractions, readIntents, ttsVoiceCheck, type Platform, type ReadinessInput } from '../lib/dashboard/readiness'
 import { defaultSafety } from '../lib/safety/settings'
 
 const id = (n: number) => String(1600000000000000000n + BigInt(n))
@@ -222,4 +222,12 @@ test('privileged intents warn ahead of Discord’s 10,000-user review', () => {
   assert.equal(check(500)?.state, 'pass')
   assert.equal(check(9_000)?.state, 'warn')
   assert.match(check(9_000)?.fix ?? '', /docs\/discord-intents\.md/)
+})
+
+test('TTS warns on the unofficial voice and on repeated Cloud fallbacks', () => {
+  assert.equal(ttsVoiceCheck({ voice: 'translate', cloud: 0, fallback: 0 }).state, 'warn')
+  assert.equal(ttsVoiceCheck({ voice: 'cloud', cloud: 10, fallback: 1 }).state, 'pass')
+  assert.match(ttsVoiceCheck({ voice: 'cloud', cloud: 1, fallback: 5 }).fix ?? '', /fell back/)
+  const tts = find(evaluateReadiness(input({ musicEnabled: true, platform: { ...platform, ttsVoice: { voice: 'translate', cloud: 0, fallback: 0 } } })), 'tts-focus')
+  assert.ok(tts?.checks.some(check => check.label === 'Licensed TTS voice' && check.state === 'warn'))
 })

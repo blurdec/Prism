@@ -102,6 +102,24 @@ Don't log Lavalink in with your own Google account. The plugin's own guide warns
 
 The Lavalink image is pinned to `4.2.2` in `compose.yaml`. Discord requires voice encryption (DAVE) since March 2026, which needs Lavalink 4.2.2 or newer. Change the tag only after testing the newer version.
 
+## Licensed TTS voice
+
+`/tts` speaks with Google Translate's voice by default. It costs nothing, but it is an unofficial service with no licence or guarantee, so it can stop working when Google changes it. For a voice you are allowed to use, add a Google Cloud Text-to-Speech key. Prism then speaks with Cloud TTS and falls back to the Translate voice for any line Cloud TTS can't make.
+
+1. In https://console.cloud.google.com, open your project → **APIs & Services → Library**, search **Cloud Text-to-Speech API** and click **Enable**. Google asks for a billing account; the free monthly allowance covers a normal server.
+2. **Credentials → Create credentials → API key**. Edit it: **API restrictions → Restrict key → Cloud Text-to-Speech API**.
+3. Add it to this folder's `.env` (never paste it in chat or commit it):
+
+   ```
+   GOOGLE_TTS_API_KEY=your key
+   ```
+
+4. Restart the worker: `docker compose up -d`.
+
+Cloud TTS answers with audio, not a link, so the music worker keeps each clip in memory for a minute and serves it on port 8090 inside the Compose network. Lavalink fetches it from `http://music:8090`. If you use your own Lavalink node on another machine, set `PRISM_TTS_URL` to an address that node can reach and open that port to it only.
+
+Dashboard → Readiness → TTS & focus room shows which voice is in use, and warns when Cloud TTS lines keep falling back.
+
 ## Optional audio catalog
 
 Mount only audio that the server has permission to stream. Place your catalog under `apps/voice-worker/media` and set `PRISM_MUSIC_CATALOG=/media/catalog.json` to enable it.

@@ -15,6 +15,7 @@ import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js
 import { startShardReporter } from './shard-status.js'
 import { createSourceHealth, isHiddenFromBot } from './source-health.js'
 import { languageName, speechText, ttsUrl, type TtsLanguage } from './tts.js'
+import { createClipStore, readCloudTts, startClipServer, synthesize } from './tts-cloud.js'
 import { countActivity, focusLine, type FocusPlan } from './activity.js'
 import { EmbedBuilder, type TextBasedChannel } from 'discord.js'
 
@@ -45,6 +46,11 @@ client.rest.on('invalidRequestWarning', ({ count }) => log.warn('Discord rejecte
 
 async function run() {
   const config = readWorkerConfig(process.env)
+  const cloudTts = readCloudTts(process.env)
+  const clips = createClipStore()
+  const clipServer = cloudTts ? startClipServer(clips, cloudTts.port) : null
+  // Lines spoken this hour by each voice, for the dashboard: a licensed voice that keeps failing shows up there.
+  const ttsCounts = { cloud: 0, fallback: 0, since: Date.now() }
   const queueUrl = readMusicQueueUrl(process.env)
   const panelIcons = musicIcons(process.env.PRISM_MUSIC_ICON_IDS)
   const catalog = config.catalogPath ? await readCatalog(config.catalogPath) : new Map<string, CatalogTrack>()
@@ -313,8 +319,20 @@ async function run() {
     const line = tts.lines.shift()
     if (!line) return
     const node = nodeVersionVerified ? lavalink.nodes.get(nodeOption.identifier) : undefined
-    const result = node?.connected ? await node.rest.loadTracks(ttsUrl(line, tts.lang)).catch(() => undefined) : undefined
-    const encoded = result?.loadType === 'track' ? (result.data as { encoded?: unknown })?.encoded : undefined
+    const load = async (url: string) => {
+      const result = node?.connected ? await node.rest.loadTracks(url).catch(() => undefined) : undefined
+      const value = result?.loadType === 'track' ? (result.data as { encoded?: unknown })?.encoded : undefined
+      return typeof value === 'string' && value ? value : undefined
+    }
+    if (Date.now() - ttsCounts.since > 3_600_000) Object.assign(ttsCounts, { cloud: 0, fallback: 0, since: Date.now() })
+    // The licensed Cloud voice first when the owner set a key; the Translate voice otherwise or when it fails.
+    const audio = cloudTts && node?.connected ? await synthesize(cloudTts.key, line, tts.lang) : null
+    let encoded = audio ? await load(`${cloudTts!.baseUrl}/tts/${clips.put(audio)}.mp3`) : undefined
+    if (encoded) ttsCounts.cloud++
+    else {
+      if (cloudTts) ttsCounts.fallback++
+      encoded = await load(ttsUrl(line, tts.lang))
+    }
     if (typeof encoded !== 'string' || !encoded) {
       log.warn('Prism could not load a TTS clip. Check that the Lavalink node has the HTTP source on.')
       return speakNext(guildId, session)
@@ -765,7 +783,10 @@ async function run() {
     if (nodeVersionVerified) void sourceHealth.probe(lavalink.nodes.get(nodeOption.identifier))
   }, 30 * 60_000)
   probeTimer.unref()
-  const stopShardReporter = startShardReporter(client, () => ({ lavalink: nodeVersionVerified ? 'ready' : 'connecting', sources: sourceHealth.report() }))
+  const stopShardReporter = startShardReporter(client, () => ({
+    lavalink: nodeVersionVerified ? 'ready' : 'connecting', sources: sourceHealth.report(),
+    tts: { voice: cloudTts ? 'cloud' : 'translate', cloud: ttsCounts.cloud, fallback: ttsCounts.fallback },
+  }))
 
   // /music: requests the website queued for this worker's servers.
   const queueSql = postgres(queueUrl, {
@@ -789,6 +810,7 @@ async function run() {
     shuttingDown = true
     stopShardReporter()
     clearInterval(probeTimer)
+    clipServer?.close()
     for (const timer of panelTimers.values()) clearTimeout(timer)
     panelTimers.clear()
     musicQueue.stop()

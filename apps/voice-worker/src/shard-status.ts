@@ -2,7 +2,9 @@ import { Events, Status, type Client } from 'discord.js'
 import { log } from './log.js'
 import type { SourcesReport } from './source-health.js'
 
-export type MusicState = { lavalink: 'ready' | 'connecting'; sources?: SourcesReport }
+/** Which TTS voice the worker uses, and how many lines this hour came from Cloud TTS or fell back to Translate. */
+export type TtsReport = { voice: 'cloud' | 'translate'; cloud: number; fallback: number }
+export type MusicState = { lavalink: 'ready' | 'connecting'; sources?: SourcesReport; tts?: TtsReport }
 
 /** `music` reports whether this worker's Lavalink node is verified, so the dashboard can show Music readiness. */
 export function startShardReporter(client: Client, music?: () => MusicState) {

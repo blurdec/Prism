@@ -40,3 +40,10 @@ test('keeps Music Worker source health when well formed and drops it otherwise',
   assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready' } }), { lavalink: 'ready' })
   assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', sources: { youtube: { search: 'maybe' } } } }), { lavalink: 'ready' })
 })
+
+test('the worker reports which TTS voice it uses; bad values are dropped', () => {
+  const shard = { id: 0, connected: true, latencyMs: 40, servers: 1 }
+  assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', tts: { voice: 'cloud', cloud: 4, fallback: 1 } } }),
+    { lavalink: 'ready', tts: { voice: 'cloud', cloud: 4, fallback: 1 } })
+  assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', tts: { voice: 'robot', cloud: 1, fallback: 0 } } }), { lavalink: 'ready' })
+})
