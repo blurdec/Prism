@@ -158,7 +158,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     if (!id) return [{ label: name, state: 'fail', fix: `Choose a ${what.toLowerCase()} channel.` }]
     if (!hasDiscord) return [{ label: name, state: 'unknown', fix: 'Discord did not return this server’s channels.' }]
     const found = channels.find(entry => entry.id === id)
-    if (!found) return [{ label: name, state: 'fail', fix: `The selected ${what.toLowerCase()} channel no longer exists or Prism can’t see it. Choose it again.` }]
+    if (!found) return [{ label: name, state: 'fail', fix: `The selected ${what.toLowerCase()} channel was deleted, or Prism can’t see it (Discord hides channels Prism can’t view). Give Prism’s role View Channel there, or choose it again.` }]
     if (!types.includes(found.type)) return [{ label: `${name} #${found.name}`, state: 'fail', fix: `#${found.name} is the wrong kind of channel. Choose it again.` }]
     const bits = guild.ownerId === guild.botId ? (1n << 64n) - 1n
       : channelPermissions(guild.guildId, guild.botId, guild.botRoles, guild.roles, found.overwrites)

@@ -75,7 +75,8 @@ async function updateCounterChannel(rt: Runtime, row: DueCounter, name: string, 
     const seconds = Number(response.headers.get('retry-after'))
     return { issue: 'Discord is rate-limiting channel renames.', retry: Number.isFinite(seconds) ? Math.max(600, Math.min(86400, Math.ceil(seconds))) : 600 }
   }
-  return { issue: response.ok ? null : 'Discord rejected the rename. Check Prism’s channel permissions.', retry: 600 }
+  // A refused rename (lost permission, channel gone) is retried hourly rather than every 10 minutes.
+  return { issue: response.ok ? null : 'Discord rejected the rename. Check Prism’s channel permissions.', retry: response.ok ? 600 : 3600 }
 }
 
 async function processCounter(rt: Runtime, row: DueCounter) {
@@ -83,7 +84,7 @@ async function processCounter(rt: Runtime, row: DueCounter) {
   const [channel, data] = await Promise.all([readJson(rt, path), readJson(rt, discordCountPaths[row.metric](row.guildId))])
   if (!isRecord(channel) || channel.guild_id !== row.guildId || channel.id !== row.channelId
     || typeof channel.type !== 'number' || !renameChannelTypes.includes(channel.type)) {
-    return { count: null, issue: 'The Discord channel is unavailable.', retry: 600 }
+    return { count: null, issue: 'The Discord channel is unavailable.', retry: 3600 }
   }
   const count = discordCounterValue(row.metric, row.guildId, data)
   if (count === null) return { count: null, issue: 'Discord did not provide this count.', retry: 600 }

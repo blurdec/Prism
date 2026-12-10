@@ -82,7 +82,7 @@ test('a deleted channel or a role above Prism is reported with a fix', () => {
   const settings = community(value => { value.antiNuke = { ...value.antiNuke, enabled: true, logChannelId: id(50) } })
   const nuke = find(evaluateReadiness(input({ community: settings })), 'anti-nuke')
   assert.equal(nuke.status, 'needs-setup')
-  assert.match(nuke.checks.find(check => check.state === 'fail')?.fix ?? '', /no longer exists/)
+  assert.match(nuke.checks.find(check => check.state === 'fail')?.fix ?? '', /was deleted, or Prism can’t see it/)
 
   const safety = defaultSafety()
   safety.joinRoles = { ...safety.joinRoles, enabled: true, roleIds: [lowRole, highRole] }

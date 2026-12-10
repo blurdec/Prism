@@ -13,7 +13,7 @@ import { MusicQueue, type Request as TrackRequest } from './queue.js'
 import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
 import { startShardReporter } from './shard-status.js'
-import { createSourceHealth } from './source-health.js'
+import { createSourceHealth, isHiddenFromBot } from './source-health.js'
 import { languageName, speechText, ttsUrl, type TtsLanguage } from './tts.js'
 import { countActivity, focusLine, type FocusPlan } from './activity.js'
 import { EmbedBuilder, type TextBasedChannel } from 'discord.js'
@@ -36,7 +36,12 @@ type Focus = { plan: FocusPlan; textChannelId: string; locale: Locale; round: nu
 
 // Slash commands go to the website, which queues them here. Messages are read only in the music room from /setup
 // (a typed song name plays it) and, for TTS, in the channel that /tts join chose; this needs Message Content.
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] })
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  // Discord bans an IP after 10,000 rejected requests in 10 minutes; say so loudly long before that.
+  rest: { invalidRequestWarningInterval: 500 },
+})
+client.rest.on('invalidRequestWarning', ({ count }) => log.warn('Discord rejected %s requests in the last 10 minutes. Check permissions before Discord blocks this IP.', count))
 
 async function run() {
   const config = readWorkerConfig(process.env)
@@ -418,7 +423,7 @@ async function run() {
       if (command.mode === 'leave') return member.voice.disconnect('Prism random voice panel').then(() => say('voiceLeft'), () => say('voiceMoveFailed'))
       const me = guild.members.me ?? await guild.members.fetchMe()
       const rooms = [...guild.channels.cache.values()].filter((room): room is VoiceChannel => room.type === ChannelType.GuildVoice
-        && room.id !== channel.id && room.id !== guild.afkChannelId
+        && room.id !== channel.id && room.id !== guild.afkChannelId && !isHiddenFromBot(room)
         && !!room.permissionsFor(member)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect])
         && !!room.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.MoveMembers])
         && (!room.userLimit || room.members.size < room.userLimit))

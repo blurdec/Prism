@@ -52,3 +52,9 @@ export function createSourceHealth(now: () => number = Date.now) {
     },
   }
 }
+
+/** Since 2026-11-16 Discord sends channels the bot can't view as "___hidden___" with flag 1 << 17. */
+export function isHiddenFromBot(channel: { name?: string | null; flags?: { bitfield: number } | number | null }) {
+  const flags = typeof channel.flags === 'number' ? channel.flags : channel.flags?.bitfield ?? 0
+  return channel.name === '___hidden___' || (flags & (1 << 17)) !== 0
+}

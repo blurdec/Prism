@@ -7,6 +7,7 @@ import { channelPermissions, permissionValue } from '../discord/permissions'
 import { createReadCache, withDiscordRetry } from '../discord/read-cache'
 import { DiscordRequestError } from '../dashboard/discord'
 import { retryAfterSeconds } from '../dashboard/identity-cache'
+import { invalidGuard } from '../discord/invalid-guard'
 import { isRecord, renderNotificationTemplate, type NotificationTemplate, type NotificationVariables } from './template'
 
 export { channelPermissions }
@@ -18,14 +19,20 @@ const viewChannel = 1n << 10n
 const sendMessages = 1n << 11n
 const embedLinks = 1n << 14n
 
-export function discordFetch(config: DiscordBotConfig, path: string, init?: RequestInit) {
-  return fetch(discord + path, {
+export async function discordFetch(config: DiscordBotConfig, path: string, init?: RequestInit) {
+  if (invalidGuard.blocked()) {
+    console.warn('Prism paused Discord requests: too many rejected requests in 10 minutes.')
+    return new Response(null, { status: 503, headers: { 'Retry-After': '600' } })
+  }
+  const response = await fetch(discord + path, {
     ...init,
     headers: { Authorization: `Bot ${config.discordBotToken}`, ...init?.headers },
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(5_000),
   })
+  invalidGuard.record(response.status)
+  return response
 }
 
 // Reused for 10 s on Vercel only: tests and local runs mock Discord per case and must not see another case's reply.

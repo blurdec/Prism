@@ -17,3 +17,10 @@ test('source health probes search and counts plays and failures over the last ho
   await health.probe({ connected: false } as never)
   assert.equal(health.report().youtube.search, 'failing')
 })
+
+test('channels Discord hides from the bot are recognised', async () => {
+  const { isHiddenFromBot } = await import('../src/source-health.js')
+  assert.equal(isHiddenFromBot({ name: '___hidden___' }), true)
+  assert.equal(isHiddenFromBot({ name: 'Lounge', flags: { bitfield: 1 << 17 } }), true)
+  assert.equal(isHiddenFromBot({ name: 'Lounge', flags: 0 }), false)
+})

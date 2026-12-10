@@ -5,9 +5,13 @@ import type { Locale } from '../i18n'
 import { nowSeconds, OAUTH_TTL } from './oauth'
 import { bitfield, type Permission } from './permissions'
 
+// What the everyday features need, so a fresh invite works without a second trip to Server Settings.
+// Moderation powers (kick, ban, timeout, Manage Server) stay out: Readiness asks for them only when a server
+// turns on a feature that uses them. The server owner can untick any of these on Discord's invite screen.
 const baselinePermissions = [
   'VIEW_CHANNEL', 'SEND_MESSAGES', 'EMBED_LINKS', 'ATTACH_FILES', 'READ_MESSAGE_HISTORY', 'ADD_REACTIONS',
   'SEND_MESSAGES_IN_THREADS', 'CONNECT', 'SPEAK', 'USE_VAD', 'MANAGE_CHANNELS', 'MANAGE_ROLES',
+  'MANAGE_MESSAGES', 'MOVE_MEMBERS', 'VIEW_AUDIT_LOG', 'MANAGE_WEBHOOKS', 'CREATE_EVENTS', 'SEND_POLLS',
 ] as const satisfies readonly Permission[]
 
 export const INVITE_CALLBACK_PATH = '/api/auth/callback/discord'
