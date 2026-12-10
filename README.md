@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**10 ธันวาคม 2026 · ตรวจอาการ "เว็บไม่เชื่อมกับบอท"**
+- ผล: เว็บ, Interactions endpoint และฐานข้อมูลปกติ (`/api/status` เวลา 07:44 UTC) แต่รายงานจาก Gateway worker (`shards.mode`) เป็น `stale` รายงานล่าสุด 03:47:18 UTC (10:47 เวลาไทย) ปกติส่งทุก 30 วินาที แปลว่า Docker stack ของ Worker (`members`, `music`) หยุด หรือหลุดจาก Discord/อินเทอร์เน็ต ตั้งแต่เวลานั้น บอทจึงขึ้นออฟไลน์ และแดชบอร์ดแสดง Member Worker / Music Worker ไม่พร้อม
+- ฝั่งเว็บไม่ใช่สาเหตุ: deploy ล่าสุดก่อน 03:47 คือ `8a6dac6` (9 ธ.ค. 19:52 UTC) ซึ่งรับรายงานได้ปกติหลายชั่วโมง deploy วันนี้เริ่มหลัง 03:49; ตัวแปร `PRISM_MEMBER_EVENTS_TOKEN`, `PRISM_SHARD_STATUS_TOKEN`, `DISCORD_BOT_TOKEN` บน Vercel ไม่ได้เปลี่ยนตั้งแต่ 7 ธ.ค.; endpoint ทั้ง 5 ตัวที่ Worker เรียก (`member-events`, `community-tick`, `status/shards`, `voice-xp`, `reaction-role-events`) ตอบ 401 กับโทเค็นผิดตามปกติ
+- Worker โค้ดล่าสุดบน main: build และ test 56/56 ผ่าน; `docker compose config` ใช้ได้ทั้ง `.env` แบบเก่า (Lavalink ของตัวเอง) และแบบใหม่ (`COMPOSE_PROFILES=lavalink`) ต้องใช้ Docker Compose 2.20 ขึ้นไป (`depends_on.required`)
+- พบเพิ่ม: GitHub Action `community-tick` ที่ตั้งไว้ทุก 5 นาที รันจริงแค่ 5 ครั้งใน 2 วัน (ห่างกัน 10–14 ชั่วโมง) ตอน Worker ปิด งานตั้งเวลา (giveaway, `/remind`, แจ้งเตือนไลฟ์, วันเกิด, ยศชั่วคราว) จึงแทบไม่ทำงาน และ readiness ที่เขียนว่า "ทุก 5 นาที" ไม่ตรงกับความจริง ยังไม่ได้แก้
+- ถัดไป (เจ้าของ): บนเครื่องที่รัน Worker ใน `apps/voice-worker` ดู `docker compose ps` และ `docker compose logs --tail=100 members music`; ถ้า log บอกว่าโทเค็นไม่ถูกต้อง (เช่นกด Reset Token ใน Developer Portal) ให้ใส่โทเค็นใหม่ทั้งใน `.env` และ `DISCORD_BOT_TOKEN` บน Vercel แล้ว redeploy; จากนั้น `git pull` และ `docker compose up -d --build` แล้วเช็คว่า `/api/status` → `shards.mode` เป็น `live`
+- ถัดไป (โค้ด): scheduler สำรองที่ตรงเวลากว่า GitHub schedule (เช่น cron ภายนอกเรียกด้วย `CRON_SECRET`) และแก้ข้อความ readiness ให้ตรง
+- ตรวจ: ไม่ได้แก้โค้ด; ตรวจ Production ผ่าน `/api/status`, Vercel API (รายการ deploy และชื่อ env ไม่อ่านค่า), GitHub Actions; เปิด runtime log ของ Vercel จาก session นี้ไม่ได้ (stream ค้างผ่าน proxy) และเข้าเครื่องที่รัน Worker ไม่ได้
+
 **10 ธันวาคม 2026 · ฟอร์มแบบเลือกจากรายการ**
 - ฟอร์ม: คำถามแบบใหม่ "Dropdown" ให้สมาชิกเลือก 1 ข้อจากรายการในหน้าต่างฟอร์ม (2–25 ตัวเลือก ตัวเลือกละไม่เกิน 100 ตัวอักษร) ห้องตรวจเห็นข้อความของตัวเลือกที่เลือก ฟอร์มเดิมโหลดได้เหมือนเดิม
 - โค้ด: `lib/community/forms.ts` (Discord string select ใน label ของ modal), `components/dashboard/forms-panel.tsx`; เทสต์ใน `tests/forms.integration.ts`
