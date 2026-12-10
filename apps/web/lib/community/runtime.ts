@@ -1,4 +1,5 @@
 import 'server-only'
+import { levelImageUrl } from './level-image'
 import type { DashboardConfig } from '@/lib/dashboard/config'
 import { permissionBits as p } from '@/lib/discord/permissions'
 import { readBotContext, nonceFor } from '@/lib/safety/engine'
@@ -402,11 +403,15 @@ export async function applyLightLevel(rt: Runtime, guildId: string, guildName: s
   const channelId = levels.announceChannelId ?? fallbackChannelId
   if (levels.announce && channelId) {
     // The card shows the member's name and picture; one lookup per level-up, which is rare.
-    const profile = levels.card.style === 'card' ? await body(await send(rt, `/guilds/${guildId}/members/${member.userId}`, 'GET')) : null
-    const payload = levelUpPayload(levels.card, {
+    const profile = levels.card.style !== 'text' ? await body(await send(rt, `/guilds/${guildId}/members/${member.userId}`, 'GET')) : null
+    const event = {
       userId: member.userId, name: memberName(profile), level, xp: awarded.xp, server: guildName,
       avatar: avatarUrl(guildId, profile), rewardRoleIds: problem ? [] : add,
-    })
+    }
+    const picture = levels.card.style === 'image' ? levelImageUrl(rt.origin, rt.config.sessionSecret, {
+      name: event.name, server: guildName, level, xp: awarded.xp, avatar: event.avatar ?? '', theme: levels.card.theme, color: levels.card.color, background: levels.card.background,
+    }) : null
+    const payload = levelUpPayload(levels.card, event, picture)
     await done(await send(rt, `/channels/${channelId}/messages`, 'POST', {
       ...payload, nonce: nonceFor(guildId, 'level', member.userId, String(level)), enforce_nonce: true,
     }))

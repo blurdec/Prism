@@ -40,3 +40,42 @@ test('avatar links come from the member, the user, or the default set', () => {
   assert.match(avatarUrl(guildId, { user: { id: userId, avatar: 'bad' } }) ?? '', /embed\/avatars\/[0-5]\.png$/)
   assert.equal(avatarUrl(guildId, null), null)
 })
+
+test('cards saved before themes load with the Prism theme', async () => {
+  const first: Partial<ReturnType<typeof defaultLevelCard>> = { ...defaultLevelCard() }
+  delete first.theme
+  delete first.background
+  const stored = { ...defaultCommunity().levels, card: { ...first, color: '#123456' } }
+  assert.deepEqual(readCommunity({ levels: stored }).levels.card, { ...defaultLevelCard(), color: '#123456' })
+  assert.equal(readCommunity({ levels: { ...stored, card: { ...defaultLevelCard(), theme: 'unknown' } } }).levels.card.theme, 'prism', 'an unknown theme is rejected')
+  assert.equal(readCommunity({ levels: { ...stored, card: { ...defaultLevelCard(), style: 'image', theme: 'sakura' } } }).levels.card.theme, 'sakura')
+})
+
+test('the picture style shows the signed picture and keeps the text short', async () => {
+  const { levelImageUrl, readLevelImage } = await import('../lib/community/level-image')
+  const secret = 'a'.repeat(48)
+  const url = levelImageUrl('https://prism.test', secret, { name: 'Nina', server: 'Prism Lounge', level: 5, xp: xpForLevel(5), avatar: event.avatar, theme: 'sakura', color: '#F9A8D4', background: 'https://img.example.com/bg.png' })
+  assert.ok(url)
+  const params = new URL(url).searchParams
+  assert.deepEqual(readLevelImage(params, secret), { name: 'Nina', server: 'Prism Lounge', level: 5, xp: xpForLevel(5), avatar: 'https://cdn.discordapp.com/embed/avatars/1.png?size=256', theme: 'sakura', color: '#f9a8d4', background: 'https://img.example.com/bg.png' })
+  assert.equal(readLevelImage(params, 'b'.repeat(48)), null, 'another secret does not verify')
+  params.set('d', params.get('d')!.slice(0, -2) + 'AA')
+  assert.equal(readLevelImage(params, secret), null, 'altered data does not verify')
+
+  const json = JSON.stringify(levelUpPayload({ ...defaultLevelCard(), style: 'image' }, event, url))
+  assert.ok(json.includes(url))
+  assert.doesNotMatch(json, /⬛|"type":11/, 'no emoji bar or avatar beside the picture')
+  assert.match(JSON.stringify(levelUpPayload({ ...defaultLevelCard(), style: 'image' }, event, null)), /"type":11/, 'without a picture link the card is used')
+})
+
+test('backgrounds are fetched only from public https hosts, as PNG or JPEG', async () => {
+  const { backgroundData, publicImageUrl } = await import('../lib/community/level-image')
+  for (const bad of ['http://img.example.com/a.png', 'https://127.0.0.1/a.png', 'https://[::1]/a.png', 'https://localhost/a.png', 'https://printer.local/a.png', 'https://u:p@img.example.com/a.png', 'https://img.example.com:8443/a.png', 'https://metadata/a.png'])
+    assert.equal(publicImageUrl(bad), false, bad)
+  assert.equal(publicImageUrl('https://i.imgur.com/abc.png'), true)
+  const png = (type: string, size = 3) => (async () => new Response(new Uint8Array(size), { headers: { 'content-type': type } })) as unknown as typeof fetch
+  assert.equal(await backgroundData('https://i.imgur.com/a.png', png('image/png')), 'data:image/png;base64,AAAA')
+  assert.equal(await backgroundData('https://i.imgur.com/a.gif', png('image/gif')), null)
+  assert.equal(await backgroundData('https://i.imgur.com/a.png', png('image/png', 4_000_001)), null)
+  assert.equal(await backgroundData('https://i.imgur.com/a.png', (async () => { throw new Error('redirect') }) as unknown as typeof fetch), null)
+})

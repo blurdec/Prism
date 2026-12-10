@@ -1,4 +1,5 @@
 import { isSnowflake } from '../../types/discord'
+import { levelThemeIds, type LevelThemeId } from './level-themes'
 import { shortCommandNames } from '../discord/short-commands'
 import { defaultForms, parseForms, type FormSettings } from './forms'
 
@@ -42,9 +43,15 @@ export type LevelSettings = {
   card: LevelCard
 }
 /** How the level-up message looks: a decorated card with a spectrum progress bar, or one plain line. */
-export type LevelCard = { style: 'card' | 'text'; title: string; message: string; color: string; image: string; showAvatar: boolean; showProgress: boolean }
+/** How the level-up message looks: a decorated card, a generated picture, or one plain line. */
+export type LevelCard = {
+  style: 'card' | 'image' | 'text'; theme: LevelThemeId; title: string; message: string; color: string
+  /** Banner under the card. */ image: string
+  /** Background of the generated picture. */ background: string
+  showAvatar: boolean; showProgress: boolean
+}
 export function defaultLevelCard(): LevelCard {
-  return { style: 'card', title: '✨ เลเวลอัป!', message: '{member} ขึ้นเป็น **เลเวล {level}** แล้ว ส่องแสงต่อไปนะ', color: '#a5a1ff', image: '', showAvatar: true, showProgress: true }
+  return { style: 'card', theme: 'prism', title: '✨ เลเวลอัป!', message: '{member} ขึ้นเป็น **เลเวล {level}** แล้ว ส่องแสงต่อไปนะ', color: '#a5a1ff', image: '', background: '', showAvatar: true, showProgress: true }
 }
 
 export const commandAccessLimit = 10
@@ -187,13 +194,17 @@ const previousLevelKeys = ['enabled', 'announce', 'announceChannelId', 'minXp', 
 const voiceLevelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as const
 const levelKeys = [...voiceLevelKeys, 'card'] as const
 
-function levelCard(value: unknown): LevelCard | null {
-  if (!isRecord(value) || !exactKeys(value, ['style', 'title', 'message', 'color', 'image', 'showAvatar', 'showProgress'])) return null
+const firstLevelCardKeys = ['style', 'title', 'message', 'color', 'image', 'showAvatar', 'showProgress']
+function levelCard(stored: unknown): LevelCard | null {
+  // Cards saved before themes and generated pictures get the Prism theme and no background.
+  const value = isRecord(stored) && exactKeys(stored, firstLevelCardKeys) ? { ...stored, theme: 'prism', background: '' } : stored
+  if (!isRecord(value) || !exactKeys(value, [...firstLevelCardKeys, 'theme', 'background'])) return null
   const title = value.title === '' ? '' : text(value.title, communityLimits.levelTitle)
   const message = text(value.message, communityLimits.levelMessage)
-  if ((value.style !== 'card' && value.style !== 'text') || title === null || !message || typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)
+  if ((value.style !== 'card' && value.style !== 'image' && value.style !== 'text') || typeof value.theme !== 'string'
+    || !(levelThemeIds as string[]).includes(value.theme) || !imageLink(value.background) || title === null || !message || typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)
     || !imageLink(value.image) || typeof value.showAvatar !== 'boolean' || typeof value.showProgress !== 'boolean') return null
-  return { style: value.style, title, message, color: value.color.toLowerCase(), image: value.image, showAvatar: value.showAvatar, showProgress: value.showProgress }
+  return { style: value.style, theme: value.theme as LevelThemeId, title, message, color: value.color.toLowerCase(), image: value.image, background: value.background, showAvatar: value.showAvatar, showProgress: value.showProgress }
 }
 
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/

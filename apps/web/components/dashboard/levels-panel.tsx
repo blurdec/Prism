@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { communityLimits, type LevelCard, type LevelSettings } from '@/lib/community/settings'
 import { fillLevelText, spectrumBar, xpForLevel } from '@/lib/community/levels'
+import { levelMessagePresets, levelTheme, levelThemes } from '@/lib/community/level-themes'
 import { Checklist, LoadState, Notice, NumberField, SelectField, Toggle, channelLabel, errorText, roleOptions, send, useDashboardData, type PickerChannel, type PickerRole, type Result, EmptyState, ColorField, TextField } from './form-kit'
 
 type Pair = { you: boolean; prism: boolean }
@@ -116,26 +117,53 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
   </div>
 }
 
-/** The level-up message: a decorated card (title, text, spectrum bar, avatar, banner) or one line of text. */
+/** The level-up message: a decorated card, a generated picture, or one line of text, with built-in themes and wording. */
 function LevelCardEditor({ card, onChange }: { card: LevelCard; onChange: (card: Partial<LevelCard>) => void }) {
   const sample = { userId: '0', name: 'Nina', level: 5, xp: xpForLevel(5) + Math.round((xpForLevel(6) - xpForLevel(5)) * 0.6), server: 'Prism Lounge', avatar: null, rewardRoleIds: [] }
   const show = (text: string) => fillLevelText(text, sample).replaceAll('<@0>', '@Nina')
-  return <fieldset className="grid gap-3 rounded-xl border border-white/10 p-4">
+  const theme = levelTheme(card.theme)
+  const progress = (sample.xp - xpForLevel(5)) / (xpForLevel(6) - xpForLevel(5))
+  const styles = [['card', 'การ์ดตกแต่ง', 'Card'], ['image', 'รูปภาพ', 'Picture'], ['text', 'ข้อความ', 'Text']] as const
+  return <fieldset className="grid gap-4 rounded-xl border border-white/10 p-4">
     <legend className="px-1 text-sm font-semibold">Level-up message · ข้อความเลเวลอัป</legend>
-    <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/10 p-1 text-sm" role="radiogroup" aria-label="Style">
-      {(['card', 'text'] as const).map(style => <button key={style} type="button" role="radio" aria-checked={card.style === style}
-        className={'rounded-md px-3 py-2 ' + (card.style === style ? 'bg-white/10 font-semibold' : 'muted hover:bg-white/5')}
-        onClick={() => onChange({ style })}>{style === 'card' ? 'การ์ดตกแต่ง · Card' : 'ข้อความบรรทัดเดียว · Text'}</button>)}
+    <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/10 p-1 text-sm" role="radiogroup" aria-label="Style">
+      {styles.map(([style, thai, english]) => <button key={style} type="button" role="radio" aria-checked={card.style === style}
+        className={'min-h-11 rounded-md px-2 py-2 ' + (card.style === style ? 'bg-white/10 font-semibold' : 'muted hover:bg-white/5')}
+        onClick={() => onChange({ style })}>{thai} <span className="hidden sm:inline">· {english}</span></button>)}
     </div>
-    {card.style === 'card' && <TextField label="Title (optional)" example="✨ เลเวลอัป!" value={card.title} max={communityLimits.levelTitle} required={false} onChange={title => onChange({ title })} />}
+
+    {card.style !== 'text' && <div className="grid gap-2">
+      <p className="text-sm font-medium">ธีมสำเร็จรูป · Theme</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Theme">
+        {levelThemes.map(item => <button key={item.id} type="button" role="radio" aria-checked={card.theme === item.id}
+          className={'flex min-h-11 items-center gap-2 rounded-lg border px-2 py-2 text-left text-xs ' + (card.theme === item.id ? 'border-white/60 bg-white/10' : 'border-white/10 hover:bg-white/5')}
+          onClick={() => onChange({ theme: item.id, color: item.color })}>
+          <span aria-hidden className="h-6 w-10 shrink-0 rounded" style={{ backgroundImage: item.bar }} />{item.name}
+        </button>)}
+      </div>
+    </div>}
+
+    <div className="grid gap-2">
+      <p className="text-sm font-medium">ข้อความสำเร็จรูป · Ready-made text <span className="muted font-normal">(กดแล้วแก้ต่อได้)</span></p>
+      <div className="flex flex-wrap gap-2">
+        {levelMessagePresets.map(preset => <button key={preset.name} type="button" className="button min-h-9 px-3 text-xs"
+          onClick={() => onChange({ title: preset.title, message: preset.message })}>{preset.name}</button>)}
+      </div>
+    </div>
+
+    {card.style !== 'text' && <TextField label="Title (optional)" example="✨ เลเวลอัป!" value={card.title} max={communityLimits.levelTitle} required={false} onChange={title => onChange({ title })} />}
     <TextField label="Message" value={card.message} max={communityLimits.levelMessage} multiline rows={3} onChange={message => onChange({ message })}
       hint="{member} mention · {name} name · {level} new level · {xp} total XP · {server} server name" />
+    {card.style !== 'text' && <ColorField label="Accent colour" value={card.color} onChange={color => onChange({ color })} />}
     {card.style === 'card' && <>
-      <ColorField label="Accent colour" value={card.color} onChange={color => onChange({ color })} />
       <TextField label="Banner image URL (optional)" example="https://example.com/level-up.gif" value={card.image} max={500} required={false} onChange={image => onChange({ image })} />
       <Toggle label="Show the member’s avatar" checked={card.showAvatar} onChange={showAvatar => onChange({ showAvatar })} />
       <Toggle label="Show the spectrum progress bar to the next level" checked={card.showProgress} onChange={showProgress => onChange({ showProgress })} />
     </>}
+    {card.style === 'image' && <TextField label="Background picture URL (optional)" example="https://example.com/background.png" value={card.background} max={500} required={false}
+      onChange={background => onChange({ background })}
+      hint="PNG or JPG over https, up to 4 MB. 1100 × 380 fits best. Leave empty to use the theme. If the picture can’t be loaded, the theme is used." />}
+
     <div className="rounded-lg bg-[#191925] p-3" aria-label="Preview">
       <p className="mb-2 text-sm font-semibold text-indigo-200">Prism <span className="muted text-xs font-normal">· ตัวอย่าง</span></p>
       {card.style === 'text' ? <p className="whitespace-pre-wrap wrap-anywhere text-sm">{show(card.message)}</p>
@@ -144,13 +172,26 @@ function LevelCardEditor({ card, onChange }: { card: LevelCard; onChange: (card:
             <div className="min-w-0 flex-1 space-y-1">
               {card.title && <p className="wrap-anywhere text-lg font-bold">{show(card.title)}</p>}
               <p className="whitespace-pre-wrap wrap-anywhere text-sm">{show(card.message).replaceAll('**', '')}</p>
-              {card.showProgress && <><p className="text-sm tracking-tight">{spectrumBar(sample.xp, sample.level)}</p>
+              {card.style === 'card' && card.showProgress && <><p className="text-sm tracking-tight">{spectrumBar(sample.xp, sample.level)}</p>
                 <p className="muted text-xs">{sample.xp.toLocaleString('en')} / {xpForLevel(6).toLocaleString('en')} XP ถึงเลเวล 6</p></>}
             </div>
-            {card.showAvatar && <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-pink-300 to-indigo-400 text-lg font-bold text-zinc-900">N</span>}
+            {card.style === 'card' && card.showAvatar && <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-pink-300 to-indigo-400 text-lg font-bold text-zinc-900">N</span>}
           </div>
+          {card.style === 'image' && <div aria-hidden className="relative flex aspect-[1100/380] w-full items-center gap-[4%] overflow-hidden rounded px-[5%]"
+            style={{ backgroundImage: /^https:\/\/\S+$/i.test(card.background) ? `linear-gradient(90deg, rgba(0,0,0,.78) 35%, rgba(0,0,0,.35)), url("${card.background.replaceAll('"', '%22')}")` : `linear-gradient(120deg, ${theme.from} 30%, ${theme.to})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+            <span className="grid aspect-square w-[19%] shrink-0 place-items-center rounded-full p-[0.7%]" style={{ backgroundImage: theme.bar }}>
+              <span className="grid size-full place-items-center rounded-full bg-gradient-to-br from-pink-300 to-indigo-400 text-[clamp(1rem,4vw,2.5rem)] font-bold text-zinc-900" style={{ outline: `4px solid ${theme.from}`, outlineOffset: -4 }}>N</span>
+            </span>
+            <span className="grid min-w-0 flex-1 gap-[0.3em] text-[clamp(0.55rem,1.6vw,1rem)]">
+              <span className="font-bold tracking-[0.3em]" style={{ color: card.color }}>LEVEL UP</span>
+              <span className="truncate text-[2.4em] font-bold leading-tight">Nina</span>
+              <span className="text-zinc-400">เลเวล 4 → <b className="text-[1.4em]" style={{ color: card.color }}>เลเวล 5</b></span>
+              <span className="block h-[0.8em] overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${Math.round(progress * 100)}%`, backgroundImage: theme.bar }} /></span>
+              <span className="flex justify-between text-zinc-300"><span>{sample.xp.toLocaleString('en')} / {xpForLevel(6).toLocaleString('en')} XP</span><span className="truncate">✦ {sample.server}</span></span>
+            </span>
+          </div>}
           {/* eslint-disable-next-line @next/next/no-img-element -- any https picture the admin typed */}
-          {/^https:\/\/\S+$/i.test(card.image) && <img src={card.image} alt="" referrerPolicy="no-referrer" className="max-h-56 w-full rounded object-cover" />}
+          {card.style === 'card' && /^https:\/\/\S+$/i.test(card.image) && <img src={card.image} alt="" referrerPolicy="no-referrer" className="max-h-56 w-full rounded object-cover" />}
           <p className="muted text-xs">✦ Light · {sample.server}</p>
         </div>}
     </div>

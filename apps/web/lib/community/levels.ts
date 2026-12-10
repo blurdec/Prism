@@ -100,16 +100,19 @@ export function fillLevelText(text: string, event: LevelUp) {
 }
 
 /** The Discord message for a level-up. Components V2 for the card; one line of text otherwise. */
-export function levelUpPayload(card: LevelCard, event: LevelUp) {
+/** The Discord message for a level-up. `picture` is the signed link of the generated picture, used by the picture style. */
+export function levelUpPayload(card: LevelCard, event: LevelUp, picture: string | null = null) {
   const mentions = { users: [event.userId], roles: [] as string[] }
   const message = fillLevelText(card.message, event)
   if (card.style === 'text') return { content: message.slice(0, 2000), allowed_mentions: mentions }
+  // The picture already shows the avatar and progress, so the text above it stays short.
+  const pictured = card.style === 'image' && picture !== null
   const title = fillLevelText(card.title, event)
   const next = xpForLevel(event.level + 1)
   const lines = [
     title ? `## ${title}` : '',
     message,
-    card.showProgress && event.level < maxLevel ? `${spectrumBar(event.xp, event.level)}\n-# ${event.xp.toLocaleString('en')} / ${next.toLocaleString('en')} XP ถึงเลเวล ${event.level + 1}` : '',
+    !pictured && card.showProgress && event.level < maxLevel ? `${spectrumBar(event.xp, event.level)}\n-# ${event.xp.toLocaleString('en')} / ${next.toLocaleString('en')} XP ถึงเลเวล ${event.level + 1}` : '',
     event.rewardRoleIds.length ? `🎁 ได้รับยศ ${event.rewardRoleIds.map(id => `<@&${id}>`).join(' ')}` : '',
   ].filter(Boolean).join('\n').slice(0, 3800)
   const text = { type: 10, content: lines }
@@ -117,8 +120,9 @@ export function levelUpPayload(card: LevelCard, event: LevelUp) {
     flags: 1 << 15,
     allowed_mentions: mentions,
     components: [{ type: 17, accent_color: Number.parseInt(card.color.slice(1), 16), components: [
-      card.showAvatar && event.avatar ? { type: 9, components: [text], accessory: { type: 11, media: { url: event.avatar } } } : text,
-      ...(card.image ? [{ type: 12, items: [{ media: { url: card.image } }] }] : []),
+      !pictured && card.showAvatar && event.avatar ? { type: 9, components: [text], accessory: { type: 11, media: { url: event.avatar } } } : text,
+      ...(pictured ? [{ type: 12, items: [{ media: { url: picture }, description: `${event.name} เลเวล ${event.level}` }] }]
+        : card.image ? [{ type: 12, items: [{ media: { url: card.image } }] }] : []),
       { type: 10, content: `-# ✦ Light · ${event.server.replace(/[*_`~|>]/g, '')}` },
     ] }],
   }
