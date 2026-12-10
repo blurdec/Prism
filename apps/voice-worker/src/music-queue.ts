@@ -51,7 +51,7 @@ export function readQueuedRow(row: QueuedRow): QueuedRequest | null {
   }
   const scope = row.command === 'play' ? null : /^([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}):([1-9][0-9]{16,19}):([1-9][0-9]{16,19})$/.exec(row.query ?? '')
   const panel = scope?.[1] && scope[2] && scope[3] ? { requestId: scope[1], channelId: scope[2], messageId: scope[3] } : null
-  if (row.query && row.command !== 'play' && !row.command.startsWith('tts-') && row.command !== 'focus-start' && !panel) return null
+  if (row.query && row.command !== 'play' && !row.command.startsWith('tts-') && row.command !== 'focus-start' && row.command !== 'voice-random' && !panel) return null
   let command: Command | null = null
   if (row.command === 'play' && row.query && row.query.trim().length <= 200) command = { type: 'play', query: row.query.trim() }
   else if (row.command === 'remove' && Number.isInteger(row.position) && row.position! >= 1 && row.position! <= 20) command = { type: 'remove', position: row.position! }
@@ -71,6 +71,8 @@ export function readQueuedRow(row: QueuedRow): QueuedRequest | null {
     if (match?.[4] && focus >= 5 && focus <= 90 && rest >= 1 && rest <= 30 && rounds >= 1 && rounds <= 8) command = { type: 'focus-start', focus, rest, rounds, textChannelId: match[4] }
   }
   else if (row.command === 'focus-stop' && !row.query) command = { type: 'focus-stop' }
+  // Random voice room panel: any, busy (has people), empty, or leave.
+  else if (row.command === 'voice-random' && (row.query === 'any' || row.query === 'busy' || row.query === 'empty' || row.query === 'leave')) command = { type: 'voice-random', mode: row.query }
   else if (row.command === 'volume' && panel && row.position !== null && Number.isInteger(row.position) && row.position >= 0 && row.position <= 100) command = { type: 'volume', value: row.position }
   // /volume percent:<n> sets any level from 0 to 100; the panel buttons only move one step.
   else if (row.command === 'volume' && !row.query && row.position !== null && Number.isInteger(row.position) && row.position >= 0 && row.position <= 100) command = { type: 'volume', value: row.position, exact: true }

@@ -4,6 +4,7 @@ type BasicCommand = { type: 'help' | 'ping' | 'list' | 'queue' | 'skip' | 'stop'
 export type Command = BasicCommand | { type: 'play'; query: string } | { type: 'remove'; position: number } | { type: 'previous' } | { type: 'loop' }
   | { type: 'tts-join'; lang: TtsLanguage; textChannelId: string } | { type: 'tts-leave' } | { type: 'tts-voice'; lang: TtsLanguage }
   | { type: 'focus-start'; focus: number; rest: number; rounds: number; textChannelId: string } | { type: 'focus-stop' }
+  | { type: 'voice-random'; mode: 'any' | 'busy' | 'empty' | 'leave' }
   | { type: 'volume'; value: number; exact?: true }
 
 function readLavalinkOrigin(value: string | undefined) {

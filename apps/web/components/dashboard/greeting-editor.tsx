@@ -39,6 +39,7 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
   const [presets, setPresets] = useState<EmbedPreset[]>([])
   const [imported, setImported] = useState('')
   const dm = kind === 'welcome-dm'
+  const boost = kind === 'boost'
 
   useEffect(() => {
     const controller = new AbortController()
@@ -127,7 +128,7 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
       <fieldset disabled={state === 'saving'} className="min-w-0 space-y-4 disabled:opacity-60">
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.enabled} onChange={event => update({ enabled: event.target.checked })} /> Enable message</label>
-          {!dm && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.includeBots} onChange={event => update({ includeBots: event.target.checked })} /> Include bot accounts</label>}
+          {!dm && !boost && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.includeBots} onChange={event => update({ includeBots: event.target.checked })} /> Include bot accounts</label>}
         </div>
         {!dm && <label className="grid gap-1 text-sm">Destination channel
           <select className="field w-full" value={rule.channelId} required={rule.enabled} onChange={event => update({ channelId: event.target.value })}>
@@ -169,8 +170,8 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
             {'{' + variable + '}'}
           </button>)}
         </div>
-        <p className="muted text-xs leading-relaxed">{'{member}'} mentions the member, {'{username}'} is their name without a mention, {'{server}'} is this server’s name and {'{count}'} is the member count.</p>
-        {kind === 'welcome' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.ping} onChange={event => update({ ping: event.target.checked })} /> Notify the new member when the message includes {'{member}'}</label>}
+        <p className="muted text-xs leading-relaxed">{'{member}'} mentions the member, {'{username}'} is their name without a mention, {'{server}'} is this server’s name and {'{count}'} is {boost ? 'the server’s boost count' : 'the member count'}.</p>
+        {(kind === 'welcome' || boost) && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.ping} onChange={event => update({ ping: event.target.checked })} /> Notify the new member when the message includes {'{member}'}</label>}
         {rule.format === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
           <label className="flex items-center gap-3 text-sm">Accent color
             <input type="color" value={rule.color} onChange={event => update({ color: event.target.value })} />
@@ -182,7 +183,7 @@ export function GreetingEditor({ guildId, guildName, kind }: { guildId: string; 
             <input className="field w-full" maxLength={120} value={rule.footer} placeholder="e.g. Enjoy your stay" onChange={event => update({ footer: event.target.value })} />
           </label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.avatar} onChange={event => update({ avatar: event.target.checked })} /> Show member avatar</label>
-          {!dm && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rule.card} onChange={event => update({ card: event.target.checked })} />
+          {!dm && !boost && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rule.card} onChange={event => update({ card: event.target.checked })} />
             <span>Attach a member card image<span className="muted block text-xs">Shows the member’s avatar, name and member number. Replaces the banner image.</span></span></label>}
         </div>}
         <button className="button button-primary" type="submit">{state === 'saving' ? 'Saving…' : 'Save message'}</button>

@@ -308,7 +308,10 @@ export async function handleCommand(rt: Runtime, ctx: InteractionContext, name: 
   }
   const roleId = command.roleId
   return {
-    content: command.response, private: command.private,
+    ...(command.image
+      ? { content: '', embeds: [{ description: command.response, color: parseInt((command.color ?? '#a78bfa').slice(1), 16), image: { url: command.image } }] }
+      : { content: command.response }),
+    private: command.private,
     after: roleId && !ctx.member.bot && !ctx.member.roles.includes(roleId)
       ? async () => {
         const problem = await changeRoles(rt, ctx.guildId, ctx.member.userId, [roleId], [], `Prism command /${name}`)

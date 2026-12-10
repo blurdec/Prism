@@ -55,6 +55,10 @@ const copy = {
   focusStopped: ['หยุดห้องโฟกัสแล้ว นับเวลาโฟกัสที่ผ่านมาให้ทุกคนในห้องแล้ว', 'Focus timer stopped. Focus time so far was counted for everyone here.'],
   focusOff: ['ตอนนี้ไม่มีห้องโฟกัสที่เปิดอยู่', 'No focus timer is running.'],
   focusBusy: ['Prism กำลังจับเวลาโฟกัสอยู่ หยุดด้วย /focus stop ก่อน', 'Prism is running a focus timer. Stop it with /focus stop first.'],
+  voiceMoved: ['ย้ายไป {channel} แล้ว', 'Moved you to {channel}.'],
+  voiceLeft: ['ออกจากห้องเสียงแล้ว', 'You left the voice channel.'],
+  voiceNoRoom: ['ไม่มีห้องเสียงที่ตรงเงื่อนไขให้สุ่มตอนนี้', 'No voice channel matches right now.'],
+  voiceMoveFailed: ['Prism ย้ายคุณไม่ได้ ต้องให้สิทธิ์ Move Members กับ Prism', 'Prism could not move you. Give Prism the Move Members permission.'],
   playlistQueued: ['เพิ่ม {added} จาก {total} เพลงใน playlist เข้าคิวแล้ว', 'Queued {added} of {total} playlist tracks.'],
 } as const satisfies Record<string, readonly [string, string]>
 

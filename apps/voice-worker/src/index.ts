@@ -403,6 +403,23 @@ async function run() {
     if (remote && !member?.permissions.has(PermissionFlagsBits.ManageGuild)) return say('dashboardManager', {}, !!existing?.queue.current)
     const channel = remote && existing ? guild.channels.cache.get(existing.channelId) : member?.voice.channel
     if (!member || channel?.type !== ChannelType.GuildVoice) return say(remote && command.type !== 'play' ? 'nothingPlaying' : 'joinVoice')
+    // Random voice room panel: moves the member, never touches Prism's own voice connection.
+    if (command.type === 'voice-random') {
+      if (command.mode === 'leave') return member.voice.disconnect('Prism random voice panel').then(() => say('voiceLeft'), () => say('voiceMoveFailed'))
+      const me = guild.members.me ?? await guild.members.fetchMe()
+      const rooms = [...guild.channels.cache.values()].filter((room): room is VoiceChannel => room.type === ChannelType.GuildVoice
+        && room.id !== channel.id && room.id !== guild.afkChannelId
+        && !!room.permissionsFor(member)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect])
+        && !!room.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.MoveMembers])
+        && (!room.userLimit || room.members.size < room.userLimit))
+        .filter(room => {
+          const people = room.members.filter(person => !person.user.bot).size
+          return command.mode === 'any' || (command.mode === 'busy' ? people > 0 : people === 0)
+        })
+      const room = rooms[Math.floor(Math.random() * rooms.length)]
+      if (!room) return say('voiceNoRoom')
+      return member.voice.setChannel(room, 'Prism random voice panel').then(() => say('voiceMoved', { channel: `<#${room.id}>` }), () => say('voiceMoveFailed'))
+    }
     const mustStay = !remote || !existing
     let session = existing
     if (command.type === 'focus-stop') {

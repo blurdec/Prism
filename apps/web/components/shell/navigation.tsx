@@ -68,6 +68,7 @@ const guildSections = [
   { hash: 'welcome', title: { th: 'ข้อความต้อนรับ', en: 'Welcome messages' }, keywords: 'join new members greetings', icon: UserPlus },
   { hash: 'goodbye', title: { th: 'ข้อความเมื่อสมาชิกออก', en: 'Goodbye messages' }, keywords: 'leave farewell members', icon: MessageSquareText },
   { hash: 'welcome-dm', title: { th: 'ข้อความส่วนตัวต้อนรับ', en: 'Welcome DMs' }, keywords: 'join direct message private', icon: MessageSquareText },
+  { hash: 'boost', title: { th: 'ขอบคุณคนบูสต์', en: 'Boost thank-you' }, keywords: 'boost nitro thanks booster', icon: MessageSquareText },
   { hash: 'club', title: { th: 'สิทธิ์ Prism Club', en: 'Prism Club benefits' }, keywords: 'free premium entitlement subscription', icon: Shield },
 ] as const
 

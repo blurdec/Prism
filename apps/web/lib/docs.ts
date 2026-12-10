@@ -244,6 +244,25 @@ export const guides: [Guide, ...Guide[]] = [
     links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Voice Worker setup', href: 'https://github.com/blurdec/Prism/tree/main/apps/voice-worker' }],
   },
   {
+    slug: 'shop-kit',
+    title: 'ชุดร้านค้าบน Discord: ทิกเก็ต บูสต์ แจกของ ยืนยันตัวตน และอื่น ๆ',
+    summary: 'ฟีเจอร์ที่ร้านค้าบน Discord ใช้บ่อย ทำได้ครบในแดชบอร์ด Prism และตกแต่งด้วยรูป สี และอีโมจิได้',
+    sections: [
+      { title: 'ทิกเก็ตสั่งซื้อ', body: 'แดชบอร์ด → Ticket settings ตั้งหมวด ยศทีมงาน หัวข้อ ข้อความ และปุ่ม ในส่วน Panel decoration เลือกสี ใส่รูปแบนเนอร์ รูปเล็กข้างข้อความ และอีโมจิบนปุ่มได้ (อีโมจิของเซิร์ฟเวอร์ใส่แบบ <:name:id>) แล้วไปที่ Ticket panels เพื่อโพสต์หรืออัปเดตแผง' },
+      { title: 'ขอบคุณคนบูสต์', body: 'แดชบอร์ด → Boost thank-you เลือกห้อง ข้อความ สี รูป และติ๊กแจ้งเตือนคนบูสต์ได้ ตัวแปร {count} คือจำนวนบูสต์ของเซิร์ฟเวอร์ ต้องใช้ Member Worker' },
+      { title: 'ประกาศขายของและรีสต็อก', body: 'แดชบอร์ด → Announcement embeds เขียนหัวข้อ ข้อความ ลิงก์ร้าน รูปสินค้า และสี แล้วโพสต์หรือตั้งเวลาโพสต์ได้ บันทึกเป็นแบบไว้ใช้ซ้ำได้' },
+      { title: 'คำสั่งแจ้งชำระเงิน', body: 'แดชบอร์ด → Rays · Custom commands สร้างคำสั่ง เช่น /howtopay ใส่ข้อความ และใส่ Picture URL เป็นรูป QR จ่ายเงิน Prism จะตอบเป็น embed พร้อมรูป' },
+      { title: 'แจกของ จำนวนสมาชิก รับยศ ยืนยันตัวตน', body: 'Giveaways จับรางวัลแบบยุติธรรมและประกาศผู้ชนะ · Discord counters แสดงจำนวนสมาชิกในชื่อห้อง · Button roles โพสต์ปุ่มรับยศหรือเมนูเลือกยศ · Verification โพสต์ปุ่มยืนยันเพื่อรับยศเห็นห้อง' },
+      { title: 'ข้อความปักหมุด สุ่มลงห้องเสียง ป้องกันดิส', body: 'Sticky messages ดึงข้อความไว้ล่างสุดของห้อง · Random voice panel โพสต์ปุ่มสุ่มลงห้องเสียง ห้องที่มีคน ห้องว่าง และออกห้อง (ต้องใช้ Music Worker และสิทธิ์ Move Members) · Anti-spam, Raid protection และ Server logs กันสแปมและบันทึกการเตะ แบน' },
+      { title: 'เลเวลอัป', body: 'Light · Levels ให้ XP จากแชทและห้องเสียง ประกาศเลเวลอัปในห้องที่เลือก และให้ยศตามเลเวล ดูอันดับได้ทั้งในเว็บและด้วย /rank, /levels' },
+    ],
+    reference: [
+      { kind: 'Setup', name: 'รูปภาพ', description: 'ต้องเป็นลิงก์ https เช่น คัดลอกลิงก์รูปจาก Discord หรือเว็บฝากรูป' },
+      { kind: 'Setup', name: 'อีโมจิของเซิร์ฟเวอร์', description: 'พิมพ์ \\:ชื่ออีโมจิ: ใน Discord เพื่อดูรหัสแบบ <:name:id> แล้วนำมาวาง' },
+    ],
+    links: [{ label: 'Open Dashboard', href: '/dashboard' }],
+  },
+  {
     slug: 'spectrum-goals',
     title: 'สเปกตรัมและเป้าหมายร่วมของเซิร์ฟเวอร์',
     summary: 'ดูว่าสมาชิกแต่ละคนเล่นเซิร์ฟเวอร์แบบไหนเป็นสีของ Prism และตั้งเป้าหมายให้ทั้งเซิร์ฟเวอร์ช่วยกันทำ',

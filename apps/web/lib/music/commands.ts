@@ -6,7 +6,7 @@ import { isSnowflake } from '../../types/discord'
 // so the website queues each request in prism.music_commands and the worker writes the reply back.
 export const musicActions = ['play', 'queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'join'] as const
 export type MusicAction = typeof musicActions[number]
-export type MusicRequest = { action: MusicAction | 'previous' | 'volume' | 'loop' | 'tts-join' | 'tts-leave' | 'tts-voice' | 'focus-start' | 'focus-stop'; query: string | null; position: number | null }
+export type MusicRequest = { action: MusicAction | 'previous' | 'volume' | 'loop' | 'tts-join' | 'tts-leave' | 'tts-voice' | 'focus-start' | 'focus-stop' | 'voice-random'; query: string | null; position: number | null }
 // 'volume' and 'leave' are subcommands without an action of their own: /volume carries the level, /leave is /stop.
 const sub = (name: MusicAction | 'volume' | 'leave', description: string, options: NonNullable<GuildCommand['options']> = []) => ({ type: 1, name, description, options })
 

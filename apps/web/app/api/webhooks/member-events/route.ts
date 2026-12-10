@@ -95,13 +95,31 @@ export async function POST(request: Request) {
     return outcome ? Response.json({ ...outcome, messages, features }) : new Response(null, { status: 502 })
   }
 
-  if (!isRecord(event) || (event.kind !== 'join' && event.kind !== 'leave')
+  if (!isRecord(event) || (event.kind !== 'join' && event.kind !== 'leave' && event.kind !== 'boost')
     || typeof event.id !== 'string' || !/^[a-z0-9:-]{1,96}$/.test(event.id)
     || !isSnowflake(event.userId) || typeof event.username !== 'string' || event.username.length > 100
     || typeof event.server !== 'string' || event.server.length > 100 || typeof event.bot !== 'boolean'
     || typeof event.count !== 'number' || !Number.isSafeInteger(event.count) || event.count < 0 || event.count > 2_147_483_647
     || typeof event.avatar !== 'string' || !/^https:\/\/cdn\.discordapp\.com\/(?:avatars|embed\/avatars)\/[a-zA-Z0-9_/.-]+$/.test(event.avatar))
     return new Response(null, { status: 400 })
+
+  // A new boost only sends the boost thank-you; {count} is the server's boost count.
+  if (event.kind === 'boost') {
+    const member = { userId: event.userId, username: event.username, server: event.server, count: event.count, avatar: event.avatar }
+    const rules = (await readGreetings(config, guildId, 'boost').catch(() => null))?.filter(rule => rule.enabled && rule.channelId)
+    if (!rules) return Response.json({ logEvents: false, messages, features }, { status: 502 })
+    const statuses = await Promise.all(rules.map(async rule => {
+      const nonce = hash([guildId, 'boost', event.id].join(':')).toString('hex').slice(0, 24)
+      const sent = await discordFetch(bot, '/channels/' + rule.channelId + '/messages', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(greetingPayload(rule, member, nonce)),
+      }).catch(() => null)
+      const code = sent && !sent.ok ? await readCode(sent) : undefined
+      await recordGreetingDelivery(config, guildId, 'boost', deliveryOutcome(sent?.status ?? 502, code)).catch(() => {})
+      return sent?.status ?? 502
+    }))
+    const retryable = statuses.some(status => status >= 500 || status === 429)
+    return Response.json({ logEvents: false, messages, features }, { status: retryable ? 502 : 200 })
+  }
 
   const inviteTracking = event.kind === 'join' && !event.bot
     ? recordInviteJoin(config, bot, guildId, { id: event.id, memberId: event.userId })
@@ -124,7 +142,7 @@ export async function POST(request: Request) {
   try {
     const rules = await readGreetings(config, guildId, event.kind === 'leave' ? 'goodbye' : undefined)
     const active = rules.filter(rule => rule.enabled && (!event.bot || rule.includeBots)
-      && (event.kind === 'leave' || rule.kind !== 'goodbye'))
+      && (event.kind === 'leave' || (rule.kind !== 'goodbye' && rule.kind !== 'boost')))
     const results = await Promise.allSettled(active.map(async rule => {
       const finish = async (response: Response) => {
         const code = response.ok ? undefined : await readCode(response)
@@ -144,7 +162,7 @@ export async function POST(request: Request) {
       }
       const nonce = hash([guildId, rule.kind, event.id].join(':')).toString('hex').slice(0, 24)
       const sent = await discordFetch(bot, '/channels/' + channelId + '/messages', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(greetingPayload(rule, member, nonce, rule.card && rule.kind !== 'welcome-dm'
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(greetingPayload(rule, member, nonce, rule.card && (rule.kind === 'welcome' || rule.kind === 'goodbye')
           ? cardUrl(config.origin, config.sessionSecret, { kind: rule.kind, username: member.username, server: member.server, count: member.count, avatar: member.avatar, color: rule.color })
           : null)),
       })

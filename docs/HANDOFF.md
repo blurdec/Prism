@@ -6,6 +6,14 @@
 
 <a id="dashboard-polish-2026-12-10"></a>
 
+## 10 ธันวาคม 2026 · ชุดร้านค้า
+
+- ทิกเก็ต: `TicketSettings` เพิ่ม `panelColor`, `panelImage`, `panelThumbnail`, `buttonEmoji` (`imageLink`, `buttonEmoji` ใน `lib/community/settings.ts`) และ `panelPayload` ใช้ Section + Thumbnail และ Media Gallery ของ Components V2
+- บูสต์: `greetingKinds` เพิ่ม `boost`, `member-events` route ส่งเฉพาะข้อความบูสต์เมื่อ `kind: 'boost'`, worker `member-events.ts` ส่งเหตุการณ์เมื่อเริ่มบูสต์
+- สุ่มห้องเสียง: `lib/discord/voice-roulette.ts`, `/api/dashboard/voice-roulette`, `voice-roulette-panel.tsx`; worker จัดการ `voice-random` ใน `handle()` ก่อนส่วนเพลง
+- คำสั่งกำหนดเอง: `image` และ `color` (ต้องมีคู่กัน) ทำให้ตอบเป็น embed พร้อมรูป
+- Migration: `20261210000200_prism_boost_voice_panel.sql`
+
 ## 10 ธันวาคม 2026 · สเปกตรัม, เป้าหมาย, ห้องโฟกัส
 
 - Web: `lib/community/activity.ts` (ส่วนที่ไม่แตะฐานข้อมูล), `activity-server.ts` (ตัวนับ), `goals-server.ts` และ `spectrum-server.ts` (งานใน `/api/webhooks/community-tick`), `activity-commands.ts` (คำสั่ง), API `/api/dashboard/spectrum-goals` และแผง `spectrum-goals-panel.tsx`

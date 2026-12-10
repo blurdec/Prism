@@ -1,7 +1,7 @@
 import { isRecord } from '../notifications/template'
 import { isSnowflake } from '../../types/discord'
 
-export const greetingKinds = ['welcome', 'goodbye', 'welcome-dm'] as const
+export const greetingKinds = ['welcome', 'goodbye', 'welcome-dm', 'boost'] as const
 export type GreetingKind = typeof greetingKinds[number]
 
 export type Greeting = {
@@ -22,6 +22,11 @@ export type Greeting = {
 }
 
 export function templateOptions(kind: GreetingKind) {
+  if (kind === 'boost') return [
+    { label: 'Simple', title: 'Thanks for boosting!', body: '{member} just boosted {server}. We now have {count} boosts 💜' },
+    { label: 'Shop', title: '💎 someone boosted your server', body: '✿ {member}\n✿ จำนวนบูสต์ตอนนี้ {count} บูสต์\n✿ ขอบคุณที่ซัพพอร์ตเซิร์ฟเวอร์ของเรา' },
+    { label: 'ภาษาไทย', title: 'ขอบคุณที่บูสต์นะ!', body: 'ขอบคุณ {member} ที่บูสต์ {server} 💜 ตอนนี้มี {count} บูสต์แล้ว' },
+  ]
   if (kind === 'goodbye') return [
     { label: 'Simple', title: 'See you around!', body: '{username} left {server}.' },
     { label: 'Community', title: 'Thanks for being here', body: 'See you around, {username}! We have {count} members now.' },
@@ -69,9 +74,9 @@ export function parseGreeting(value: unknown): Greeting | null {
   return {
     kind: value.kind, enabled: value.enabled, format: value.format, body: value.body.trim(), title: value.title.trim(),
     color: value.color, footer: value.footer.trim(), banner: value.banner, avatar: value.avatar,
-    card: value.kind !== 'welcome-dm' && value.card === true,
+    card: value.kind !== 'welcome-dm' && value.kind !== 'boost' && value.card === true,
     channelId: value.kind === 'welcome-dm' ? '' : value.channelId,
-    ping: value.kind === 'welcome' && value.ping, includeBots: value.kind !== 'welcome-dm' && value.includeBots,
+    ping: (value.kind === 'welcome' || value.kind === 'boost') && value.ping, includeBots: value.kind !== 'welcome-dm' && value.kind !== 'boost' && value.includeBots,
   }
 }
 
@@ -102,7 +107,7 @@ function clip(text: string, size: number) {
 
 // cardImage: a signed card URL from lib/greetings/card, used when the rule turns the card on.
 export function greetingPayload(rule: Greeting, member: GreetingMember, nonce: string, cardImage?: string | null) {
-  const canPing = rule.kind === 'welcome' && rule.ping
+  const canPing = (rule.kind === 'welcome' || rule.kind === 'boost') && rule.ping
   const allowed_mentions = { parse: [], users: canPing ? [member.userId] : [] }
   const base = { allowed_mentions, nonce, enforce_nonce: true }
   if (rule.format === 'text') {

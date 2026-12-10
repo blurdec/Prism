@@ -129,6 +129,16 @@ export function TicketsPanel({ guildId, view, initialStatus }: {
       <TextField label="Panel title" example="Need help?" value={settings.title} max={communityLimits.ticketTitle} onChange={title => update({ title })} />
       <TextField label="Panel message" example="Press the button below to open a private ticket with our staff." value={settings.message} max={communityLimits.ticketMessage} multiline onChange={message => update({ message })} />
       <TextField label="Button label" example="Open a ticket" value={settings.buttonLabel} max={communityLimits.buttonLabel} onChange={buttonLabel => update({ buttonLabel })} />
+      <fieldset className="grid gap-3 rounded-lg border border-white/10 p-3">
+        <legend className="px-1 text-sm font-semibold">Panel decoration</legend>
+        <label className="flex items-center gap-3 text-sm">Accent colour
+          <input type="color" value={settings.panelColor} onChange={event => update({ panelColor: event.target.value })} />
+        </label>
+        <TextField label="Banner image URL (optional)" example="https://example.com/ticket-banner.png" value={settings.panelImage} max={500} required={false} onChange={panelImage => update({ panelImage })} />
+        <TextField label="Small picture URL (optional)" example="https://example.com/sticker.png" value={settings.panelThumbnail} max={500} required={false} onChange={panelThumbnail => update({ panelThumbnail })} />
+        <TextField label="Button emoji (optional)" example="🎫 or <:ticket:123456789012345678>" value={settings.buttonEmoji} max={64} required={false} onChange={buttonEmoji => update({ buttonEmoji })} />
+        <p className="muted text-xs">Images must be https links (for example, copy an image link from Discord). Publish the panel again to apply changes.</p>
+      </fieldset>
       <Toggle label="Save a transcript when a ticket closes" checked={settings.transcripts} onChange={transcripts => update({ transcripts, deleteOnClose: transcripts && settings.deleteOnClose })}
         hint="Stored privately by Prism. Staff can open it in History under Closed. Attachments keep only their name and size." />
       {settings.transcripts && <NumberField label="Keep transcripts for" value={settings.transcriptDays} range={communityLimits.transcriptDays} suffix="days" onChange={transcriptDays => update({ transcriptDays })} />}

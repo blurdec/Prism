@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { permissionBits as p } from '../discord/permissions'
 import { isSnowflake } from '../../types/discord'
-import { isRecord, type TicketSettings } from './settings'
+import { buttonEmoji, isRecord, type TicketSettings } from './settings'
 
 export const ticketOpenId = 'prism:ticket:open'
 export const componentsV2 = 1 << 15
@@ -56,13 +56,17 @@ const button = (label: string, customId: string, style: number, disabled = false
   ({ type: 2, style, label, custom_id: customId, disabled })
 
 // Components V2 panel members press to open a ticket.
-export function panelPayload(settings: Pick<TicketSettings, 'title' | 'message' | 'buttonLabel'>) {
+export function panelPayload(settings: Pick<TicketSettings, 'title' | 'message' | 'buttonLabel'> & Partial<Pick<TicketSettings, 'panelColor' | 'panelImage' | 'panelThumbnail' | 'buttonEmoji'>>) {
+  const text = textDisplay(`## ${settings.title}\n${settings.message}`)
+  const emoji = buttonEmoji(settings.buttonEmoji ?? '')
   return {
     flags: componentsV2,
     allowed_mentions: { parse: [] },
-    components: [{ type: 17, accent_color: 0x67e8f9, components: [
-      textDisplay(`## ${settings.title}\n${settings.message}`),
-      { type: 1, components: [button(settings.buttonLabel, ticketOpenId, 1)] },
+    components: [{ type: 17, accent_color: Number.parseInt((settings.panelColor ?? '#67e8f9').slice(1), 16), components: [
+      // A small picture beside the text (Section with a Thumbnail), then an optional banner (Media Gallery).
+      settings.panelThumbnail ? { type: 9, components: [text], accessory: { type: 11, media: { url: settings.panelThumbnail } } } : text,
+      ...(settings.panelImage ? [{ type: 12, items: [{ media: { url: settings.panelImage } }] }] : []),
+      { type: 1, components: [{ ...button(settings.buttonLabel, ticketOpenId, 1), ...(emoji ? { emoji } : {}) }] },
     ] }],
   }
 }

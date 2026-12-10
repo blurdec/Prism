@@ -27,6 +27,8 @@ export type TicketSettings = {
   enabled: boolean; categoryId: string | null; staffRoleId: string | null; logChannelId: string | null
   title: string; message: string; buttonLabel: string; transcripts: boolean; transcriptDays: number; deleteOnClose: boolean
   panelChannelId: string | null; panelMessageId: string | null
+  // Panel decoration: accent colour (#rrggbb), a banner under the text, a small picture beside it and an emoji on the button.
+  panelColor: string; panelImage: string; panelThumbnail: string; buttonEmoji: string
 }
 
 export type LevelReward = { level: number; roleId: string }
@@ -41,6 +43,8 @@ export type CommandAccess = { channels: string[]; roles: string[] }
 export type CustomCommand = {
   name: string; description: string; response: string; private: boolean; roleId: string | null
   access?: CommandAccess
+  // Optional embed reply with a picture, such as a payment QR code. Both are set together.
+  image?: string; color?: string
 }
 
 export function canRunCustomCommand(command: CustomCommand, channelId: string, roleIds: readonly string[]) {
@@ -91,6 +95,7 @@ export function defaultCommunity(): CommunitySettings {
       enabled: false, categoryId: null, staffRoleId: null, logChannelId: null,
       title: 'Need help?', message: 'Press the button to open a private ticket with the staff team.', buttonLabel: 'Open a ticket',
       transcripts: true, transcriptDays: 30, deleteOnClose: false, panelChannelId: null, panelMessageId: null,
+      panelColor: '#67e8f9', panelImage: '', panelThumbnail: '', buttonEmoji: '',
     },
     levels: {
       enabled: false, announce: false, announceChannelId: null, minXp: 15, maxXp: 25, cooldownSeconds: 60,
@@ -130,8 +135,28 @@ function text(value: unknown, max: number, min = 1): string | null {
   return trimmed.length >= min && trimmed.length <= max && !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(trimmed) ? trimmed : null
 }
 
-const ticketKeys = ['enabled', 'categoryId', 'staffRoleId', 'logChannelId', 'title', 'message', 'buttonLabel', 'transcripts',
+const previousTicketKeys = ['enabled', 'categoryId', 'staffRoleId', 'logChannelId', 'title', 'message', 'buttonLabel', 'transcripts',
   'transcriptDays', 'deleteOnClose', 'panelChannelId', 'panelMessageId'] as const
+const ticketKeys = [...previousTicketKeys, 'panelColor', 'panelImage', 'panelThumbnail', 'buttonEmoji'] as const
+
+/** An https image link, or empty for none. */
+export function imageLink(value: unknown): value is string {
+  if (value === '') return true
+  if (typeof value !== 'string' || value.length > 500) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password
+  } catch { return false }
+}
+
+/** A unicode emoji (a few characters) or a custom emoji written as <:name:id> / <a:name:id>, or empty for none. */
+export function buttonEmoji(value: unknown): { name: string; id?: string; animated?: boolean } | null | undefined {
+  if (value === '') return null
+  if (typeof value !== 'string' || value.length > 64) return undefined
+  const custom = /^<(a?):([a-zA-Z0-9_]{2,32}):(\d{17,20})>$/.exec(value)
+  if (custom) return { name: custom[2]!, id: custom[3]!, ...(custom[1] ? { animated: true } : {}) }
+  return /^[^\sA-Za-z0-9<>:]{1,8}$/u.test(value) && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(value) ? { name: value } : undefined
+}
 const previousLevelKeys = ['enabled', 'announce', 'announceChannelId', 'minXp', 'maxXp', 'cooldownSeconds', 'ignoredChannelIds',
   'ignoredRoleIds', 'rewards', 'keepRewards'] as const
 const levelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as const
@@ -144,8 +169,12 @@ export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'r
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),
   tickets(value) {
-    if (!isRecord(value) || !exactKeys(value, ticketKeys)) return null
-    const v = value
+    if (!isRecord(value)) return null
+    const previous = exactKeys(value, previousTicketKeys)
+    if (!previous && !exactKeys(value, ticketKeys)) return null
+    const v = previous ? { ...value, panelColor: '#67e8f9', panelImage: '', panelThumbnail: '', buttonEmoji: '' } : value
+    if (typeof v.panelColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(v.panelColor) || !imageLink(v.panelImage) || !imageLink(v.panelThumbnail)
+      || buttonEmoji(v.buttonEmoji) === undefined) return null
     const title = text(v.title, communityLimits.ticketTitle)
     const message = text(v.message, communityLimits.ticketMessage)
     const buttonLabel = text(v.buttonLabel, communityLimits.buttonLabel)
@@ -161,6 +190,7 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
       enabled: v.enabled, categoryId: v.categoryId, staffRoleId: v.staffRoleId, logChannelId: v.logChannelId,
       title, message, buttonLabel, transcripts: v.transcripts, transcriptDays: v.transcriptDays, deleteOnClose: v.deleteOnClose,
       panelChannelId: v.panelChannelId, panelMessageId: v.panelMessageId,
+      panelColor: v.panelColor.toLowerCase(), panelImage: v.panelImage as string, panelThumbnail: v.panelThumbnail as string, buttonEmoji: v.buttonEmoji as string,
     }
   },
   levels(value) {
@@ -196,7 +226,9 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
       if (!isRecord(item)) return null
       const keys = ['name', 'description', 'response', 'private', 'roleId']
       const hasAccess = Object.hasOwn(item, 'access')
-      if (!exactKeys(item, hasAccess ? [...keys, 'access'] : keys)) return null
+      const hasImage = Object.hasOwn(item, 'image')
+      if (!exactKeys(item, [...keys, ...(hasAccess ? ['access'] : []), ...(hasImage ? ['image', 'color'] : [])])) return null
+      if (hasImage && (!imageLink(item.image) || !item.image || typeof item.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(item.color))) return null
       let access: CommandAccess | undefined
       if (hasAccess) {
         if (!isRecord(item.access) || !exactKeys(item.access, ['channels', 'roles'])) return null
@@ -210,7 +242,8 @@ const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K
       const response = text(item.response, communityLimits.response)
       if (!name || reservedCommandNames.includes(name) || commands.some(command => command.name === name)
         || !description || !response || typeof item.private !== 'boolean' || !optionalId(item.roleId)) return null
-      commands.push({ name, description, response, private: item.private, roleId: item.roleId, ...(access && { access }) })
+      commands.push({ name, description, response, private: item.private, roleId: item.roleId, ...(access && { access }),
+        ...(hasImage ? { image: item.image as string, color: (item.color as string).toLowerCase() } : {}) })
     }
     return commands
   },

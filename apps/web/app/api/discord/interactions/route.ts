@@ -17,6 +17,7 @@ import { musicButtonPrefix, musicRequestId, parseMusicButton, parseMusicCommand,
 import { handleMusicSetup } from '@/lib/discord/music-setup'
 import { isRecord } from '@/lib/notifications/template'
 import { handleMusic } from '@/lib/music/queue-server'
+import { parseVoiceRouletteButton, voiceRoulettePrefix } from '@/lib/discord/voice-roulette'
 import { parseFocusCommand, spectrumTarget } from '@/lib/community/activity-commands'
 import { focusStatsEmbed, goalEmbed, spectrumEmbed } from '@/lib/community/activity'
 import { readFocusStats, readSpectrumTotals } from '@/lib/community/activity-server'
@@ -68,6 +69,11 @@ export async function POST(request: Request) {
         if (!context) return 'This button works only inside a server.'
         if (customId === musicRequestId) {
           return handleMusic(community.config, payload, context.guildId, context.member.userId, context.member.bot ? null : parseMusicRequestModal(payload.data))
+        }
+        // Random voice room panel: works whether or not the music module is on, but needs the Music Worker.
+        if (customId.startsWith(voiceRoulettePrefix)) {
+          return handleMusic(community.config, payload, context.guildId, context.member.userId,
+            context.member.bot ? null : parseVoiceRouletteButton(customId), undefined, async () => true)
         }
         if (customId.startsWith(musicButtonPrefix)) {
           const message = payload.message

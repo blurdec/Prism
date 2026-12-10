@@ -32,7 +32,8 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
     .map(channel => ({ id: channel.id, label: channelLabel(channel) }))
   const commandRoles = roleOptions(data.roles)
   const ruleList = rules ?? data.autoresponders
-  const editCommand = (index: number, value: Partial<CustomCommand>) => { setResult(null); setCommands(commandList.map((item, position) => position === index ? { ...item, ...value } : item)) }
+  // replace: swap in the whole command (used to drop the picture and its colour together).
+  const editCommand = (index: number, value: Partial<CustomCommand>, replace = false) => { setResult(null); setCommands(commandList.map((item, position) => position === index ? (replace ? value as CustomCommand : { ...item, ...value }) : item)) }
   const editRule = (index: number, value: Partial<Autoresponder>) => { setResult(null); setRules(ruleList.map((item, position) => position === index ? { ...item, ...value } : item)) }
 
   async function save(event: FormEvent) {
@@ -84,6 +85,12 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
         <TextField label="Name" example="rules" value={command.name} max={communityLimits.commandName} onChange={name => editCommand(index, { name: name.toLowerCase() })} hint={nameProblem ?? 'Members type /name. Lowercase letters, numbers, - or _, no spaces.'} />
         <TextField label="Description" example="Show the server rules" hint="Shown under the command in Discord’s / menu." value={command.description} max={communityLimits.commandDescription} onChange={description => editCommand(index, { description })} />
         <TextField label="Reply" example="Read #rules before posting. Be kind!" value={command.response} max={communityLimits.response} multiline onChange={response => editCommand(index, { response })} hint="Mentions in the reply never ping anyone." />
+        <TextField label="Picture URL (optional)" example="https://example.com/payment-qr.png" value={command.image ?? ''} max={500} required={false}
+          hint="Shows the reply as an embed with this picture, for example a payment QR code. Use an https link."
+          onChange={image => { const { image: _image, color, ...rest } = command; void _image; editCommand(index, image ? { ...rest, image, color: color ?? '#f9a8d4' } : rest, true) }} />
+        {command.image && <label className="flex items-center gap-3 text-sm">Embed colour
+          <input type="color" value={command.color ?? '#f9a8d4'} onChange={event => editCommand(index, { color: event.target.value })} />
+        </label>}
         <Toggle label="Only the member who used it sees the reply" checked={command.private} onChange={value => editCommand(index, { private: value })} />
         <SelectField label="Also give a role (optional)" value={command.roleId} empty="No role" options={roleOptions(data.roles, true)} onChange={roleId => editCommand(index, { roleId })} />
         <details className="space-y-3 rounded-lg border border-white/10 p-3">

@@ -73,12 +73,14 @@ async function send(guildId: string, server: string, changes: Record<string, unk
   }
 }
 
-function memberEvent(member: GuildMember | PartialGuildMember, kind: 'join' | 'leave') {
+function memberEvent(member: GuildMember | PartialGuildMember, kind: 'join' | 'leave' | 'boost') {
   const { user, guild } = member
-  const id = kind === 'join' && member.joinedTimestamp ? user.id + ':' + member.joinedTimestamp : randomUUID()
+  const id = kind === 'join' && member.joinedTimestamp ? user.id + ':' + member.joinedTimestamp
+    : kind === 'boost' && member.premiumSinceTimestamp ? 'boost:' + user.id + ':' + member.premiumSinceTimestamp : randomUUID()
   void send(guild.id, guild.name, {
     kind, id, userId: user.id, username: user.globalName ?? user.username,
-    count: guild.memberCount, bot: user.bot, avatar: user.displayAvatarURL({ extension: 'webp' }),
+    // A boost reports the server's boost count instead of its member count.
+    count: kind === 'boost' ? guild.premiumSubscriptionCount ?? 0 : guild.memberCount, bot: user.bot, avatar: user.displayAvatarURL({ extension: 'webp' }),
   }, memberWindows)
 }
 
@@ -96,6 +98,8 @@ client.on(Events.GuildMemberRemove, member => memberEvent(member, 'leave'))
 client.on(Events.GuildMemberUpdate, (before, after) => {
   if (before.partial) return
   // Membership Screening passed: the website gives auto roles now (it skips members who are still pending).
+  // A member started boosting: the website posts the boost thank-you, if one is set.
+  if (!before.premiumSinceTimestamp && after.premiumSinceTimestamp) memberEvent(after, 'boost')
   if (before.pending && !after.pending && !after.user.bot) {
     void send(after.guild.id, after.guild.name, { kind: 'autorole', id: eventKey('screening', after.id, Date.now()), userId: after.id }, memberWindows)
   }

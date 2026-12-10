@@ -21,3 +21,9 @@ test('focus announcements say the round, the minutes and the total', () => {
   assert.match(focusLine({ phase: 'break', round: 2, plan }, 'en'), /5 minute break/)
   assert.match(focusLine({ phase: 'done', round: 4, plan, total: 100 }, 'th'), /100 นาที/)
 })
+
+test('queued random voice requests carry one of the four modes', () => {
+  assert.deepEqual(readQueuedRow({ ...row, command: 'voice-random', query: 'empty' })?.command, { type: 'voice-random', mode: 'empty' })
+  assert.equal(readQueuedRow({ ...row, command: 'voice-random', query: 'all' }), null)
+  assert.equal(readQueuedRow({ ...row, command: 'voice-random', query: null }), null)
+})

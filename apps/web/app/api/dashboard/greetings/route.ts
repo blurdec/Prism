@@ -21,7 +21,7 @@ function json(body: unknown, status = 200) {
 
 // Signed preview of the member card, rendered with the viewer's own name and avatar and a sample member number.
 function previewCard(config: { origin: string; sessionSecret: string }, rule: Greeting, viewer: { name: string; avatarUrl?: string | null }, server: string) {
-  if (rule.kind === 'welcome-dm') return null
+  if (rule.kind === 'welcome-dm' || rule.kind === 'boost') return null
   return cardUrl(config.origin, config.sessionSecret, { kind: rule.kind, username: viewer.name, server, count: 128, avatar: viewer.avatarUrl ?? '', color: rule.color })
 }
 
