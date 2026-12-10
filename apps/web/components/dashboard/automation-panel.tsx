@@ -85,7 +85,7 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
         <TextField label="Name" example="rules" value={command.name} max={communityLimits.commandName} onChange={name => editCommand(index, { name: name.toLowerCase() })} hint={nameProblem ?? 'Members type /name. Lowercase letters, numbers, - or _, no spaces.'} />
         <TextField label="Description" example="Show the server rules" hint="Shown under the command in Discord’s / menu." value={command.description} max={communityLimits.commandDescription} onChange={description => editCommand(index, { description })} />
         <TextField label="Reply" example="Read #rules before posting. Be kind!" value={command.response} max={communityLimits.response} multiline onChange={response => editCommand(index, { response })} hint="Mentions in the reply never ping anyone." />
-        <TextField label="Picture URL (optional)" example="https://example.com/payment-qr.png" value={command.image ?? ''} max={500} required={false}
+        <TextField label="Picture URL" example="https://example.com/payment-qr.png" value={command.image ?? ''} max={500} required={false}
           hint="Shows the reply as an embed with this picture, for example a payment QR code. Use an https link."
           onChange={image => { const { image: _image, color, ...rest } = command; void _image; editCommand(index, image ? { ...rest, image, color: color ?? '#f9a8d4' } : rest, true) }} />
         {command.image && <ColorField label="Embed colour" value={command.color ?? '#f9a8d4'} onChange={color => editCommand(index, { color })} />}
@@ -155,7 +155,7 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
         </select>
       </label>
       {rule.replyStyle === 'embed' && <div className="grid gap-3 rounded-lg border border-white/10 p-3">
-        <TextField label="Embed title (optional)" example="How to join" value={rule.embedTitle} max={communityLimits.embedTitle} required={false} onChange={embedTitle => editRule(index, { embedTitle })} />
+        <TextField label="Embed title" example="How to join" value={rule.embedTitle} max={communityLimits.embedTitle} required={false} onChange={embedTitle => editRule(index, { embedTitle })} />
         <ColorField label="Accent color" value={rule.embedColor} onChange={embedColor => editRule(index, { embedColor })} />
         <p className="muted text-xs">The reply above becomes the embed text. With no reply, Prism only gives the role.</p>
       </div>}

@@ -29,10 +29,10 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 16_384,
-    changes => parseCommunityChange(changes, 'profiles') ? null : 'Check the highlighted Facets and their limits.', 'profiles')
+    changes => parseCommunityChange(changes, 'profiles') ? null : 'Check the Facets and their limits.', 'profiles')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes, 'profiles')
-  if (!change || change.module !== 'profiles') return fail(400, 'Check the highlighted Facets and their limits.')
+  if (!change || change.module !== 'profiles') return fail(400, 'Check the Facets and their limits.')
   try {
     const notice = await saveToolModule(auth, change, true)
     // Facets that were deleted are removed from every member.

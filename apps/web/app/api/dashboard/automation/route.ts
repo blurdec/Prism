@@ -16,7 +16,7 @@ const reads = createSettingsRateLimiter(30, 60_000, 1024)
 const writes = createSettingsRateLimiter(10, 60_000, 1024)
 const validate = (changes: unknown) => {
   const change = parseCommunityChange(changes)
-  return change && (change.module === 'customCommands' || change.module === 'autoresponders') ? null : 'Check the highlighted fields and their limits.'
+  return change && (change.module === 'customCommands' || change.module === 'autoresponders') ? null : 'Check the fields and their limits.'
 }
 
 export async function GET(request: NextRequest) {
@@ -49,7 +49,7 @@ export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 32_768, validate, 'automation')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes)
-  if (!change || (change.module !== 'customCommands' && change.module !== 'autoresponders')) return fail(400, 'Check the highlighted fields and their limits.')
+  if (!change || (change.module !== 'customCommands' && change.module !== 'autoresponders')) return fail(400, 'Check the fields and their limits.')
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     const [context, channels] = await Promise.all([readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id)])

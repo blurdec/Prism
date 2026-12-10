@@ -210,3 +210,12 @@ export function statsEmbed(name: string, stats: { messages: number[]; voiceMinut
     footer: { text: t('ย้อนหลัง 30 วัน · เวลาไทย · นับข้อความที่ได้ XP และนาทีในห้องเสียง', 'Last 30 days · Bangkok time · counts XP-earning messages and voice minutes') },
   }
 }
+
+const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+/** Why a Spectrum form was refused, for the dashboard message. */
+export function spectrumProblem(value: unknown): string {
+  const roles = record(value) && record(value.roles) ? Object.values(value.roles as object).filter(id => id) : []
+  if (new Set(roles).size !== roles.length) return 'Give each colour a different role. One role can’t be two colours.'
+  if (record(value) && value.enabled === true && !roles.length) return 'Choose at least one colour role, or turn off Give colour roles.'
+  return 'Choose roles from the list for the colours you use.'
+}

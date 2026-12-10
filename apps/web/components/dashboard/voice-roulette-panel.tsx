@@ -40,7 +40,7 @@ export function VoiceRoulettePanelEditor({ guildId }: { guildId: string }) {
       <TextField label="Title" example="ระบบกดสุ่มลงห้องเสียง" value={panel.title} max={100} required={false} onChange={title => update({ title })} />
       <TextField label="Message" value={panel.message} max={1000} multiline rows={6} onChange={message => update({ message })} />
       <ColorField label="Accent colour" value={panel.color} onChange={color => update({ color })} />
-      <TextField label="Banner image URL (optional)" example="https://example.com/banner.png" value={panel.image} max={500} required={false} onChange={image => update({ image })} />
+      <TextField label="Banner image URL" example="https://example.com/banner.png" value={panel.image} max={500} required={false} onChange={image => update({ image })} />
       <button type="submit" className="button button-primary min-h-11 w-fit" disabled={!channelId}>{busy ? 'Posting…' : 'Post panel'}</button>
     </fieldset>
     {result && <Notice tone={result.tone}>{result.text}</Notice>}

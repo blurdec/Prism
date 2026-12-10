@@ -150,14 +150,14 @@
 .fui .cmdz{display:flex;flex-wrap:wrap;gap:8px}
 .fui .cmdz code{font:12px var(--mono);border:1px solid var(--line2);padding:6px 10px;border-radius:8px;color:#cfe0ff}
 .fui .split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px}
-.fui details{border-top:1px solid var(--line)}
-.fui details:last-child{border-bottom:1px solid var(--line)}
-.fui summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:52px 1fr 24px;gap:12px;align-items:center;padding:22px 0;font-size:18px;font-weight:600;min-height:44px}
-.fui summary::-webkit-details-marker{display:none}
-.fui summary .i{font:12px var(--mono);color:var(--mute)}
-.fui summary .x{font:18px var(--mono);color:var(--cy);transition:transform .3s;text-align:center}
-.fui details[open] summary .x{transform:rotate(45deg)}
-.fui details p{margin:0 0 24px 64px;color:var(--dim);max-width:60ch}
+.fui details.qa{border-top:1px solid var(--line)}
+.fui details.qa:last-child{border-bottom:1px solid var(--line)}
+.fui .qa>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:52px 1fr 24px;gap:12px;align-items:center;padding:22px 0;font-size:18px;font-weight:600;min-height:44px}
+.fui .qa>summary::-webkit-details-marker{display:none}
+.fui .qa>summary .i{font:12px var(--mono);color:var(--mute)}
+.fui .qa>summary .x{font:18px var(--mono);color:var(--cy);transition:transform .3s;text-align:center}
+.fui details.qa[open]>summary .x{transform:rotate(45deg)}
+.fui details.qa p{margin:0 0 24px 64px;color:var(--dim);max-width:60ch}
 .fui .cta{text-align:center;padding:clamp(110px,14vw,180px) 0;position:relative;overflow:hidden}
 .fui .cta::before{content:"";position:absolute;left:50%;top:50%;width:min(900px,120vw);aspect-ratio:2;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#8c9bff30,#b48cff12 40%,transparent 70%);pointer-events:none}
 .fui .cta h2{margin:16px auto 34px;max-width:18ch;font-size:clamp(36px,5vw,64px)}
@@ -454,8 +454,8 @@
 .fui .hl,.fui .blog{display:none}
 .fui .bt{left:24px;right:24px;top:84px;flex-direction:column}
 .fui .hb span:last-child{display:none}
-.fui details p{margin-left:0}
-.fui summary{grid-template-columns:36px 1fr 24px}
+.fui details.qa p{margin-left:0}
+.fui .qa>summary{grid-template-columns:36px 1fr 24px}
 .fui .hcopy p{font-size:16px}
 .fui .bar2{padding:0 12px;gap:10px}
 .fui .sw{max-width:none}

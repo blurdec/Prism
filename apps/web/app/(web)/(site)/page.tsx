@@ -112,7 +112,7 @@ export default async function Home() {
       <div className="wrap split">
         <div><p className="m">QUERY LOG</p><h2 id="ft">{t('คำถาม', 'Frequently asked')} <span>{t('ที่พบบ่อย', 'questions')}</span></h2><Link className="more" href="/faq">{t('ดู FAQ ทั้งหมด', 'See all FAQs')} →</Link></div>
         <div>{qa.map(([q, a], i) => (
-          <details key={q} open={i === 0}><summary><span className="i">Q.0{i + 1}</span><span>{q}</span><span className="x" aria-hidden="true">+</span></summary><p>{a}</p></details>
+          <details key={q} className="qa" open={i === 0}><summary><span className="i">Q.0{i + 1}</span><span>{q}</span><span className="x" aria-hidden="true">+</span></summary><p>{a}</p></details>
         ))}</div>
       </div>
     </section>

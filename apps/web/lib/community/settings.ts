@@ -189,6 +189,19 @@ export function buttonEmoji(value: unknown): { name: string; id?: string; animat
   if (custom) return { name: custom[2]!, id: custom[3]!, ...(custom[1] ? { animated: true } : {}) }
   return /^[^\sA-Za-z0-9<>:]{1,8}$/u.test(value) && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(value) ? { name: value } : undefined
 }
+/** Why a ticket settings form was refused, in words the owner can act on; the parser itself only says yes or no. */
+export function ticketProblem(value: unknown): string {
+  const v = isRecord(value) ? value : {}
+  if (v.enabled === true && (!v.categoryId || !v.staffRoleId)) return 'Choose a ticket category and a staff role before turning tickets on.'
+  if (v.deleteOnClose === true && v.transcripts !== true) return 'Turn on transcripts before deleting channels on close, or the conversation is lost.'
+  if (typeof v.panelColor === 'string' && !/^#[0-9a-f]{6}$/i.test(v.panelColor)) return 'Use a colour like #67e8f9.'
+  if (v.panelImage !== undefined && !imageLink(v.panelImage)) return 'The banner image must be an https:// link.'
+  if (v.panelThumbnail !== undefined && !imageLink(v.panelThumbnail)) return 'The small picture must be an https:// link.'
+  if (v.buttonEmoji !== undefined && buttonEmoji(v.buttonEmoji) === undefined) return 'Button emoji must be one emoji, like 🎫, or a custom emoji written as <:name:id>.'
+  if (v.products !== undefined && !ticketProducts(v.products)) return `Each product needs a name (up to ${communityLimits.productName} characters); price and details are optional. Up to ${communityLimits.products} products.`
+  return 'Check the title, message, button label and the number of days transcripts are kept.'
+}
+
 const previousLevelKeys = ['enabled', 'announce', 'announceChannelId', 'minXp', 'maxXp', 'cooldownSeconds', 'ignoredChannelIds',
   'ignoredRoleIds', 'rewards', 'keepRewards'] as const
 const voiceLevelKeys = [...previousLevelKeys, 'voiceEnabled', 'voiceXpPerMinute'] as const

@@ -36,10 +36,10 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 4096,
-    changes => parseCommunityChange(changes, 'shards') ? null : 'Check the highlighted Shards settings and their limits.', 'shards')
+    changes => parseCommunityChange(changes, 'shards') ? null : 'Check the Shards settings and their limits.', 'shards')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes, 'shards')
-  if (!change || change.module !== 'shards') return fail(400, 'Check the highlighted Shards settings and their limits.')
+  if (!change || change.module !== 'shards') return fail(400, 'Check the Shards settings and their limits.')
   try {
     const notice = await saveToolModule(auth, change, true)
     return json({ settings: change.settings, notice })

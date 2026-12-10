@@ -175,11 +175,11 @@ function LevelCardEditor({ card, onChange }: { card: LevelCard; onChange: (card:
     />
     {card.style !== 'text' && <ColorField label="Accent colour" value={card.color} onChange={color => onChange({ color })} />}
     {card.style === 'card' && <>
-      <TextField label="Banner image URL (optional)" example="https://example.com/level-up.gif" value={card.image} max={500} required={false} onChange={image => onChange({ image })} />
+      <TextField label="Banner image URL" example="https://example.com/level-up.gif" value={card.image} max={500} required={false} onChange={image => onChange({ image })} />
       <Toggle label="Show the member’s avatar" checked={card.showAvatar} onChange={showAvatar => onChange({ showAvatar })} />
       <Toggle label="Show the spectrum progress bar to the next level" checked={card.showProgress} onChange={showProgress => onChange({ showProgress })} />
     </>}
-    {card.style === 'image' && <TextField label="Background picture URL (optional)" example="https://example.com/background.png" value={card.background} max={500} required={false}
+    {card.style === 'image' && <TextField label="Background picture URL" example="https://example.com/background.png" value={card.background} max={500} required={false}
       onChange={background => onChange({ background })}
       hint="PNG or JPG over https, up to 4 MB. 1100 × 380 fits best. Leave empty to use the theme. If the picture can’t be loaded, the theme is used." />}
 

@@ -44,10 +44,10 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 4096,
-    changes => parseCommunityChange(changes, 'levels') ? null : 'Check the highlighted level settings and their limits.', 'levels')
+    changes => parseCommunityChange(changes, 'levels') ? null : 'Check the level settings and their limits.', 'levels')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes, 'levels')
-  if (!change || change.module !== 'levels') return fail(400, 'Check the highlighted level settings and their limits.')
+  if (!change || change.module !== 'levels') return fail(400, 'Check the level settings and their limits.')
   const { config, bot, guildId, guildName, viewer } = auth
   const levels = change.settings
   try {

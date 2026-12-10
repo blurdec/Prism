@@ -91,3 +91,14 @@ test('/spectrum member: shows that member, but not bots', () => {
   const bot = { ...other, resolved: { users: { '1000000000000000002': { username: 'x', bot: true } } } }
   assert.equal(spectrumTarget(bot, self), null)
 })
+
+test('a refused Spectrum or ticket form says what to fix', async () => {
+  const { spectrumProblem } = await import('../lib/community/activity')
+  const { ticketProblem } = await import('../lib/community/settings')
+  const role = '1500000000000000021'
+  assert.match(spectrumProblem({ enabled: true, roles: { chatter: role, voice: role } }), /different role/)
+  assert.match(spectrumProblem({ enabled: true, roles: {} }), /at least one/)
+  assert.match(ticketProblem({ enabled: true, categoryId: null, staffRoleId: role }), /category and a staff role/)
+  assert.match(ticketProblem({ enabled: false, buttonEmoji: 'ticket please' }), /one emoji/)
+  assert.match(ticketProblem({ enabled: false, panelImage: 'http://x.test/a.png' }), /https/)
+})

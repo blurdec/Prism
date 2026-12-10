@@ -9,6 +9,7 @@ import { isRecord } from '@/lib/community/settings'
 import { createGoal, endGoal, listGoals, parseGoalInput } from '@/lib/community/goals-server'
 import { premiumLimits } from '@/lib/premium/server'
 import { parseSpectrumSettings, readSpectrumSettings, saveSpectrumSettings } from '@/lib/community/spectrum-server'
+import { spectrumProblem } from '@/lib/community/activity'
 import { discordFailureResponse } from '@/lib/dashboard/discord'
 
 // Dashboard → Spectrum & goals: the colour roles and the server goals. Both use the Light (levels) staff access.
@@ -16,7 +17,9 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 const reads = createSettingsRateLimiter(30, 60_000, 1024)
 const writes = createSettingsRateLimiter(10, 60_000, 1024)
-const invalid = 'Check the highlighted fields and their limits.'
+const invalid = 'Check the fields and their limits.'
+const problem = (value: unknown) => isRecord(value) && value.action === 'spectrum' ? spectrumProblem(value.settings)
+  : isRecord(value) && value.action === 'create-goal' ? 'Give the goal a name, a target from 1 to 1,000,000 and a channel. Shards go up to 100,000 and one-off goals last 1–30 days.' : invalid
 
 type Change = { action: 'spectrum'; settings: unknown } | { action: 'create-goal'; goal: unknown } | { action: 'end-goal'; id: string }
 function readChange(value: unknown): Change | null {
@@ -47,10 +50,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await authorize(request, true, writes, 4096, changes => readChange(changes) ? null : invalid, 'levels')
+  const auth = await authorize(request, true, writes, 4096, changes => readChange(changes) ? null : problem(changes), 'levels')
   if (auth instanceof Response) return auth
   const change = readChange(auth.changes)
-  if (!change) return fail(400, invalid)
+  if (!change) return fail(400, problem(auth.changes))
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     if (change.action === 'end-goal') return await endGoal(config, guildId, change.id) ? json({ saved: true }) : fail(404, 'That goal has already ended.')

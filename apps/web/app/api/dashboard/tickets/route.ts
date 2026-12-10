@@ -7,7 +7,7 @@ import { isSnowflake } from '@/types/discord'
 import * as db from '@/lib/community/database'
 import { desiredGuildCommands, syncGuildCommands } from '@/lib/community/commands'
 import { pageNumber, pickerChannels, pickerRoles } from '@/lib/community/request'
-import { defaultCommunity, isRecord, parseCommunityChange, type TicketSettings } from '@/lib/community/settings'
+import { defaultCommunity, isRecord, parseCommunityChange, ticketProblem, type TicketSettings } from '@/lib/community/settings'
 import { isTicketId, panelPayload, signTranscriptLink, ticketBotPermissions } from '@/lib/community/tickets'
 import { discordFailureResponse } from '@/lib/dashboard/discord'
 
@@ -57,10 +57,10 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const auth = await authorize(request, true, writes, 4096,
-    changes => parseCommunityChange(changes, 'tickets') ? null : 'Check the highlighted ticket settings and their limits.', 'tickets')
+    changes => parseCommunityChange(changes, 'tickets') ? null : ticketProblem(isRecord(changes) ? changes.settings : null), 'tickets')
   if (auth instanceof Response) return auth
   const change = parseCommunityChange(auth.changes, 'tickets')
-  if (!change || change.module !== 'tickets') return fail(400, 'Check the highlighted ticket settings and their limits.')
+  if (!change || change.module !== 'tickets') return fail(400, ticketProblem(isRecord(auth.changes) ? auth.changes.settings : null))
   const { config, bot, guildId, guildName, viewer } = auth
   try {
     const [context, channels] = await Promise.all([readGuildContext(bot, guildId, viewer.id), listVisibleGuildChannels(bot, guildId, viewer.id)])
