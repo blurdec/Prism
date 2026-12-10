@@ -98,7 +98,7 @@ export function StickyEditor({ guildId }: { guildId: string }) {
     </div>}
     {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
     {data && <>
-      {!data.relayConfigured && <p className="text-sm text-amber-200">The Member Worker relay is unconfigured. You can save rules now. Prism will refresh them once the worker is connected.</p>}
+      {!data.relayConfigured && <p className="text-sm text-amber-200">You can save rules now. Prism will repost sticky messages once it reconnects to Discord events.</p>}
       <p className="muted text-sm">Prism reposts the message after a member chats in the selected channel, up to once per cooldown. It removes its previous copy after posting a new one. Mentions never send pings.</p>
       {data.channels.length ? <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid min-w-0 gap-3">

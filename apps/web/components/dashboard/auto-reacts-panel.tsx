@@ -50,7 +50,7 @@ export function AutoReactsPanel({ guildId }: { guildId: string }) {
   </div>
   const available = data.channels.filter(channel => channel.canReact)
   return <div className="grid min-w-0 gap-5">
-    {!data.relayConfigured && <Notice tone="warn">Connect the Member Worker to apply reactions. Rules can be configured first.</Notice>}
+    {!data.relayConfigured && <Notice tone="warn">You can save rules now. Reactions start once Prism reconnects to Discord messages.</Notice>}
     {result && <Notice tone={result.tone}>{result.text}</Notice>}
     <p className="muted text-sm">Prism adds a chosen reaction to new member messages in the selected channel, up to once every five seconds. Saving a channel again replaces its rule.</p>
     {!available.length && <Notice>Prism needs View Channel, Read Message History and Add Reactions in a channel you can read.</Notice>}

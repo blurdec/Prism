@@ -1,22 +1,26 @@
 'use client'
 
+import { useLocale } from '@/components/i18n/locale-provider'
+import { localize } from '@/lib/i18n'
 import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 import { embedStarters, parsePresetChange, type EmbedPreset } from '@/lib/embeds/presets'
-import type { NotificationTemplate } from '@/lib/notifications/template'
+import type { EmbedTemplateSettings } from '@/lib/embeds/template'
 import { errorText, Notice, send, useDashboardData, type Result } from './form-kit'
 
 const endpoint = '/api/dashboard/embed-presets'
 type PresetList = { presets: EmbedPreset[] }
 
-export function EmbedPresets({ guildId, template, onApply }: {
-  guildId: string; template: NotificationTemplate; onApply: (template: NotificationTemplate) => void
+export function EmbedPresets({ guildId, settings, onApply }: {
+  guildId: string; settings: EmbedTemplateSettings; onApply: (settings: EmbedTemplateSettings) => void
 }) {
+  const locale = useLocale()
+  const t = (th: string, en: string) => localize(locale, th, en)
   const id = useId()
   const [reload, setReload] = useState(0)
   const [selected, setSelected] = useState('')
   const [name, setName] = useState('')
-  const [undo, setUndo] = useState<NotificationTemplate | null>(null)
+  const [undo, setUndo] = useState<EmbedTemplateSettings | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [result, setResult] = useState<Result>(null)
@@ -26,7 +30,7 @@ export function EmbedPresets({ guildId, template, onApply }: {
   const custom = data?.presets.find(item => item.id === selected)
 
   async function save() {
-    const change = parsePresetChange({ action: 'save', name, template })
+    const change = parsePresetChange({ action: 'save', name, ...settings })
     if (!change || busy) return
     setBusy(true)
     setResult(null)
@@ -57,35 +61,35 @@ export function EmbedPresets({ guildId, template, onApply }: {
   }
 
   return <details className="fui-editor-disclosure min-w-0 rounded-lg border border-white/10 px-3 pb-2">
-    <summary>Panel templates<ChevronDown size={16} aria-hidden /></summary>
+    <summary>{t('เริ่มจากเทมเพลต', 'Start from a template')}<ChevronDown size={16} aria-hidden /></summary>
     <div className="grid min-w-0 gap-3">
       <div className="grid gap-1 text-sm">
-        <label htmlFor={id + '-template'}>Template</label>
+        <label htmlFor={id + '-template'}>{t('เทมเพลต', 'Template')}</label>
         <select id={id + '-template'} className="field min-h-11 w-full" value={selected} onChange={event => {
           setSelected(event.target.value); setConfirm(false)
         }}>
-          <option value="">Choose a template</option>
-          <optgroup label="Starter templates">{embedStarters.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
-          {!!data?.presets.length && <optgroup label="Server templates">{data.presets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>}
+          <option value="">{t('เลือกเทมเพลต', 'Choose a template')}</option>
+          <optgroup label={t('เทมเพลตตัวอย่าง', 'Starter templates')}>{embedStarters.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
+          {!!data?.presets.length && <optgroup label={t('เทมเพลตของเซิร์ฟเวอร์', 'Server templates')}>{data.presets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>}
         </select>
       </div>
-      <p className="muted text-xs">Applying a template replaces the text and accent in this draft. The destination channel stays selected.</p>
+      <p className="muted text-xs">{t('เมื่อใช้เทมเพลต ข้อความและสีขอบในแบบร่างจะเปลี่ยนตามเทมเพลต', 'Applying a template replaces the text and accent in this draft. The destination channel stays selected.')}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="button min-h-11" disabled={!active || busy} onClick={() => {
-          if (active) { setUndo(template); onApply(active.template); setResult(null) }
-        }}>Apply template</button>
-        {undo && <button type="button" className="button min-h-11" onClick={() => { onApply(undo); setUndo(null) }}>Undo template</button>}
+          if (active) { setUndo(settings); onApply(active); setResult(null) }
+        }}>{t('ใช้เทมเพลต', 'Apply template')}</button>
+        {undo && <button type="button" className="button min-h-11" onClick={() => { onApply(undo); setUndo(null) }}>{t('ย้อนกลับ', 'Undo template')}</button>}
         {custom && <button type="button" className="button min-h-11" disabled={busy}
           onClick={() => confirm ? void remove() : setConfirm(true)}>{confirm ? 'Confirm removal' : 'Remove template'}</button>}
       </div>
       {error ? <div className="grid gap-2"><Notice tone="error">{error}</Notice>
-        <button type="button" className="button min-h-11 w-fit" onClick={() => setReload(value => value + 1)}>Reload templates</button>
-      </div> : !data ? <p className="muted text-sm" role="status">Loading server templates…</p> : <>
-        <label className="grid gap-1 text-sm">New template name
+        <button type="button" className="button min-h-11 w-fit" onClick={() => setReload(value => value + 1)}>{t('โหลดเทมเพลตอีกครั้ง', 'Reload templates')}</button>
+      </div> : !data ? <p className="muted text-sm" role="status">{t('กำลังโหลดเทมเพลตเซิร์ฟเวอร์…', 'Loading server templates…')}</p> : <>
+        <label className="grid gap-1 text-sm">{t('ชื่อเทมเพลตใหม่', 'New template name')}
           <input className="field min-h-11 w-full" value={name} onChange={event => setName(event.target.value)} maxLength={60} />
         </label>
-        <button type="button" className="button min-h-11 w-fit" disabled={busy || !parsePresetChange({ action: 'save', name, template })}
-          onClick={() => void save()}>Save draft as template</button>
+        <button type="button" className="button min-h-11 w-fit" disabled={busy || !parsePresetChange({ action: 'save', name, ...settings })}
+          onClick={() => void save()}>{t('บันทึกแบบร่างเป็นเทมเพลต', 'Save draft as template')}</button>
       </>}
       {result && <Notice tone={result.tone}>{result.text}</Notice>}
     </div>

@@ -1,12 +1,13 @@
 import { BellRing, Radio } from 'lucide-react'
 import type { NotificationTemplate } from '@/lib/notifications/template'
 
-export function EmbedPreview({ id, label, template, sender, image }: {
+export function EmbedPreview({ id, label, template, sender, image, empty }: {
   id: string
   label: string
   template: NotificationTemplate
   sender?: { name: string; avatar: string }
   image?: string
+  empty?: string
 }) {
   const picture = image && /^https:\/\/\S+$/i.test(image) ? image : ''
   const avatar = sender?.avatar && /^https:\/\/\S+$/i.test(sender.avatar) ? sender.avatar : ''
@@ -21,6 +22,7 @@ export function EmbedPreview({ id, label, template, sender, image }: {
           {sender?.name || 'Prism'}
           {sender && <span className="rounded bg-indigo-500/80 px-1 text-[10px] font-semibold uppercase leading-4">App</span>}
         </p>
+        {empty && !template.content && !template.title && !template.description && !picture && <p className="muted mt-2 text-sm">{empty}</p>}
         {template.content && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm text-zinc-100">{template.content}</p>}
         {(template.title || template.description || picture) && (
           <div className="mt-3 space-y-2 rounded-md border-l-4 bg-[#13131b] p-3" style={{ borderLeftColor: template.color }}>

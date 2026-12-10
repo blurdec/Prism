@@ -41,7 +41,7 @@ export function ShopStatusPanel({ guildId }: { guildId: string }) {
   }
 
   return <div className="grid min-w-0 gap-4">
-    {!data.relayConfigured && <Notice tone="warn">The Member Worker relay is unconfigured. Saved schedules will start once the worker is connected.</Notice>}
+    {!data.relayConfigured && <Notice tone="warn">You can save schedules now. Prism will update the shop status once it reconnects.</Notice>}
     {data.view?.issue && <Notice tone="warn">{data.view.issue}</Notice>}
     {data.view?.state && <p role="status" className="muted text-sm">Last verified name: {data.view.state}.</p>}
     {data.channels.length === 0 && <Notice tone="warn">Choose a server where you and Prism have View Channel and Manage Channels.</Notice>}

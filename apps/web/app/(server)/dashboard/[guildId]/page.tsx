@@ -280,17 +280,17 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
   const viewLink = (id: string) => `${serverPath}?view=${id}`
   const closedTickets = active.id === 'ticket-history' && tab === 'closed'
   const embedSection = selectedGuild && data.viewer && (
-    <GuildSection primary id="embeds" title={t('ประกาศ', 'Announcements')} description={t('เขียนประกาศ เช่น ของเข้าใหม่ ลดราคา หรือข่าวเซิร์ฟเวอร์ บันทึกเป็นแบบร่าง แล้วส่งไปห้องที่เลือก', 'Write an announcement such as a restock, a sale or server news, save it as a draft, and post it to a channel you choose.')}>
+    <GuildSection primary id="embeds" title={t('ประกาศ', 'Announcements')} description={t('ทำการ์ดแจ้งข่าว โปรโมชัน หรือสินค้าเข้าใหม่สำหรับห้อง Discord', 'Create a Discord card for news, a promotion, or a product restock.')}>
       {preview ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="muted max-w-md text-sm">{t('เข้าสู่ระบบด้วยบัญชี Discord ของคุณ แล้วเลือกเซิร์ฟเวอร์ที่คุณมีสิทธิ์จัดการเพื่อเขียนประกาศ', 'Sign in with your Discord account and choose a server you can manage to write announcements.')}</p>
           <a href={localizePath('/api/auth/discord', locale)} className="button button-primary"><LogIn size={16} aria-hidden="true" />{t('เข้าสู่ระบบด้วย Discord', 'Sign in with Discord')}</a>
         </div>
-      ) : <EmbedEditor key={selectedGuild.id} guildId={selectedGuild.id} />}
+      ) : <EmbedEditor key={selectedGuild.id} guildId={selectedGuild.id} guildName={selectedGuild.name} />}
     </GuildSection>
   )
   const notificationSection = selectedGuild && data.viewer && (
-    <GuildSection primary id="notifications" title={t('แจ้งเตือนไลฟ์หลายแพลตฟอร์ม', 'Live alerts')} description={t('เลือก Twitch, YouTube หรือ TikTok และปรับข้อความ Embed แยกกัน', 'Choose Twitch, YouTube, or TikTok and customize each Discord embed separately.')}>
+    <GuildSection primary id="notifications" title={t('แจ้งเตือนไลฟ์หลายแพลตฟอร์ม', 'Live alerts')} description={t('ติดตาม Twitch, YouTube, TikTok หรือฟีด RSS แล้วเขียนข้อความแจ้งเตือน', 'Track Twitch, YouTube, TikTok, or an RSS feed and write the notification for Discord.')}>
       <NotificationEditor key={selectedGuild.id} guildId={selectedGuild.id} preview={preview} />
     </GuildSection>
   )
@@ -403,7 +403,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         )}
         {(active.id === 'overview' || active.id === 'analytics') && (
           <div className="min-w-0 space-y-5">
-            <Suspense fallback={<p className={styles.placeholder} role="status">Checking Discord and the gateway…</p>}>
+            <Suspense fallback={<p className={styles.placeholder} role="status">Checking whether Prism is connected to Discord…</p>}>
               <LiveOverview guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} analytics={active.id === 'analytics'} />
             </Suspense>
             {active.id === 'overview' && <Suspense fallback={<p className={styles.placeholder} role="status">Checking what needs attention…</p>}>
@@ -486,10 +486,10 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </GuildSection>}
         {(active.id === 'server-logs' || active.id === 'join-roles' || active.id === 'immunity' || active.id === 'raid') && <GuildSection primary id={active.id} title={L(active.label)}
           description={{
-            'server-logs': 'Post message, member, role, and channel events to a channel you choose. Requires the Member Worker.',
-            'join-roles': 'Refract gives new members one or more roles when they join, immediately or after a delay. Requires the Member Worker.',
+            'server-logs': 'Post message, member, role, and channel events to a channel you choose.',
+            'join-roles': 'Refract gives new members one or more roles when they join, immediately or after a delay.',
             immunity: 'Choose roles that moderation actions, raid protection, and Prism AutoMod rules never act on.',
-            raid: 'Score each join for risk, act on high-risk joins, and pause invites in an emergency. Requires the Member Worker.',
+            raid: 'Score each join for risk, act on high-risk joins, and pause invites in an emergency.',
           }[active.id]}>
           {!preview && <SafetyEditor key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
@@ -566,7 +566,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           </GuildSection>
         )}
         {active.id === 'levels' && <GuildSection primary id="levels" title="Light · Levels"
-          description="Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles. Requires the Member Worker.">
+          description="Members earn Light (XP) for chatting and eligible voice activity, level up, and receive reward roles.">
           {!preview && <LevelsPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {(active.id === 'events' || active.id === 'polls' || active.id === 'giveaways') && <GuildSection primary id={active.id} title={L(active.label)}
@@ -579,7 +579,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </GuildSection>}
         {(active.id === 'custom-commands' || active.id === 'autoresponders') && <GuildSection primary id={active.id} title={L(active.label)}
           description={active.id === 'custom-commands' ? 'Add server slash commands that reply with your text and can give a role.'
-            : 'Reply to messages that match a trigger, or give a role. Requires the Member Worker and the Message Content intent.'}>
+            : 'Reply to messages that match a trigger, or give a role.'}>
           {!preview && <AutomationPanel key={selectedGuild.id + ':' + active.id} guildId={selectedGuild.id} view={active.id} />}
         </GuildSection>}
         {active.id === 'shards' && <GuildSection primary id="shards" title="Shards"
@@ -592,7 +592,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <ProfilesPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'chambers' && <GuildSection primary id="chambers" title="Chambers"
-          description="Joining the lobby voice channel creates a private voice Chamber for that member. Empty Chambers are removed. Requires the Member Worker.">
+          description={t('เมื่อสมาชิกเข้าห้องเสียงหลัก Prism จะสร้างห้องชั่วคราวให้ และลบเมื่อทุกคนออก', 'When a member joins the voice lobby, Prism creates a temporary room and removes it when everyone leaves.')}>
           {!preview && <ChambersPanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'partners' && <GuildSection primary id={active.id} title={L(active.label)}
@@ -613,7 +613,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         </GuildSection>}
         {(active.id === 'starboard' || active.id === 'scheduled' || active.id === 'auto-delete') && <GuildSection primary id={active.id} title={L(active.label)}
           description={{
-            starboard: 'Copy messages that reach enough reactions to a starboard channel. Requires the Member Worker.',
+            starboard: 'Copy messages that reach enough reactions to a starboard channel.',
             scheduled: 'Post a message later or on a repeat, and let members set reminders with /remind. Prism sends what is due every few minutes.',
             'auto-delete': 'Delete messages after a set time in chosen channels, and set slowmode. Auto delete runs every few minutes.',
           }[active.id]}>
@@ -625,7 +625,7 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
           {!preview && <div className="mt-8"><BackupPanel key={selectedGuild.id} guildId={selectedGuild.id} /></div>}
         </GuildSection>}
         {active.id === 'anti-nuke' && <GuildSection primary id="anti-nuke" title="Anti-nuke"
-          description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles. Requires the Member Worker.">
+          description="Watch the Discord audit log for many destructive changes by one account in a short time, alert your team, and optionally remove that account’s dangerous roles.">
           {!preview && <AntiNukePanel key={selectedGuild.id} guildId={selectedGuild.id} />}
         </GuildSection>}
         {active.id === 'bot-profile' && <GuildSection primary id={active.id} title={L(active.label)}

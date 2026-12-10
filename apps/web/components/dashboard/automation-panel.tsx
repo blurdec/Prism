@@ -60,7 +60,7 @@ export function AutomationPanel({ guildId, view }: { guildId: string; view: Auto
   const notes = [
     !data.databaseAvailable && 'The settings database is unavailable. Changes cannot be saved right now.',
     usesRoles && !(data.permissions.manageRoles.you && data.permissions.manageRoles.prism) && 'Your account and Prism both need Manage Roles to give roles.',
-    view === 'autoresponders' && !data.relayConfigured && 'The Member Worker relay is not configured, so Prism cannot see messages yet.',
+    view === 'autoresponders' && !data.relayConfigured && 'You can save auto-replies now. They’ll run once Prism reconnects to Discord messages.',
     view === 'autoresponders' && 'Autoresponders read message text, so they only reply once the Prism team has turned on message reading for the bot. If a trigger never fires, contact the Prism team.',
   ].filter(Boolean) as string[]
   const footer = <>

@@ -3,7 +3,17 @@ import { isSnowflake } from '../../types/discord'
 
 export { notificationTemplateLimits as embedTemplateLimits } from '../notifications/template'
 
-export type EmbedInput = { guildId: string; channelId: string; template: NotificationTemplate }
+export type EmbedTemplateSettings = { template: NotificationTemplate; variablesEnabled?: true }
+export type EmbedInput = { guildId: string; channelId: string } & EmbedTemplateSettings
+
+export function storeEmbedTemplate(settings: EmbedTemplateSettings) {
+  return { ...settings.template, ...(settings.variablesEnabled && { variablesEnabled: true as const }) }
+}
+
+export function readEmbedTemplate(stored: ReturnType<typeof storeEmbedTemplate>): EmbedTemplateSettings {
+  const { variablesEnabled, ...template } = stored
+  return { template, ...(variablesEnabled === true && { variablesEnabled }) }
+}
 /** Optional webhook look: the post shows this name and picture instead of Prism's. */
 export type EmbedSender = { name: string; avatar: string }
 export type EmbedSendInput = EmbedInput & { requestId: string; sender: EmbedSender | null; image: string }
@@ -21,11 +31,12 @@ export function parseEmbedSender(value: unknown): EmbedSender | null | undefined
 }
 
 export function parseEmbedInput(value: unknown): EmbedInput | null {
-  if (!isRecord(value) || Object.keys(value).length !== 3) return null
-  const { guildId, channelId } = value
-  const template = parseDiscordMessageTemplate(value.template)
+  if (!isRecord(value)) return null
+  const { guildId, channelId, template: rawTemplate, ...options } = value
+  if (Object.keys(options).length && (Object.keys(options).length !== 1 || options.variablesEnabled !== true)) return null
+  const template = parseDiscordMessageTemplate(rawTemplate)
   if (!isSnowflake(guildId) || !isSnowflake(channelId) || !template) return null
-  return { guildId, channelId, template }
+  return { guildId, channelId, template, ...(options.variablesEnabled === true && { variablesEnabled: true }) }
 }
 
 export function parseEmbedSendInput(value: unknown): EmbedSendInput | null {

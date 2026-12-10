@@ -29,7 +29,7 @@ export function InviteTrackingPanel({ guildId }: { guildId: string }) {
   }
 
   return <div className="grid min-w-0 gap-4">
-    {!data.workerConfigured && <Notice tone="warn">Connect Member Worker to record new member joins.</Notice>}
+    {!data.workerConfigured && <Notice tone="warn">Prism can show invite links, but it can’t record which links new members used until it receives joins from Discord.</Notice>}
     {saveError && <Notice tone="error">{saveError}</Notice>}
     <p className="muted text-sm">Prism compares Discord invite counters after a member joins. A match is inferred. Missing, expired, changed, or ambiguous counters result in an unknown inviter.</p>
     <div className="flex flex-wrap items-center gap-2">

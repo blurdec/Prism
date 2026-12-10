@@ -1,5 +1,9 @@
 'use client'
 
+import { MessageVariablePicker } from './message-variable-picker'
+import { chamberName } from '@/lib/community/chamber-name'
+import { useLocale } from '@/components/i18n/locale-provider'
+import { localize } from '@/lib/i18n'
 import { useState } from 'react'
 import { toolLimits, type ChamberSettings } from '@/lib/community/settings'
 import { LoadState, Notice, NumberField, SaveButton, SelectField, TextField, Toggle, channelLabel, dateFormat, useDashboardData, useModuleSave, type PickerChannel } from './form-kit'
@@ -13,6 +17,8 @@ type Loaded = {
 const endpoint = '/api/dashboard/chambers'
 
 export function ChambersPanel({ guildId }: { guildId: string }) {
+  const locale = useLocale()
+  const t = (th: string, en: string) => localize(locale, th, en)
   const [reload, setReload] = useState(0)
   const { data, setData, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, reload)
   const [draft, setDraft] = useState<ChamberSettings | null>(null)
@@ -23,7 +29,7 @@ export function ChambersPanel({ guildId }: { guildId: string }) {
   const voice = data.channels.filter(channel => channel.type === 2)
   const categories = data.channels.filter(channel => channel.type === 4)
   const notes = [
-    !data.relayConfigured && 'The Member Worker relay is not configured, so joining the lobby cannot create Chambers yet.',
+    !data.relayConfigured && 'Prism can’t create a voice room when someone joins right now. Ask Prism support to check the connection.',
     !data.permissions.manageChannels.you && 'Your account needs Manage Channels to set up Chambers.',
     !(data.permissions.manageChannels.prism && data.permissions.moveMembers) && 'Prism needs Manage Channels and Move Members.',
     !data.permissions.manageRoles && 'Without Manage Roles, members cannot lock their Chamber with /voice lock.',
@@ -38,8 +44,14 @@ export function ChambersPanel({ guildId }: { guildId: string }) {
         options={voice.map(channel => ({ id: channel.id, label: channelLabel(channel) }))} hint="Members join this channel to get their own Chamber." />
       <SelectField label="Category for Chambers" value={settings.categoryId} empty="Choose a category" onChange={categoryId => update({ categoryId })}
         options={categories.map(channel => ({ id: channel.id, label: channel.name }))} hint="New Chambers copy this category’s permissions." />
-      <TextField label="Chamber name" example="{name}’s room" value={settings.nameTemplate} max={toolLimits.chamberName} onChange={nameTemplate => update({ nameTemplate })}
-        hint="{name} becomes the member’s display name. Members can rename their Chamber once every 10 minutes." />
+      <TextField label={t('ชื่อห้องชั่วคราว', 'Temporary room name')} example={t('เช่น ห้องพักทีม', 'e.g. Team room')} value={settings.nameTemplate} max={toolLimits.chamberName} onChange={nameTemplate => update({ nameTemplate })} />
+      <MessageVariablePicker
+        fields={[{ key: 'nameTemplate', label: t('ชื่อห้องชั่วคราว', 'Temporary room name'), value: settings.nameTemplate, limit: toolLimits.chamberName }]}
+        variables={[{ token: 'name', label: t('ชื่อที่แสดงของสมาชิก', 'Member’s display name'), example: 'Nina' }]}
+        initialField="nameTemplate"
+        onInsert={(key, value) => update({ [key]: value })}
+      />
+      <p className="muted text-sm">{t('ตัวอย่างชื่อห้อง', 'Example room name')} · {chamberName(settings.nameTemplate, 'Nina')}</p>
       <NumberField label="Member limit" value={settings.userLimit} range={toolLimits.userLimit} suffix="members" hint="0 means no limit." onChange={userLimit => update({ userLimit })} />
       {saver.result && <Notice tone={saver.result.tone}>{saver.result.text}</Notice>}
       <SaveButton busy={saver.busy} disabled={!data.databaseAvailable || (settings.enabled && (!settings.lobbyChannelId || !settings.categoryId))} />

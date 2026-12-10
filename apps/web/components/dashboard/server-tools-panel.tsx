@@ -12,7 +12,7 @@ export function ServerToolsPanel({ guildId, view }: { guildId: string; view: Ser
   return <AutoDeletePanel guildId={guildId} />
 }
 
-const relayNote = 'The Member Worker relay is not configured, so this runs only after the worker is connected.'
+const relayNote = 'You can save settings now. Prism will start using them once it reconnects to Discord events.'
 
 // ---------- Starboard ----------
 

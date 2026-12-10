@@ -57,7 +57,7 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
   }
 
   return <div className="grid min-w-0 gap-4">
-    {!data.relayConfigured && <Notice tone="warn">Connect the Member Worker to receive honeypot alerts.</Notice>}
+    {!data.relayConfigured && <Notice tone="warn">Prism can’t see messages in the watched channel right now. Ask Prism support to check the connection before relying on alerts.</Notice>}
     {result && <Notice tone={result.tone}>{result.text}</Notice>}
     {data.settings.lastError && <Notice tone="warn">{data.settings.lastError}</Notice>}
     {data.settings.lastAlertAt && <p className="muted text-sm">

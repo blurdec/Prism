@@ -16,7 +16,7 @@ export async function MemberInsights({ guildId, compact = false }: { guildId: st
       mobileSummary={!compact ? undefined : !history ? <span className="muted">Can’t check</span> : !history.length ? <span className="muted">No events in 7 days</span>
         : <span>+{number.format(totals?.joined ?? 0)} joined · −{number.format(totals?.left ?? 0)} left</span>}>
       {!history ? <p className="muted text-sm">Member activity is unavailable. The dashboard could not query the event store.</p>
-        : !history.length ? <p className="muted text-sm">No member events have been observed. Connect the Member Worker and verify a join or departure in Discord.</p>
+        : !history.length ? <p className="muted text-sm">No joins or departures have been recorded yet. New activity appears here once Prism receives it from Discord.</p>
         : <>
           <dl className={styles.statGrid}>
             <div>

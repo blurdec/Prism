@@ -8,13 +8,13 @@ const copy = {
   th: {
     intro: 'สรุปกิจกรรม 7 วันล่าสุดเทียบกับ 7 วันก่อนหน้า Prism ส่งเฉพาะตัวเลขรวม ไม่ส่งชื่อ ไอดี หรือข้อความของสมาชิก',
     button: 'สร้างสรุป', busy: 'กำลังสรุป…', quiet: 'สรุปจากข้อมูลที่ Prism บันทึกไว้ (ไม่ได้ใช้ AI เพราะยังไม่มีกิจกรรม)',
-    ai: 'สร้างด้วย AI จากตัวเลขรวม ตรวจตัวเลขในหน้าต่าง ๆ ก่อนตัดสินใจ', unconfigured: 'ยังไม่ได้ตั้งค่า AI Gateway สำหรับเว็บนี้ (ต้องรันบน Vercel หรือมี AI_GATEWAY_API_KEY)',
+    ai: 'สร้างด้วย AI จากตัวเลขรวม ตรวจตัวเลขในหน้าต่าง ๆ ก่อนตัดสินใจ', unconfigured: 'สรุปด้วย AI ยังไม่พร้อมใช้ เปิดดูตัวเลขได้ในหน้าสถิติ',
     failed: 'สร้างสรุปไม่สำเร็จ ลองใหม่อีกครั้ง',
   },
   en: {
     intro: 'A summary of the last 7 days compared with the 7 days before. Prism sends only totals: no member names, IDs or messages.',
     button: 'Create summary', busy: 'Summarising…', quiet: 'Written from Prism’s records (no AI used because there was no activity).',
-    ai: 'Written by AI from the totals. Check the numbers on each page before acting on it.', unconfigured: 'AI Gateway is not set up for this site (it needs Vercel or AI_GATEWAY_API_KEY).',
+    ai: 'Written by AI from the totals. Check the numbers on each page before acting on it.', unconfigured: 'The AI summary is unavailable. You can still see the numbers on the Analytics page.',
     failed: 'Could not create the summary. Try again.',
   },
 } as const

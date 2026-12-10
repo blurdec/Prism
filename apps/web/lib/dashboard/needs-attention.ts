@@ -33,15 +33,15 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
 
   if (input.gateway !== 'online') items.push({
     id: 'gateway', status: input.gateway === 'offline' ? 'issue' : 'not-reported',
-    title: input.gateway === 'offline' ? 'Gateway shard is disconnected' : input.gateway === 'stale' ? 'Gateway report expired' : 'Gateway not reported',
-    detail: input.gateway === 'unknown' ? 'No shard report has reached the dashboard. Configure the Worker status token to report gateway health.'
-      : 'Check the Worker host and service status.',
+    title: input.gateway === 'offline' ? 'Prism disconnected from Discord' : 'Discord connection hasn’t been confirmed',
+    detail: input.gateway === 'unknown' ? 'Prism hasn’t received a connection report yet. Check the service status.'
+      : 'Check the service status for updates.',
     href: '/status', linkLabel: 'Open service status',
   })
 
   if (input.memberWorker === 'unconfigured') items.push({
-    id: 'member-relay', status: 'needs-setup', title: 'Member Worker not connected',
-    detail: 'Set the member relay token on Vercel and the Member Worker, and enable Server Members Intent, before Welcome, Goodbye, and member counts can run.',
+    id: 'member-relay', status: 'needs-setup', title: 'Prism isn’t receiving member events',
+    detail: 'Welcome messages, goodbye messages and member activity need events from Discord. Ask Prism support to check the connection.',
     href: view('welcome'), linkLabel: 'Open Welcome setup',
   })
 

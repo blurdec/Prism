@@ -1,5 +1,7 @@
 'use client'
 
+import { MessageVariablePicker } from './message-variable-picker'
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Checklist, EmptyState, Notice, NumberField, TextField, Toggle, useListFilter } from './form-kit'
 import { roleIssueText, type RoleIssue } from '@/lib/safety/roles'
@@ -160,7 +162,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
   const recent = data.recent ?? []
   const textChannels = data.channels.filter(channel => channel.type === 0 || channel.type === 5)
   const setupNotes = [
-    !data.relayConfigured && 'The Member Worker relay is not configured, so Discord events do not reach Prism yet. See the Member Worker setup guide.',
+    !data.relayConfigured && 'Prism isn’t receiving Discord events for this server. You can save your settings, and Prism support can check the connection.',
     !data.databaseAvailable && 'The settings database is unavailable. Changes cannot be saved right now.',
   ].filter(Boolean) as string[]
 
@@ -198,7 +200,7 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
         <p className="muted text-xs">Prism keeps only the event type, member ID, channel ID, and delivery status for the period above. Message text is posted to the log channel and never saved.</p>
         {footer}
         <h3 className="mt-2 text-base font-semibold">Recent log deliveries</h3>
-        <RecentList items={recent.filter(item => item.eventType.startsWith('serverlog.'))} empty="No log events have been delivered yet." action="Choose a log channel above and save. Events appear once the Member Worker relays them." />
+        <RecentList items={recent.filter(item => item.eventType.startsWith('serverlog.'))} empty="No log events have been delivered yet." action="Choose a log channel and save. New events will appear here as Prism posts them." />
       </form>
     })()}
 
@@ -215,9 +217,15 @@ export function SafetyEditor({ guildId, view }: { guildId: string; view: SafetyV
         <Toggle label="Also give roles to bots" checked={roles.includeBots} onChange={value => update('joinRoles', { includeBots: value })} />
         <Toggle label="Hold roles for joins flagged by raid protection" checked={roles.holdFlagged} onChange={value => update('joinRoles', { holdFlagged: value })}
           hint="Use this with a member role to keep high-risk accounts unverified until a moderator reviews them." />
-        <TextField label="Nickname on join (optional)" example="୨୧ ˚₊ {name}" value={roles.nickname} max={64} required={false}
-          hint="{name} is the member’s name. Prism needs Manage Nicknames and a role above the member. Nicknames are cut to 32 characters."
+        <TextField label="Nickname on join" example="୨୧ ˚₊ Nina" value={roles.nickname} max={64} required={false}
+          hint="Prism needs Manage Nicknames and a role above the member. Discord shows up to 32 characters."
           onChange={value => update('joinRoles', { nickname: value })} />
+        <MessageVariablePicker
+          fields={[{ key: 'nickname', label: 'Nickname on join', value: roles.nickname, limit: 64 }]}
+          variables={[{ token: 'name', label: 'Member name', example: 'Nina' }]}
+          initialField="nickname"
+          onInsert={(key, value) => update('joinRoles', { [key]: value })}
+        />
         <p className="muted text-xs">Prism checks its role position and permissions before every assignment. Delayed roles are held by the Member Worker and are lost if it restarts before the delay ends.</p>
         {footer}
         <h3 className="mt-2 text-base font-semibold">Recent problems</h3>

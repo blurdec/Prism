@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { randomUUID } from 'node:crypto'
 import { NextRequest } from 'next/server.js'
 import { GET, PUT } from '../app/api/embeds/route'
 import { GET as channels } from '../app/api/embeds/channels/route'
 import { POST } from '../app/api/embeds/send/route'
+import { forgetDiscordIdentity } from '../lib/dashboard/discord'
 import { discordOAuthConfig } from '../lib/dashboard/config'
 import { cookieName, seal } from '../lib/dashboard/session'
 import { listVisibleGuildChannels } from '../lib/notifications/discord'
@@ -132,4 +134,62 @@ test('the server directory shows voice channels and respects both Discord channe
     throw new Error('Unexpected mocked Discord path: ' + path)
   })
   assert.deepEqual(await listVisibleGuildChannels({ discordBotId: botId, discordBotToken: 'fixture' }, guildId, actorId), [{ ...voice, parentId: null }])
+})
+
+
+test('drafts opt into expansion, and retries restore sent deliveries after a server rename', { skip: !process.env.PRISM_TEST_DATABASE_URL }, async t => {
+  const databaseUrl = process.env.PRISM_TEST_DATABASE_URL
+  assert.ok(databaseUrl)
+  const previousUrl = process.env.SUPABASE_DATABASE_URL
+  process.env.SUPABASE_DATABASE_URL = databaseUrl
+  t.after(() => { if (previousUrl) process.env.SUPABASE_DATABASE_URL = previousUrl })
+  let name = 'A'
+  const sent: ReturnType<typeof embedMessagePayload>[] = []
+  const fixture: Record<string, unknown> = {
+    '/api/v10/users/@me': { id: actorId, username: 'fixture' },
+    [`/api/v10/guilds/${guildId}`]: { owner_id: actorId },
+    [`/api/v10/guilds/${guildId}/roles`]: [{ id: guildId, permissions: String((1n << 10n) | (1n << 11n) | (1n << 14n)) }],
+    [`/api/v10/guilds/${guildId}/members/${actorId}`]: { roles: [] },
+    [`/api/v10/guilds/${guildId}/members/${botId}`]: { roles: [] },
+    [`/api/v10/channels/${channelId}`]: { guild_id: guildId, name: 'public', type: 0, permission_overwrites: [] },
+  }
+  t.mock.method(globalThis, 'fetch', async (url: string | URL | Request, init?: RequestInit) => {
+    const path = new URL(String(url)).pathname
+    if (path === '/api/v10/users/@me/guilds') return Response.json([{ id: guildId, name, permissions: '32' }])
+    if (path === `/api/v10/channels/${channelId}/messages`) {
+      sent.push(JSON.parse(String(init?.body)))
+      return Response.json({ id: '1100000000000000090' })
+    }
+    if (Object.hasOwn(fixture, path)) return Response.json(fixture[path])
+    throw new Error('Unexpected mocked Discord path: ' + path)
+  })
+  const accessToken = 'fixture-embeds-variables-account'
+  const freshSession = seal(auth, 'session', {
+    accessToken,
+    expiresAt: Math.floor(Date.now() / 1000) + 3_600,
+  })
+  const headers = { Cookie: `${cookieName(auth, 'session')}=${freshSession}`, Origin: origin, 'Content-Type': 'application/json' }
+  const send = (delivery: object) => POST(new NextRequest(api + '/send', { method: 'POST', headers, body: JSON.stringify(delivery) }))
+  const draft = { ...input, template: { ...input.template, title: 'x'.repeat(240) + '{server.name}', description: '{channel.link}' } }
+  const enabled = { ...draft, variablesEnabled: true }
+  assert.equal((await PUT(new NextRequest(api, { method: 'PUT', headers, body: JSON.stringify(enabled) }))).status, 200)
+  const read = await GET(new NextRequest(`${api}?guildId=${guildId}`, { headers }))
+  assert.deepEqual(await read.json(), { embed: enabled })
+
+  const delivery = { ...enabled, requestId: randomUUID() }
+  assert.equal((await send(delivery)).status, 200)
+  assert.equal(sent[0]?.embeds?.[0]?.title, 'x'.repeat(240) + 'A')
+  assert.equal(sent[0]?.embeds?.[0]?.description, `https://discord.com/channels/${guildId}/${channelId}`)
+  name = 'A much longer server name'
+  forgetDiscordIdentity(accessToken)
+  assert.deepEqual(await (await send(delivery)).json(), { messageId: '1100000000000000090' })
+  const freshDelivery = { ...enabled, requestId: randomUUID() }
+  assert.deepEqual(await (await send(freshDelivery)).json(), { code: 'expanded_message_invalid' })
+  assert.equal(sent.length, 1)
+  name = 'A'
+  forgetDiscordIdentity(accessToken)
+  assert.equal((await send(freshDelivery)).status, 200)
+  assert.equal((await send({ ...draft, requestId: randomUUID() })).status, 200)
+  assert.equal(sent[2]?.embeds?.[0]?.title, draft.template.title)
+  assert.equal(sent[2]?.embeds?.[0]?.description, '{channel.link}')
 })

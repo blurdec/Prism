@@ -54,7 +54,7 @@ export function FormsPanel({ guildId }: { guildId: string }) {
   }
 
   return <div className="min-w-0 space-y-6">
-    {!data.databaseAvailable && <Notice tone="warn">Form responses are not stored yet. The server owner needs to apply migration 20261205000600 in Supabase; until then members cannot submit.</Notice>}
+    {!data.databaseAvailable && <Notice tone="warn">Members can’t submit responses while form storage is unavailable. Ask Prism support before sharing the form.</Notice>}
     <form onSubmit={event => { event.preventDefault(); void saver.save(settings) }} className="grid max-w-3xl gap-4">
       {settings.forms.length === 0 && <EmptyState title="No forms yet" reason="Forms collect applications, reports or requests from members through a Discord pop-up."
         action="Add a form, choose a review channel, save, then publish its panel." />}

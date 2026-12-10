@@ -3,6 +3,7 @@
 import { Plus, Save, Send, Trash2 } from 'lucide-react'
 import { liveUrl, notificationAccountLimit as freeAccountLimit, notificationPlatforms, parseExternalRule, platformNames, sourceId, type ExternalRule, type NotificationPlatform } from '@/lib/notifications/platforms'
 import { EmbedPreview } from './embed-preview'
+import { MessageVariablePicker } from './message-variable-picker'
 import { ChannelPicker, EmptyState, SampleBadge } from './form-kit'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
@@ -24,7 +25,7 @@ const errors = {
   twitch_user_not_found: { th: 'ไม่พบช่อง Twitch นี้', en: 'This Twitch channel was not found.' },
   rate_limited: { th: 'รอสักครู่แล้วลองบันทึกอีกครั้ง', en: 'Wait a moment before saving again.' },
   account_exists: { th: 'ติดตามบัญชีนี้อยู่แล้ว เลือกบัญชีจากรายการเพื่อแก้ไข', en: 'This account is already tracked. Select it from the list to edit it.' },
-  uploads_unavailable: { th: 'แจ้งเตือนคลิปใหม่ยังใช้ไม่ได้ เจ้าของเซิร์ฟเวอร์ต้อง apply migration 20261205000700 ก่อน ปิดตัวเลือกนี้แล้วบันทึกส่วนอื่นได้', en: 'Upload alerts are not available yet: migration 20261205000700 must be applied first. Turn the option off to save the rest.' },
+  uploads_unavailable: { th: 'แจ้งเตือนคลิปใหม่ยังไม่พร้อมใช้ ปิดตัวเลือกนี้เพื่อบันทึกการตั้งค่าอื่นได้', en: 'Upload alerts are unavailable. Turn them off to save the rest of your settings.' },
   account_limit: { th: 'ถึงจำนวนบัญชีสูงสุดของแพลตฟอร์มแล้ว', en: 'This platform has reached its account limit.' },
   upstream_failed: { th: 'บันทึกไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not save the alert. Try again.' },
   not_found: { th: 'บันทึกบัญชีนี้ก่อนส่งข้อความทดสอบ', en: 'Save this account before sending a test.' },
@@ -32,7 +33,6 @@ const errors = {
 } satisfies Record<string, Localized>
 
 type ErrorCode = keyof typeof errors
-type MessageField = Exclude<keyof NotificationTemplate, 'color'>
 type EditorState = 'loading' | 'ready' | 'saving' | 'saved' | 'removed' | 'load-error'
 
 type AlertChannel = { id: string; name: string; canEmbed: boolean }
@@ -102,7 +102,6 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   const [selected, setSelected] = useState('')
   const [channels, setChannels] = useState<AlertChannel[] | null>(null)
   const [deliveries, setDeliveries] = useState<Delivery[] | null>(null)
-  const [field, setField] = useState<MessageField>('description')
   const [state, setState] = useState<EditorState>('loading')
   const [problem, setProblem] = useState<ErrorCode | null>(null)
   const [testState, setTestState] = useState<'idle' | 'sending' | 'sent'>('idle')
@@ -174,7 +173,6 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     setSelected(source)
     setTestState('idle')
     setDraft(accounts.find(account => account.source === source) ?? defaultRule(guildId, locale, platform))
-    setField('description')
     setProblem(null)
     setState('ready')
   }
@@ -304,12 +302,13 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   const sampleSource = platform === 'twitch'
     ? (isTwitchLogin(draft.source.trim()) ? draft.source.trim().toLowerCase() : 'prism_live')
     : (sourceId(platform, draft.source) ?? (platform === 'youtube' ? 'UCxxxxxxxxxxxxxxxxxxxxxx' : platform === 'rss' ? 'https://example.com/feed.xml' : 'prism_live'))
-  const sample = renderNotificationTemplate(draft.template, {
+  const sampleValues = {
     streamer: platform === 'rss' ? 'Prism Blog' : draft.source.trim() || 'Prism', twitchLogin: platform === 'twitch' ? sampleSource : '',
     account: sampleSource, platform: platformNames[platform],
     url: platform === 'twitch' ? `https://www.twitch.tv/${sampleSource}` : liveUrl({ platform, source: sampleSource, streamId: 'examplelive', url: platform === 'rss' ? 'https://example.com/posts/new' : undefined }),
     title: platform === 'rss' ? t('อัปเดตใหม่ประจำสัปดาห์', 'This week’s update') : t('มาเปิดเพลงและคุยกัน', 'Music and community night'), game: platform === 'twitch' ? 'Just Chatting' : '',
-  })
+  }
+  const sample = renderNotificationTemplate(draft.template, sampleValues)
   const sourceLabel = platform === 'rss' ? t('ลิงก์ฟีด RSS หรือ Atom', 'RSS or Atom feed link') : platform === 'youtube' ? t('ID ช่อง YouTube', 'YouTube channel ID')
     : platform === 'tiktok' ? t('ชื่อผู้ใช้ TikTok', 'TikTok username') : t('ชื่อผู้ใช้ Twitch', 'Twitch username')
   const sourceExample = platform === 'rss' ? 'e.g. https://example.com/feed.xml' : platform === 'youtube' ? 'e.g. UCxxxxxxxxxxxxxxxxxxxxxx' : platform === 'tiktok' ? 'e.g. prism.live' : 'e.g. prism_live'
@@ -407,20 +406,15 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
             <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">
               {label}
               <textarea className="field w-full resize-y" id={`${id}-${key}`} rows={rows} maxLength={notificationTemplateLimits[key]}
-                onFocus={() => setField(key)} value={draft.template[key]} onChange={event => updateTemplate(key, event.target.value)} />
+                value={draft.template[key]} onChange={event => updateTemplate(key, event.target.value)} />
             </label>
           ))}
-          <div>
-            <p className="muted mb-2 text-xs">{t('กดเพื่อแทรกตัวแปรในช่องข้อความที่เลือกล่าสุด ระบบจะแทนค่าจริงตอนส่ง', 'Click to insert a variable into the last focused message field. Prism fills in the real value when it posts.')}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {visibleTokens.map(token => (
-                <button key={token} type="button" className="button min-h-9 gap-1.5 px-2 py-1 text-xs" title={tokenHelp[token]}
-                  onClick={() => updateTemplate(field, (draft.template[field] + `{${token}}`).slice(0, notificationTemplateLimits[field]))}>
-                  <span className="font-mono">{`{${token}}`}</span><span className="muted">{tokenHelp[token]}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <MessageVariablePicker
+            fields={fields.map(({ key, label }) => ({ key, label, value: draft.template[key], limit: notificationTemplateLimits[key] }))}
+            variables={visibleTokens.map(token => ({ token, label: tokenHelp[token], example: sampleValues[token] }))}
+            initialField="description"
+            onInsert={updateTemplate}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="flex items-center gap-2 text-sm font-medium" htmlFor={`${id}-color`}>
               <input id={`${id}-color`} type="color" className="h-9 w-10 bg-transparent" value={draft.template.color}

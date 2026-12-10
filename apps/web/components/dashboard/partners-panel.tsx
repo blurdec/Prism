@@ -1,5 +1,7 @@
 'use client'
 
+import { MessageVariablePicker } from './message-variable-picker'
+
 import { useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { toolLimits, type PartnerSettings } from '@/lib/community/settings'
@@ -24,7 +26,10 @@ export function PartnersPanel({ guildId }: { guildId: string }) {
   if (!data || error) return <LoadState error={error} retry={() => setReload(value => value + 1)} />
   const settings = draft ?? data.settings
   const update = (patch: Partial<PartnerSettings>) => { setDraft({ ...settings, ...patch }); setResult(null) }
-  const preview = partnerEmbed(settings, { partner: 'Sweet Bunny Shop', contactId: null, staffId: '0' }, { week: 3, total: 27 })
+  const sample = { partner: 'Sweet Bunny Shop', contactId: '1', staffId: '0' }
+  const counts = { week: 3, total: 27 }
+  const preview = partnerEmbed(settings, sample, counts)
+  const showSample = (text: string) => text.replaceAll('<@0>', '@Nina').replaceAll('<@1>', '@Alex')
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -42,9 +47,23 @@ export function PartnersPanel({ guildId }: { guildId: string }) {
         <SelectField label={t('ยศทีมงาน (ไม่บังคับ)', 'Staff role (optional)')} value={settings.staffRoleId} empty={t('เฉพาะผู้จัดการเซิร์ฟเวอร์', 'Server managers only')} onChange={staffRoleId => update({ staffRoleId })}
           options={data.roles.map(role => ({ id: role.id, label: role.name }))}
           hint={t('คนที่มียศนี้หรือมีสิทธิ์ Manage Server ใช้ /partner ได้ Discord ซ่อนคำสั่งจากคนอื่นไว้ก่อน เปิดให้ยศนี้ได้ที่ Server Settings → Integrations → Prism', 'Members with this role or Manage Server can use /partner. Discord hides it from others until you allow the role in Server Settings → Integrations → Prism.')} />
-        <TextField label={t('หัวข้อ (ไม่บังคับ)', 'Title (optional)')} example="🤝 ขอบคุณสำหรับพาร์ทเนอร์" value={settings.title} max={toolLimits.partnerTitle} required={false} onChange={title => update({ title })} />
-        <TextField label={t('ข้อความ', 'Message')} value={settings.message} max={toolLimits.partnerMessage} multiline rows={5} onChange={message => update({ message })}
-          hint={t('{partner} ชื่อเซิร์ฟพาร์ทเนอร์ · {staff} ทีมงานที่ทำ · {contact} ตัวแทนอีกฝั่ง · {week} ยอดสัปดาห์นี้ · {total} ยอดรวม', '{partner} partner server · {staff} staff member · {contact} their representative · {week} this week · {total} in total')} />
+        <TextField label={t('หัวข้อ', 'Title')} example="🤝 ขอบคุณสำหรับพาร์ทเนอร์" value={settings.title} max={toolLimits.partnerTitle} required={false} onChange={title => update({ title })} />
+        <TextField label={t('ข้อความ', 'Message')} value={settings.message} max={toolLimits.partnerMessage} multiline rows={5} onChange={message => update({ message })} />
+        <MessageVariablePicker
+          fields={[
+            { key: 'message', label: t('ข้อความ', 'Message'), value: settings.message, limit: toolLimits.partnerMessage },
+            { key: 'title', label: t('หัวข้อ', 'Title'), value: settings.title, limit: toolLimits.partnerTitle },
+          ]}
+          variables={[
+            { token: 'partner', label: t('ชื่อเซิร์ฟเวอร์พาร์ทเนอร์', 'Partner server name'), example: sample.partner },
+            { token: 'staff', label: t('ทีมงานที่ส่งประกาศ', 'Staff member'), example: '@Nina' },
+            { token: 'contact', label: t('ตัวแทนพาร์ทเนอร์', 'Partner representative'), example: '@Alex' },
+            { token: 'week', label: t('จำนวนพาร์ทเนอร์สัปดาห์นี้', 'Partnerships this week'), example: String(counts.week) },
+            { token: 'total', label: t('จำนวนพาร์ทเนอร์สะสม', 'Total partnerships'), example: String(counts.total) },
+          ]}
+          initialField="message"
+          onInsert={(key, value) => update({ [key]: value })}
+        />
         <ColorField label={t('สีแถบข้าง', 'Accent colour')} value={settings.color} onChange={color => update({ color })} />
         <TextField label={t('รูปแบนเนอร์ (ลิงก์ https ไม่บังคับ)', 'Banner image (https link, optional)')} example="https://example.com/partner.png" value={settings.image} max={500} required={false} onChange={image => update({ image })} />
         <SaveButton busy={busy} disabled={!data.databaseAvailable} label={t('บันทึก', 'Save')} />
@@ -55,8 +74,8 @@ export function PartnersPanel({ guildId }: { guildId: string }) {
       <section className="panel min-w-0 space-y-3">
         <h3 className="font-semibold">{t('ตัวอย่าง', 'Preview')}</h3>
         <div className="space-y-2 rounded-md border-l-4 bg-[#13131b] p-3" style={{ borderLeftColor: settings.color }}>
-          {preview.title && <p className="wrap-anywhere font-semibold">{preview.title}</p>}
-          <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-200">{preview.description.replaceAll('<@0>', '@ทีมงาน')}</p>
+          {preview.title && <p className="wrap-anywhere font-semibold">{showSample(preview.title)}</p>}
+          <p className="whitespace-pre-wrap wrap-anywhere text-sm text-zinc-200">{showSample(preview.description)}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- any https picture the admin typed */}
           {preview.image && <img src={preview.image.url} alt="" referrerPolicy="no-referrer" className="max-h-60 w-full rounded object-cover" />}
         </div>

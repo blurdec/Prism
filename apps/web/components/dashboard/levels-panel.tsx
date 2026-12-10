@@ -1,5 +1,8 @@
 'use client'
 
+import { useLocale } from '@/components/i18n/locale-provider'
+import { MessageVariablePicker } from './message-variable-picker'
+
 import { useState, type FormEvent } from 'react'
 import { communityLimits, type LevelCard, type LevelSettings } from '@/lib/community/settings'
 import { fillLevelText, spectrumBar, xpForLevel } from '@/lib/community/levels'
@@ -47,7 +50,7 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
 
   const rolesBlocked = settings.rewards.length > 0 && !(data.permissions.manageRoles.you && data.permissions.manageRoles.prism)
   const notes = [
-    !data.relayConfigured && 'The Member Worker relay is not configured, so chat and voice activity cannot earn Light yet. See the Member Worker setup guide.',
+    !data.relayConfigured && 'Chat and voice activity can’t earn Light while Prism is disconnected from Discord events. Ask Prism support to check the connection.',
     !data.databaseAvailable && 'The levels database is unavailable. Changes cannot be saved right now.',
     rolesBlocked && 'Your account and Prism both need Manage Roles to give reward roles.',
   ].filter(Boolean) as string[]
@@ -119,6 +122,8 @@ export function LevelsPanel({ guildId }: { guildId: string }) {
 
 /** The level-up message: a decorated card, a generated picture, or one line of text, with built-in themes and wording. */
 function LevelCardEditor({ card, onChange }: { card: LevelCard; onChange: (card: Partial<LevelCard>) => void }) {
+  const th = useLocale() === 'th'
+  const t = (thai: string, english: string) => th ? thai : english
   const sample = { userId: '0', name: 'Nina', level: 5, xp: xpForLevel(5) + Math.round((xpForLevel(6) - xpForLevel(5)) * 0.6), server: 'Prism Lounge', avatar: null, rewardRoleIds: [] }
   const show = (text: string) => fillLevelText(text, sample).replaceAll('<@0>', '@Nina')
   const theme = levelTheme(card.theme)
@@ -151,9 +156,23 @@ function LevelCardEditor({ card, onChange }: { card: LevelCard; onChange: (card:
       </div>
     </div>
 
-    {card.style !== 'text' && <TextField label="Title (optional)" example="✨ เลเวลอัป!" value={card.title} max={communityLimits.levelTitle} required={false} onChange={title => onChange({ title })} />}
-    <TextField label="Message" value={card.message} max={communityLimits.levelMessage} multiline rows={3} onChange={message => onChange({ message })}
-      hint="{member} mention · {name} name · {level} new level · {xp} total XP · {server} server name" />
+    {card.style !== 'text' && <TextField label={t('หัวข้อ', 'Title')} example="✨ เลเวลอัป!" value={card.title} max={communityLimits.levelTitle} required={false} onChange={title => onChange({ title })} />}
+    <TextField label={t('ข้อความ', 'Message')} value={card.message} max={communityLimits.levelMessage} multiline rows={3} onChange={message => onChange({ message })} />
+    <MessageVariablePicker
+      fields={[
+        { key: 'message', label: t('ข้อความ', 'Message'), value: card.message, limit: communityLimits.levelMessage },
+        ...(card.style !== 'text' ? [{ key: 'title' as const, label: t('หัวข้อ', 'Title'), value: card.title, limit: communityLimits.levelTitle }] : []),
+      ]}
+      variables={[
+        { token: 'member', label: t('แท็กสมาชิก', 'Member mention'), example: '@Nina' },
+        { token: 'name', label: t('ชื่อสมาชิก', 'Member name'), example: sample.name },
+        { token: 'level', label: t('เลเวลใหม่', 'New level'), example: String(sample.level) },
+        { token: 'xp', label: t('XP สะสม', 'Total XP'), example: String(sample.xp) },
+        { token: 'server', label: t('ชื่อเซิร์ฟเวอร์', 'Server name'), example: sample.server },
+      ]}
+      initialField="message"
+      onInsert={(key, value) => onChange({ [key]: value })}
+    />
     {card.style !== 'text' && <ColorField label="Accent colour" value={card.color} onChange={color => onChange({ color })} />}
     {card.style === 'card' && <>
       <TextField label="Banner image URL (optional)" example="https://example.com/level-up.gif" value={card.image} max={500} required={false} onChange={image => onChange({ image })} />

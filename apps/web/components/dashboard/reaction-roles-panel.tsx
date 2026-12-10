@@ -49,7 +49,7 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
   const occupied = new Set(data.rules.map(rule => rule.roleId))
   const roles = data.roles.map(role => ({ id: role.id, label: role.name, disabled: occupied.has(role.id) }))
   return <div className="grid min-w-0 gap-5">
-    {!data.relayConfigured && <Notice tone="warn">Connect the Member Worker to grant roles after members react. Rules can be configured first.</Notice>}
+    {!data.relayConfigured && <Notice tone="warn">You can save rules now. Prism can grant roles once it starts receiving reactions from Discord.</Notice>}
     {result && <Notice tone={result.tone}>{result.text}</Notice>}
     <p className="muted text-sm">Prism places one reaction on an existing Discord message. A member who adds that reaction gets the assigned role. Removing their reaction removes the role Prism granted.</p>
     {!roles.length && <Notice>No eligible roles. Give Prism Manage Roles and move its role above a role that does not grant moderation permissions.</Notice>}

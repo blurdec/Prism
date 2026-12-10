@@ -24,7 +24,7 @@ export function AntiNukePanel({ guildId }: { guildId: string }) {
   const update = (value: Partial<AntiNukeSettings>) => { saver.setResult(null); setDraft({ ...settings, ...value }) }
   const notes = [
     !data.canEdit && 'Only the server owner or an Administrator can change Anti-nuke.',
-    !data.relayConfigured && 'The Member Worker relay is not configured, so Prism cannot see audit log entries yet.',
+    !data.relayConfigured && 'Prism isn’t receiving changes to the Discord audit log. Ask Prism support to check the connection before relying on Anti-nuke.',
     !data.permissions.viewAuditLog && 'Prism needs View Audit Log.',
     settings.mode === 'strip' && !data.permissions.manageRoles && 'Prism needs Manage Roles to remove roles.',
   ].filter(Boolean) as string[]

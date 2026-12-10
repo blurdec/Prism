@@ -10,6 +10,8 @@ import { EmbedJsonPanel } from './embed-json-panel'
 import { EmbedPresets } from './embed-presets'
 import { EmbedPreview } from './embed-preview'
 import { ColorField } from './form-kit'
+import { MessageVariablePicker } from './message-variable-picker'
+import { embedTemplateValues, hasEmbedVariables, renderEmbedTemplate, unknownEmbedVariables } from '@/lib/embeds/variables'
 import { retryGet } from '@/lib/dashboard/retry-get'
 
 type Channel = { id: string; name: string }
@@ -22,6 +24,7 @@ const errors = {
   unauthorized: { th: 'กรุณาเข้าสู่ระบบด้วย Discord อีกครั้ง', en: 'Sign in with Discord again.' },
   forbidden: { th: 'บัญชีนี้ไม่มีสิทธิ์จัดการเซิร์ฟเวอร์นี้', en: 'This account cannot manage this server.' },
   invalid_request: { th: 'กรุณาเลือกห้องและใส่ข้อความสำหรับ Embed', en: 'Choose a channel and enter a message for the embed.' },
+  expanded_message_invalid: { th: 'ข้อความยาวเกินกำหนดหลังแทนค่า ใช้พรีวิวแล้วลดความยาวก่อนส่ง', en: 'The message is too long after filling in variables. Check the preview and shorten the message before sending.' },
   invalid_channel: { th: 'เลือกห้องในเซิร์ฟเวอร์นี้ที่คุณและ Prism ส่ง Embed ได้', en: 'Choose a channel in this server where you and Prism can send embeds.' },
   rate_limited: { th: 'ส่งคำขอบ่อยเกินไป โปรดรอสักครู่แล้วลองอีกครั้ง', en: 'Wait a moment before trying again.' },
   request_conflict: { th: 'คำขอไม่ตรงกับข้อความที่เคยส่ง ลองแก้ข้อความก่อนส่งใหม่', en: 'The request differs from the previous attempt. Edit the message before sending again.' },
@@ -33,7 +36,7 @@ const errors = {
   upstream_failed: { th: 'เชื่อมต่อบริการไม่สำเร็จ โปรดลองอีกครั้ง', en: 'Could not reach the service. Try again.' },
 } satisfies Record<string, Localized>
 
-export function EmbedEditor({ guildId }: { guildId: string }) {
+export function EmbedEditor({ guildId, guildName }: { guildId: string; guildName: string }) {
   const locale = useLocale()
   const t = (th: string, en: string) => localize(locale, th, en)
   const id = useId()
@@ -44,6 +47,7 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
   const [channels, setChannels] = useState<Channel[] | null>(null)
   const [retry, setRetry] = useState(0)
   const lastSend = useRef<{ payload: string; id: string } | null>(null)
+
   const [customSender, setCustomSender] = useState(false)
   const [sender, setSender] = useState({ name: '', avatar: '' })
   const [image, setImage] = useState('')
@@ -88,7 +92,8 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
 
   async function submit(action: 'save' | 'send') {
     if (state !== 'ready') return
-    const input = parseEmbedInput(draft)
+    const { variablesEnabled, ...messageDraft } = draft
+    const input = parseEmbedInput(variablesEnabled ? draft : messageDraft)
     setMessage(null)
     if (!input) {
       setNotice({ code: 'invalid_request', error: true })
@@ -143,88 +148,122 @@ export function EmbedEditor({ guildId }: { guildId: string }) {
     void submit('save')
   }
 
-  function applyTemplate(template: NotificationTemplate) {
-    setDraft(current => ({ ...current, template }))
+  function applyTemplate(template: NotificationTemplate, enableVariables = !!draft.variablesEnabled) {
+    setDraft(current => ({ ...current, template, variablesEnabled: enableVariables ? true : undefined }))
     setNotice(null)
     setMessage(null)
   }
 
   const fields = [
-    { key: 'content', label: t('ข้อความเหนือการ์ด', 'Message above the embed'), rows: 2 },
-    { key: 'title', label: t('หัวข้อ Embed', 'Embed title'), rows: 1 },
-    { key: 'description', label: t('รายละเอียด Embed', 'Embed description'), rows: 4 },
+    { key: 'content', label: t('ข้อความเหนือการ์ด', 'Message above the embed'), rows: 2, placeholder: t('เช่น อ่านประกาศจากทีมงานด้านล่าง', 'e.g. Here’s an update from the team') },
+    { key: 'title', label: t('หัวข้อ Embed', 'Embed title'), rows: 1, placeholder: t('เช่น กิจกรรมประจำสัปดาห์', 'e.g. This week’s event') },
+    { key: 'description', label: t('รายละเอียด Embed', 'Embed description'), rows: 4, placeholder: t('เช่น เจอกันวันศุกร์ เวลา 19.00 น.', 'e.g. Join us Friday at 7 PM') },
   ] as const
+
+  const variables = embedTemplateValues(guildName, guildId, draft.channelId)
+  const preview = draft.variablesEnabled ? renderEmbedTemplate(draft.template, variables) : draft.template
+  const unknown = unknownEmbedVariables(draft.template, variables)
 
   const error = notice?.error
     ? (Object.hasOwn(errors, notice.code) ? errors[notice.code as keyof typeof errors] : errors.upstream_failed)[locale]
     : null
 
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <form className="panel min-w-0 space-y-4" onSubmit={save}>
-        <fieldset className="min-w-0 space-y-4 disabled:opacity-60" disabled={state !== 'ready'}>
-          <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-channel`}>
-            {t('ห้องที่จะส่งข้อความ', 'Destination channel')}
-            {channels ? (
-              <select className="field w-full" id={`${id}-channel`} value={draft.channelId} required
-                onChange={event => setDraft({ ...draft, channelId: event.target.value })}>
-                <option value="">{channels.length > 0 ? t('เลือกห้อง Discord', 'Select a Discord channel') : t('ไม่มีห้องที่ส่ง Embed ได้', 'No channels can receive embeds')}</option>
-                {draft.channelId && !channels.some(channel => channel.id === draft.channelId) && (
-                  <option value={draft.channelId} disabled>{t('ห้องเดิมไม่พร้อมใช้งาน', 'The saved channel is unavailable')}</option>
-                )}
-                {channels.map(channel => <option value={channel.id} key={channel.id}>#{channel.name}</option>)}
-              </select>
-            ) : (
-              <input className="field w-full" id={`${id}-channel`} inputMode="numeric" maxLength={20} pattern="[0-9]{17,20}" required
-                placeholder={t('วาง ID ห้อง Discord', 'Paste a Discord channel ID')}
-                value={draft.channelId} onChange={event => setDraft({ ...draft, channelId: event.target.value })} />
-            )}
+    <form className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" onSubmit={save}>
+      <fieldset className="panel min-w-0 space-y-4 disabled:opacity-60" disabled={state !== 'ready'} aria-labelledby={`${id}-write`}>
+        <h3 id={`${id}-write`} className="font-semibold">{t('เขียนข้อความ', 'Write your message')}</h3>
+        <EmbedPresets guildId={guildId} settings={{ template: draft.template, variablesEnabled: draft.variablesEnabled }}
+          onApply={({ template, variablesEnabled }) => applyTemplate(template, !!variablesEnabled)} />
+        {fields.map(({ key, label, rows, placeholder }) => (
+          <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">
+            {label}
+            <textarea className="field w-full resize-y" id={`${id}-${key}`} rows={rows} placeholder={placeholder} maxLength={notificationTemplateLimits[key]}
+              value={draft.template[key]} onChange={event => applyTemplate({ ...draft.template, [key]: event.target.value })} />
           </label>
-          <EmbedPresets guildId={guildId} template={draft.template} onApply={applyTemplate} />
-          <EmbedJsonPanel locale={locale} template={draft.template} onApply={applyTemplate} />
-          {fields.map(({ key, label, rows }) => (
-            <label key={key} htmlFor={`${id}-${key}`} className="grid min-w-0 gap-1 text-sm font-medium">
-              {label}
-              <textarea className="field w-full resize-y" id={`${id}-${key}`} rows={rows} maxLength={notificationTemplateLimits[key]}
-                value={draft.template[key]} onChange={event => setDraft({ ...draft, template: { ...draft.template, [key]: event.target.value } })} />
-            </label>
-          ))}
-          <ColorField label={t('สีแถบข้าง', 'Embed accent')} value={draft.template.color}
-            onChange={color => setDraft({ ...draft, template: { ...draft.template, color } })} />
-          <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-image`}>
-            {t('รูปใหญ่ในกล่อง เช่น รูปสินค้า (ลิงก์ https ไม่บังคับ)', 'Large picture, such as a product photo (https link, optional)')}
-            <input className="field w-full" id={`${id}-image`} type="url" maxLength={500} placeholder="https://example.com/product.png" value={image} onChange={event => setImage(event.target.value)} />
+        ))}
+        <MessageVariablePicker
+          fields={fields.map(({ key, label }) => ({ key, label, value: draft.template[key], limit: notificationTemplateLimits[key] }))}
+          variables={[
+            { token: 'server.name', label: t('ชื่อเซิร์ฟเวอร์', 'Server name'), example: variables['server.name'] },
+            { token: 'channel.link', label: t('ลิงก์ห้องที่เลือก', 'Link to the destination channel'), example: variables['channel.link'] ?? t('จะแสดงลิงก์หลังเลือกห้อง', 'Choose a channel to see its link') },
+          ]}
+          initialField="description"
+          onInsert={(key, value) => applyTemplate({ ...draft.template, [key]: value }, true)}
+        />
+        {hasEmbedVariables(draft.template) && <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!!draft.variablesEnabled} onChange={event => {
+            const variablesEnabled = event.target.checked ? true : undefined
+            setDraft(current => ({ ...current, variablesEnabled }))
+            setNotice(null)
+            setMessage(null)
+          }} />
+          {t('แทนตัวแปรด้วยค่าจริงเมื่อส่ง', 'Fill in variables when sending')}
+        </label>}
+        {unknown.length > 0 && <p className="muted text-xs wrap-anywhere">
+          {t('ข้อความเหล่านี้จะแสดงตามที่พิมพ์', 'These will appear as written')} <code>{unknown.join(', ')}</code>
+        </p>}
+        <ColorField label={t('สีแถบข้าง', 'Embed accent')} value={draft.template.color}
+          onChange={color => applyTemplate({ ...draft.template, color })} />
+        <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-image`}>
+          {t('รูปในประกาศ (ลิงก์ https ไม่บังคับ)', 'Announcement image (HTTPS link, optional)')}
+          <input className="field w-full" id={`${id}-image`} type="url" maxLength={500} placeholder="https://example.com/product.png" value={image} onChange={event => setImage(event.target.value)} />
+        </label>
+        <fieldset className="grid gap-3 rounded-xl border border-white/10 p-3">
+          <label className="flex items-start gap-2 text-sm font-medium">
+            <input type="checkbox" className="mt-1" checked={customSender} onChange={event => setCustomSender(event.target.checked)} />
+            <span>{t('ใช้ชื่อและรูปผู้โพสต์ของคุณ', 'Use a custom sender name and picture')}
+              <span className="muted block text-xs font-normal">{t('ข้อความจะขึ้นชื่อร้านหรือชื่อที่ตั้งแทน Prism ต้องให้สิทธิ์ Manage Webhooks กับ Prism ในห้องนั้น', 'The post shows your shop name instead of Prism. Prism needs Manage Webhooks in that channel.')}</span></span>
           </label>
-          <fieldset className="grid gap-3 rounded-xl border border-white/10 p-3">
-            <label className="flex items-start gap-2 text-sm font-medium">
-              <input type="checkbox" className="mt-1" checked={customSender} onChange={event => setCustomSender(event.target.checked)} />
-              <span>{t('โพสต์ด้วยชื่อและรูปที่ตั้งเอง (แบบเว็บฮุค)', 'Post with a custom name and picture (webhook)')}
-                <span className="muted block text-xs font-normal">{t('ข้อความจะขึ้นชื่อร้านหรือชื่อที่ตั้งแทน Prism ต้องให้สิทธิ์ Manage Webhooks กับ Prism ในห้องนั้น', 'The post shows your shop name instead of Prism. Prism needs Manage Webhooks in that channel.')}</span></span>
+          {customSender && <>
+            <label className="grid gap-1 text-sm">{t('ชื่อผู้โพสต์', 'Poster name')}
+              <input className="field w-full" maxLength={80} required placeholder={t('เช่น ร้านของฉัน', 'e.g. My Shop')} value={sender.name} onChange={event => setSender({ ...sender, name: event.target.value })} />
             </label>
-            {customSender && <>
-              <label className="grid gap-1 text-sm">{t('ชื่อผู้โพสต์', 'Poster name')}
-                <input className="field w-full" maxLength={80} required placeholder={t('เช่น ร้านของฉัน', 'e.g. My Shop')} value={sender.name} onChange={event => setSender({ ...sender, name: event.target.value })} />
-              </label>
-              <label className="grid gap-1 text-sm">{t('รูปผู้โพสต์ (ลิงก์ https ไม่บังคับ)', 'Poster picture (https link, optional)')}
-                <input className="field w-full" type="url" maxLength={500} placeholder="https://example.com/logo.png" value={sender.avatar} onChange={event => setSender({ ...sender, avatar: event.target.value })} />
-              </label>
-            </>}
-          </fieldset>
-          <div className="flex flex-wrap gap-2">
-            <button className="button" type="submit"><Save size={16} aria-hidden="true" />{t('บันทึกแบบร่าง', 'Save draft')}</button>
-            <button className="button button-primary" type="button" onClick={() => { void submit('send') }}><Send size={16} aria-hidden="true" />{t('ส่งเข้า Discord', 'Send to Discord')}</button>
-          </div>
+            <label className="grid gap-1 text-sm">{t('รูปผู้โพสต์ (ลิงก์ https ไม่บังคับ)', 'Poster picture (https link, optional)')}
+              <input className="field w-full" type="url" maxLength={500} placeholder="https://example.com/logo.png" value={sender.avatar} onChange={event => setSender({ ...sender, avatar: event.target.value })} />
+            </label>
+          </>}
         </fieldset>
-        {state === 'loading' && <p role="status" className="muted text-sm">{t('กำลังโหลดแบบร่าง', 'Loading draft')}</p>}
-        {state === 'saving' && <p role="status" className="muted text-sm">{t('กำลังบันทึก', 'Saving')}</p>}
-        {state === 'sending' && <p role="status" className="muted text-sm">{t('กำลังส่งเข้า Discord', 'Sending to Discord')}</p>}
-        {error && <p role="alert" className="text-sm text-rose-200">{error}</p>}
-        {state === 'load-error' && <button className="button" type="button" onClick={() => { setNotice(null); setState('loading'); setRetry(value => value + 1) }}>{t('ลองโหลดอีกครั้ง', 'Try loading again')}</button>}
-        {notice && !notice.error && <p role="status" className="text-sm text-cyan-100">{notice.code === 'sent' ? t('ส่งข้อความแล้ว', 'Message sent.') : t('บันทึกแบบร่างในเซิร์ฟเวอร์แล้ว', 'Draft saved to your server.')}</p>}
-        {message && <a className="text-sm font-semibold text-cyan-100 underline" href={`https://discord.com/channels/${guildId}/${message.channelId}/${message.id}`} target="_blank" rel="noopener noreferrer">{t('เปิดข้อความใน Discord', 'View message in Discord')}</a>}
-      </form>
-      <EmbedPreview id={`${id}-preview`} label={t('ตัวอย่างข้อความใน Discord', 'Discord message preview')} template={draft.template}
-        sender={customSender && sender.name.trim() ? { name: sender.name.trim(), avatar: sender.avatar.trim() } : undefined} image={image.trim()} />
-    </div>
+        <EmbedJsonPanel locale={locale} template={preview} onApply={template => applyTemplate(template, false)} />
+      </fieldset>
+      <div className="min-w-0 space-y-4">
+        <EmbedPreview id={`${id}-preview`} label={t('ตัวอย่างข้อความใน Discord', 'Discord message preview')} template={preview}
+          sender={customSender && sender.name.trim() ? { name: sender.name.trim(), avatar: sender.avatar.trim() } : undefined} image={image.trim()}
+          empty={t('พิมพ์ข้อความเพื่อดูว่าจะแสดงใน Discord อย่างไร', 'Start writing to see how your message will look in Discord.')} />
+        <section className="panel min-w-0 space-y-3" aria-labelledby={`${id}-delivery`}>
+          <h3 id={`${id}-delivery`} className="font-semibold">{t('เลือกห้อง แล้วบันทึกหรือส่ง', 'Choose a channel, then save or send')}</h3>
+          <fieldset className="min-w-0 space-y-3 disabled:opacity-60" disabled={state !== 'ready'}>
+            <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor={`${id}-channel`}>
+              {t('ห้องที่จะส่งข้อความ', 'Destination channel')}
+              {channels ? (
+                <select className="field w-full" id={`${id}-channel`} value={draft.channelId} required
+                  onChange={event => setDraft({ ...draft, channelId: event.target.value })}>
+                  <option value="">{channels.length > 0 ? t('เลือกห้อง Discord', 'Select a Discord channel') : t('ไม่มีห้องที่ส่ง Embed ได้', 'No channels can receive embeds')}</option>
+                  {draft.channelId && !channels.some(channel => channel.id === draft.channelId) && (
+                    <option value={draft.channelId} disabled>{t('ห้องเดิมไม่พร้อมใช้งาน', 'The saved channel is unavailable')}</option>
+                  )}
+                  {channels.map(channel => <option value={channel.id} key={channel.id}>#{channel.name}</option>)}
+                </select>
+              ) : (
+                <input className="field w-full" id={`${id}-channel`} inputMode="numeric" maxLength={20} pattern="[0-9]{17,20}" required
+                  placeholder={t('วาง ID ห้อง Discord', 'Paste a Discord channel ID')}
+                  value={draft.channelId} onChange={event => setDraft({ ...draft, channelId: event.target.value })} />
+              )}
+            </label>
+            <p className="muted text-sm">{t('บันทึกข้อความและสีไว้แก้ทีหลัง หรือส่งประกาศพร้อมรูปและชื่อผู้โพสต์ที่ตั้งไว้', 'Save the text and color as a draft, or send the announcement with its image and sender settings.')}</p>
+            <div className="flex flex-wrap gap-2">
+              <button className="button" type="submit"><Save size={16} aria-hidden="true" />{t('บันทึกแบบร่าง', 'Save draft')}</button>
+              <button className="button button-primary" type="button" onClick={() => { void submit('send') }}><Send size={16} aria-hidden="true" />{t('ส่งเข้า Discord', 'Send to Discord')}</button>
+            </div>
+          </fieldset>
+          {state === 'loading' && <p role="status" className="muted text-sm">{t('กำลังโหลดแบบร่าง', 'Loading draft')}</p>}
+          {state === 'saving' && <p role="status" className="muted text-sm">{t('กำลังบันทึก', 'Saving')}</p>}
+          {state === 'sending' && <p role="status" className="muted text-sm">{t('กำลังส่งเข้า Discord', 'Sending to Discord')}</p>}
+          {error && <p role="alert" className="text-sm text-rose-200">{error}</p>}
+          {state === 'load-error' && <button className="button" type="button" onClick={() => { setNotice(null); setState('loading'); setRetry(value => value + 1) }}>{t('ลองโหลดอีกครั้ง', 'Try loading again')}</button>}
+          {notice && !notice.error && <p role="status" className="text-sm text-cyan-100">{notice.code === 'sent' ? t('ส่งข้อความแล้ว', 'Message sent.') : t('บันทึกแบบร่างในเซิร์ฟเวอร์แล้ว', 'Draft saved to your server.')}</p>}
+          {message && <a className="text-sm font-semibold text-cyan-100 underline" href={`https://discord.com/channels/${guildId}/${message.channelId}/${message.id}`} target="_blank" rel="noopener noreferrer">{t('เปิดข้อความใน Discord', 'View message in Discord')}</a>}
+        </section>
+      </div>
+    </form>
   )
 }

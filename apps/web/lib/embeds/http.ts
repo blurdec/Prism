@@ -7,7 +7,8 @@ import { cookieName, readSession } from '../dashboard/session'
 import { createSettingsRateLimiter } from '../dashboard/settings-request'
 import { canUseNotificationChannel, discordFetch, listEmbedChannels, type DiscordBotConfig } from '../notifications/discord'
 import { NotificationBodyError, notificationRequestBytes, parseJsonBytes } from '../notifications/request-body'
-import { isRecord } from '../notifications/template'
+import { isRecord, parseDiscordMessageTemplate } from '../notifications/template'
+import { embedTemplateValues, renderEmbedTemplate } from './variables'
 import { isSnowflake } from '../../types/discord'
 import { claimEmbedDelivery, finishEmbedDelivery, readEmbed, saveEmbed, type DeliveryResult } from './database'
 import { embedMessagePayload, parseEmbedInput, parseEmbedSendInput, webhookMessagePayload, type EmbedSendInput } from './template'
@@ -27,6 +28,7 @@ const errors = {
   invalid_content_type: 415,
   request_too_large: 413,
   invalid_channel: 400,
+  expanded_message_invalid: 422,
   rate_limited: 429,
   request_conflict: 409,
   sending: 409,
@@ -134,7 +136,8 @@ export async function handleEmbedRequest(request: NextRequest, operation: Operat
 
   try {
     const { viewer, guilds } = await readDiscordIdentity(session.accessToken)
-    if (!guilds.some(guild => guild.id === guildId)) return fail('forbidden')
+    const guild = guilds.find(item => item.id === guildId)
+    if (!guild) return fail('forbidden')
     if (operation === 'channels') return bot ? ok({ channels: await listEmbedChannels(bot, guildId, viewer.id) }) : fail('unavailable')
     if (!db) return fail('unavailable')
     if (operation === 'read') return ok({ embed: await readEmbed(db.databaseUrl, guildId) })
@@ -144,8 +147,12 @@ export async function handleEmbedRequest(request: NextRequest, operation: Operat
     if (operation === 'save') return ok({ embed: await saveEmbed(db.databaseUrl, input) })
     if (!delivery) return fail('invalid_request')
 
-    const payloadHash = createHash('sha256').update(JSON.stringify([delivery.channelId, delivery.template, delivery.sender, delivery.image])).digest('hex')
-    const claim = await claimEmbedDelivery(db.databaseUrl, delivery, viewer.id, payloadHash)
+    const template = delivery.variablesEnabled
+      ? parseDiscordMessageTemplate(renderEmbedTemplate(delivery.template, embedTemplateValues(guild.name, guildId, delivery.channelId)))
+      : delivery.template
+    const payload = [delivery.channelId, delivery.template, delivery.sender, delivery.image, ...(delivery.variablesEnabled ? [true] : [])]
+    const payloadHash = createHash('sha256').update(JSON.stringify(payload)).digest('hex')
+    const claim = await claimEmbedDelivery(db.databaseUrl, delivery, viewer.id, payloadHash, template !== null)
     if (claim.state === 'sent') return ok({ messageId: claim.messageId })
     if (claim.state === 'conflict') return fail('request_conflict')
     if (claim.state === 'sending') return fail('sending')
@@ -153,7 +160,9 @@ export async function handleEmbedRequest(request: NextRequest, operation: Operat
     if (claim.state === 'uncertain') return fail('send_uncertain')
     if (claim.state === 'rate_limited') return fail('rate_limited', claim.retryAfter)
 
-    const attempt = await sendEmbed(bot, delivery, viewer.id)
+    if (claim.state === 'invalid' || !template) return fail('expanded_message_invalid')
+
+    const attempt = await sendEmbed(bot, { ...delivery, template }, viewer.id)
     // Nothing was posted: record it as failed so the same request can be retried after fixing the permission.
     const sent: DeliveryResult = attempt === 'webhook_permission' ? { state: 'failed' } : attempt
     try {

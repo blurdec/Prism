@@ -18,7 +18,7 @@ function formatCount(value: number | null) {
 
 function trendNote(trend: MemberTrend) {
   switch (trend.state) {
-    case 'needs-setup': return 'Joins/leaves: Needs setup (Member Worker relay)'
+    case 'needs-setup': return 'Joins and leaves aren’t being tracked yet'
     case 'cant-check': return 'Joins/leaves: Can’t check'
     case 'no-events': return 'Joins/leaves: no events recorded in 7 days'
     case 'ready': return `Last 7 days: +${formatCount(trend.joined)} joined · −${formatCount(trend.left)} left`
@@ -44,10 +44,10 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
 
   return (
     <GuildSection id="live-overview" title={analytics ? 'Discord snapshot' : 'Server status'} compact={!analytics}
-      description="Current server data from Discord and the Prism gateway report.">
+      description="See whether Prism is connected and how many people are using this server.">
       {!analytics && <dl className={styles.statGrid}>
         {[
-          { label: 'Bot gateway', value: `${gatewayLabels[live.gateway.state]}${live.gateway.latencyMs !== null ? ` · ${live.gateway.latencyMs} ms` : ''}`,
+          { label: 'Discord connection', value: `${gatewayLabels[live.gateway.state]}${live.gateway.latencyMs !== null ? ` · ${live.gateway.latencyMs} ms` : ''}`,
             tone: live.gateway.state === 'online' ? 'ok' : live.gateway.state === 'offline' ? 'bad' : 'idle' },
           { label: 'Discord API', value: connections[live.connection], tone: live.connection === 'connected' ? 'ok' : live.connection === 'unavailable' ? 'bad' : 'idle' },
           ...(worker ? [{ label: 'Member Worker', value: workerLabels[worker], tone: worker === 'online' ? 'ok' : worker === 'disconnected' ? 'bad' : 'idle' }] : []),
@@ -66,7 +66,7 @@ export async function LiveOverview({ guildId, viewerId, serverPath, analytics = 
       </dl>
       {!analytics && (live.gateway.state === 'offline' || live.gateway.state === 'stale') && (
         <p className={styles.callout}>
-          <span>{live.gateway.state === 'offline' ? 'The server’s gateway shard reported a disconnect.' : 'The last gateway report has expired.'}</span>
+          <span>{live.gateway.state === 'offline' ? 'Prism lost its connection to Discord.' : 'Prism hasn’t received a recent connection report.'}</span>
           <Link href="/status" className={styles.rowLink}>Open service status <ArrowRight size={14} aria-hidden /></Link>
         </p>
       )}

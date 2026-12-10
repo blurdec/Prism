@@ -52,14 +52,14 @@ export function MusicControlsPanel({ guildId, settingsHref }: { guildId: string;
   const off = !data.enabled
   return <div className="grid min-w-0 gap-6">
     {off && <Notice tone="warn">Music is off. Turn it on in <Link href={settingsHref} className="underline">Music settings</Link> to use the queue controls.</Notice>}
-    {!data.databaseAvailable && <Notice tone="warn">Queue controls and playlists need migration 20261205000800 applied in Supabase.</Notice>}
+    {!data.databaseAvailable && <Notice tone="warn">Queue controls and playlists are unavailable right now. You can still play music in Discord with /play.</Notice>}
     <section className="grid min-w-0 max-w-3xl gap-3" aria-labelledby="music-queue">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="music-queue" className="text-base font-semibold">Live queue</h3>
         <button type="button" className="button min-h-11" disabled={off || !!busy} onClick={() => void run('queue', { action: 'queue' })}>
           {busy === 'queue' ? 'Checking…' : 'Refresh queue'}</button>
       </div>
-      <p className="muted text-sm">Controls go to the Music Worker, which plays in Discord. You need Manage Server. Starting playback joins the voice channel you are in.</p>
+      <p className="muted text-sm">Join a Discord voice channel, then add a song. Prism joins your room when playback starts. You need Manage Server to control the queue here.</p>
       {snapshot ? <div className="grid gap-2 rounded-lg border border-white/10 p-3 text-sm" role="status">
         <p><span className="muted">Now playing:</span> {snapshot.current ? <strong className="break-words">{snapshot.current.title}</strong> : 'Nothing'}
           {snapshot.paused && <span className="muted"> (paused)</span>}{snapshot.volume !== null && <span className="muted"> · volume {snapshot.volume}%</span>}</p>
@@ -68,7 +68,7 @@ export function MusicControlsPanel({ guildId, settingsHref }: { guildId: string;
           <button type="button" className="button min-h-11" disabled={!!busy} onClick={() => void run('remove', { action: 'remove', position: index + 1 })}>Remove</button>
         </li>)}</ol> : <p className="muted">No songs waiting.</p>}
         {snapshot.waitingCount > snapshot.waiting.length && <p className="muted text-xs">And {snapshot.waitingCount - snapshot.waiting.length} more.</p>}
-      </div> : <EmptyState title="Queue not loaded" reason="Prism asks the Music Worker for the queue when you press Refresh queue." />}
+      </div> : <EmptyState title="Queue not loaded" reason="Refresh the queue to see what’s playing in Discord." />}
       <div className="flex flex-wrap gap-2">
         {controls.map(([action, label]) => <button key={action} type="button" className="button min-h-11" disabled={off || !!busy}
           onClick={() => void run(action, { action })}>{busy === action ? 'Working…' : label}</button>)}

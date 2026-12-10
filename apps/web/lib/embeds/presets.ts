@@ -1,7 +1,8 @@
-import { isRecord, parseDiscordMessageTemplate, type NotificationTemplate } from '@/lib/notifications/template'
+import { isRecord, parseDiscordMessageTemplate } from '@/lib/notifications/template'
+import type { EmbedTemplateSettings } from './template'
 
-export type EmbedPreset = { id: string; name: string; template: NotificationTemplate }
-export type PresetChange = { action: 'save'; name: string; template: NotificationTemplate } | { action: 'delete'; id: string }
+export type EmbedPreset = { id: string; name: string } & EmbedTemplateSettings
+export type PresetChange = ({ action: 'save'; name: string } & EmbedTemplateSettings) | { action: 'delete'; id: string }
 export const maxEmbedPresets = 20
 
 export const embedStarters: EmbedPreset[] = [
@@ -18,6 +19,7 @@ export function parsePresetChange(value: unknown): PresetChange | null {
   if (value.action !== 'save' || typeof value.name !== 'string') return null
   const name = value.name.trim()
   if (!name || name.length > 60 || /[\u0000-\u001f\u007f]/.test(name)) return null
+  if (value.variablesEnabled !== undefined && value.variablesEnabled !== true) return null
   const template = parseDiscordMessageTemplate(value.template)
-  return template ? { action: 'save', name, template } : null
+  return template ? { action: 'save', name, template, ...(value.variablesEnabled === true && { variablesEnabled: true }) } : null
 }

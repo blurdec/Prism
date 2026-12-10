@@ -1,5 +1,7 @@
 'use client'
 
+import { MessageVariablePicker } from './message-variable-picker'
+
 import { useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/locale-provider'
 import { toolLimits, type BirthdaySettings, type TimedRoleSettings } from '@/lib/community/settings'
@@ -36,7 +38,7 @@ export function BirthdaysPanel({ guildId }: { guildId: string }) {
   const roleName = (id: string) => data.roles.find(role => role.id === id)?.name ?? id
   const updateBirthdays = (patch: Partial<BirthdaySettings>) => { setBirthdayDraft({ ...birthdays, ...patch }); birthdaySave.setResult(null) }
   const preview = birthdayMessage(birthdays, ['0'], birthdays.roleId)
-  const previewText = (preview.embeds[0]?.description ?? '').replaceAll('<@0>', '@สมาชิก').replace(/<@&(\d+)>/g, (_, id: string) => '@' + roleName(id))
+  const previewText = (preview.embeds[0]?.description ?? '').replaceAll('<@0>', t('@สมาชิก', '@Member')).replace(/<@&(\d+)>/g, (_, id: string) => '@' + roleName(id))
 
   async function act(changes: unknown, done: string, after?: () => void) {
     if (acting) return
@@ -75,8 +77,16 @@ export function BirthdaysPanel({ guildId }: { guildId: string }) {
           <SelectField label={t('ยศวันเกิด (ไม่บังคับ)', 'Birthday role (optional)')} value={birthdays.roleId} empty={t('ไม่ให้ยศ', 'No role')}
             options={roleOptions(data.roles, true)} onChange={roleId => updateBirthdays({ roleId })}
             hint={t('ให้ตอนอวยพรและเอาออกเองหลัง 24 ชั่วโมง Prism ต้องมีสิทธิ์ Manage Roles และยศสูงกว่ายศนี้', 'Given with the greeting and removed after 24 hours. Prism needs Manage Roles and a higher role.')} />
-          <TextField label={t('ข้อความอวยพร', 'Greeting')} value={birthdays.message} max={toolLimits.birthdayMessage} multiline rows={3} onChange={message => updateBirthdays({ message })}
-            hint={t('{members} แท็กคนที่เกิดวันนี้ · {count} จำนวนคน', '{members} mentions everyone born today · {count} how many')} />
+          <TextField label={t('ข้อความอวยพร', 'Greeting')} value={birthdays.message} max={toolLimits.birthdayMessage} multiline rows={3} onChange={message => updateBirthdays({ message })} />
+          <MessageVariablePicker
+            fields={[{ key: 'message', label: t('ข้อความอวยพร', 'Greeting'), value: birthdays.message, limit: toolLimits.birthdayMessage }]}
+            variables={[
+              { token: 'members', label: t('แท็กเจ้าของวันเกิด', 'Birthday mentions'), example: t('@สมาชิก', '@Member') },
+              { token: 'count', label: t('จำนวนเจ้าของวันเกิด', 'Birthday count'), example: '1' },
+            ]}
+            initialField="message"
+            onInsert={(key, value) => updateBirthdays({ [key]: value })}
+          />
           <ColorField label={t('สีแถบข้าง', 'Accent colour')} value={birthdays.color} onChange={color => updateBirthdays({ color })} />
           <SaveButton busy={birthdaySave.busy} disabled={!data.databaseAvailable} label={t('บันทึก', 'Save')} />
         </fieldset>

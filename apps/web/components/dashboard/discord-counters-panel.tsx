@@ -21,7 +21,7 @@ export function DiscordCountersPanel({ guildId }: { guildId: string }) {
   if (!data || error) return <LoadState error={error} retry={refresh} />
 
   return <div className="grid min-w-0 gap-4">
-    {!data.relayConfigured && <Notice tone="warn">The Member Worker relay is unconfigured. Saved counters start updating when the worker connects.</Notice>}
+    {!data.relayConfigured && <Notice tone="warn">You can save counters now. They’ll start updating once Prism reconnects to Discord events.</Notice>}
     <p className="muted text-sm">Prism checks each counter about every 10 minutes and renames its channel only when the name changes. Member counts come from Discord’s estimate. Channel totals exclude categories and threads. Role totals exclude @everyone.</p>
     <div className="grid min-w-0 gap-4">
       {counterMetrics.map(metric => <CounterForm key={metric} guildId={guildId} data={data} metric={metric} refresh={refresh} />)}

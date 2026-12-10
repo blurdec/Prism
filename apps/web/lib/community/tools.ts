@@ -167,11 +167,7 @@ export const plainText = (value: string, max: number) =>
 
 // ---------- Chambers ----------
 
-export function chamberName(template: string, memberName: string) {
-  const cleaned = memberName.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/gu, ' ').trim()
-  const name = template.replace('{name}', [...cleaned].slice(0, 24).join('') || 'Member').trim()
-  return [...name].slice(0, 100).join('') || 'Chamber'
-}
+export { chamberName } from './chamber-name'
 
 export const chamberBotPermissions = p.VIEW_CHANNEL | p.MANAGE_CHANNELS | p.MOVE_MEMBERS | p.CONNECT
 
