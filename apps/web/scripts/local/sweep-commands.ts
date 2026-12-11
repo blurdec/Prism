@@ -1,6 +1,6 @@
 // Sends every slash command and subcommand Prism registers (every module on) to a local app, signed like Discord,
 // and prints each answer. Local only: needs fake-discord, a local database and `next start` (see README.md).
-// Run: node --conditions=react-server --import tsx scripts/local/sweep-commands.ts <private-key.pem> <log>
+// Run: node --conditions=react-server --import tsx scripts/local/sweep-commands.ts <private-key.pem> <log> [label regex]
 import { createPrivateKey, sign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import postgres from 'postgres'
@@ -8,7 +8,7 @@ import { desiredGuildCommands } from '../../lib/community/commands'
 import { readCommunity } from '../../lib/community/settings'
 import { globalCommands } from '../../lib/discord/global-commands'
 
-const [keyFile, logFile] = process.argv.slice(2)
+const [keyFile, logFile, only] = process.argv.slice(2)
 const app = 'http://localhost:3000'
 if (!keyFile || !logFile || !/^postgres:\/\/[^@]+@127\.0\.0\.1:/.test(process.env.SUPABASE_DATABASE_URL ?? '')) throw new Error('Local only: key, log and a 127.0.0.1 database.')
 const key = createPrivateKey(readFileSync(keyFile, 'utf8'))
@@ -44,9 +44,9 @@ for (const command of [...globalCommands, ...desiredGuildCommands(settings)] as 
   }
 }
 const seen = new Set<string>()
-const unique = cases.filter(c => !seen.has(c.label) && seen.add(c.label))
+const unique = cases.filter(c => !seen.has(c.label) && seen.add(c.label) && (!only || new RegExp(only).test(c.label)))
 
-const member = { user: { id: ids.owner, username: 'owner', avatar: null }, roles: ['1500000000000000108'], permissions: '8', joined_at: '2025-01-01T00:00:00Z' }
+const member = { user: { id: ids.owner, username: 'owner', avatar: null }, roles: ['1500000000000000108'], permissions: String((1n << 50n) - 1n), joined_at: '2025-01-01T00:00:00Z' }
 const resolved = { users: { [ids.alice]: { id: ids.alice, username: 'alice', avatar: null } }, members: { [ids.alice]: { roles: [], joined_at: '2025-02-01T00:00:00Z' } },
   channels: { [ids.general]: { id: ids.general, type: 0, name: 'general' } }, roles: { [ids.role]: { id: ids.role, name: 'VIP' } } }
 const edits = () => readFileSync(logFile, 'utf8').trim().split('\n').flatMap(line => { try { return [JSON.parse(line)] } catch { return [] } })
@@ -56,7 +56,7 @@ const results: { label: string; verdict: string; text: string }[] = []
 for (const c of unique) {
   const token = `sweep-${n++}-${Date.now()}`
   const payload = { id: String(1600000000000000000n + BigInt(n)), application_id: ids.app, type: 2, token, version: 1, locale: 'th', guild_locale: 'th',
-    guild_id: ids.guild, channel_id: ids.general, channel: { id: ids.general, type: 0 }, member, app_permissions: '8',
+    guild_id: ids.guild, channel_id: ids.general, channel: { id: ids.general, type: 0 }, member, app_permissions: String((1n << 50n) - 1n),
     data: { id: '1', type: 1, name: c.name, options: c.options, resolved } }
   const body = JSON.stringify(payload)
   const ts = String(Math.floor(Date.now() / 1000))

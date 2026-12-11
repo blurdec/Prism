@@ -118,7 +118,7 @@ export async function provisionMusicRooms(
 }
 
 export async function handleMusicSetup(rt: Runtime, ctx: InteractionContext, bot: { discordBotId: string; discordBotToken: string }) {
-  if (ctx.member.bot || !has(ctx.member.permissions, p.MANAGE_CHANNELS)) return 'You need Manage Channels to run /setup.'
+  if (ctx.member.bot || !(has(ctx.member.permissions, p.MANAGE_CHANNELS) || has(ctx.member.permissions, p.ADMINISTRATOR))) return 'You need Manage Channels to run /setup.'
   // Empty PRISM_MUSIC_GUILD_IDS: every server, as on the worker. Set: only those servers.
   const limited = process.env.PRISM_MUSIC_GUILD_IDS?.split(',').map(id => id.trim()).filter(Boolean) ?? []
   if (limited.length && !limited.includes(ctx.guildId)) return 'Prism Music isn’t enabled for this server.'
