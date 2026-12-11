@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**11 ธันวาคม 2026 · คำสั่งพื้นฐาน 6 คำสั่ง, คำสั่งอัปเดตเอง, ลิงก์ Spotify เล่นได้โดยไม่ต้องใช้คีย์**
+
+- ตรวจ Production: ฐานข้อมูลกลับมาปกติหลังเปลี่ยนเป็น transaction mode, worker ส่งสถานะ `lavalink: ready` และ YouTube search `ok` แต่ลิงก์ Spotify 3 ครั้งได้ "No playable track found" (Lavalink ไม่ได้เปิด Spotify) ส่วน `/setup` และ `/tts` ไม่ขึ้น เพราะคำสั่งของเซิร์ฟเวอร์ลงทะเบียนเฉพาะตอนกดบันทึกในแดชบอร์ด และเซิร์ฟเวอร์ที่ตั้งค่าไว้เปิดแค่โมดูลเพลง
+- คำสั่งพื้นฐานใช้ได้ทุกเซิร์ฟเวอร์โดยไม่ต้องตั้งค่า: `/avatar` `/userinfo` `/serverinfo` `/poll` (โพลของ Discord) `/roll` `/choose` (`lib/discord/utility-commands.ts`, global commands, หน้า `/commands` หมวด "ทั่วไป", `/help`)
+- คำสั่งอัปเดตเอง: หลังมีคนใช้ slash command ในเซิร์ฟเวอร์ บอทจะเช็คแล้วเพิ่มคำสั่ง global และคำสั่งของโมดูลที่เปิดอยู่ที่ยังขาด (ไม่เกินทุก 10 นาทีต่อเซิร์ฟเวอร์ ไม่ลบคำสั่ง) `/help` ก็ซิงก์คำสั่งครบทุกโมดูลแล้ว ไม่ใช่เฉพาะ workflow
+- worker: ถ้า Lavalink เปิดลิงก์ Spotify หรือ Apple Music ไม่ได้ จะอ่านชื่อเพลงและศิลปินจากหน้าเว็บสาธารณะของลิงก์นั้น แล้วค้นใน YouTube ต่อด้วย SoundCloud (`pageSearchText()` ใน `src/lavalink.ts`)
+- ตรวจแล้ว: web `tsc` ผ่าน, `npm test` 305/305, `test:integration` 137/137 · worker `npm test` 64/64 · ยังไม่ได้ทดสอบจริงใน Discord · worker ต้อง rebuild บนเครื่องเจ้าของ
+- งานค้างของเจ้าของ: rebuild worker, เปิดโมดูลอื่นในแดชบอร์ดเพื่อให้คำสั่งขึ้น (เลเวล Shards โปรไฟล์ เตือนความจำ ห้องเสียงชั่วคราว ฯลฯ), ห้องเสียงชั่วคราวต้องเปิด Chambers และเลือกห้อง "Click here to create" เป็นห้องต้นทาง
+
 **11 ธันวาคม 2026 · build ล้มเพราะ pool เต็ม + ย่อลิงก์เพลงอัตโนมัติ**
 
 - deploy `7e36746` ล้มตอน migration ด้วย `EMAXCONNSESSION` เหมือนกัน (Production ยังเป็นเวอร์ชันเดิม) จึงให้ `scripts/migrate.ts` ใช้ `runtimeDatabaseUrl()` ด้วย lock เดียวที่ใช้คือ `pg_advisory_xact_lock` ซึ่งจบพร้อม transaction จึงใช้ transaction mode ได้

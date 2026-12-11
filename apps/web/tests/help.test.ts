@@ -115,3 +115,21 @@ test('/help without the bot configured still answers with the text list', async 
   assert.equal(json.type, 4)
   assert.match(json.data.content, /\/play/)
 })
+
+test('everyday commands answer straight away, and any server command keeps the command list current', async () => {
+  const scheduled: (() => Promise<void>)[] = []
+  const kept: string[] = []
+  const options = {
+    publicKeyHex, applicationId: '123', now: () => timestamp * 1000,
+    schedule: (job: () => Promise<void>) => { scheduled.push(job) }, edit: async () => {},
+    keepCommands: async (guildId: string) => { kept.push(guildId) },
+  }
+  const member = { user: { id: '200000000000000001', username: 'ari', avatar: null }, roles: [] }
+  const reply = await handleInteraction(request({ id: '102', application_id: '123', token: 'token_b', guild_id: '1100000000000000001', locale: 'en-US', member,
+    type: 2, data: { type: 1, name: 'roll', options: [{ name: 'sides', value: 6 }] } }), options)
+  const body = await reply.json() as { type: number; data: { content: string } }
+  assert.equal(body.type, 4)
+  assert.match(body.data.content, /^🎲 Rolled 1d6: \*\*[1-6]\*\*$/)
+  await scheduled.shift()!()
+  assert.deepEqual(kept, ['1100000000000000001'])
+})

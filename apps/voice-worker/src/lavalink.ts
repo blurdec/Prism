@@ -130,7 +130,67 @@ function pickTrack(result: { loadType?: unknown; data?: unknown } | undefined): 
   return undefined
 }
 
-export async function resolveTrack(node: Node, query: string, catalogTrack: CatalogTrack | undefined): Promise<PlaybackTrack | null> {
+const decodeEntities = (text: string) => text.replace(/&(#x?[0-9a-f]+|amp|quot|apos|lt|gt|#39);/gi, (_, code: string) => {
+  const named: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', '#39': "'" }
+  if (named[code.toLowerCase()]) return named[code.toLowerCase()]!
+  const n = code.toLowerCase().startsWith('#x') ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
+  return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ''
+})
+
+/**
+ * Search words for a Spotify or Apple Music page, read from its public preview tags (no API key).
+ * Spotify: og:title is the song, og:description "Artist · Album · Song · 2024". Apple Music: og:title "Song by Artist on Apple Music".
+ */
+export function pageSearchText(html: string, host: string) {
+  const meta = (property: string) => {
+    const match = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${property}["'][^>]*content=["']([^"']*)["']`, 'i'))
+      ?? html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${property}["']`, 'i'))
+    return match ? decodeEntities(match[1]!).replace(/[\p{C}]/gu, ' ').replace(/\s+/g, ' ').trim() : ''
+  }
+  const title = meta('og:title')
+  if (!title) return null
+  let words = title
+  if (host === 'open.spotify.com') {
+    // <title>: "Song - song and lyrics by Artist | Spotify" or "Album - Album by Artist | Spotify".
+    const page = decodeEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? '').trim()
+    const byTitle = page.match(/^(.+?) - (?:song(?: and lyrics)?|album|single|ep) by (.+?) \| Spotify$/i)
+    // og:description: "Listen to Song on Spotify. Song · Artist · 2024." (older pages: "Artist · Album · Song · 2024").
+    const parts = meta('og:description').replace(/^Listen to .+? on Spotify\.\s*/i, '').replace(/\.$/, '').split(' · ')
+      .map(part => part.trim()).filter(part => part && !/^(song|album|single|ep|playlist|\d{4})$/i.test(part) && part !== title)
+    const artist = byTitle?.[2] ?? parts[0] ?? ''
+    if (artist && !/spotify/i.test(artist) && artist.length <= 100) words = `${byTitle?.[1] ?? title} ${artist}`
+  } else {
+    words = title.replace(/\s+on Apple Music$/i, '').replace(/\s+by\s+/i, ' ').replace(/\s+[-–]\s+(Single|EP)$/i, '')
+  }
+  words = words.slice(0, 150).trim()
+  return /[\p{L}\p{N}]/u.test(words) ? words : null
+}
+
+/** When the node has no Spotify or Apple Music source (or it failed), find the song's name from the page instead. */
+async function linkSearchText(link: string, fetcher: typeof fetch = fetch) {
+  const host = new URL(link).hostname
+  if (host !== 'open.spotify.com' && host !== 'music.apple.com') return null
+  try {
+    const response = await fetcher(link, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PrismBot)', 'Accept-Language': 'en' }, signal: AbortSignal.timeout(6_000) })
+    if (!response.ok || !response.body) return null
+    const reader = response.body.getReader()
+    let html = ''
+    const decoder = new TextDecoder()
+    // The preview tags are in <head>: 300 KB is plenty.
+    while (html.length < 300_000) {
+      const { done, value } = await reader.read()
+      if (done) break
+      html += decoder.decode(value, { stream: true })
+      if (/<\/head>/i.test(html)) break
+    }
+    await reader.cancel().catch(() => {})
+    return pageSearchText(html, host)
+  } catch {
+    return null
+  }
+}
+
+export async function resolveTrack(node: Node, query: string, catalogTrack: CatalogTrack | undefined, fetcher: typeof fetch = fetch): Promise<PlaybackTrack | null> {
   let track: LavalinkTrack | undefined
   if (catalogTrack) {
     // loadTracks takes the identifier as is: no search prefix or URL handling is added by the client.
@@ -141,6 +201,15 @@ export async function resolveTrack(node: Node, query: string, catalogTrack: Cata
       // A node without the YouTube plugin answers a ytsearch with an error: fall through to SoundCloud.
       track = pickTrack(await node.rest.loadTracks(identifier).catch(() => undefined))
       if (track) break
+    }
+    // A Spotify or Apple Music link the node could not open: search its song name on YouTube, then SoundCloud.
+    const link = musicLink(query)
+    if (!track && link) {
+      const words = await linkSearchText(link, fetcher)
+      for (const identifier of words ? [`ytsearch:${words}`, `scsearch:${words}`] : []) {
+        track = pickTrack(await node.rest.loadTracks(identifier).catch(() => undefined))
+        if (track) break
+      }
     }
   }
   if (typeof track?.encoded !== 'string' || !track.encoded) return null

@@ -32,7 +32,8 @@ import { toolReply } from '@/lib/community/tool-replies'
 import { finishSuggestion, openSuggestion } from '@/lib/community/suggestions-discord'
 import { handleInteraction } from '../../../../lib/discord/handler'
 import { editOriginal } from '../../../../lib/discord/follow-up'
-import { buildHelp } from '@/lib/discord/help-server'
+import { buildHelp, keepCommandsCurrent } from '@/lib/discord/help-server'
+import { serverInfoEmbed } from '@/lib/discord/utility-commands'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     applicationId: process.env.DISCORD_APPLICATION_ID,
     schedule: after,
     edit: editOriginal,
+    keepCommands: config ? guildId => keepCommandsCurrent(config, guildId) : undefined,
     help: config && dashboard ? (payload, view, locale) => buildHelp(config, dashboard.origin, payload, view, locale) : undefined,
     changeRole: config && secret && /^[a-f0-9]{64}$/i.test(secret) ? input => changeButtonRole(config, secret, input) : undefined,
     verificationText: dashboard ? async guildId => (await readCommunitySettings(dashboard, guildId))?.verification ?? null : undefined,
@@ -109,6 +111,13 @@ export async function POST(request: Request) {
       async command(name, payload) {
         const context = readInteractionContext(payload)
         if (!context) return null
+        if (name === 'serverinfo') {
+          const response = await community.discord(`/guilds/${context.guildId}?with_counts=true`).catch(() => null)
+          const embed = response?.ok ? serverInfoEmbed(await response.json().catch(() => null), context.locale ?? 'th') : null
+          if (!response?.ok) await response?.body?.cancel().catch(() => {})
+          return embed ? { content: '', embeds: [embed], private: false }
+            : { content: context.locale === 'en' ? 'Prism could not read this server from Discord. Try again shortly.' : 'Prism อ่านข้อมูลเซิร์ฟเวอร์จาก Discord ไม่ได้ ลองอีกครั้ง', private: true }
+        }
         if (name === 'setup' && config) return { content: await handleMusicSetup(community, context, config), private: true }
         if (name === 'music') {
           const reply = await handleMusic(community.config, payload, context.guildId, context.member.userId, parseMusicCommand(payload.data))
@@ -192,7 +201,7 @@ export async function POST(request: Request) {
         return handleCommand(community, context, name)
       },
       deferred: [...deferredToolCommands, ...moderationCommandNames, 'music', 'tts', 'focus', 'setup', 'ticket', 'partner', 'birthday', 'temprole', 'giveaway', 'invite', 'invites'],
-      publicDeferred: ['spectrum', 'stats', 'goal'],
+      publicDeferred: ['spectrum', 'stats', 'goal', 'serverinfo'],
     } : undefined,
   })
 }

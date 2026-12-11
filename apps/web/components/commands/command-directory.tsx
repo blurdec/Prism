@@ -4,13 +4,14 @@ import { useLocale } from '@/components/i18n/locale-provider'
 import { availabilityLabels, type Availability } from '@/lib/product'
 import { localize } from '@/lib/i18n'
 import { useRef, useState } from 'react'
-import { Bell, CalendarDays, Coins, Grid2X2, Headphones, Layers3, Music2, Route, ShieldCheck, Ticket, X } from 'lucide-react'
+import { Bell, CalendarDays, Coins, Grid2X2, Headphones, Layers3, Music2, Route, ShieldCheck, Sparkles, Ticket, X } from 'lucide-react'
 import { bitfield, botEmbed, categories, commands, type CategoryId, type Command } from './catalog'
 import { CommandCard } from './command-card'
 
 const filters = [
   { id: 'all', label: 'ทุกหมวด', en: 'All categories', icon: Grid2X2 },
   ...categories.map(category => ({ ...category, icon: {
+    utility: Sparkles,
     music: Music2,
     economy: Coins,
     cards: Layers3,

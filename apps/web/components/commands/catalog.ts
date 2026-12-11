@@ -4,6 +4,7 @@ import type { Permission } from '@/lib/discord/permissions'
 export { bitfield, type Permission } from '@/lib/discord/permissions'
 
 export const categories = [
+  { id: 'utility', label: 'ทั่วไป', en: 'Utility' },
   { id: 'music', label: 'เพลง', en: 'Music' },
   { id: 'economy', label: 'เครดิตและเกม', en: 'Economy' },
   { id: 'cards', label: 'การ์ดสะสม', en: 'Cards' },
@@ -150,6 +151,19 @@ export const commands: Command[] = [
     category: 'events', name: `/giveaway ${sub}`, description: copy(th, en), example: `/giveaway ${sub} id:42`, status: 'beta',
     actor: ['MANAGE_GUILD'], bot: botEmbed, setup: { view: 'giveaways', guide: '/docs/community-tools' },
     condition: copy('ใช้หมายเลขกิฟอะเวย์จากรายการในแดชบอร์ด', 'Use the giveaway number shown in the dashboard.'),
+  })),
+  // Everyday commands: global, work in every server with no setup (lib/discord/utility-commands.ts).
+  ...([
+    ['/avatar', 'ดูรูปโปรไฟล์ของคุณหรือสมาชิกคนอื่นแบบภาพใหญ่', 'Show your or another member’s profile picture full size.', '/avatar user:@Ari'],
+    ['/userinfo', 'ดูวันสร้างบัญชี วันเข้าเซิร์ฟเวอร์ และยศของสมาชิก', 'Show when a member made their account, joined, and their roles.', '/userinfo user:@Ari'],
+    ['/serverinfo', 'ดูจำนวนสมาชิก คนออนไลน์ บูสต์ ยศ และอีโมจิของเซิร์ฟเวอร์', 'Show the server’s members, online count, boosts, roles and emojis.', '/serverinfo'],
+    ['/poll', 'สร้างโพลของ Discord ได้ 2–10 ตัวเลือก ตั้งเวลาปิดได้', 'Start a Discord poll with 2–10 answers and a closing time.', copy('/poll question:กินอะไรดี options:ข้าวมันไก่, ก๋วยเตี๋ยว, พิซซ่า', '/poll question:Lunch? options:rice, noodles, pizza')],
+    ['/roll', 'ทอยลูกเต๋า เลือกจำนวนหน้าและจำนวนลูกได้', 'Roll dice; pick the sides and how many.', '/roll sides:20 dice:2'],
+    ['/choose', 'ให้ Prism สุ่มเลือกหนึ่งอย่างจากตัวเลือกที่คั่นด้วยจุลภาค', 'Let Prism pick one of your comma-separated options.', copy('/choose options:ดูหนัง, เล่นเกม, นอน', '/choose options:movie, games, sleep')],
+  ] as const).map(([name, th, en, example]): Command => ({
+    category: 'utility', name, description: copy(th, en), example, status: 'available',
+    ...(name === '/poll' ? { bot: [...botEmbed, 'SEND_POLLS'] as Permission[] } : name === '/roll' || name === '/choose' ? {} : { bot: botEmbed }),
+    condition: copy('ใช้ได้ทันทีในทุกเซิร์ฟเวอร์ ไม่ต้องตั้งค่า', 'Works in every server right away, no setup.'),
   })),
   ...([
     ['/invites', 'ดูยอดคำเชิญของคุณย้อนหลัง 30 วัน', 'Show your own tracked invites for the last 30 days.'],

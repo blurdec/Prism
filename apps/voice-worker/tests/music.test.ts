@@ -7,7 +7,7 @@ import { Moodenglink, type Node } from 'moodenglink'
 import { readCatalog } from '../src/catalog.js'
 import { readWorkerConfig } from '../src/commands.js'
 import { MusicQueue } from '../src/queue.js'
-import { playerTrack, musicLink, resolveTrack, shortMusicLink, searchIdentifiers, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
+import { pageSearchText, playerTrack, musicLink, resolveTrack, shortMusicLink, searchIdentifiers, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
 
 const guildId = '123456789012345678'
 
@@ -212,4 +212,11 @@ test('long share links are shortened to the ids the player needs', () => {
   assert.equal(shortMusicLink('https://youtu.be/dQw4w9WgXcQ?si=abc'), 'https://youtu.be/dQw4w9WgXcQ')
   assert.equal(shortMusicLink('Slapkiss ปลายความฝัน'), 'Slapkiss ปลายความฝัน')
   assert.equal(shortMusicLink('https://example.com/a?b=c'), 'https://example.com/a?b=c')
+})
+
+test('a Spotify or Apple Music page gives search words when the node cannot open the link', async () => {
+  assert.equal(pageSearchText('<head><title>Blinding Lights - song and lyrics by The Weeknd | Spotify</title><meta property="og:title" content="Blinding Lights"/></head>', 'open.spotify.com'), 'Blinding Lights The Weeknd')
+  assert.equal(pageSearchText('<meta property="og:title" content="Blinding Lights"><meta property="og:description" content="Listen to Blinding Lights on Spotify. Song · The Weeknd · 2019.">', 'open.spotify.com'), 'Blinding Lights The Weeknd')
+  assert.equal(pageSearchText('<meta property="og:title" content="ทางของฝุ่น by Atom Chanakan on Apple Music">', 'music.apple.com'), 'ทางของฝุ่น Atom Chanakan')
+  assert.equal(pageSearchText('<html></html>', 'open.spotify.com'), null)
 })

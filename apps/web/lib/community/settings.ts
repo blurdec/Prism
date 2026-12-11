@@ -223,7 +223,7 @@ function levelCard(stored: unknown): LevelCard | null {
 export const commandNamePattern = /^[a-z0-9_-]{1,32}$/
 // Names Prism already uses for its own commands. A custom command may not shadow them.
 // Includes the short names Discord shows (/play, /daily, /warns ...) and the internal ones they map to.
-export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'untimeout', 'kick', 'ban', 'unban', 'case', 'warn', 'warnings', 'purge', 'music', 'tts', 'ticket', 'spectrum', 'stats', 'goal', 'focus', 'partner', 'birthday', 'temprole', 'giveaway', 'invite', 'invites', ...shortCommandNames]
+export const reservedCommandNames = ['help', 'ping', 'prism-status', 'setup', 'rank', 'levels', 'shards', 'cards', 'profile', 'chamber', 'remind', 'timeout', 'untimeout', 'kick', 'ban', 'unban', 'case', 'warn', 'warnings', 'purge', 'music', 'tts', 'ticket', 'spectrum', 'stats', 'goal', 'focus', 'partner', 'birthday', 'temprole', 'giveaway', 'invite', 'invites', 'avatar', 'userinfo', 'serverinfo', 'poll', 'roll', 'choose', ...shortCommandNames]
 
 const parsers: { [K in CommunityModule]: (value: unknown) => CommunitySettings[K] | null } = {
   ...serverToolParsers(),

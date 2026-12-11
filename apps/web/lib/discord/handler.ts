@@ -7,6 +7,7 @@ import { suggestionPrefix, type suggestionModal } from '../community/suggestion-
 import { expandShortCommand } from './short-commands'
 import { HELP_MENU_ID } from './help'
 import { musicRequestId, musicRequestModal } from '../music/commands'
+import { utilityReply } from './utility-commands'
 
 const MAX_BODY = 256 * 1024
 const PUBLIC_KEY_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
@@ -71,6 +72,8 @@ type Options = {
     finish: (customId: string, payload: Record<string, unknown>) => Promise<string>
   }
   // /help as an embed of this server's commands; `view` is a category from its menu (null for the overview).
+  /** Called after every slash command in a server (scheduled, never delays the reply). */
+  keepCommands?: (guildId: string) => Promise<void>
   help?: (payload: Record<string, unknown>, view: string | null, locale: Locale) => Promise<MessageBody>
   suggestions?: {
     open: (customId: string, payload: Record<string, unknown>) => ReturnType<typeof suggestionModal> | null
@@ -196,8 +199,19 @@ export async function handleInteraction(request: Request, options: Options): Pro
   const locale: Locale = typeof selected === 'string' && /^en(?:-[a-z]{2})?$/i.test(selected) ? 'en' : 'th'
   const copy = messages[locale]
 
+  if (interaction.type === 2 && options.keepCommands && isSnowflake(recordPayload?.guild_id)) {
+    const guildId = recordPayload.guild_id
+    const keep = options.keepCommands
+    options.schedule(() => keep(guildId).catch(() => {}))
+  }
   if (interaction.type === 2 && interaction.commandType === 1) {
     if (interaction.command === 'ping') return publicReply(copy.pong)
+    // Everyday commands answered from the interaction itself (no database, no setup).
+    const utility = recordPayload && interaction.command !== 'serverinfo' ? utilityReply(interaction.command, recordPayload, locale) : null
+    if (utility) {
+      const { private: hidden, ...data } = utility
+      return json({ type: 4, data: { ...data, ...(hidden ? { flags: 64 } : {}), allowed_mentions: { parse: [] } } })
+    }
     if (interaction.command === 'help') {
       const help = options.help
       if (!help || !recordPayload) return privateReply(copy.help)

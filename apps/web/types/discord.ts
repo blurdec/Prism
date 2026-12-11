@@ -23,6 +23,7 @@ export type MessageEmbed = {
   footer?: { text: string }
   author?: { name: string }
   thumbnail?: { url: string }
+  image?: { url: string }
 }
 
 export type MessageBody = {

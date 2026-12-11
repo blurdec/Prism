@@ -6,6 +6,13 @@
 
 <a id="discord-workflows-2026-12-11"></a>
 
+## 11 ธันวาคม 2026 · คำสั่งพื้นฐาน, คำสั่งอัปเดตเอง, Spotify fallback
+
+- `lib/discord/utility-commands.ts`: `utilityReply()` ตอบ `/avatar` `/userinfo` `/poll` `/roll` `/choose` จาก interaction ทันที (type 4) ใน `lib/discord/handler.ts`; `/serverinfo` เป็น publicDeferred ใน route และอ่าน `GET /guilds/{id}?with_counts=true`
+- `keepCommandsCurrent()` ใน `lib/discord/help-server.ts` ถูก schedule หลังทุก slash command ในเซิร์ฟเวอร์ (throttle 10 นาทีต่อเซิร์ฟเวอร์ต่อ instance): ซ่อม global commands และเพิ่ม/แก้คำสั่งของเซิร์ฟเวอร์ตาม `desiredGuildCommands()` โดยไม่ลบ
+- worker `resolveTrack()`: ถ้าลิงก์ Spotify/Apple Music โหลดไม่ได้ ใช้ `pageSearchText()` อ่าน `<title>`/`og:*` ของหน้าเว็บ แล้วค้น `ytsearch:` และ `scsearch:` ต่อ
+- เทสต์: `tests/utility-commands.test.ts`, `tests/help.test.ts` (handler + keepCommands), worker `tests/music.test.ts`
+
 ## 11 ธันวาคม 2026 · migration ใช้ transaction mode, ย่อลิงก์เพลง
 
 - `scripts/migrate.ts` ใช้ `runtimeDatabaseUrl()` แล้ว (build `7e36746` ล้มด้วย EMAXCONNSESSION)

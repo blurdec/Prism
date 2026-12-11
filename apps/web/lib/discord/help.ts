@@ -36,6 +36,8 @@ const categories: Category[] = [
     return { id, th: labels.label, en: labels.en, summaryTh, summaryEn, commands, popular: commands.slice(0, 3) }
   }),
   { id: 'prism', th: 'Prism', en: 'Prism', summaryTh: 'สถานะบอทและคำสั่งช่วยเหลือ', summaryEn: 'Bot status and help', commands: ['help', 'ping', 'status'], popular: ['help', 'ping', 'status'] },
+  { id: 'utility', th: 'ทั่วไป', en: 'Utility', summaryTh: 'ใช้ได้ทันทีไม่ต้องตั้งค่า', summaryEn: 'Ready without setup',
+    commands: ['avatar', 'userinfo', 'serverinfo', 'poll', 'roll', 'choose'], popular: ['poll', 'avatar', 'serverinfo'] },
 ]
 const custom = { id: 'custom', th: 'คำสั่งของเซิร์ฟเวอร์', en: 'Server commands', summaryTh: 'คำสั่งที่แอดมินสร้างเอง', summaryEn: 'Made by this server’s admins' }
 
@@ -49,7 +51,7 @@ const thaiDescriptions: Record<string, string> = {
   blackjack: 'เล่นแบล็กแจ็ก', cards: 'สุ่มและดูการ์ดสะสม', rank: 'ดูเลเวลและอันดับของคุณ', levels: '10 อันดับเลเวลสูงสุด',
   profile: 'ดูหรือแก้โปรไฟล์', voice: 'จัดการห้องเสียงส่วนตัว', remind: 'ตั้งการเตือน', ticket: 'เปิด รับ หรือปิดทิกเก็ต',
   warn: 'เตือนสมาชิก', warns: 'ดูคำเตือนของสมาชิก', timeout: 'Timeout สมาชิก', kick: 'เตะสมาชิก', ban: 'แบนสมาชิก',
-  purge: 'ลบข้อความล่าสุด', help: 'แสดงคำสั่งทั้งหมด', ping: 'ตรวจว่า Prism ออนไลน์', status: 'ตรวจการเชื่อมต่อของ Prism',
+  purge: 'ลบข้อความล่าสุด', avatar: 'ดูรูปโปรไฟล์ของสมาชิก', userinfo: 'ดูข้อมูลบัญชีและยศของสมาชิก', serverinfo: 'ดูข้อมูลเซิร์ฟเวอร์', poll: 'สร้างโพลให้สมาชิกโหวต', roll: 'ทอยลูกเต๋า', choose: 'ให้ Prism สุ่มเลือกให้', help: 'แสดงคำสั่งทั้งหมด', ping: 'ตรวจว่า Prism ออนไลน์', status: 'ตรวจการเชื่อมต่อของ Prism',
 }
 
 const thaiSubcommands: Record<string, string> = {

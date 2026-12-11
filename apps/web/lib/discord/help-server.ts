@@ -64,6 +64,19 @@ async function readCommands(bot: DiscordBotConfig, guildId: string | null) {
   return { commands, live: true }
 }
 
+const kept = new Map<string, number>()
+/**
+ * Runs after any slash command in a server, at most every ten minutes per server and instance: adds Prism's
+ * global commands and this server's module commands to Discord if a release changed them, without deleting any.
+ */
+export async function keepCommandsCurrent(bot: DiscordBotConfig, guildId: string) {
+  if (!isSnowflake(guildId) || Date.now() - (kept.get(guildId) ?? 0) < 10 * 60_000) return
+  kept.set(guildId, Date.now())
+  if (kept.size > 2000) kept.delete(kept.keys().next().value!)
+  cache.delete(guildId)
+  await readCommands(bot, guildId)
+}
+
 export async function buildHelp(bot: DiscordBotConfig, origin: string, payload: Record<string, unknown>, view: string | null, locale: Locale) {
   const guildId = isSnowflake(payload.guild_id) ? payload.guild_id : null
   const { commands, live } = await readCommands(bot, guildId)

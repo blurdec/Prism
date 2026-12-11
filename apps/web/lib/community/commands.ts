@@ -82,9 +82,9 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
   return failed ? `Discord rejected ${failed} of ${calls.length} command changes. Save again to retry.` : null
 }
 
-const workflowNames = new Set(['case', 'untimeout', 'unban', 'ticket', 'voice'])
-
-const workflowCommands = (settings: CommandSettings) => desiredGuildCommands(settings).filter(command => workflowNames.has(command.name))
+// Every command the settings call for, so a command added in a release (or a module turned on before its
+// command existed) appears without the admin saving the dashboard again.
+const workflowCommands = (settings: CommandSettings) => desiredGuildCommands(settings)
 
 export function workflowNeedsSync(existing: unknown[], settings: CommandSettings) {
   return workflowCommands(settings).some(command => !existing.some(item =>
