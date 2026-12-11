@@ -1,5 +1,5 @@
 import 'server-only'
-import { databaseTls } from '../supabase/database-tls'
+import { databaseTls, runtimeDatabaseUrl } from '../supabase/database-tls'
 import postgres from 'postgres'
 import { readEmbedTemplate, storeEmbedTemplate, type EmbedInput, type EmbedSendInput } from './template'
 
@@ -12,7 +12,7 @@ function draftFromRow(row: StoredDraft): EmbedInput {
 let connection: ReturnType<typeof postgres> | undefined
 
 function database(databaseUrl: string) {
-  connection ??= postgres(databaseUrl, {
+  connection ??= postgres(runtimeDatabaseUrl(databaseUrl), {
     prepare: false,
     fetch_types: false,
     max: 2,

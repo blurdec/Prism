@@ -1,6 +1,6 @@
 import 'server-only'
 import postgres from 'postgres'
-import { databaseTls } from '@/lib/supabase/database-tls'
+import { databaseTls, runtimeDatabaseUrl } from '@/lib/supabase/database-tls'
 import { parseShardSnapshot, type ShardReport } from './shards'
 
 let connection: ReturnType<typeof postgres> | undefined
@@ -13,7 +13,7 @@ export function shardStatusSecret() {
 function database() {
   const url = process.env.SUPABASE_DATABASE_URL
   if (!url) return null
-  return connection ??= postgres(url, {
+  return connection ??= postgres(runtimeDatabaseUrl(url), {
     prepare: false, fetch_types: false, max: 1, idle_timeout: 10,
     connect_timeout: 2, queue_timeout: 2, query_timeout: 2, cancel_timeout: 1,
     ssl: databaseTls(new URL(url).hostname),

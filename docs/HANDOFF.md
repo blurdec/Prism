@@ -6,6 +6,11 @@
 
 <a id="discord-workflows-2026-12-11"></a>
 
+## 11 ธันวาคม 2026 · ฐานข้อมูล: transaction mode สำหรับเว็บ
+
+- สาเหตุที่เพลงล้มจริงคือ Supavisor `EMAXCONNSESSION` (โหมด session รับรวม 15 ไคลเอนต์) เว็บจึงเชื่อมผ่าน `runtimeDatabaseUrl()` ซึ่งเปลี่ยน `*.pooler.supabase.com:5432` เป็น `:6543` ส่วน `scripts/migrate.ts` และ worker (process เดียว ใช้ 2 การเชื่อมต่อ) ยังใช้โหมด session
+- เทสต์: `tests/database-tls.test.ts`
+
 ## 11 ธันวาคม 2026 · เพลง: ลองเชื่อมฐานข้อมูลซ้ำ
 
 - ฟังก์ชัน Vercel ที่เพิ่งตื่นเชื่อม Supabase ครั้งแรกล้มได้ (`/api/status` เห็น down แล้ว up ในครั้งถัดไป) `handleMusic` และ `runMusicRequest` จึงลองซ้ำ 1 ครั้ง (`retryOnce`) และ log รหัส error ถ้าล้มสองครั้ง เวลารอการอ่านและการ insert เป็น 5 วินาที คำสั่งเพลง defer อยู่แล้ว (`maxDuration` 60) เวลาเหลือพอ

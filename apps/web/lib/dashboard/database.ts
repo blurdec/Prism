@@ -1,5 +1,5 @@
 import 'server-only'
-import { databaseTls } from '../supabase/database-tls'
+import { databaseTls, runtimeDatabaseUrl } from '../supabase/database-tls'
 import postgres from 'postgres'
 import type { DashboardActivity, DashboardDay, DashboardSettings, DashboardStats } from '@/types/dashboard'
 import type { DashboardConfig } from './config'
@@ -8,7 +8,7 @@ import { readSettings } from './settings'
 let connection: ReturnType<typeof postgres> | undefined
 
 export function database(config: DashboardConfig) {
-  connection ??= postgres(config.databaseUrl, {
+  connection ??= postgres(runtimeDatabaseUrl(config.databaseUrl), {
     prepare: false,
     fetch_types: false,
     max: 2,

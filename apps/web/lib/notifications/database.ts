@@ -1,5 +1,5 @@
 import 'server-only'
-import { databaseTls } from '../supabase/database-tls'
+import { databaseTls, runtimeDatabaseUrl } from '../supabase/database-tls'
 import postgres from 'postgres'
 import type { NotificationBaseConfig, NotificationConfig } from './config'
 import type { NotificationRule, NotificationRuleInput, NotificationTemplate } from './template'
@@ -7,7 +7,7 @@ import type { NotificationRule, NotificationRuleInput, NotificationTemplate } fr
 let connection: ReturnType<typeof postgres> | undefined
 
 export function notificationDatabase(config: NotificationBaseConfig) {
-  connection ??= postgres(config.databaseUrl, {
+  connection ??= postgres(runtimeDatabaseUrl(config.databaseUrl), {
     prepare: false,
     fetch_types: false,
     max: 2,

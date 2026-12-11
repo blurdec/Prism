@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**11 ธันวาคม 2026 · สาเหตุจริงของ "ส่งคำสั่งเพลงไม่สำเร็จ": Supabase pooler เต็ม (session mode)**
+
+- log ใหม่ขึ้น `Music settings read failed twice (XX000, XX000)` ส่วน log ของ Supavisor ขึ้น `(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15` แปลว่า `SUPABASE_DATABASE_URL` ใช้ pooler โหมด session (พอร์ต 5432) ซึ่งรับได้รวม 15 การเชื่อมต่อ แต่ Vercel แต่ละ instance เปิด pool ของตัวเองหลายชุด จึงเต็ม
+- แก้: `runtimeDatabaseUrl()` ใน `lib/supabase/database-tls.ts` เปลี่ยนพอร์ต pooler 5432 เป็น 6543 (transaction mode) สำหรับการเชื่อมต่อทุกตัวของเว็บ (dashboard, notifications, embeds, status, leaderboard) ส่วน migration ยังใช้ URL เดิม โค้ดตั้ง `prepare: false` ไว้แล้ว และไม่มีส่วนไหนพึ่ง session (LISTEN, advisory lock, SET)
+- ตรวจแล้ว: `tsc` ผ่าน, `npm test` 297/297, `test:integration` 137/137 ส่วนการตรวจบน Production รอหลัง deploy: เช็ค `/api/status` ว่า `supabase-db` ขึ้น up และลอง `/play`
+
 **11 ธันวาคม 2026 · เพลงขึ้น "ส่งคำสั่งเพลงไม่สำเร็จ" (การเชื่อมฐานข้อมูลครั้งแรกล้ม)**
 
 - อาการ: `/play` ตอบ "Prism could not send the music command" แถวล่าสุดใน `prism.music_commands` เป็นของเมื่อวาน `/api/status` บน Production ขึ้น `supabase-db: down (request)` ครั้งแรก แล้วเรียกซ้ำเป็น `up 24ms` แปลว่าฟังก์ชันที่เพิ่งตื่นเชื่อมฐานข้อมูลครั้งแรกล้ม แต่ครั้งถัดไปผ่าน ส่วนโค้ดเพลงไม่ลองซ้ำและกลืน error ไว้ จึงไม่มี log

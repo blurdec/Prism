@@ -33,3 +33,19 @@ export function databaseTls(hostname: string) {
     || /^[a-z0-9-]+\.pooler\.supabase\.com$/.test(hostname)
   return { rejectUnauthorized: true as const, ...(supabaseHost && { ca: supabaseTrust }) }
 }
+
+/**
+ * Supabase's pooler in session mode (port 5432) allows only pool_size clients in total, and every warm Vercel
+ * instance holds its own pools, so requests start failing with EMAXCONNSESSION. Runtime queries use transaction
+ * mode (port 6543) instead; prepare: false is already set everywhere. Migrations keep the URL as given.
+ */
+export function runtimeDatabaseUrl(value: string) {
+  try {
+    const url = new URL(value)
+    if (!url.hostname.endsWith('.pooler.supabase.com') || (url.port !== '5432' && url.port !== '')) return value
+    url.port = '6543'
+    return url.toString()
+  } catch {
+    return value
+  }
+}

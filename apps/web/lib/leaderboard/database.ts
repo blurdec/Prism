@@ -1,5 +1,5 @@
 import "server-only";
-import { databaseTls } from "../supabase/database-tls";
+import { databaseTls, runtimeDatabaseUrl } from "../supabase/database-tls";
 import postgres from "postgres";
 import { approvedGuildIds, resolveServer, type PublicServer } from "./selection";
 import type { Leaderboard, Standings } from "./types";
@@ -12,7 +12,7 @@ function database(url: string) {
   if (!["postgres:", "postgresql:"].includes(parsed.protocol) || !parsed.hostname) {
     throw new Error("Invalid leaderboard database configuration");
   }
-  connection = postgres(url, {
+  connection = postgres(runtimeDatabaseUrl(url), {
     prepare: false,
     fetch_types: false,
     max: 2,

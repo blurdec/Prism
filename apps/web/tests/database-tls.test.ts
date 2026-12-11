@@ -1,7 +1,7 @@
 import { X509Certificate } from 'node:crypto'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { databaseTls } from '../lib/supabase/database-tls'
+import { databaseTls, runtimeDatabaseUrl } from '../lib/supabase/database-tls'
 
 test('trusts the official Supabase CA only for Supabase database endpoints', () => {
   for (const hostname of ['aws-0-ap-northeast-2.pooler.supabase.com', 'db.abcdefghijklmnopqrst.supabase.co']) {
@@ -13,4 +13,13 @@ test('trusts the official Supabase CA only for Supabase database endpoints', () 
   }
   assert.deepEqual(databaseTls('aws-0-example.pooler.supabase.com.invalid'), { rejectUnauthorized: true })
   assert.equal(databaseTls('127.0.0.1'), false)
+})
+
+test('runtime queries use the Supabase pooler in transaction mode; other hosts are left alone', () => {
+  assert.equal(runtimeDatabaseUrl('postgresql://u:p@aws-1-ap-northeast-2.pooler.supabase.com:5432/postgres'),
+    'postgresql://u:p@aws-1-ap-northeast-2.pooler.supabase.com:6543/postgres')
+  assert.equal(runtimeDatabaseUrl('postgresql://u:p@aws-1-ap-northeast-2.pooler.supabase.com:6543/postgres'),
+    'postgresql://u:p@aws-1-ap-northeast-2.pooler.supabase.com:6543/postgres')
+  assert.equal(runtimeDatabaseUrl('postgresql://u:p@db.example.supabase.co:5432/postgres'), 'postgresql://u:p@db.example.supabase.co:5432/postgres')
+  assert.equal(runtimeDatabaseUrl('postgres://localhost/prism'), 'postgres://localhost/prism')
 })
