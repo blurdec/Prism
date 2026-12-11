@@ -8,6 +8,13 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**12 ธันวาคม 2026 · ตรวจสถานะทุกฟีเจอร์และรายการทดสอบใน Discord จริง** (ไม่แก้โค้ด)
+
+- Production (`/api/status`): เว็บ, interactions, ฐานข้อมูลขึ้น (เว็บตอบ ~1.3 วินาที = degraded) · Lavalink `up` YouTube/SoundCloud `ok` จากรายงานของ Worker · Member/Music Worker รันบน Mac เจ้าของ
+- ยังไม่ทำงาน: งานตามเวลาพึ่ง Mac (GitHub Action ไม่สม่ำเสมอ) · Vercel ยังไม่มี `TIKTOK_LIVE_RELAY_SECRET`, `PRISM_PRIVACY_CONTACT_EMAIL`/`PRISM_SUPPORT_DISCORD_URL`, `PRISM_PROMPTPAY_ID`/`PRISM_OWNER_IDS`, `STATUS_HISTORY_URL` (ตรวจชื่อตัวแปรเท่านั้น) · Kick alerts ยังไม่ทำ · เซิร์ฟเวอร์เจ้าของเปิดแค่โมดูลเพลง
+- รายการทดสอบ 52 ข้อ (คำสั่งจาก `scripts/local/list-commands.ts` + โมดูลจาก `lib/dashboard/readiness.ts`) อยู่ใน Claude Sheet ส่วนตัวของเจ้าของ "Prism · รายการทดสอบใน Discord จริง" มีแท็บเตรียมก่อนเริ่มและคอลัมน์ผล/ข้อความ error
+- ถัดไป: เจ้าของทดสอบตามตาราง แล้วเอเจนต์อ่านข้อที่ "ไม่ผ่าน" มาแก้ ต่อด้วย scheduler สำรอง (ข้อ 2 ที่เสนอไว้)
+
 **12 ธันวาคม 2026 · SoundCloud เล่นผ่านปลั๊กอิน Soundy** (commit บน `main`)
 
 - สาเหตุ: SoundCloud เปลี่ยนสตรีมเป็น HLS AAC แต่ Lavaplayer 2.2.6 ใน Lavalink 4.2.2 ไม่รองรับ (`Did not detect any supported formats`, lavaplayer #189/#204 ยังเปิด) เจ้าของเลือกใช้ปลั๊กอิน Soundy 1.1.1 (`lpaiu-cs/soundy-plugin`, MIT) แบบล็อก SHA-256
