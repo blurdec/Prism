@@ -8,6 +8,13 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**11 ธันวาคม 2026 · Lavalink ในรีโปเปิดไม่ขึ้น: โฟลเดอร์ปลั๊กอินเขียนไม่ได้**
+
+- อาการ: `docker compose --profile lavalink up` ขึ้น `optional dependency "lavalink" failed to start` log ของ Lavalink: `./plugins/youtube-plugin-1.18.2.jar (Permission denied)` เพราะ volume `lavalink-plugins` ถูกสร้างเป็นของ root แต่ Lavalink รันเป็นผู้ใช้ธรรมดา
+- แก้ใน `apps/voice-worker/compose.yaml`: เพิ่มขั้นตอนครั้งเดียว `lavalink-plugins-folder` (image เดียวกัน รันเป็น root) เปิดสิทธิ์โฟลเดอร์ก่อน และ `lavalink` รอขั้นนี้เสร็จก่อนเริ่ม
+- ตรวจแล้ว: `docker compose --profile lavalink config` ผ่าน ยังไม่ได้รันจริง (เครื่องตรวจไม่มี Docker daemon) ต้องให้เจ้าของรัน `git pull && docker compose --profile lavalink up -d --build` บน Mac แล้วเช็คว่า `lavalink` ขึ้น healthy
+- ถัดไป: เมื่อ Lavalink ขึ้น ตรวจ snapshot ของ Worker ใน Production (lavalink ready, YouTube/SoundCloud) แล้วลอง `/tts join` และ `/play` ลิงก์ Spotify
+
 **11 ธันวาคม 2026 · แก้ตามผลตรวจ: ซิงก์คำสั่ง, migration, หน้าสถานะ, ภาษาไทย**
 
 - `globalCommandsMatch()` เทียบ `min_value` `max_value` `max_length` และ `contexts` ด้วยแล้ว เดิมแก้แค่ขีดจำกัดตัวเลือก (เช่น `/poll hours` สูงสุด 768 → 24) ตัวเทียบยังบอกว่าตรง Discord จึงใช้ค่าเก่าต่อ มี regression test ใน `tests/help.test.ts`
