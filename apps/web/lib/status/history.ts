@@ -49,7 +49,7 @@ async function fetchHistory(now: Date): Promise<StatusHistory> {
   const dates = dateWindow(now)
   const configuredUrl = process.env.STATUS_HISTORY_URL
   if (!configuredUrl) {
-    return { mode: 'unavailable', days: dates.map((date) => row(date, () => 'unknown')) }
+    return { mode: 'unconfigured', days: dates.map((date) => row(date, () => 'unknown')) }
   }
   const url = trustedUrl(configuredUrl)
   const token = process.env.STATUS_HISTORY_TOKEN

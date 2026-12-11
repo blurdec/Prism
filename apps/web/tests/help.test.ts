@@ -68,6 +68,13 @@ test('detects an outdated global command set (another bot’s name in /help)', (
   assert.equal(globalCommandsMatch(globalCommands), true)
   assert.equal(globalCommandsMatch(globalCommands.map(command => command.name === 'help' ? { ...command, description: 'Show the old bot’s command help' } : command)), false)
   assert.equal(globalCommandsMatch([...globalCommands, { name: 'old-status', description: 'x' }]), false)
+  // A changed option limit or context is a change too, or Discord keeps the old definition.
+  const withLimit = (max: number) => globalCommands.map(command => command.name !== 'poll' ? command
+    : { ...command, options: command.options!.map(option => option.name === 'hours' ? { ...option, max_value: max } : option) })
+  assert.equal(globalCommandsMatch(withLimit(24)), false)
+  assert.equal(globalCommandsMatch(withLimit(768)), true)
+  assert.equal(globalCommandsMatch(globalCommands.map(command => command.name === 'roll' ? { ...command, contexts: [0, 1] } : command)), false)
+  assert.equal(globalCommandsMatch(globalCommands.map(command => command.name === 'roll' ? { ...command, contexts: undefined } : command)), false)
 })
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')

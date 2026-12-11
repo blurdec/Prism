@@ -14,7 +14,7 @@ const services = {
   interactions: { label: { th: 'Discord HTTP Interactions', en: 'Discord HTTP Interactions' }, description: { th: 'ตรวจว่าปลายทางปฏิเสธคำขอที่ไม่มีลายเซ็นด้วย HTTP 401', en: 'Checks that the endpoint rejects unsigned requests with HTTP 401.' }, Icon: Webhook },
   'supabase-db': { label: { th: 'Supabase DB', en: 'Supabase DB' }, description: { th: 'เปิดการเชื่อมต่อ PostgreSQL และรันคำสั่ง SELECT 1', en: 'Opens a PostgreSQL connection and runs SELECT 1.' }, Icon: Database },
   'supabase-auth': { label: { th: 'Supabase Auth', en: 'Supabase Auth' }, description: { th: 'ตรวจการตอบสนองของ Auth Health API', en: 'Checks the Auth Health API.' }, Icon: KeyRound },
-  lavalink: { label: { th: 'Lavalink', en: 'Lavalink' }, description: { th: 'ตรวจการตอบสนองของ REST API สำหรับโหนดเสียง', en: 'Checks the voice node’s REST API.' }, Icon: Radio },
+  lavalink: { label: { th: 'Lavalink (เซิร์ฟเวอร์เพลง)', en: 'Lavalink (music server)' }, description: { th: 'ตรวจ REST API ของโหนดเสียง หรือใช้รายงานล่าสุดจาก Music Worker เมื่อเว็บเข้าถึงโหนดโดยตรงไม่ได้', en: 'Checks the voice node’s REST API, or the Music Worker’s latest report when the website cannot reach the node.' }, Icon: Radio },
 } satisfies Record<ServiceId, { label: Localized; description: Localized; Icon: typeof Globe }>
 
 const states = {
@@ -31,6 +31,8 @@ const reasons: Record<NonNullable<Probe['reason']>, Localized> = {
   response: { th: 'บริการส่งผลตอบกลับต่างจากที่คาดไว้', en: 'The service returned an unexpected response.' },
   'discord-config': { th: 'ปลายทางตอบ HTTP 401 แล้ว ยังต้องตั้งค่าแอป Discord', en: 'The endpoint returned HTTP 401. The Discord app still needs setup.' },
   slow: { th: 'บริการใช้เวลาตอบสนองตั้งแต่ 1,200 ms', en: 'The response took at least 1,200 ms.' },
+  'worker-connecting': { th: 'Music Worker ออนไลน์ แต่ยังเชื่อมต่อ Lavalink ไม่ได้', en: 'The Music Worker is online but cannot connect to Lavalink yet.' },
+  'worker-offline': { th: 'Music Worker ไม่ส่งรายงานเกิน 90 วินาที อาจออฟไลน์อยู่', en: 'The Music Worker has not reported for over 90 seconds and may be offline.' },
 }
 
 function formatters(language: string) {
@@ -119,6 +121,7 @@ export function StatusBoard() {
             <p className="note" style={{ fontSize: 14, color: 'var(--dim)', margin: 0 }}>
               {history?.mode === 'demo' ? t('แถบแสดงประวัติ 30 วันแบบตัวอย่าง ผลตรวจล่าสุดเป็นข้อมูลจริง', 'Bars show a sample 30-day history. The latest check shows live results.')
                 : history?.mode === 'unavailable' ? t('แหล่งประวัติ 30 วันยังไม่ตอบสนอง', 'The 30-day history is unavailable.')
+                : history?.mode === 'unconfigured' ? t('ยังไม่ได้ตั้งแหล่งประวัติ 30 วัน แถบประวัติจึงว่าง ส่วนผลตรวจล่าสุดทางขวาเป็นข้อมูลจริง', 'No 30-day history source is set up, so the bars are empty. The latest check on the right is live.')
                 : t('ประวัติการตรวจ 30 วันตามเวลาไทย', '30-day history in Bangkok time.')}
             </p>
           </div>
@@ -156,6 +159,9 @@ function ServiceRow({ id, probe, days, demo, locale }: { id: ServiceId; probe?: 
         <h4>{label[locale]}</h4>
         <p>{description[locale]}</p>
         {probe?.reason && <p style={{ color: 'var(--am)' }}>{reasons[probe.reason][locale]}</p>}
+        {probe?.source === 'worker' && <p>{t('ที่มา: รายงานล่าสุดจาก Music Worker', 'Source: the Music Worker’s latest report')}
+          {probe.sources && <>{' · '}{(['youtube', 'soundcloud'] as const).map(site => `${site === 'youtube' ? 'YouTube' : 'SoundCloud'} ${
+            probe.sources![site] === 'ok' ? t('ค้นหาได้', 'searches') : probe.sources![site] === 'failing' ? t('ค้นหาไม่ผ่าน', 'search failing') : t('ยังไม่ทราบ', 'unknown')}`).join(' · ')}</>}</p>}
       </div>
       <div className="ticks" role="img" aria-label={`${demo ? t('30 วัน · ตัวอย่าง', '30 days · sample') : t('ย้อนหลัง 30 วัน', 'Last 30 days')} · ${summary}`}>
         {Array.from({ length: historySize }, (_, index) => {

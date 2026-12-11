@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**11 ธันวาคม 2026 · แก้ตามผลตรวจ: ซิงก์คำสั่ง, migration, หน้าสถานะ, ภาษาไทย**
+
+- `globalCommandsMatch()` เทียบ `min_value` `max_value` `max_length` และ `contexts` ด้วยแล้ว เดิมแก้แค่ขีดจำกัดตัวเลือก (เช่น `/poll hours` สูงสุด 768 → 24) ตัวเทียบยังบอกว่าตรง Discord จึงใช้ค่าเก่าต่อ มี regression test ใน `tests/help.test.ts`
+- `scripts/migrate.ts`: build Production หยุดพร้อมข้อความบอกวิธีแก้ ถ้าไม่มี `SUPABASE_DATABASE_URL` หาโฟลเดอร์ `supabase/migrations` ไม่เจอ หรือฐานข้อมูลไม่มีตาราง Prism (เดิมแค่เตือนแล้ว exit 0) ตรวจแล้ว: `VERCEL_ENV=production` โดยไม่มี URL ได้ exit 1
+- หน้าสถานะ: ถ้าเว็บไม่มี `LAVALINK_URL` ของตัวเอง (Lavalink อยู่เครื่องเดียวกับ worker) แถว Lavalink ใช้รายงานล่าสุดจาก Music Worker แทน "ยังไม่ตั้งค่า" พร้อมบอกที่มา และบอกผลค้นหา YouTube/SoundCloud (SoundCloud ค้นไม่ผ่าน = degraded) ส่วนประวัติ 30 วันแยก "ยังไม่ได้ตั้งแหล่งประวัติ" ออกจาก "ไม่ตอบสนอง" (`lavalinkFromWorker()` ใน `lib/status/shards.ts`, เทสต์ `tests/status-lavalink.test.ts`)
+- ภาษาไทย: แผง Gateway shards บนหน้าสถานะ และหน้าตั้งค่า/แผง/ประวัติทิกเก็ตแปลครบแล้ว คู่มือ `/docs` ภาษาอังกฤษ 14 หัวข้อยังรอแปล
+- SoundCloud ค้นไม่ผ่านบน Lavalink ของเจ้าของ: เป็นแหล่งสำรอง (YouTube ใช้ได้) ต้องตรวจจากเครื่อง worker ด้วย `curl .../v4/loadtracks?identifier=scsearch:lofi`
+- ตรวจแล้ว: `tsc`, `lint`, `npm test` 306/306
+
 **11 ธันวาคม 2026 · ตรวจทุกคำสั่งพร้อมกันในเครื่อง (ฐานข้อมูลจริง + Discord จำลอง)**
 
 - พบว่า integration test 38 ตัวที่ใช้ฐานข้อมูลถูก "ข้าม" มาตลอดเพราะไม่ได้ตั้ง `PRISM_TEST_DATABASE_URL` รอบนี้รันกับ Postgres 16 ในเครื่อง (fixture + migration ทุกไฟล์): 175/175 ผ่าน ไม่ข้ามเลย

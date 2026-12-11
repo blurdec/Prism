@@ -19,6 +19,21 @@ function parseSource(value: unknown): SourceReport | null {
   return { search, plays, failures }
 }
 
+/**
+ * Lavalink runs next to the Music Worker, usually where the website cannot reach it. When the website has no
+ * LAVALINK_URL of its own, the status shows what the worker last reported instead of "unconfigured".
+ */
+export function lavalinkFromWorker(direct: { state: 'up' | 'degraded' | 'down' | 'unconfigured'; latencyMs: number | null }, report: ShardReport) {
+  if (direct.state !== 'unconfigured') return { ...direct, source: 'direct' as const }
+  if ((report.mode !== 'live' && report.mode !== 'stale') || !report.music) return direct
+  const sources = report.music.sources && { youtube: report.music.sources.youtube.search, soundcloud: report.music.sources.soundcloud.search }
+  const base = { latencyMs: null, source: 'worker' as const, ...(sources && { sources }) }
+  if (report.mode === 'stale') return { ...base, state: 'down' as const, reason: 'worker-offline' as const }
+  if (report.music.lavalink !== 'ready') return { ...base, state: 'down' as const, reason: 'worker-connecting' as const }
+  // Ready, but a music site that stopped searching makes playback partly broken.
+  return { ...base, state: sources && (sources.youtube === 'failing' || sources.soundcloud === 'failing') ? 'degraded' as const : 'up' as const }
+}
+
 export type ShardReport =
   | { mode: 'unconfigured' | 'waiting' | 'unavailable' }
   | { mode: 'live' | 'stale'; checkedAt: string; shardCount: number; shards: Shard[]; music?: MusicReport; reach?: number }

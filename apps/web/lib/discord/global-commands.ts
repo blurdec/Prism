@@ -58,9 +58,11 @@ function optionsMatch(actual: unknown, expected: Option[] = []): boolean {
   return options.length === expected.length && expected.every((wanted, index) => {
     const option: unknown = options[index]
     if (!option || typeof option !== 'object') return false
-    const { name, description, type, required, options: children } = option as Record<string, unknown>
+    const { name, description, type, required, options: children, min_value: min, max_value: max, max_length: length } = option as Record<string, unknown>
+    // Discord leaves out limits that are not set; a changed limit must count as a change, or Discord keeps the old one.
     return name === wanted.name && description === wanted.description && type === wanted.type
-      && (required === true) === (wanted.required === true) && optionsMatch(children, wanted.options)
+      && (required === true) === (wanted.required === true) && (min ?? undefined) === wanted.min_value
+      && (max ?? undefined) === wanted.max_value && (length ?? undefined) === wanted.max_length && optionsMatch(children, wanted.options)
   })
 }
 
@@ -68,7 +70,8 @@ export function globalCommandsMatch(listed: unknown[]) {
   if (listed.length !== globalCommands.length) return false
   return globalCommands.every(wanted => listed.some(item => {
     if (!item || typeof item !== 'object') return false
-    const { name, description, description_localizations: localized, default_member_permissions: permissions, options } = item as Record<string, unknown>
+    const { name, description, description_localizations: localized, default_member_permissions: permissions, options, contexts } = item as Record<string, unknown>
+    if (!Array.isArray(contexts) || contexts.length !== wanted.contexts.length || wanted.contexts.some((value, index) => contexts[index] !== value)) return false
     const th = localized && typeof localized === 'object' ? (localized as Record<string, unknown>).th : undefined
     return name === wanted.name && description === wanted.description && th === wanted.description_localizations.th
       && (permissions ?? undefined) === wanted.default_member_permissions && optionsMatch(options, wanted.options)
