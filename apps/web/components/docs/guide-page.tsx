@@ -15,7 +15,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
   const words = guide.title.split(' ')
   const head = words.length > 1 ? words.slice(0, -1).join(' ') + ' ' : ''
   return <main className="page"><div className="wrap">
-    <div className="crumb"><Link href="/">Home</Link><span>›</span>{guide.slug === 'getting-started' ? <span>Docs</span> : <><Link href="/docs">Docs</Link><span>›</span><span>{guide.title}</span></>}</div>
+    <div className="crumb"><Link href="/">หน้าแรก</Link><span>›</span>{guide.slug === 'getting-started' ? <span>คู่มือ</span> : <><Link href="/docs">คู่มือ</Link><span>›</span><span>{guide.title}</span></>}</div>
     <div className="dgrid">
       <DocsMenu active={guide.slug} />
       <article className="art">
@@ -30,7 +30,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
         {guide.reference && <GuideReference entries={guide.reference} />}
         {(guide.links.length > 0 || support) && <div className="acts">
           {guide.links.map(({ label, href }, i) => <Link key={href} href={href} className={i === 0 ? 'btn pri' : 'btn'}>{label}</Link>)}
-          {support && <DiscordSupportLink href={support} className="btn">Support Discord</DiscordSupportLink>}
+          {support && <DiscordSupportLink href={support} className="btn">Discord ช่วยเหลือ</DiscordSupportLink>}
         </div>}
         <nav aria-label="Read the next or previous guide" className="toc">
           {previous && <Link className="btn" href={guidePath(previous.slug)}>← {previous.title}</Link>}

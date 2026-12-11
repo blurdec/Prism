@@ -1,3 +1,4 @@
+import type { Probe } from './types'
 export type Shard = {
   id: number
   connected: boolean
@@ -23,7 +24,7 @@ function parseSource(value: unknown): SourceReport | null {
  * Lavalink runs next to the Music Worker, usually where the website cannot reach it. When the website has no
  * LAVALINK_URL of its own, the status shows what the worker last reported instead of "unconfigured".
  */
-export function lavalinkFromWorker(direct: { state: 'up' | 'degraded' | 'down' | 'unconfigured'; latencyMs: number | null }, report: ShardReport) {
+export function lavalinkFromWorker(direct: Probe, report: ShardReport): Probe {
   if (direct.state !== 'unconfigured') return { ...direct, source: 'direct' as const }
   if ((report.mode !== 'live' && report.mode !== 'stale') || !report.music) return direct
   const sources = report.music.sources && { youtube: report.music.sources.youtube.search, soundcloud: report.music.sources.soundcloud.search }

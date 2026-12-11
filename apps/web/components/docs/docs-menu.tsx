@@ -28,9 +28,9 @@ export function DocsMenu({ active }: { active: string }) {
 
   return <nav className="dnav" aria-label="Documentation topics">
     <label className="field"><svg aria-hidden="true"><use href="#i-search" /></svg>
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search docs" aria-label="Search docs" />
+      <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="ค้นหาคู่มือ" aria-label="ค้นหาคู่มือ" />
     </label>
-    {!results.length && <p className="note" role="status">No matching guides.</p>}
+    {!results.length && <p className="note" role="status">ไม่พบคู่มือที่ตรงกัน</p>}
     {guideGroups.map(group => {
       const entries = results.filter(guide => group.slugs.includes(guide.slug))
       return entries.length > 0 && <div key={group.title}>

@@ -13,7 +13,7 @@
 - `globalCommandsMatch()` เทียบ `min_value` `max_value` `max_length` และ `contexts` ด้วยแล้ว เดิมแก้แค่ขีดจำกัดตัวเลือก (เช่น `/poll hours` สูงสุด 768 → 24) ตัวเทียบยังบอกว่าตรง Discord จึงใช้ค่าเก่าต่อ มี regression test ใน `tests/help.test.ts`
 - `scripts/migrate.ts`: build Production หยุดพร้อมข้อความบอกวิธีแก้ ถ้าไม่มี `SUPABASE_DATABASE_URL` หาโฟลเดอร์ `supabase/migrations` ไม่เจอ หรือฐานข้อมูลไม่มีตาราง Prism (เดิมแค่เตือนแล้ว exit 0) ตรวจแล้ว: `VERCEL_ENV=production` โดยไม่มี URL ได้ exit 1
 - หน้าสถานะ: ถ้าเว็บไม่มี `LAVALINK_URL` ของตัวเอง (Lavalink อยู่เครื่องเดียวกับ worker) แถว Lavalink ใช้รายงานล่าสุดจาก Music Worker แทน "ยังไม่ตั้งค่า" พร้อมบอกที่มา และบอกผลค้นหา YouTube/SoundCloud (SoundCloud ค้นไม่ผ่าน = degraded) ส่วนประวัติ 30 วันแยก "ยังไม่ได้ตั้งแหล่งประวัติ" ออกจาก "ไม่ตอบสนอง" (`lavalinkFromWorker()` ใน `lib/status/shards.ts`, เทสต์ `tests/status-lavalink.test.ts`)
-- ภาษาไทย: แผง Gateway shards บนหน้าสถานะ และหน้าตั้งค่า/แผง/ประวัติทิกเก็ตแปลครบแล้ว คู่มือ `/docs` ภาษาอังกฤษ 14 หัวข้อยังรอแปล
+- ภาษาไทย: แผง Gateway shards บนหน้าสถานะ และหน้าตั้งค่า/แผง/ประวัติทิกเก็ตแปลครบแล้ว คู่มือ `/docs` แปลเป็นไทยครบทุกหัวข้อแล้ว (รวมเมนู หมวด และป้ายต่าง ๆ) และแก้เนื้อหาที่ล้าสมัย เช่น หน้าสถานะฟีเจอร์ที่ยังบอกว่าข้อความต้อนรับ/ห้องเสียงชั่วคราว "ต้องเชื่อมบอทเพิ่ม"
 - SoundCloud ค้นไม่ผ่านบน Lavalink ของเจ้าของ: เป็นแหล่งสำรอง (YouTube ใช้ได้) ต้องตรวจจากเครื่อง worker ด้วย `curl .../v4/loadtracks?identifier=scsearch:lofi`
 - ตรวจแล้ว: `tsc`, `lint`, `npm test` 306/306
 

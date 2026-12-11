@@ -10,20 +10,20 @@ export type Guide = {
 export const guides: [Guide, ...Guide[]] = [
   {
     "slug": "getting-started",
-    "title": "Getting started",
-    "summary": "Invite Prism and open your server dashboard.",
+    "title": "เริ่มต้นใช้งาน",
+    "summary": "เชิญ Prism เข้าเซิร์ฟเวอร์และเปิดแดชบอร์ด",
     "sections": [
       {
-        "title": "Add Prism to Discord",
-        "body": "Open the invite and choose a server you own or manage. Review the permissions in Discord before authorizing."
+        "title": "เพิ่ม Prism เข้า Discord",
+        "body": "เปิดลิงก์เชิญแล้วเลือกเซิร์ฟเวอร์ที่คุณเป็นเจ้าของหรือดูแลอยู่ ตรวจสิทธิ์ที่ Discord แสดงก่อนกดยืนยัน"
       },
       {
-        "title": "Sign in and choose a server",
-        "body": "Sign in with Discord. Pick a server you manage, then choose a module from the sidebar."
+        "title": "ลงชื่อเข้าใช้และเลือกเซิร์ฟเวอร์",
+        "body": "ลงชื่อเข้าใช้ด้วย Discord เลือกเซิร์ฟเวอร์ที่คุณดูแล แล้วเลือกโมดูลจากแถบด้านข้าง"
       },
       {
-        "title": "Start with a permissions check",
-        "body": "Open Setup & permissions. Check which channels your account and Prism can use to send an embed."
+        "title": "เริ่มจากตรวจสิทธิ์",
+        "body": "เปิดหน้าตั้งค่าและสิทธิ์ ดูว่าคุณและ Prism ส่งข้อความ Embed ในห้องไหนได้บ้าง จากนั้นพิมพ์ /help ใน Discord เพื่อดูคำสั่งทั้งหมด"
       }
     ],
     "links": [
@@ -32,193 +32,193 @@ export const guides: [Guide, ...Guide[]] = [
         "href": "/invite"
       },
       {
-        "label": "Open Dashboard",
+        "label": "เปิดแดชบอร์ด",
         "href": "/dashboard"
       }
     ]
   },
   {
     "slug": "dashboard",
-    "title": "Server dashboard",
-    "summary": "Find the right workspace for each server task.",
+    "title": "แดชบอร์ดเซิร์ฟเวอร์",
+    "summary": "หาหน้าที่ใช้ตั้งค่าแต่ละเรื่องของเซิร์ฟเวอร์",
     "sections": [
       {
-        "title": "Pick a module",
-        "body": "Overview, Setup, Channels, Roles, Activity, Announcements, Live alerts, Command guide, Room templates, Music, Credits, Tickets, Button roles, Anti-spam, Welcome, Goodbye, Welcome DMs, and Prism Club each open independently. You can bookmark a module’s URL."
+        "title": "เลือกโมดูล",
+        "body": "แต่ละโมดูล เช่น ภาพรวม ตั้งค่า ห้อง ยศ กิจกรรม ประกาศ แจ้งเตือนไลฟ์ เพลง ทิกเก็ต ปุ่มรับยศ กันสแปม ต้อนรับ และลาก่อน เปิดแยกหน้ากัน บันทึกลิงก์ของโมดูลไว้เปิดทีหลังได้ คำสั่งของโมดูลจะขึ้นใน Discord หลังเปิดโมดูลนั้น"
       },
       {
-        "title": "Switch servers",
-        "body": "Use Switch server in the sidebar to return to your server list. Every server view checks your Discord access."
+        "title": "สลับเซิร์ฟเวอร์",
+        "body": "กดสลับเซิร์ฟเวอร์ที่แถบด้านข้างเพื่อกลับไปหน้ารายการเซิร์ฟเวอร์ ทุกหน้าตรวจสิทธิ์ Discord ของคุณก่อนเปิด"
       },
       {
-        "title": "Find server resources",
-        "body": "Channels and Roles read from Discord. The channel directory only includes rooms that both your account and Prism can view."
+        "title": "ดูห้องและยศของเซิร์ฟเวอร์",
+        "body": "หน้าห้องและยศอ่านข้อมูลจาก Discord โดยตรง รายการห้องแสดงเฉพาะห้องที่ทั้งคุณและ Prism มองเห็น"
       }
     ],
     "links": [
       {
-        "label": "Open Dashboard",
+        "label": "เปิดแดชบอร์ด",
         "href": "/dashboard"
       }
     ]
   },
   {
     "slug": "permissions",
-    "title": "Bot permissions",
-    "summary": "Check what Prism can do in your Discord server.",
+    "title": "สิทธิ์ของบอท",
+    "summary": "ตรวจว่า Prism ทำอะไรได้บ้างในเซิร์ฟเวอร์ของคุณ",
     "sections": [
       {
-        "title": "Check embed access",
-        "body": "Open Setup & permissions and run the check. Embed delivery requires View Channel, Send Messages, and Embed Links where appropriate."
+        "title": "ตรวจการส่ง Embed",
+        "body": "เปิดหน้าตั้งค่าและสิทธิ์แล้วกดตรวจ การส่ง Embed ต้องมีสิทธิ์ View Channel, Send Messages และ Embed Links ในห้องนั้น"
       },
       {
-        "title": "Review the right channel",
-        "body": "Discord channel overrides affect access. Check both the Prism role and your account before troubleshooting a failed publish."
+        "title": "ตรวจให้ตรงห้อง",
+        "body": "สิทธิ์เฉพาะห้องของ Discord มีผลกับการเข้าถึง ถ้าโพสต์ไม่สำเร็จ ให้ตรวจทั้งยศของ Prism และบัญชีของคุณในห้องนั้น"
       },
       {
-        "title": "Start with limited access",
-        "body": "Grant the permissions needed by the feature and keep bot tokens private."
+        "title": "ให้สิทธิ์เท่าที่จำเป็น",
+        "body": "ให้สิทธิ์เฉพาะที่ฟีเจอร์ต้องใช้ และเก็บโทเคนของบอทเป็นความลับ"
       }
     ],
     "links": [
       {
-        "label": "Permissions & FAQ",
+        "label": "สิทธิ์และคำถามที่พบบ่อย",
         "href": "/faq"
       },
       {
-        "label": "Privacy policy",
+        "label": "นโยบายความเป็นส่วนตัว",
         "href": "/privacy"
       }
     ]
   },
   {
     "slug": "embeds",
-    "title": "Publish an embed",
-    "summary": "Compose, save and send a Discord message.",
+    "title": "ส่งข้อความ Embed",
+    "summary": "เขียน บันทึก และส่งข้อความเข้า Discord",
     "sections": [
       {
-        "title": "Create a draft",
-        "body": "In your server dashboard, open Messages → Announcements. Select a channel Prism can write to and fill in the message details."
+        "title": "สร้างฉบับร่าง",
+        "body": "ในแดชบอร์ดเซิร์ฟเวอร์ เปิด ข้อความ → ประกาศ เลือกห้องที่ Prism ส่งข้อความได้ แล้วกรอกรายละเอียด"
       },
       {
-        "title": "Preview the message",
-        "body": "Check the rendered title, description and links, then save your draft."
+        "title": "ดูตัวอย่างข้อความ",
+        "body": "ตรวจหัวข้อ เนื้อหา และลิงก์ในตัวอย่าง แล้วบันทึกฉบับร่าง"
       },
       {
-        "title": "Send it to Discord",
-        "body": "Choose Send when the preview is ready. Test in a channel you control before publishing a public announcement."
+        "title": "ส่งเข้า Discord",
+        "body": "กดส่งเมื่อตัวอย่างพร้อม ลองส่งในห้องทดสอบก่อนประกาศจริง"
       }
     ],
     "links": [
       {
-        "label": "Open Announcements",
+        "label": "เปิดหน้าประกาศ",
         "href": "/dashboard?view=embeds"
       }
     ]
   },
   {
     "slug": "button-roles",
-    "title": "Button roles",
-    "summary": "Let members opt in to a role from a Discord message.",
+    "title": "ปุ่มรับยศ",
+    "summary": "ให้สมาชิกกดปุ่มในข้อความเพื่อรับยศเอง",
     "sections": [
-      { "title": "Enable permissions", "body": "Give Prism Manage Roles, place its role above the ordinary role to offer, and make sure your account can manage that role." },
-      { "title": "Publish a panel", "body": "Open your server in Dashboard and select Button roles. Pick a channel and role, enter the message, and publish." },
-      { "title": "Test with a member", "body": "Click Get role and Remove role in the posted message. Delete the message in Discord to stop new selections." }
+      { "title": "ให้สิทธิ์ที่ต้องใช้", "body": "ให้ Prism มีสิทธิ์ Manage Roles วางยศของ Prism ไว้สูงกว่ายศที่จะแจก และตรวจว่าบัญชีของคุณจัดการยศนั้นได้" },
+      { "title": "เผยแพร่แผง", "body": "เปิดเซิร์ฟเวอร์ในแดชบอร์ดแล้วเลือกปุ่มรับยศ เลือกห้องและยศ ใส่ข้อความ แล้วกดเผยแพร่" },
+      { "title": "ทดสอบด้วยบัญชีสมาชิก", "body": "กดปุ่มรับยศและถอดยศในข้อความที่โพสต์ ลบข้อความใน Discord เมื่อต้องการปิดการรับยศ" }
     ],
-    "links": [{ "label": "Open Dashboard", "href": "/dashboard" }]
+    "links": [{ "label": "เปิดแดชบอร์ด", "href": "/dashboard" }]
   },
   {
     "slug": "anti-spam",
-    "title": "Anti-spam and mention raids",
-    "summary": "Set up Discord AutoMod to block spam content and excessive mentions.",
+    "title": "กันสแปมและการแท็กถล่ม",
+    "summary": "ตั้ง AutoMod ของ Discord ให้บล็อกข้อความสแปมและการแท็กมากเกินไป",
     "sections": [
-      { "title": "Check permissions", "body": "Your account and the Prism bot role both need Manage Server. Open your server in the Dashboard and choose Moderation → Anti-spam." },
-      { "title": "Choose and save a filter", "body": "Turn on spam content or mention spam and save each rule. Mention spam supports 1–50 unique user and role mentions per message and optional mention-raid detection. Discord applies the rules directly." },
-      { "title": "Review existing rules and test", "body": "If a rule already exists for a filter, edit it in Discord’s Server Settings → AutoMod. You can also manage exceptions and alert channels there. Test in a dedicated server with an ordinary member account because moderators with Manage Server or Administrator are exempt." }
+      { "title": "ตรวจสิทธิ์", "body": "บัญชีของคุณและยศของ Prism ต้องมีสิทธิ์ Manage Server เปิดเซิร์ฟเวอร์ในแดชบอร์ด แล้วเลือก ดูแลเซิร์ฟเวอร์ → กันสแปม" },
+      { "title": "เลือกและบันทึกตัวกรอง", "body": "เปิดตัวกรองข้อความสแปมหรือการแท็กสแปม แล้วบันทึกทีละกฎ การแท็กสแปมตั้งได้ 1–50 การแท็กต่อข้อความ และเปิดตรวจการแท็กถล่มได้ Discord เป็นผู้บังคับใช้กฎโดยตรง" },
+      { "title": "ตรวจกฎเดิมและทดสอบ", "body": "ถ้ามีกฎของตัวกรองนั้นอยู่แล้ว ให้แก้ที่ตั้งค่าเซิร์ฟเวอร์ → AutoMod ใน Discord ซึ่งตั้งข้อยกเว้นและห้องแจ้งเตือนได้ด้วย ทดสอบด้วยบัญชีสมาชิกธรรมดา เพราะผู้ที่มี Manage Server หรือ Administrator ได้รับการยกเว้น" }
     ],
-    "links": [{ "label": "Open Dashboard", "href": "/dashboard" }, { "label": "Discord AutoMod help", "href": "https://support.discord.com/hc/en-us/articles/4421269296535-AutoMod-FAQ" }]
+    "links": [{ "label": "เปิดแดชบอร์ด", "href": "/dashboard" }, { "label": "วิธีใช้ AutoMod ของ Discord", "href": "https://support.discord.com/hc/en-us/articles/4421269296535-AutoMod-FAQ" }]
   },
   {
     "slug": "welcome-goodbye",
-    "title": "Welcome and goodbye messages",
-    "summary": "Choose a preset, edit the message, and preview what new or departing members will see.",
+    "title": "ข้อความต้อนรับและลาก่อน",
+    "summary": "เลือกแบบสำเร็จรูป แก้ข้อความ และดูตัวอย่างที่สมาชิกใหม่หรือคนที่ออกจะเห็น",
     reference: [
-      { kind: 'Variables', name: '{member}', description: 'The member mention. Notifications depend on the selected greeting settings.' },
-      { kind: 'Variables', name: '{username}', description: 'The member display name.' },
-      { kind: 'Variables', name: '{server}', description: 'The Discord server name.' },
-      { kind: 'Variables', name: '{count}', description: 'The current member count.' },
+      { kind: 'Variables', name: '{member}', description: 'แท็กสมาชิก จะแจ้งเตือนหรือไม่ขึ้นกับการตั้งค่าข้อความต้อนรับ' },
+      { kind: 'Variables', name: '{username}', description: 'ชื่อที่แสดงของสมาชิก' },
+      { kind: 'Variables', name: '{server}', description: 'ชื่อเซิร์ฟเวอร์' },
+      { kind: 'Variables', name: '{count}', description: 'จำนวนสมาชิกตอนนี้' },
     ],
     "sections": [
-      { "title": "Choose where to send", "body": "Open your server Dashboard and pick Welcome messages, Goodbye messages or Welcome DMs. Each has separate settings and an enable switch. For channel messages, select a room where Prism can post." },
-      { "title": "Edit the text or embed", "body": "Use a preset or write a message. Insert {member}, {username}, {server} or {count}. Embeds can show a title, accent color, avatar, image and footer. Welcome channel messages can optionally notify the joining member." },
-      { "title": "Connect the member worker", "body": "Automatic delivery requires an online Prism Member Worker with the Discord Server Members Intent and a configured relay on the web host. Test by joining and leaving a test server with an ordinary account. Discord may block delivery when the member’s DMs are closed." }
+      { "title": "เลือกที่ส่ง", "body": "เปิดแดชบอร์ดแล้วเลือกข้อความต้อนรับ ข้อความลาก่อน หรือ DM ต้อนรับ แต่ละแบบตั้งค่าและเปิดปิดแยกกัน ถ้าส่งในห้อง ให้เลือกห้องที่ Prism โพสต์ได้" },
+      { "title": "แก้ข้อความหรือ Embed", "body": "ใช้แบบสำเร็จรูปหรือเขียนเอง ใส่ {member}, {username}, {server} หรือ {count} ได้ Embed แสดงหัวข้อ สี รูปโปรไฟล์ รูปภาพ และท้ายข้อความได้ ข้อความต้อนรับในห้องเลือกแท็กสมาชิกใหม่ได้" },
+      { "title": "เปิด Member Worker", "body": "การส่งอัตโนมัติต้องมี Member Worker ของ Prism ออนไลน์และเปิด Server Members Intent ใน Discord ทดสอบโดยใช้บัญชีธรรมดาเข้าและออกเซิร์ฟเวอร์ทดสอบ ถ้าสมาชิกปิด DM ไว้ Discord จะไม่ส่ง DM ให้" }
     ],
-    "links": [{ "label": "Open Dashboard", "href": "/dashboard" }]
+    "links": [{ "label": "เปิดแดชบอร์ด", "href": "/dashboard" }]
   },
   {
     "slug": "live-alerts",
-    "title": "Live alerts",
-    "summary": "Set up separate destinations for Twitch, YouTube and TikTok.",
+    "title": "แจ้งเตือนไลฟ์",
+    "summary": "ตั้งห้องแจ้งเตือนแยกสำหรับ Twitch, YouTube และ TikTok",
     reference: [
-      { kind: 'Variables', name: '{account}', description: 'The configured creator account.' },
-      { kind: 'Variables', name: '{platform}', description: 'Twitch, YouTube or TikTok.' },
-      { kind: 'Variables', name: '{url}', description: 'The live stream link.' },
-      { kind: 'Variables', name: '{title} / {game}', description: 'The title and category supplied by the platform when available.' },
+      { kind: 'Variables', name: '{account}', description: 'บัญชีครีเอเตอร์ที่ตั้งไว้' },
+      { kind: 'Variables', name: '{platform}', description: 'Twitch, YouTube หรือ TikTok' },
+      { kind: 'Variables', name: '{url}', description: 'ลิงก์ไลฟ์' },
+      { kind: 'Variables', name: '{title} / {game}', description: 'หัวข้อและหมวดที่แพลตฟอร์มส่งมา (ถ้ามี)' },
     ],
     "sections": [
       {
-        "title": "Add an account",
-        "body": "In Dashboard → Live → Live alerts & embeds, select a platform, enter its account or channel ID, choose a Discord destination and customize the embed. Each server supports up to five accounts per platform."
+        "title": "เพิ่มบัญชี",
+        "body": "ที่แดชบอร์ด → ไลฟ์ → แจ้งเตือนไลฟ์ เลือกแพลตฟอร์ม ใส่ชื่อบัญชีหรือ ID ช่อง เลือกห้องใน Discord และตกแต่ง Embed เซิร์ฟเวอร์หนึ่งเพิ่มได้แพลตฟอร์มละ 5 บัญชี"
       },
       {
-        "title": "Connect the platform",
-        "body": "Twitch uses EventSub. YouTube checks periodically and uses a channel ID beginning with UC. TikTok requires an authorized LIVE event relay."
+        "title": "เชื่อมแพลตฟอร์ม",
+        "body": "Twitch ใช้ EventSub ส่วน YouTube ตรวจเป็นระยะและใช้ ID ช่องที่ขึ้นต้นด้วย UC ส่วน TikTok ต้องมีตัวส่งต่อเหตุการณ์ LIVE ที่ได้รับอนุญาต"
       },
       {
-        "title": "Review before enabling",
-        "body": "Save the rule and verify the provider is configured before enabling delivery. Each rule can route to a different channel."
+        "title": "ตรวจก่อนเปิด",
+        "body": "บันทึกกฎและตรวจว่าตั้งค่าแพลตฟอร์มแล้วก่อนเปิดการส่ง แต่ละกฎส่งไปคนละห้องได้"
       }
     ],
     "links": [
       {
-        "label": "Open Dashboard",
+        "label": "เปิดแดชบอร์ด",
         "href": "/dashboard"
       }
     ]
   },
   {
     "slug": "music",
-    "title": "Music & voice",
-    "summary": "Listen on the website or set up Discord voice playback.",
+    "title": "เพลงและห้องเสียง",
+    "summary": "ฟังเพลงบนเว็บ หรือตั้งให้ Prism เปิดเพลงในห้องเสียง Discord",
     "sections": [
       {
-        "title": "Play the home-page tracks",
-        "body": "The homepage player streams original Prism instrumentals. Select a track or use Play, Pause, Previous, Next and the seek bar."
+        "title": "เล่นเพลงในหน้าแรก",
+        "body": "เครื่องเล่นในหน้าแรกเปิดเพลงบรรเลงของ Prism เลือกเพลงหรือใช้ปุ่มเล่น หยุด ก่อนหน้า ถัดไป และแถบเลื่อนเวลาได้"
       },
       {
-        "title": "Connect the Voice Worker",
-        "body": "Discord voice playback requires Lavalink and a running Voice Worker. Give Prism Connect and Speak in the intended voice channel."
+        "title": "เปิด Music Worker",
+        "body": "การเปิดเพลงในห้องเสียงต้องมี Lavalink และ Music Worker ที่รันอยู่ ให้ Prism มีสิทธิ์ Connect และ Speak ในห้องเสียงนั้น"
       },
       {
-        "title": "Run a voice command",
-        "body": "Join a voice channel and use /play with a song and artist or a YouTube, Spotify, Apple Music or SoundCloud link. The reply is a card with the artwork, length and queue position. Use /queue and /skip to manage playback."
+        "title": "ใช้คำสั่งเพลง",
+        "body": "เข้าห้องเสียงแล้วพิมพ์ /play ตามด้วยชื่อเพลงกับศิลปิน หรือลิงก์ YouTube, Spotify, Apple Music, SoundCloud บอทตอบเป็นการ์ดที่มีปกเพลง ความยาว และลำดับในคิว ใช้ /queue และ /skip จัดการคิว"
       },
       {
-        "title": "Set up a music room",
-        "body": "Run /setup (Manage Channels). Prism creates a Prism Music category with a text room and a voice room, and posts a control panel. In the text room members just type a song name or paste a link: Prism plays it, removes the message and keeps the panel up to date. The panel has Stop, Previous, Pause, Next, Shuffle, volume, Loop (off, song, queue) and a Request a song button. Prism needs Manage Messages in that room."
+        "title": "สร้างห้องเพลง",
+        "body": "พิมพ์ /setup (ต้องมีสิทธิ์ Manage Channels) Prism จะสร้างหมวด Prism Music ที่มีห้องแชทและห้องเสียง พร้อมโพสต์แผงควบคุม ในห้องแชทสมาชิกแค่พิมพ์ชื่อเพลงหรือวางลิงก์ Prism จะเปิดเพลง ลบข้อความ และอัปเดตแผงให้ แผงมีปุ่มหยุด ก่อนหน้า พัก ถัดไป สลับคิว ปรับเสียง วนซ้ำ (ปิด, เพลงเดียว, ทั้งคิว) และปุ่มขอเพลง Prism ต้องมีสิทธิ์ Manage Messages ในห้องนั้น"
       }
     ],
     "links": [
       {
-        "label": "Play the homepage tracks",
+        "label": "เล่นเพลงในหน้าแรก",
         "href": "/#music-player"
       },
       {
-        "label": "Voice Worker setup",
+        "label": "วิธีตั้ง Music Worker",
         "href": "https://github.com/blurdec/Prism/tree/main/apps/voice-worker"
       },
       {
-        "label": "Music commands",
+        "label": "คำสั่งเพลง",
         "href": "/commands"
       }
     ]
@@ -242,7 +242,7 @@ export const guides: [Guide, ...Guide[]] = [
       { kind: 'Setup', name: 'สิทธิ์ของ Prism', description: 'View Channel, Connect และ Speak ในห้องเสียง และ View Channel, Read Message History ในห้องแชทที่ให้อ่าน' },
       { kind: 'Setup', name: 'สิ่งที่ Prism อ่าน', description: 'ชื่อผู้พูดเมื่อเปลี่ยนคน ข้อความไม่เกิน 200 ตัวอักษร ลิงก์อ่านว่า “ลิงก์” ข้ามโค้ดบล็อกและสปอยเลอร์ รอคิวได้สูงสุด 10 ข้อความ' },
     ],
-    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Voice Worker setup', href: 'https://github.com/blurdec/Prism/tree/main/apps/voice-worker' }],
+    links: [{ label: 'เปิดแดชบอร์ด', href: '/dashboard' }, { label: 'วิธีตั้ง Music Worker', href: 'https://github.com/blurdec/Prism/tree/main/apps/voice-worker' }],
   },
   {
     slug: 'shop-kit',
@@ -261,7 +261,7 @@ export const guides: [Guide, ...Guide[]] = [
       { kind: 'Setup', name: 'รูปภาพ', description: 'ต้องเป็นลิงก์ https เช่น คัดลอกลิงก์รูปจาก Discord หรือเว็บฝากรูป' },
       { kind: 'Setup', name: 'อีโมจิของเซิร์ฟเวอร์', description: 'พิมพ์ \\:ชื่ออีโมจิ: ใน Discord เพื่อดูรหัสแบบ <:name:id> แล้วนำมาวาง' },
     ],
-    links: [{ label: 'Open Dashboard', href: '/dashboard' }],
+    links: [{ label: 'เปิดแดชบอร์ด', href: '/dashboard' }],
   },
   {
     slug: 'spectrum-goals',
@@ -278,7 +278,7 @@ export const guides: [Guide, ...Guide[]] = [
       { kind: 'Commands', name: '/goal', description: 'ดูเป้าหมายของเซิร์ฟเวอร์และความคืบหน้าทั้งหมด' },
       { kind: 'Setup', name: 'ตัวนับข้อความและห้องเสียง', description: 'ข้อความนับผ่าน Member Worker และนาทีในห้องเสียงนับตอนให้ Voice XP ต้องเปิด Light จึงนับได้' },
     ],
-    links: [{ label: 'Open Dashboard', href: '/dashboard' }],
+    links: [{ label: 'เปิดแดชบอร์ด', href: '/dashboard' }],
   },
   {
     slug: 'focus',
@@ -299,152 +299,152 @@ export const guides: [Guide, ...Guide[]] = [
   },
   {
     "slug": "rooms",
-    "title": "Room templates",
-    "summary": "Try a channel layout before setting up Discord.",
+    "title": "เทมเพลตห้อง",
+    "summary": "ลองดูการจัดห้องก่อนสร้างจริงใน Discord",
     "sections": [
       {
-        "title": "Open the template preview",
-        "body": "Pick a template in Room templates in the Dashboard. Review the sample channels it proposes."
+        "title": "เปิดตัวอย่างเทมเพลต",
+        "body": "เลือกเทมเพลตในหน้าเทมเพลตห้องของแดชบอร์ด แล้วดูห้องตัวอย่างที่เสนอ"
       },
       {
-        "title": "Check the scope",
-        "body": "The layout uses sample channels. Automated room creation and temporary private voice rooms require additional bot integration."
+        "title": "สร้างห้องจริง",
+        "body": "หน้านี้แสดงห้องตัวอย่าง ถ้าต้องการสร้างห้องจริงให้ใช้หน้าตั้งค่าเซิร์ฟเวอร์ (Server setup) ส่วนห้องเสียงชั่วคราวตั้งได้ที่หน้า Chambers"
       }
     ],
     "links": [
       {
-        "label": "Open the Dashboard",
+        "label": "เปิดแดชบอร์ด",
         "href": "/dashboard"
       }
     ]
   },
   {
     "slug": "commands",
-    "title": "Commands",
-    "summary": "Find command syntax, permissions and availability.",
+    "title": "คำสั่ง",
+    "summary": "ดูวิธีใช้คำสั่ง สิทธิ์ที่ต้องมี และสถานะของแต่ละคำสั่ง",
     "sections": [
       {
-        "title": "Search the guide",
-        "body": "Use the command library to find a command by name or category. The guide labels commands by availability."
+        "title": "ค้นหาคำสั่ง",
+        "body": "ค้นหาคำสั่งตามชื่อหรือหมวดในหน้าคำสั่ง แต่ละคำสั่งบอกสถานะว่าพร้อมใช้หรือต้องตั้งค่าก่อน คำสั่งหมวดทั่วไป เช่น /avatar /poll /roll ใช้ได้ทันทีไม่ต้องตั้งค่า"
       },
       {
-        "title": "Check the transport",
-        "body": "Every Prism command is a slash command and runs through Discord interactions. Music commands such as /play are passed on to the Music Worker, which holds the voice connection."
+        "title": "คำสั่งทำงานอย่างไร",
+        "body": "คำสั่งทั้งหมดของ Prism เป็น slash command ที่ทำงานผ่าน Discord Interactions ส่วนคำสั่งเพลงอย่าง /play จะส่งต่อให้ Music Worker ที่ต่อห้องเสียงอยู่"
       }
     ],
     "links": [
       {
-        "label": "Search commands",
+        "label": "ค้นหาคำสั่ง",
         "href": "/commands"
       }
     ]
   },
   {
     slug: 'tickets',
-    title: 'Tickets & analytics',
-    summary: 'Set up a private support inbox, publish a panel and report ticket activity.',
+    title: 'ทิกเก็ตและสถิติ',
+    summary: 'ตั้งระบบห้องช่วยเหลือส่วนตัว เผยแพร่แผง และดูสถิติทิกเก็ต',
     sections: [
-      { title: 'Configure your support inbox', body: 'In Dashboard, open Tickets and select Settings. Select a category and a staff role, enable the module and save. A ticket opens a private channel. Staff can claim it, and its creator or staff can close it.' },
-      { title: 'Publish and test the panel', body: 'Open the Panels tab, select the public support channel and publish. Publishing again in the same channel updates the existing panel. Use a regular member to confirm that unrelated members cannot see the private ticket.' },
-      { title: 'Manage access in Discord · จัดการสิทธิ์ใน Discord', body: 'Support staff can use /ticket add user:@Ari or /ticket remove user:@Ari in an active ticket. /ticket transcript id:42 links to a saved closed transcript. Sign in to Prism with the same Discord account before opening it. ทีมงานเพิ่มหรือถอนสิทธิ์รายคนในทิกเก็ตที่ยังเปิดได้ และต้องลงชื่อด้วยบัญชีเดียวกันเพื่ออ่านประวัติที่ปิดแล้ว' },
-      { title: 'Reports and transcripts', body: 'Ticket analytics shows the current queue and daily opens and closes in UTC. Choose 7, 30 or 90 days and export the daily counts as CSV. Open Tickets → History and select Closed to open a retained transcript.' },
+      { title: 'ตั้งค่าระบบทิกเก็ต', body: 'ในแดชบอร์ด เปิดทิกเก็ต → ตั้งค่า เลือกหมวดและยศทีมดูแล เปิดระบบแล้วบันทึก ทิกเก็ตแต่ละอันเป็นห้องส่วนตัว ทีมดูแลกดรับเรื่องได้ และผู้เปิดหรือทีมดูแลปิดห้องได้' },
+      { title: 'เผยแพร่และทดสอบแผง', body: 'เปิดแท็บแผง เลือกห้องที่สมาชิกเห็น แล้วกดเผยแพร่ ถ้าเผยแพร่ห้องเดิมอีกครั้งจะอัปเดตแผงเดิม ทดสอบด้วยบัญชีสมาชิกธรรมดาว่าคนอื่นมองไม่เห็นห้องทิกเก็ต' },
+      { title: 'จัดการสิทธิ์ใน Discord', body: 'ในทิกเก็ตที่ยังเปิด ทีมดูแลใช้ /ticket add user:@Ari หรือ /ticket remove user:@Ari เพิ่มหรือถอนสิทธิ์รายคนได้ /ticket transcript id:42 ให้ลิงก์บทสนทนาของทิกเก็ตที่ปิดแล้ว ต้องลงชื่อเข้า Prism ด้วยบัญชี Discord เดียวกันก่อนเปิดดู' },
+      { title: 'รายงานและบทสนทนา', body: 'สถิติทิกเก็ตแสดงคิวปัจจุบันและจำนวนเปิดปิดรายวัน (เวลา UTC) เลือกช่วง 7, 30 หรือ 90 วัน และส่งออกเป็น CSV ได้ ดูบทสนทนาที่เก็บไว้ได้ที่ ทิกเก็ต → ประวัติ → ปิดแล้ว' },
     ],
     reference: [
-      { kind: 'Setup', name: 'Prism channel permissions', description: 'View Channels, Send Messages, Read Message History, Manage Channels and Manage Roles.' },
-      { kind: 'Setup', name: 'Panel text', description: 'Set the title, message and button label in Dashboard. Save before publishing.' },
-      { kind: 'Setup', name: 'Transcript retention', description: 'Set the retention period in Tickets. Authorized viewers open reports through a private link that expires in 60 seconds.' },
+      { kind: 'Setup', name: 'Prism channel permissions', description: 'View Channels, Send Messages, Read Message History, Manage Channels และ Manage Roles' },
+      { kind: 'Setup', name: 'Panel text', description: 'ตั้งหัวข้อ ข้อความ และข้อความบนปุ่มในแดชบอร์ด บันทึกก่อนเผยแพร่' },
+      { kind: 'Setup', name: 'Transcript retention', description: 'ตั้งระยะเวลาเก็บในหน้าทิกเก็ต ผู้มีสิทธิ์เปิดดูผ่านลิงก์ส่วนตัวที่หมดอายุใน 60 วินาที' },
     ],
-    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Check permissions', href: '/docs/permissions' }],
+    links: [{ label: 'เปิดแดชบอร์ด', href: '/dashboard' }, { label: 'ตรวจสิทธิ์', href: '/docs/permissions' }],
   },
   {
     slug: 'moderation',
-    title: 'Moderation & server safety',
-    summary: 'Configure safeguards, protected roles, moderation cases and audit alerts.',
+    title: 'ดูแลและความปลอดภัยของเซิร์ฟเวอร์',
+    summary: 'ตั้งระบบป้องกัน ยศที่ได้รับการยกเว้น เคสการลงโทษ และการแจ้งเตือนเหตุการณ์',
     sections: [
-      { title: 'Configure Discord AutoMod', body: 'Use Anti-spam to configure Discord AutoMod rules and exempt channels or roles. Test exemptions before enabling a rule throughout the server.' },
-      { title: 'Review staff actions', body: 'Use Member actions to apply a timeout, kick or ban, and use Moderation cases to review recorded actions. Use Protected roles to exempt trusted roles from applicable Prism safeguards.' },
-      { title: 'Find and reverse a case · ดูเคสและยกเลิกการลงโทษ', body: 'Enable Moderation slash commands on the Cases page. /case view id:42 and /case list show private history. /untimeout member:@Ari reason:Reviewed and /unban user:123456789012345678 reason:Appeal accepted log the actor and reason. เปิดคำสั่งในหน้าเคส ใช้หมายเลขเดิมในการค้น และระบุเหตุผลเมื่อยกเลิก timeout หรือปลดแบน' },
-      { title: 'Monitor raids and destructive changes', body: 'Connect the Member Worker for raid detection, server logs and Anti-nuke. Test with logging before enabling automatic actions. Audit events and channel permissions determine which actions Prism can observe or perform.' },
+      { title: 'ตั้ง AutoMod ของ Discord', body: 'ใช้หน้ากันสแปมตั้งกฎ AutoMod และห้องหรือยศที่ยกเว้น ทดสอบข้อยกเว้นก่อนเปิดกฎทั้งเซิร์ฟเวอร์' },
+      { title: 'ตรวจการลงโทษของทีมงาน', body: 'ใช้หน้าจัดการสมาชิกเพื่อ timeout เตะ หรือแบน และดูประวัติที่บันทึกไว้ในหน้าเคส ใช้หน้ายศที่ยกเว้นเพื่อไม่ให้ระบบป้องกันของ Prism มีผลกับยศที่ไว้ใจ' },
+      { title: 'ดูเคสและยกเลิกการลงโทษ', body: 'เปิดคำสั่งดูแลสมาชิกในหน้าเคส /case view id:42 และ /case list แสดงประวัติแบบส่วนตัว /untimeout member:@Ari reason:ตรวจแล้ว และ /unban user:123456789012345678 reason:อุทธรณ์ผ่าน จะบันทึกผู้ทำและเหตุผลไว้' },
+      { title: 'เฝ้าระวังการบุกและการทำลายเซิร์ฟเวอร์', body: 'การตรวจจับการบุก บันทึกเซิร์ฟเวอร์ และ Anti-nuke ต้องเปิด Member Worker ทดสอบด้วยการบันทึกอย่างเดียวก่อนเปิดการลงโทษอัตโนมัติ สิ่งที่ Prism เห็นและทำได้ขึ้นกับ Audit Log และสิทธิ์ในห้อง' },
     ],
     reference: [
-      { kind: 'Setup', name: 'Moderate Members', description: 'Needed to time out members. Discord also enforces role hierarchy.' },
-      { kind: 'Setup', name: 'View Audit Log', description: 'Needed by the bot to observe Discord audit log entries for Anti-nuke.' },
-      { kind: 'Setup', name: 'Protected roles', description: 'Keep exemptions narrow and verify that each action protects the members you intend.' },
+      { kind: 'Setup', name: 'Moderate Members', description: 'ใช้ timeout สมาชิก Discord ยังบังคับลำดับยศด้วย' },
+      { kind: 'Setup', name: 'View Audit Log', description: 'บอทใช้อ่าน Audit Log สำหรับ Anti-nuke' },
+      { kind: 'Setup', name: 'Protected roles', description: 'ยกเว้นให้น้อยที่สุด และตรวจว่าแต่ละการตั้งค่าคุ้มครองสมาชิกที่ตั้งใจไว้จริง' },
     ],
-    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Member Worker availability', href: '/docs/availability' }],
+    links: [{ label: 'เปิดแดชบอร์ด', href: '/dashboard' }, { label: 'สถานะ Member Worker', href: '/docs/availability' }],
   },
   {
     slug: 'community-tools',
-    title: 'Community tools',
-    summary: 'Find the right tool for recurring messages, member roles and common questions.',
+    title: 'เครื่องมือชุมชน',
+    summary: 'เครื่องมือสำหรับข้อความซ้ำ ยศสมาชิก และคำถามที่พบบ่อย',
     sections: [
-      { title: 'Role panels and frequently asked questions', body: 'Use Verification to grant a role after members accept the rules. Use Discord FAQ to publish and update common answers. Use Reaction roles when a member should receive a role for reacting to an existing message.' },
-      { title: 'Prepare messages for a Discord thread', body: 'Use Request composer for an order, support or payment request. Set a reference and write the details, then copy the preview into Discord. The form stays in your browser. Your team confirms any payment separately.' },
-      { title: 'Temporary voice rooms · ห้องเสียงชั่วคราว', body: 'Set the lobby and category in Chambers. Members join the lobby to create a room. Owners can use /voice hide, /voice show and /voice transfer member:@Ari. /voice claim works from an occupied room only after the owner leaves. ตั้งห้องเสียงหลักและหมวดใน Chambers สมาชิกต้องอยู่ในห้องก่อนขอเป็นเจ้าของ' },
-      { title: 'Giveaways and invites · กิฟอะเวย์และคำเชิญ', body: 'Start a giveaway in Dashboard → Giveaways. Staff can use /giveaway end id:42 or /giveaway reroll id:42 with the number from the dashboard. After invite tracking is enabled, /invites and /invite leaderboard use the same 30 days of inferred matches as the dashboard. สร้างกิฟอะเวย์ในแดชบอร์ดและใช้หมายเลขในรายการ ยอดคำเชิญนับเฉพาะรายการที่จับคู่ได้ใน 30 วัน' },
-      { title: 'Schedule messages and channel names', body: 'Use Scheduled messages & reminders to send a message once or repeat it. Use Shop status to change a channel name on a weekly schedule. Both features need the Member Worker.' },
+      { title: 'แผงรับยศและคำถามที่พบบ่อย', body: 'ใช้หน้ายืนยันตัวตนเพื่อให้ยศหลังสมาชิกยอมรับกฎ ใช้หน้า FAQ เพื่อโพสต์และอัปเดตคำตอบที่ถามบ่อย และใช้ Reaction roles เมื่ออยากให้กดอีโมจิในข้อความเพื่อรับยศ' },
+      { title: 'เตรียมข้อความสำหรับคำสั่งซื้อ', body: 'ใช้หน้าเขียนคำขอเพื่อทำข้อความคำสั่งซื้อ ขอความช่วยเหลือ หรือแจ้งชำระเงิน ใส่เลขอ้างอิงและรายละเอียด แล้วคัดลอกไปวางใน Discord ข้อมูลอยู่ในเบราว์เซอร์ของคุณเท่านั้น ทีมงานต้องยืนยันการชำระเงินเอง' },
+      { title: 'ห้องเสียงชั่วคราว', body: 'เปิด Chambers ในแดชบอร์ด แล้วเลือกห้องต้นทาง (เช่น “Click here to create”) และหมวด สมาชิกเข้าห้องต้นทางเพื่อสร้างห้องของตัวเอง เจ้าของห้องใช้ /voice hide, /voice show และ /voice transfer member:@Ari ได้ /voice claim ใช้ได้เมื่อเจ้าของออกจากห้องแล้ว ถ้าห้องต้นทางเป็นของบอทอื่น ให้ปิดระบบห้องเสียงของบอทนั้นก่อน' },
+      { title: 'กิฟอะเวย์และคำเชิญ', body: 'สร้างกิฟอะเวย์ที่แดชบอร์ด → กิฟอะเวย์ ทีมงานใช้ /giveaway end id:42 หรือ /giveaway reroll id:42 ด้วยหมายเลขในแดชบอร์ด หลังเปิดติดตามคำเชิญ /invites และ /invite leaderboard แสดงยอดที่จับคู่ได้ใน 30 วันเหมือนแดชบอร์ด' },
+      { title: 'ตั้งเวลาข้อความและชื่อห้อง', body: 'ใช้หน้าข้อความตั้งเวลาเพื่อส่งครั้งเดียวหรือส่งซ้ำ ใช้หน้าสถานะร้านเพื่อเปลี่ยนชื่อห้องตามตารางรายสัปดาห์ ทั้งสองอย่างต้องเปิด Member Worker' },
     ],
     reference: [
-      { kind: 'Commands', name: '/remind', description: 'Set a reminder when the server enables reminders and the Member Worker runs.' },
-      { kind: 'Commands', name: '/rank', description: 'View Light when text or voice XP is enabled.' },
-      { kind: 'Setup', name: 'Request composer', description: 'Copy an order, support or payment request with a reference. Payment drafts use Thai baht and wait for manual confirmation.' },
+      { kind: 'Commands', name: '/remind', description: 'ตั้งการเตือน ใช้ได้เมื่อเซิร์ฟเวอร์เปิดระบบเตือนและ Member Worker ทำงานอยู่' },
+      { kind: 'Commands', name: '/rank', description: 'ดูเลเวล Light เมื่อเปิด XP จากแชทหรือห้องเสียง' },
+      { kind: 'Setup', name: 'Request composer', description: 'คัดลอกข้อความคำสั่งซื้อ ขอความช่วยเหลือ หรือแจ้งชำระเงินพร้อมเลขอ้างอิง การแจ้งชำระเงินใช้เงินบาทและรอทีมงานยืนยัน' },
     ],
-    links: [{ label: 'Open Dashboard', href: '/dashboard' }, { label: 'Read about button roles', href: '/docs/button-roles' }],
+    links: [{ label: 'เปิดแดชบอร์ด', href: '/dashboard' }, { label: 'อ่านเรื่องปุ่มรับยศ', href: '/docs/button-roles' }],
   },
   {
     "slug": "availability",
-    "title": "Feature availability",
-    "summary": "See which tools are available or require additional setup.",
+    "title": "สถานะฟีเจอร์",
+    "summary": "ดูว่าฟีเจอร์ไหนพร้อมใช้ และฟีเจอร์ไหนต้องตั้งค่าเพิ่ม",
     "sections": [
       {
-        "title": "Web features",
-        "body": "The Discord-authenticated dashboard, role and channel directories, embed workflow, command guides, original music player and demos are available."
+        "title": "ฟีเจอร์บนเว็บ",
+        "body": "แดชบอร์ดที่ลงชื่อด้วย Discord รายการห้องและยศ การส่ง Embed คู่มือคำสั่ง เครื่องเล่นเพลง และเดโม พร้อมใช้งาน"
       },
       {
-        "title": "Host and provider dependencies",
-        "body": "Discord music and live Shard status require a Voice Worker. Live notifications require the relevant platform credentials, scheduler or relay."
+        "title": "ฟีเจอร์ที่ต้องรัน Worker หรือมีคีย์",
+        "body": "เพลงในห้องเสียง TTS และสถานะ shard ต้องมี Music Worker ส่วนข้อความต้อนรับ เลเวล บันทึกเซิร์ฟเวอร์ และห้องเสียงชั่วคราวต้องมี Member Worker แจ้งเตือนไลฟ์ต้องมีคีย์ของแพลตฟอร์มนั้น"
       },
       {
-        "title": "Roadmap",
-        "body": "Join and leave messages, emoji reaction roles, automatic role assignment, invite tracking, and automated tickets and private voice rooms still require bot integration."
+        "title": "ต้องเปิดโมดูลก่อน",
+        "body": "ฟีเจอร์ส่วนใหญ่ปิดไว้เป็นค่าเริ่มต้น เปิดได้ทีละโมดูลในแดชบอร์ด คำสั่งของโมดูลจะขึ้นใน Discord หลังเปิด (พิมพ์ /help เพื่อให้รายการคำสั่งอัปเดต)"
       }
     ],
     "links": [
       {
-        "label": "Features",
+        "label": "ฟีเจอร์",
         "href": "/features"
       },
       {
-        "label": "Project work log",
+        "label": "บันทึกงานของโปรเจกต์",
         "href": "https://github.com/blurdec/Prism#สถานะงานและงานค้าง"
       }
     ]
   },
   {
     "slug": "support",
-    "title": "Support & troubleshooting",
-    "summary": "Find help with login, permissions, and unavailable services.",
+    "title": "ช่วยเหลือและแก้ปัญหา",
+    "summary": "วิธีแก้ปัญหาการลงชื่อเข้าใช้ สิทธิ์ และบริการที่ใช้ไม่ได้",
     "sections": [
       {
-        "title": "Check service status",
-        "body": "Open Status to see current service checks. Shard monitoring displays an unconfigured state until a Voice Worker begins sending reports."
+        "title": "ตรวจสถานะบริการ",
+        "body": "เปิดหน้าสถานะเพื่อดูผลตรวจล่าสุด สถานะ shard และ Lavalink มาจากรายงานของ Music Worker ถ้า Worker ไม่ได้รันจะขึ้นว่ายังไม่มีรายงาน"
       },
       {
-        "title": "Collect what happened",
-        "body": "Write down the command or dashboard section and the time. Leave account tokens and private Discord content out of public reports."
+        "title": "จดสิ่งที่เกิดขึ้น",
+        "body": "จดคำสั่งหรือหน้าแดชบอร์ดที่มีปัญหาและเวลาที่เกิด อย่าใส่โทเคนหรือข้อความส่วนตัวใน Discord ลงในรายงานสาธารณะ"
       }
     ],
     "links": [
       {
-        "label": "Status",
+        "label": "สถานะ",
         "href": "/status"
       },
       {
-        "label": "FAQ",
+        "label": "คำถามที่พบบ่อย",
         "href": "/faq"
       },
       {
-        "label": "Report an issue",
+        "label": "แจ้งปัญหา",
         "href": "https://github.com/blurdec/Prism/issues"
       }
     ]
@@ -473,7 +473,7 @@ export const guides: [Guide, ...Guide[]] = [
 
 export const guideGroups = [
   {
-    "title": "Start here",
+    "title": "เริ่มต้น",
     "slugs": [
       "getting-started",
       "dashboard",
@@ -481,7 +481,7 @@ export const guideGroups = [
     ]
   },
   {
-    "title": "Feature guides",
+    "title": "คู่มือฟีเจอร์",
     "slugs": [
       "embeds",
       "button-roles",
@@ -497,7 +497,7 @@ export const guideGroups = [
     ]
   },
   {
-    "title": "Help & releases",
+    "title": "ช่วยเหลือและอัปเดต",
     "slugs": [
       "availability",
       "support",
