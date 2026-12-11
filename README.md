@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**11 ธันวาคม 2026 · build ล้มเพราะ pool เต็ม + ย่อลิงก์เพลงอัตโนมัติ**
+
+- deploy `7e36746` ล้มตอน migration ด้วย `EMAXCONNSESSION` เหมือนกัน (Production ยังเป็นเวอร์ชันเดิม) จึงให้ `scripts/migrate.ts` ใช้ `runtimeDatabaseUrl()` ด้วย lock เดียวที่ใช้คือ `pg_advisory_xact_lock` ซึ่งจบพร้อม transaction จึงใช้ transaction mode ได้
+- ย่อลิงก์: `shortMusicLink()` (เว็บ `lib/music/commands.ts` และ worker `src/lavalink.ts`) ตัดชื่ออัลบั้มออกจากลิงก์ Apple Music (ชื่อไทยที่เข้ารหัส % ทำให้ลิงก์ยาวเกิน 200 ตัวอักษร และ LavaSrc ไม่รับ) และตัดพารามิเตอร์ติดตามของ Spotify/YouTube/SoundCloud ช่อง `/play` และกล่องขอเพลงรับได้ 1000 ตัวอักษร (คำสั่งที่ลงทะเบียนไว้จะอัปเดตเมื่อกดบันทึกหน้า Music อีกครั้ง) ห้องเพลงใน worker ย่อลิงก์ก่อนตัดที่ 200 ตัวอักษร
+- ตรวจแล้ว: web `tsc` ผ่าน, `npm test` 298/298, `test:integration` 137/137 · worker `npm test` 63/63 ส่วน worker ต้อง rebuild บนเครื่องเจ้าของจึงจะได้การย่อลิงก์ในห้องเพลง
+
 **11 ธันวาคม 2026 · สาเหตุจริงของ "ส่งคำสั่งเพลงไม่สำเร็จ": Supabase pooler เต็ม (session mode)**
 
 - log ใหม่ขึ้น `Music settings read failed twice (XX000, XX000)` ส่วน log ของ Supavisor ขึ้น `(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15` แปลว่า `SUPABASE_DATABASE_URL` ใช้ pooler โหมด session (พอร์ต 5432) ซึ่งรับได้รวม 15 การเชื่อมต่อ แต่ Vercel แต่ละ instance เปิด pool ของตัวเองหลายชุด จึงเต็ม

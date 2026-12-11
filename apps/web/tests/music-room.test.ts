@@ -19,7 +19,7 @@ test('the room panel loop button keeps its panel scope; the request box becomes 
   assert.deepEqual(parseMusicPanelButton(`prism:music:loop:${track}`, channelId, messageId), { action: 'loop', query: `${track}:${channelId}:${messageId}`, position: null })
   const modal = musicRequestModal(true)
   assert.equal(modal.custom_id, musicRequestId)
-  assert.equal(modal.components[0]!.components[0]!.max_length, 200)
+  assert.equal(modal.components[0]!.components[0]!.max_length, 1000)
   assert.deepEqual(parseMusicRequestModal({ components: [{ type: 1, components: [{ type: 4, custom_id: 'query', value: '  Slapkiss   ปลายความฝัน ' }] }] }),
     { action: 'play', query: 'Slapkiss ปลายความฝัน', position: null })
   assert.equal(parseMusicRequestModal({ components: [{ type: 1, components: [{ type: 4, custom_id: 'query', value: '   ' }] }] }), null)

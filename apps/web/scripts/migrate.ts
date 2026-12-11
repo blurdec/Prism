@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import postgres from 'postgres'
 import { migrate, migrationName } from '../lib/database/migrate'
-import { databaseTls } from '../lib/supabase/database-tls'
+import { databaseTls, runtimeDatabaseUrl } from '../lib/supabase/database-tls'
 
 async function main() {
   if (process.env.VERCEL_ENV !== 'production' && process.env.PRISM_MIGRATE !== '1') return console.log('Database migrations: skipped (not a production build).')
@@ -14,7 +14,7 @@ async function main() {
   const names = await readdir(directory).catch(() => null)
   if (!names) return console.warn('Database migrations: skipped, supabase/migrations is not in the build (turn on "Include files outside the root directory" in Vercel).')
   const files = await Promise.all(names.filter(name => migrationName.test(name)).map(async name => ({ name, sql: await readFile(join(directory, name), 'utf8') })))
-  const sql = postgres(url, { prepare: false, fetch_types: false, max: 1, connect_timeout: 10, onnotice: () => {}, ssl: databaseTls(new URL(url).hostname) })
+  const sql = postgres(runtimeDatabaseUrl(url), { prepare: false, fetch_types: false, max: 1, connect_timeout: 10, onnotice: () => {}, ssl: databaseTls(new URL(url).hostname) })
   try {
     const result = await migrate({
       begin: body => sql.begin(tx => body({ unsafe: query => tx.unsafe(query), query: (text, params) => tx.unsafe(text, params) as never })) as never,

@@ -6,6 +6,11 @@
 
 <a id="discord-workflows-2026-12-11"></a>
 
+## 11 ธันวาคม 2026 · migration ใช้ transaction mode, ย่อลิงก์เพลง
+
+- `scripts/migrate.ts` ใช้ `runtimeDatabaseUrl()` แล้ว (build `7e36746` ล้มด้วย EMAXCONNSESSION)
+- `shortMusicLink()` อยู่ทั้งเว็บและ worker (เขียนแยกเพราะอยู่คนละแพ็กเกจ) เทสต์: เว็บ `tests/music.test.ts` และ worker `tests/music.test.ts`
+
 ## 11 ธันวาคม 2026 · ฐานข้อมูล: transaction mode สำหรับเว็บ
 
 - สาเหตุที่เพลงล้มจริงคือ Supavisor `EMAXCONNSESSION` (โหมด session รับรวม 15 ไคลเอนต์) เว็บจึงเชื่อมผ่าน `runtimeDatabaseUrl()` ซึ่งเปลี่ยน `*.pooler.supabase.com:5432` เป็น `:6543` ส่วน `scripts/migrate.ts` และ worker (process เดียว ใช้ 2 การเชื่อมต่อ) ยังใช้โหมด session

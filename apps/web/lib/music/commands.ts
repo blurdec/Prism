@@ -14,7 +14,7 @@ export const musicCommand: GuildCommand = {
   name: 'music',
   description: 'Control Prism Music in your voice channel',
   options: [
-    sub('play', 'Play a song or add it to the queue', [{ type: 3, name: 'query', description: 'Song and artist, or a YouTube, Spotify, Apple Music or SoundCloud link', required: true, min_length: 1, max_length: 200 }]),
+    sub('play', 'Play a song or add it to the queue', [{ type: 3, name: 'query', description: 'Song and artist, or a YouTube, Spotify, Apple Music or SoundCloud link', required: true, min_length: 1, max_length: 1000 }]),
     sub('queue', 'Show what is playing and what is next'),
     sub('skip', 'Skip the current song'),
     sub('pause', 'Pause playback'),
@@ -60,6 +60,47 @@ export function parseTtsCommand(data: unknown, channelId: string): MusicRequest 
   return null
 }
 
+/**
+ * Shortens a music link to what the player needs, so long share links fit the 200-character limit.
+ * Apple Music puts the album name in the path; a Thai name is percent-encoded into hundreds of characters
+ * that LavaSrc's link pattern does not accept, so the name is dropped and only the ids are kept.
+ * Anything that is not a link to a known music site is returned unchanged.
+ */
+export function shortMusicLink(text: string) {
+  const trimmed = text.trim()
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) return text
+  try {
+    const url = new URL(trimmed)
+    const host = url.hostname.toLowerCase()
+    const keep = (names: string[]) => {
+      const params = new URLSearchParams()
+      for (const name of names) { const value = url.searchParams.get(name); if (value) params.set(name, value) }
+      url.search = params.toString()
+    }
+    url.hash = ''
+    if (host === 'music.apple.com') {
+      const parts = url.pathname.split('/').filter(Boolean)
+      const typeAt = parts.findIndex(part => ['album', 'playlist', 'artist', 'song', 'music-video'].includes(part))
+      if (typeAt >= 0 && parts.length > typeAt + 2) url.pathname = '/' + [...parts.slice(0, typeAt + 1), parts[parts.length - 1]].join('/')
+      keep(['i'])
+    } else if (host === 'open.spotify.com') {
+      url.pathname = url.pathname.replace(/^\/intl-[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, '')
+      keep([])
+    } else if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(host)) {
+      keep(['v', 'list'])
+    } else if (host === 'youtu.be') {
+      keep(['list'])
+    } else if (['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com', 'on.soundcloud.com'].includes(host)) {
+      keep([])
+    } else {
+      return text
+    }
+    return url.href
+  } catch {
+    return text
+  }
+}
+
 const isAction = (value: unknown): value is MusicAction => musicActions.some(action => action === value)
 
 /** Reads a /music interaction's data. Returns null when the subcommand or its option is missing or out of range. */
@@ -72,7 +113,7 @@ export function parseMusicCommand(data: unknown): MusicRequest | null {
   }
   if (!isAction(action)) return null
   if (action === 'play') {
-    const query = typeof values.query === 'string' ? values.query.trim().replace(/\s+/g, ' ') : ''
+    const query = typeof values.query === 'string' ? shortMusicLink(values.query.trim().replace(/\s+/g, ' ')) : ''
     return query && query.length <= 200 ? { action, query, position: null } : null
   }
   if (action === 'remove') {
@@ -105,7 +146,7 @@ export function musicRequestModal(thai: boolean) {
   return {
     custom_id: musicRequestId, title: thai ? 'ขอเพลง' : 'Request a song',
     components: [{ type: 1, components: [{
-      type: 4, custom_id: 'query', style: 1, required: true, min_length: 1, max_length: 200,
+      type: 4, custom_id: 'query', style: 1, required: true, min_length: 1, max_length: 1000,
       label: thai ? 'ชื่อเพลงกับศิลปิน หรือลิงก์' : 'Song and artist, or a link',
       placeholder: thai ? 'เช่น Slapkiss ปลายความฝัน' : 'e.g. Slapkiss ปลายความฝัน',
     }] }],
@@ -117,7 +158,7 @@ export function parseMusicRequestModal(data: unknown): MusicRequest | null {
   const rows = typeof data === 'object' && data !== null ? (data as { components?: unknown }).components : null
   const field = Array.isArray(rows) ? rows.flatMap(row => typeof row === 'object' && row !== null && Array.isArray((row as { components?: unknown }).components)
     ? (row as { components: unknown[] }).components : []).find(item => typeof item === 'object' && item !== null && (item as { custom_id?: unknown }).custom_id === 'query') : null
-  const value = field && typeof (field as { value?: unknown }).value === 'string' ? (field as { value: string }).value.trim().replace(/\s+/g, ' ') : ''
+  const value = field && typeof (field as { value?: unknown }).value === 'string' ? shortMusicLink((field as { value: string }).value.trim().replace(/\s+/g, ' ')) : ''
   return value && value.length <= 200 ? { action: 'play', query: value, position: null } : null
 }
 

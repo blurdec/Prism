@@ -37,7 +37,7 @@ export function databaseTls(hostname: string) {
 /**
  * Supabase's pooler in session mode (port 5432) allows only pool_size clients in total, and every warm Vercel
  * instance holds its own pools, so requests start failing with EMAXCONNSESSION. Runtime queries use transaction
- * mode (port 6543) instead; prepare: false is already set everywhere. Migrations keep the URL as given.
+ * mode (port 6543) instead; prepare: false is already set everywhere. Migrations use it too: their only lock is pg_advisory_xact_lock, which ends with the transaction.
  */
 export function runtimeDatabaseUrl(value: string) {
   try {

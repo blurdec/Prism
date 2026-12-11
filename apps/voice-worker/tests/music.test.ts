@@ -7,7 +7,7 @@ import { Moodenglink, type Node } from 'moodenglink'
 import { readCatalog } from '../src/catalog.js'
 import { readWorkerConfig } from '../src/commands.js'
 import { MusicQueue } from '../src/queue.js'
-import { playerTrack, musicLink, resolveTrack, searchIdentifiers, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
+import { playerTrack, musicLink, resolveTrack, shortMusicLink, searchIdentifiers, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
 
 const guildId = '123456789012345678'
 
@@ -199,4 +199,17 @@ test('catalog validates headers and rejects traversal, duplicates, and symlinks'
   } finally {
     await rm(temporary, { recursive: true, force: true })
   }
+})
+
+test('long share links are shortened to the ids the player needs', () => {
+  const thai = encodeURIComponent('ปลายความฝัน-ซิงเกิล').repeat(4)
+  const apple = `https://music.apple.com/th/album/${thai}/1712345678?i=1712345679&l=en-GB&ls=1`
+  assert.ok(apple.length > 200)
+  assert.equal(shortMusicLink(apple), 'https://music.apple.com/th/album/1712345678?i=1712345679')
+  assert.equal(musicLink(apple), 'https://music.apple.com/th/album/1712345678?i=1712345679')
+  assert.equal(shortMusicLink('https://open.spotify.com/intl-th/track/4uLU6hMCjMI75M1A2tKUQC?si=abc123&context=x'), 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC')
+  assert.equal(shortMusicLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ&pp=ygUFaGVsbG8%3D&feature=share'), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+  assert.equal(shortMusicLink('https://youtu.be/dQw4w9WgXcQ?si=abc'), 'https://youtu.be/dQw4w9WgXcQ')
+  assert.equal(shortMusicLink('Slapkiss ปลายความฝัน'), 'Slapkiss ปลายความฝัน')
+  assert.equal(shortMusicLink('https://example.com/a?b=c'), 'https://example.com/a?b=c')
 })

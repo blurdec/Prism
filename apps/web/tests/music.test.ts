@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { musicButtons, musicCommand, musicRow, parseMusicButton, parseMusicCommand, parseMusicPanelButton } from '../lib/music/commands'
+import { musicButtons, musicCommand, musicRow, parseMusicButton, parseMusicCommand, parseMusicPanelButton, parseMusicRequestModal } from '../lib/music/commands'
 
 test('music panel scopes buttons to the current request and validates volume bounds', () => {
   const id = '00000000-0000-4000-8000-000000000001'
@@ -48,4 +48,13 @@ test('/music defines every subcommand, and the queued row keeps the interaction 
     { id: '223456789012345678', guildId: '123456789012345678', userId: '323456789012345678', locale: 'en', ...request })
   assert.equal(musicRow({ id: '223456789012345678' }, request, '323456789012345678', '123456789012345678')?.locale, 'th')
   assert.equal(musicRow({ id: 'nope' }, request, '323456789012345678', '123456789012345678'), null)
+})
+
+test('a long Apple Music link with a Thai album name is shortened before it is queued', () => {
+  const link = `https://music.apple.com/th/album/${encodeURIComponent('ปลายความฝัน-ซิงเกิล').repeat(4)}/1712345678?i=1712345679&l=en-GB`
+  const short = 'https://music.apple.com/th/album/1712345678?i=1712345679'
+  const slash = parseMusicCommand(data('play', [{ name: 'query', type: 3, value: link }]))
+  assert.equal(slash?.query, short)
+  const modal = parseMusicRequestModal({ components: [{ type: 1, components: [{ type: 4, custom_id: 'query', value: link }] }] })
+  assert.equal(modal?.query, short)
 })

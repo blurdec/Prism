@@ -8,7 +8,7 @@ import { readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js
 import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
 import { sqlMusicQueueStore, startMusicQueue, withCard, type QueuedRequest, type Reply } from './music-queue.js'
-import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, trackHasRequest } from './lavalink.js'
+import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, shortMusicLink, trackHasRequest } from './lavalink.js'
 import { MusicQueue, type Request as TrackRequest } from './queue.js'
 import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
@@ -748,7 +748,7 @@ async function run() {
       onTtsMessage(message)
       return
     }
-    const query = message.content.replace(/\s+/g, ' ').trim().slice(0, 200)
+    const query = shortMusicLink(message.content.replace(/\s+/g, ' ').trim()).slice(0, 200)
     void message.delete().catch(() => {})
     if (!query) return
     const locale: Locale = message.guild.preferredLocale?.startsWith('en') ? 'en' : 'th'

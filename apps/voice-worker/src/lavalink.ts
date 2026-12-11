@@ -44,8 +44,49 @@ export async function assertLavalinkVersion(origin: URL, password: string) {
 const linkHosts = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be',
   'open.spotify.com', 'music.apple.com', 'soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com', 'on.soundcloud.com']
 
+/**
+ * Shortens a music link to what the player needs, so long share links fit the 200-character limit.
+ * Apple Music puts the album name in the path; a Thai name is percent-encoded into hundreds of characters
+ * that LavaSrc's link pattern does not accept, so the name is dropped and only the ids are kept.
+ * Anything that is not a link to a known music site is returned unchanged.
+ */
+export function shortMusicLink(text: string) {
+  const trimmed = text.trim()
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) return text
+  try {
+    const url = new URL(trimmed)
+    const host = url.hostname.toLowerCase()
+    const keep = (names: string[]) => {
+      const params = new URLSearchParams()
+      for (const name of names) { const value = url.searchParams.get(name); if (value) params.set(name, value) }
+      url.search = params.toString()
+    }
+    url.hash = ''
+    if (host === 'music.apple.com') {
+      const parts = url.pathname.split('/').filter(Boolean)
+      const typeAt = parts.findIndex(part => ['album', 'playlist', 'artist', 'song', 'music-video'].includes(part))
+      if (typeAt >= 0 && parts.length > typeAt + 2) url.pathname = '/' + [...parts.slice(0, typeAt + 1), parts[parts.length - 1]].join('/')
+      keep(['i'])
+    } else if (host === 'open.spotify.com') {
+      url.pathname = url.pathname.replace(/^\/intl-[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, '')
+      keep([])
+    } else if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(host)) {
+      keep(['v', 'list'])
+    } else if (host === 'youtu.be') {
+      keep(['list'])
+    } else if (['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com', 'on.soundcloud.com'].includes(host)) {
+      keep([])
+    } else {
+      return text
+    }
+    return url.href
+  } catch {
+    return text
+  }
+}
+
 export function musicLink(query: string) {
-  const trimmed = query.trim()
+  const trimmed = shortMusicLink(query.trim())
   if (trimmed.length > 200 || !/^https?:\/\//i.test(trimmed)) return null
   try {
     const url = new URL(trimmed)
