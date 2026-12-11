@@ -4,13 +4,28 @@
 #   LAVALINK_URL=http://127.0.0.1:2333
 #   LAVALINK_PASSWORD=<same as LAVALINK_PASSWORD below, default "prism-local">
 services:
+  # The plugins volume starts owned by root, and Lavalink runs as a normal user, so it could not save its plugins
+  # ("plugins/youtube-plugin-....jar (Permission denied)"). This one-shot step opens the folder before Lavalink starts.
+  lavalink-plugins-folder:
+    image: ghcr.io/lavalink-devs/lavalink:4.2.2
+    user: root
+    entrypoint: ["chmod", "0777", "/opt/Lavalink/plugins"]
+    volumes:
+      - lavalink-plugins:/opt/Lavalink/plugins
+    restart: "no"
+
   lavalink:
     image: ghcr.io/lavalink-devs/lavalink:4.2.2   # pinned: Discord voice encryption (DAVE) needs 4.2.2+; change only after testing a newer one
     container_name: prism-lavalink
     restart: unless-stopped
+    depends_on:
+      lavalink-plugins-folder:
+        condition: service_completed_successfully
     environment:
       - _JAVA_OPTIONS=-Xmx512m
       - LAVALINK_SERVER_PASSWORD=${LAVALINK_PASSWORD:-prism-local}
+      # Spotify links: set SPOTIFY_ENABLED=true with both keys in lavalink/.env (git ignores it).
+      - PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}
       - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
       - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:-}
     volumes:

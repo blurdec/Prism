@@ -8,6 +8,14 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**12 ธันวาคม 2026 · Lavalink ขึ้น healthy บน Mac ของเจ้าของทั้งสอง compose** (แก้ในเครื่อง ยังไม่ commit)
+
+- ตัวหลัก (`apps/voice-worker/compose.yaml`): การแก้สิทธิ์โฟลเดอร์ปลั๊กอินจาก `11c9d12` ใช้ได้จริง Lavalink 4.2.2 healthy และ Music Worker เชื่อมต่อ websocket แล้ว
+- ตัวทดสอบแยก (`apps/voice-worker/lavalink/compose.yaml`, container `prism-lavalink`): restart วนด้วย `Permission denied` เดียวกันเพราะยังไม่ได้แก้ เพิ่มขั้นตอน `lavalink-plugins-folder` แบบเดียวกันแล้ว ขึ้น healthy
+- ตรวจด้วย `/v4/loadtracks`: YouTube search ผ่านทั้งสองตัว · ลิงก์ Spotify ผ่านทั้งสองตัว · SoundCloud search ไม่ผ่านทั้งสองตัว ("Did not detect any supported formats") · ยังไม่ได้ฟังเสียงจริงใน Discord
+- Spotify ของตัวทดสอบแยก: `lavalink/compose.yaml` ส่ง `PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}` แล้ว ตั้ง `SPOTIFY_ENABLED=true` และคีย์ทั้งสองใน `lavalink/.env` (git ไม่ติดตาม) ไม่มีคีย์ในไฟล์ compose
+- ถัดไป: ลอง `/play` และ `/tts join` ใน Discord แล้ว commit การแก้ compose
+
 **11 ธันวาคม 2026 · Lavalink ในรีโปเปิดไม่ขึ้น: โฟลเดอร์ปลั๊กอินเขียนไม่ได้**
 
 - อาการ: `docker compose --profile lavalink up` ขึ้น `optional dependency "lavalink" failed to start` log ของ Lavalink: `./plugins/youtube-plugin-1.18.2.jar (Permission denied)` เพราะ volume `lavalink-plugins` ถูกสร้างเป็นของ root แต่ Lavalink รันเป็นผู้ใช้ธรรมดา
