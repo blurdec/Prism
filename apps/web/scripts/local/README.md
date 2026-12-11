@@ -26,3 +26,5 @@ For development and checks only. Nothing here talks to the real Discord or to Pr
      and lists every API answer and message. It refuses any address other than localhost.
 
 Integration tests use the same database setup: `PRISM_TEST_DATABASE_URL=… npm run test:integration`.
+
+Every slash command at once: `node --conditions=react-server --import tsx scripts/local/sweep-commands.ts key.pem discord.log` turns every module on for the fake server, sends each command and subcommand signed like Discord (set `DISCORD_PUBLIC_KEY` to the matching public key) and prints each answer.
