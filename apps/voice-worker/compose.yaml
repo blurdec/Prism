@@ -36,6 +36,8 @@ services:
     environment:
       - _JAVA_OPTIONS=-Xmx512m
       - LAVALINK_SERVER_PASSWORD=${LAVALINK_PASSWORD:-}
+      # Spotify links: set SPOTIFY_ENABLED=true with both keys in .env (developer.spotify.com; the app owner needs Spotify Premium).
+      - PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}
       - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
       - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:-}
     volumes:

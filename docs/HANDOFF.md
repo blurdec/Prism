@@ -6,6 +6,11 @@
 
 <a id="discord-workflows-2026-12-11"></a>
 
+## 11 ธันวาคม 2026 · Spotify จาก `.env`
+
+- `compose.yaml` → Lavalink: `PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}` (Spring relaxed binding ทับ `plugins.lavasrc.sources.spotify` ใน `application.yml`) ตรวจด้วย `docker compose config` เท่านั้น
+- Worker เจ้าของ: local commit `eb39a6b` ไม่อยู่บน GitHub ทำให้ pull หยุด ต้อง reset เป็น `origin/main`
+
 ## 11 ธันวาคม 2026 · ขัดเกลา UI แดชบอร์ด
 
 - Hover เฉพาะอุปกรณ์ที่ชี้ได้: ทุกกฎ `:hover` ใน `fui.css`/`globals.css` อยู่ใน `@media (hover:hover)` (dashboard.module.css ทำไว้แล้ว)

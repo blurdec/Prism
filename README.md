@@ -8,6 +8,12 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**11 ธันวาคม 2026 · เปิด Spotify จาก `.env` (Lavalink ที่มากับรีโป)**
+- `apps/voice-worker/compose.yaml` ส่ง `PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}` ให้ Lavalink เจ้าของใส่ `SPOTIFY_ENABLED=true`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` ใน `.env` แล้ว `docker compose up -d --force-recreate lavalink` ไม่ต้องแก้ `lavalink/application.yml` ค่าเริ่มต้นยังปิด
+- `.env.example` มีตัวอย่างบรรทัด Spotify แล้ว Lavalink ของเจ้าของเองบนเครื่องอื่นยังต้องตั้งที่ `application.yml` ของเครื่องนั้น
+- ตรวจแล้ว: `docker compose --profile lavalink config` แสดงค่าที่ส่งถูกต้องทั้งเปิดและปิด ยังไม่ได้ลองเปิด Lavalink จริงกับคีย์ Spotify
+- Worker ของเจ้าของยังรันโค้ด 9 ธันวาคม: ในเครื่องมี commit README ที่ไม่ได้ push (`eb39a6b`) ทำให้ `git pull` หยุด ขั้นถัดไปคือ `git branch backup-local && git reset --hard origin/main` แล้ว build ใหม่ (Production ตอนนี้: เชื่อม Discord, 4 เซิร์ฟเวอร์, ยังไม่มีข้อมูล `tts` ของโค้ดใหม่)
+
 **11 ธันวาคม 2026 · ขัดเกลา UI แดชบอร์ด (better-ui)**
 - เอฟเฟกต์ hover แบบ CSS ธรรมดาใน `app/fui.css` (23 กฎ) และ `app/globals.css` (5 กฎ) ย้ายเข้า `@media (hover:hover)` แล้ว บนมือถือแตะแล้วปุ่ม/ลิงก์ไม่ค้างสีเหมือนถูกเลือก กฎที่รวม `:hover` กับสถานะเลือก (เช่น `.on`, `aria-current`) แยกส่วนสถานะเลือกไว้นอก query
 - เมนูค้นหาสมาชิก, หน้าต่างค้นหาคำสั่ง และหน้าต่างชำระเงิน Premium มี `overscroll-behavior: contain` เลื่อนจนสุดแล้วหน้าเว็บข้างหลังไม่เลื่อนตาม

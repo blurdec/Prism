@@ -35,7 +35,7 @@ plugins:
       - 'ytsearch:"%ISRC%"'
       - "ytsearch:%QUERY%"
     sources:
-      spotify: false        # set true + fill SPOTIFY_* in .env (needs a Spotify app; owner needs Premium)
+      spotify: false        # compose.yaml turns this on when .env has SPOTIFY_ENABLED=true and the SPOTIFY_* keys
       applemusic: true
       deezer: false
       yandexmusic: false
