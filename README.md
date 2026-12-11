@@ -8,13 +8,24 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
-**12 ธันวาคม 2026 · Lavalink ขึ้น healthy บน Mac ของเจ้าของทั้งสอง compose** (แก้ในเครื่อง ยังไม่ commit)
+**12 ธันวาคม 2026 · SoundCloud เล่นผ่านปลั๊กอิน Soundy** (commit บน `main`)
+
+- สาเหตุ: SoundCloud เปลี่ยนสตรีมเป็น HLS AAC แต่ Lavaplayer 2.2.6 ใน Lavalink 4.2.2 ไม่รองรับ (`Did not detect any supported formats`, lavaplayer #189/#204 ยังเปิด) เจ้าของเลือกใช้ปลั๊กอิน Soundy 1.1.1 (`lpaiu-cs/soundy-plugin`, MIT) แบบล็อก SHA-256
+- `apps/voice-worker/lavalink/plugins-folder.sh` (ทั้งสอง compose ใช้ร่วมกัน แทน `chmod` เดิม): เปิดสิทธิ์โฟลเดอร์ปลั๊กอิน ดาวน์โหลด Soundy จาก GitHub release ตรวจ SHA-256 ลบ jar รุ่นเก่า ถ้าดาวน์โหลดหรือ hash ไม่ผ่าน Lavalink ยังเริ่มได้แต่ SoundCloud ปิด · `application.yml`: `soundcloud: false` + `plugins.soundy.enabled: true`
+- ตรวจ jar ก่อนใช้: hash ตรงกับที่ GitHub ประกาศ มีแค่คลาสของ Soundy ติดต่อเฉพาะโดเมน SoundCloud ไม่มีโค้ดรันคำสั่ง เขียนไฟล์ หรือโหลดคลาสเพิ่ม
+- แดชบอร์ด: คำแนะนำแก้ SoundCloud ใน `lib/dashboard/readiness.ts` ชี้ไปที่ Soundy (เทสต์ใน `tests/readiness.test.ts`) · คู่มือ `apps/voice-worker/README.md` อธิบายการติดตั้งบน node ของตัวเองและการอัปเดตรุ่น
+- ตรวจจริงบน Mac เจ้าของ (ทั้งสองตัว): `/v4/info` มีปลั๊กอิน `soundy 1.1.1` · `scsearch:lofi` 10 ผล · ลิงก์ SoundCloud โหลดได้ · YouTube และ Spotify ยังผ่าน · รันซ้ำขึ้น "already installed" · hash ผิดไม่ติดตั้ง · Music Worker ต่อ Lavalink ใหม่แล้ว
+- เทสต์: web lint ผ่าน · typecheck ผ่าน (ต้อง `npm install` เพราะเครื่องยังไม่มี `qrcode`) · unit 306/306 · worker 63/64: ข้อที่ไม่ผ่านคือ `catalog validates headers...` เพราะ macOS ใช้ `/private/var` แทน `/var` ไม่เกี่ยวกับงานนี้
+- ยังไม่ได้ทดสอบ: เล่นเสียง SoundCloud จริงในห้อง Discord (issue #203 เคยโหลดได้แต่เล่นไม่ได้ Soundy บอกว่าแก้แล้ว)
+- ถัดไป: เจ้าของลอง `/play` ด้วยลิงก์ SoundCloud และ Spotify ในห้องเสียง แล้วดูแดชบอร์ด → ความพร้อม → Music ว่า SoundCloud ผ่าน
+
+**12 ธันวาคม 2026 · Lavalink ขึ้น healthy บน Mac ของเจ้าของทั้งสอง compose** (commit `0d93be7` push แล้ว)
 
 - ตัวหลัก (`apps/voice-worker/compose.yaml`): การแก้สิทธิ์โฟลเดอร์ปลั๊กอินจาก `11c9d12` ใช้ได้จริง Lavalink 4.2.2 healthy และ Music Worker เชื่อมต่อ websocket แล้ว
 - ตัวทดสอบแยก (`apps/voice-worker/lavalink/compose.yaml`, container `prism-lavalink`): restart วนด้วย `Permission denied` เดียวกันเพราะยังไม่ได้แก้ เพิ่มขั้นตอน `lavalink-plugins-folder` แบบเดียวกันแล้ว ขึ้น healthy
 - ตรวจด้วย `/v4/loadtracks`: YouTube search ผ่านทั้งสองตัว · ลิงก์ Spotify ผ่านทั้งสองตัว · SoundCloud search ไม่ผ่านทั้งสองตัว ("Did not detect any supported formats") · ยังไม่ได้ฟังเสียงจริงใน Discord
 - Spotify ของตัวทดสอบแยก: `lavalink/compose.yaml` ส่ง `PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}` แล้ว ตั้ง `SPOTIFY_ENABLED=true` และคีย์ทั้งสองใน `lavalink/.env` (git ไม่ติดตาม) ไม่มีคีย์ในไฟล์ compose
-- ถัดไป: ลอง `/play` และ `/tts join` ใน Discord แล้ว commit การแก้ compose
+- ถัดไป: ลอง `/play` และ `/tts join` ใน Discord
 
 **11 ธันวาคม 2026 · Lavalink ในรีโปเปิดไม่ขึ้น: โฟลเดอร์ปลั๊กอินเขียนไม่ได้**
 

@@ -4,13 +4,14 @@
 #   LAVALINK_URL=http://127.0.0.1:2333
 #   LAVALINK_PASSWORD=<same as LAVALINK_PASSWORD below, default "prism-local">
 services:
-  # The plugins volume starts owned by root, and Lavalink runs as a normal user, so it could not save its plugins
-  # ("plugins/youtube-plugin-....jar (Permission denied)"). This one-shot step opens the folder before Lavalink starts.
+  # One-shot step before Lavalink starts: opens the plugins folder to Lavalink's user and installs the Soundy
+  # plugin for SoundCloud, checked against a pinned SHA-256. See lavalink/plugins-folder.sh.
   lavalink-plugins-folder:
     image: ghcr.io/lavalink-devs/lavalink:4.2.2
     user: root
-    entrypoint: ["chmod", "0777", "/opt/Lavalink/plugins"]
+    entrypoint: ["sh", "/plugins-folder.sh"]
     volumes:
+      - ./plugins-folder.sh:/plugins-folder.sh:ro
       - lavalink-plugins:/opt/Lavalink/plugins
     restart: "no"
 

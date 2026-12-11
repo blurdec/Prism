@@ -12,7 +12,7 @@ lavalink:
     password: ${LAVALINK_SERVER_PASSWORD}
     sources:
       youtube: false        # replaced by youtube-plugin
-      soundcloud: true
+      soundcloud: false     # replaced by Soundy, which plays SoundCloud's current streams (installed by plugins-folder.sh)
       bandcamp: false
       twitch: false
       vimeo: false
@@ -20,6 +20,8 @@ lavalink:
       local: false          # set true only if you use Prism's audio catalog (mount ./media too)
 
 plugins:
+  soundy:
+    enabled: true
   youtube:
     enabled: true
     allowSearch: true

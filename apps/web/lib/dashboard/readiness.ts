@@ -353,7 +353,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     ...(sources ? [
       sourceCheck('YouTube', sources.youtube, youtubeFix),
       bothDown ? { label: 'At least one music site works', state: 'fail' as const, fix: 'Neither YouTube nor SoundCloud searches work, so no song can be found. Check the Lavalink host can reach them.' }
-        : sourceCheck('SoundCloud', sources.soundcloud, 'Check the Lavalink host can reach soundcloud.com.'),
+        : sourceCheck('SoundCloud', sources.soundcloud, 'SoundCloud plays through the Soundy plugin, as Lavalink\'s own SoundCloud source can\'t play its current streams. Check the lavalink-plugins-folder log says "Installed Soundy" or "already installed", that /v4/info lists the soundy plugin, and that the Lavalink host can reach soundcloud.com (see apps/voice-worker/README.md).'),
     ] : []),
     guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to play audio'),
     guildPermission('SET_VOICE_CHANNEL_STATUS', 'to show the playing song as the voice channel status', false),

@@ -4,6 +4,13 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+## 12 ธันวาคม 2026 · Lavalink: สิทธิ์โฟลเดอร์ปลั๊กอิน, Spotify ของตัวทดสอบแยก, SoundCloud ผ่าน Soundy
+
+- `lavalink-plugins-folder` ในทั้ง `compose.yaml` และ `lavalink/compose.yaml` รัน `lavalink/plugins-folder.sh` (root, mount อ่านอย่างเดียว) ก่อน `lavalink` (`service_completed_successfully`) สคริปต์ออกด้วย 0 เสมอเมื่อดาวน์โหลดหรือตรวจ hash ไม่ผ่าน เพื่อไม่ให้ Lavalink ล่มทั้งตัว
+- Soundy ใส่ใน `lavalink.plugins` ไม่ได้ (ไม่มีบน Maven repository ที่ Lavalink ดาวน์โหลดได้) จึงวาง jar ใน volume `plugins` เอง Lavalink โหลด jar ทุกไฟล์ในโฟลเดอร์และไม่ลบ jar ที่ไม่ได้ประกาศไว้ ใช้ชื่อแหล่ง `soundcloud` เดิม รายงาน source health ของ worker จึงไม่ต้องแก้
+- อัปเดต Soundy: แก้ `SOUNDY_VERSION` และ `SOUNDY_SHA256` พร้อมกัน ตรวจ jar ใหม่ก่อน (โดเมนที่ติดต่อและ API ที่ใช้) แล้ว `docker compose up -d --force-recreate lavalink-plugins-folder lavalink`
+- `lavalink/compose.yaml` ส่ง `PLUGINS_LAVASRC_SOURCES_SPOTIFY` แบบเดียวกับตัวหลัก คีย์อยู่ใน `lavalink/.env` (git ไม่ติดตาม)
+
 <a id="discord-workflows-2026-12-11"></a>
 
 ## 11 ธันวาคม 2026 · คำสั่งพื้นฐาน, คำสั่งอัปเดตเอง, Spotify fallback

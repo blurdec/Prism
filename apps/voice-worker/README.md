@@ -31,14 +31,14 @@ The worker keeps a Discord Gateway connection and hands voice playback to Lavali
 
 ## Local Lavalink for testing
 
-`lavalink/application.yml` is the config the bundled Lavalink uses. `lavalink/compose.yaml` still runs that node on its own for local tests outside the main stack. It runs Lavalink 4 with the YouTube and LavaSrc plugins and SoundCloud on, and listens on `127.0.0.1:2333` only.
+`lavalink/application.yml` is the config the bundled Lavalink uses. `lavalink/compose.yaml` still runs that node on its own for local tests outside the main stack. It runs Lavalink 4 with the YouTube, LavaSrc and Soundy (SoundCloud) plugins, and listens on `127.0.0.1:2333` only.
 
 ```bash
 cd lavalink
 docker compose up -d        # first start downloads the plugins; wait for "healthy"
 ```
 
-Then set `LAVALINK_URL=http://127.0.0.1:2333` and `LAVALINK_PASSWORD=prism-local` in the worker's `.env` (to change the password, put `LAVALINK_PASSWORD=...` in `lavalink/.env`, which is git-ignored). Spotify is off by default: turn on `spotify` in `lavalink/application.yml` and set `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` in `lavalink/.env` if you have a Spotify app. If the worker itself runs in Docker, `127.0.0.1` points at the worker container: change the port mapping to `"2333:2333"` and use the host's address.
+Then set `LAVALINK_URL=http://127.0.0.1:2333` and `LAVALINK_PASSWORD=prism-local` in the worker's `.env` (to change the password, put `LAVALINK_PASSWORD=...` in `lavalink/.env`, which is git-ignored). Spotify is off by default: if you have a Spotify app, put `SPOTIFY_ENABLED=true`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `lavalink/.env`, then `docker compose up -d --force-recreate`. If the worker itself runs in Docker, `127.0.0.1` points at the worker container: change the port mapping to `"2333:2333"` and use the host's address.
 
 ## Songs by name and by link
 
@@ -46,8 +46,14 @@ Then set `LAVALINK_URL=http://127.0.0.1:2333` and `LAVALINK_PASSWORD=prism-local
 Spotify, Apple Music or SoundCloud. A playlist or album link plays its chosen or first song. Links to any other
 site are refused, so a link can never point the Lavalink node at another host.
 
-Out of the box Lavalink plays SoundCloud only. Install two plugins on **your Lavalink node** (its `application.yml`),
-then restart Lavalink. Take each version from the plugin's GitHub releases page:
+The bundled Lavalink (`compose.yaml` and `lavalink/compose.yaml`) is set up already. On **your own Lavalink node**,
+install three plugins, then restart Lavalink. Take each version from the plugin's GitHub releases page.
+
+YouTube and LavaSrc go in `application.yml`. Soundy plays SoundCloud: Lavalink's own SoundCloud source can't play
+SoundCloud's current HLS AAC streams ([lavaplayer#204](https://github.com/lavalink-devs/lavaplayer/issues/204)).
+Soundy is not on a Maven repository, so put `soundy-plugin-<version>.jar` from
+https://github.com/lpaiu-cs/soundy-plugin/releases in Lavalink's `plugins` folder yourself, and check it against
+the SHA-256 on the release page. The bundled Lavalink does this in `lavalink/plugins-folder.sh`.
 
 ```yaml
 lavalink:
@@ -59,8 +65,10 @@ lavalink:
   server:
     sources:
       youtube: false        # the built-in YouTube source is replaced by the plugin
-      soundcloud: true
+      soundcloud: false     # the built-in SoundCloud source is replaced by Soundy
 plugins:
+  soundy:
+    enabled: true
   youtube:
     enabled: true
   lavasrc:
@@ -79,7 +87,12 @@ plugins:
 ```
 
 Check with `curl -H "Authorization: <password>" http://<node>:2333/v4/info`: `sourceManagers` should list
-`youtube`, `spotify`, `applemusic` and `soundcloud`. Without the plugins, titles still play from SoundCloud.
+`youtube`, `spotify`, `applemusic` and `soundcloud`, and `plugins` should include `soundy`.
+
+To update Soundy in the bundled Lavalink, change `SOUNDY_VERSION` and `SOUNDY_SHA256` together in
+`lavalink/plugins-folder.sh`, then `docker compose up -d --force-recreate lavalink-plugins-folder lavalink`. If the
+download fails or the hash doesn't match, Lavalink still starts and only SoundCloud stays off: the
+`lavalink-plugins-folder` log says why.
 
 ## When YouTube stops playing
 

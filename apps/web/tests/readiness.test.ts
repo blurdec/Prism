@@ -214,6 +214,8 @@ test('Music warns when YouTube fails on the Lavalink node and fails when no musi
   assert.match(playbackDown.checks.find(check => check.label === 'YouTube search and playback')?.fix ?? '', /5 of the last 6/)
   const allDown = music({ youtube: { search: 'failing', plays: 0, failures: 0 }, soundcloud: { search: 'failing', plays: 0, failures: 0 } })
   assert.equal(allDown.status, 'needs-setup')
+  const soundcloudDown = music({ youtube: ok, soundcloud: { search: 'failing', plays: 0, failures: 0 } })
+  assert.match(soundcloudDown.checks.find(check => check.label === 'SoundCloud search and playback')?.fix ?? '', /Soundy/)
 })
 
 test('privileged intents warn ahead of Discord’s 10,000-user review', () => {

@@ -29,14 +29,15 @@ services:
         condition: service_healthy
         required: false
 
-  # The plugins volume starts owned by root, and Lavalink runs as a normal user, so it could not save its plugins
-  # ("plugins/youtube-plugin-....jar (Permission denied)"). This one-shot step opens the folder before Lavalink starts.
+  # One-shot step before Lavalink starts: opens the plugins folder to Lavalink's user and installs the Soundy
+  # plugin for SoundCloud, checked against a pinned SHA-256. See lavalink/plugins-folder.sh.
   lavalink-plugins-folder:
     image: ghcr.io/lavalink-devs/lavalink:4.2.2
     profiles: ["lavalink"]
     user: root
-    entrypoint: ["chmod", "0777", "/opt/Lavalink/plugins"]
+    entrypoint: ["sh", "/plugins-folder.sh"]
     volumes:
+      - ./lavalink/plugins-folder.sh:/plugins-folder.sh:ro
       - lavalink-plugins:/opt/Lavalink/plugins
     restart: "no"
 
