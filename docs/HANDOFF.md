@@ -6,6 +6,11 @@
 
 <a id="discord-workflows-2026-12-11"></a>
 
+## 11 ธันวาคม 2026 · เพลง: ลองเชื่อมฐานข้อมูลซ้ำ
+
+- ฟังก์ชัน Vercel ที่เพิ่งตื่นเชื่อม Supabase ครั้งแรกล้มได้ (`/api/status` เห็น down แล้ว up ในครั้งถัดไป) `handleMusic` และ `runMusicRequest` จึงลองซ้ำ 1 ครั้ง (`retryOnce`) และ log รหัส error ถ้าล้มสองครั้ง เวลารอการอ่านและการ insert เป็น 5 วินาที คำสั่งเพลง defer อยู่แล้ว (`maxDuration` 60) เวลาเหลือพอ
+- เทสต์: `tests/music.integration.ts` เพิ่มกรณีล้มครั้งแรกแล้วผ่าน
+
 ## 11 ธันวาคม 2026 · Spotify จาก `.env`
 
 - `compose.yaml` → Lavalink: `PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}` (Spring relaxed binding ทับ `plugins.lavasrc.sources.spotify` ใน `application.yml`) ตรวจด้วย `docker compose config` เท่านั้น

@@ -68,6 +68,17 @@ test('an unclaimed request expires and reports the worker offline; a claimed one
   assert.match((await runMusicRequest(broken.value, row, fast)).content, /ส่งคำสั่งเพลงไม่สำเร็จ/)
 })
 
+test('a cold database connection that fails once is retried, so the request still reaches the worker', async () => {
+  let tries = 0
+  const flaky = store([{ state: 'done', result: 'ข้ามแล้ว', playing: false }], { insert: async () => { if (++tries === 1) throw new Error('connect'); return true } })
+  assert.equal((await runMusicRequest(flaky.value, row, fast)).content, 'ข้ามแล้ว')
+  assert.deepEqual(flaky.calls, ['insert', 'insert'])
+  let reads = 0
+  const enabledOnce = async () => { if (++reads === 1) throw new Error('connect'); return false }
+  const fake = store([])
+  assert.match((await handleMusic({} as DashboardConfig, { id: row.id, locale: 'en-US' }, row.guildId, row.userId, { action: 'skip', query: null, position: null }, fake.value, enabledOnce)).content, /Music is off/)
+})
+
 test('handleMusic refuses when Music is off or the settings cannot be read, before queueing anything', async () => {
   const config = {} as DashboardConfig
   const fake = store([])

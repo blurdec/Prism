@@ -8,6 +8,13 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**11 ธันวาคม 2026 · เพลงขึ้น "ส่งคำสั่งเพลงไม่สำเร็จ" (การเชื่อมฐานข้อมูลครั้งแรกล้ม)**
+
+- อาการ: `/play` ตอบ "Prism could not send the music command" แถวล่าสุดใน `prism.music_commands` เป็นของเมื่อวาน `/api/status` บน Production ขึ้น `supabase-db: down (request)` ครั้งแรก แล้วเรียกซ้ำเป็น `up 24ms` แปลว่าฟังก์ชันที่เพิ่งตื่นเชื่อมฐานข้อมูลครั้งแรกล้ม แต่ครั้งถัดไปผ่าน ส่วนโค้ดเพลงไม่ลองซ้ำและกลืน error ไว้ จึงไม่มี log
+- แก้: `lib/music/queue-server.ts` ลองอ่านการตั้งค่าและบันทึกคำสั่งซ้ำ 1 ครั้งก่อนตอบว่าล้ม และเขียน `console.error` พร้อมรหัส error ถ้าล้มทั้งสองครั้ง ขยายเวลารอเป็น 5 วินาที (`readMusicEnabled` และ insert)
+- ตรวจแล้ว: `tsc` ผ่าน, `npm test` 296/296, `test:integration` 137/137 (เพิ่มเทสต์ลองซ้ำ) ยังไม่ได้ทดสอบ `/play` จริงหลัง deploy
+- ถัดไป: หลัง Vercel deploy ให้ลอง `/play` อีกครั้ง ถ้ายังล้มให้ดู Vercel runtime log คำว่า `Music insert failed twice` หรือ `Music settings read failed twice`
+
 **11 ธันวาคม 2026 · เปิด Spotify จาก `.env` (Lavalink ที่มากับรีโป)**
 - `apps/voice-worker/compose.yaml` ส่ง `PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}` ให้ Lavalink เจ้าของใส่ `SPOTIFY_ENABLED=true`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` ใน `.env` แล้ว `docker compose up -d --force-recreate lavalink` ไม่ต้องแก้ `lavalink/application.yml` ค่าเริ่มต้นยังปิด
 - `.env.example` มีตัวอย่างบรรทัด Spotify แล้ว Lavalink ของเจ้าของเองบนเครื่องอื่นยังต้องตั้งที่ `application.yml` ของเครื่องนั้น

@@ -91,7 +91,7 @@ export async function readGuildDashboard(config: DashboardConfig, guildId: strin
 export async function readMusicEnabled(config: DashboardConfig, guildId: string) {
   const [row] = await database(config)<{ enabled: boolean | null }[]>`
     select (settings_json->>'musicEnabled')::boolean as enabled from prism.guilds where guild_id = ${guildId}::text
-  `.signal(AbortSignal.timeout(2500))
+  `.signal(AbortSignal.timeout(5_000))
   return row?.enabled === true
 }
 
