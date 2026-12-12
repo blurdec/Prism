@@ -8,6 +8,16 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**12 ธันวาคม 2026 · งานตามเวลาทุกนาทีจากฐานข้อมูล (pg_cron)** (commit บน `main`)
+
+- ปัญหา: GitHub Action `community-tick` ตั้งไว้ทุก 5 นาที แต่รันจริงห่างกัน 9–15 ชั่วโมง (7 ครั้งตั้งแต่ 8 ธ.ค.) งานตามเวลา (giveaway, `/remind`, ข้อความตั้งเวลา, ยศชั่วคราว, วันเกิด, auto delete, แจ้งเตือนไลฟ์) จึงทำงานเฉพาะตอน Member Worker บน Mac เปิดอยู่
+- แก้: migration `supabase/migrations/20261212000100_prism_database_scheduler.sql` สร้างตาราง `prism_status.scheduler` (secret 64 ตัวสุ่มในฐานข้อมูล ไม่มีในไฟล์ใด, URL ปลายทาง, เวลาที่เรียกล่าสุด; RLS เปิด revoke anon/authenticated/service_role) และถ้ามี `pg_cron` + `pg_net` จะตั้ง job `prism-community-tick` เรียก `POST /api/webhooks/community-tick` ทุกนาที คำสั่งใน job อ่าน secret ตอนรัน จึงไม่มี secret ใน `cron.job`/`cron.job_run_details` · ฐานข้อมูลที่ไม่มี extension (เครื่อง local/เทสต์) ได้แค่ตาราง
+- เว็บ: route รับ secret นี้ (เทียบแบบ timing-safe) และบันทึกเวลาที่เรียก (`lib/community/database-scheduler.ts`) · GitHub Action, Member Worker และ `CRON_SECRET` ยังใช้ได้ งานแต่ละอย่าง claim งานเองจึงไม่ซ้ำ
+- แดชบอร์ด → ความพร้อม: "Timed jobs every minute (database scheduler)" เมื่อ pg_cron เรียกภายใน 3 นาที · ถ้าไม่มีทั้ง scheduler และ Worker เป็นสีเหลือง บอกให้ redeploy (ยังไม่มี migration) หรือเปิด Supabase → Integrations → Cron ดู job `prism-community-tick` (เดิมขึ้นสีเขียวเสมอแม้ไม่มีอะไรรัน) · Giveaways ใช้เงื่อนไขเดียวกัน
+- ตรวจ: ทดลอง migration บน Supabase Production ใน transaction แล้ว rollback (job ถูกสร้าง, secret 64 ตัว, ตรวจหลัง rollback ไม่เหลือตาราง/extension) · migrate.ts กับ Postgres 17 ในเครื่อง (ไม่มี pg_cron) ผ่าน · lint, typecheck ผ่าน · unit 308/308 · integration 176/176 (เพิ่ม `tests/database-scheduler.integration.ts`: secret ผิด 1 ตัว/ตัวพิมพ์ใหญ่ถูกปฏิเสธ, ไม่บันทึกการเรียกที่ถูกปฏิเสธ, running/stale/missing) · build ผ่าน
+- ยังไม่ได้ตรวจบน Production หลัง deploy: ต้องดูว่า build ลง migration แล้ว และ `select status, count(*) from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'prism-community-tick') group by 1` มี `succeeded` และ `select status_code, count(*) from net._http_response group by 1` ได้ 200 (ไม่ใช่ 401)
+- ถัดไป: ตรวจข้างบนหลัง deploy · ถ้าย้ายโดเมน ให้แก้ `update prism_status.scheduler set target_url = 'https://<โดเมน>/api/webhooks/community-tick'` · เจ้าของยังทดสอบตามรายการใน Claude Sheet ได้ตามเดิม (ข้อ giveaway/เตือนความจำ/ข้อความตั้งเวลาไม่ต้องพึ่ง Mac แล้ว)
+
 **12 ธันวาคม 2026 · ทดสอบทุกคำสั่งในระบบจำลอง แก้ข้อความภาษาอังกฤษ และเขียนผลลงรายการทดสอบ** (commit บน `main`)
 
 - ระบบจำลอง (Postgres ในเครื่องแยกจาก Production + `fake-discord` + `next start` จากโค้ดล่าสุด): sweep 86 คำสั่ง ok 71 · อีก 15 (`/play` `/queue` `/skip` `/pause` `/resume` `/stop` `/shuffle` `/clear` `/volume` `/join` `/leave` `/tts *` `/focus start`) ต้องมี Music Worker ใน Discord จริง
@@ -934,7 +944,7 @@ npm run dev
 2. รัน migration [Prism Twitch notifications](supabase/migrations/20261202000100_prism_twitch_notifications.sql) บน Supabase โครงการที่ใช้กับ Prism แล้วตรวจว่า `SUPABASE_DATABASE_URL` เชื่อมโครงการนั้นสำเร็จ
 3. ตั้ง `DISCORD_BOT_TOKEN`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` และ `TWITCH_EVENTSUB_SECRET` ฝั่งเซิร์ฟเวอร์ ใช้ secret ที่สุ่มและมีความยาว 10–100 ตัวอักษร ASCII สำหรับ EventSub
 4. เชิญ Prism เข้าเซิร์ฟเวอร์และมอบสิทธิ์ดูห้อง ส่งข้อความ และฝังลิงก์ให้ห้องรับแจ้งเตือน เมื่อแอดมินบันทึกกฎที่เปิดใช้งาน Prism จะสมัคร Twitch EventSub ที่ `/api/webhooks/twitch`
-5. การลองส่งซ้ำและการเช็ก YouTube ทำงานทุก tick ของ `/api/webhooks/community-tick`: GitHub Action [community-tick](.github/workflows/community-tick.yml) เรียกทุก 5 นาที (ยืนยันตัวด้วย OIDC token ของ GitHub ไม่ต้องตั้ง secret) และ Member Worker เรียกทุกประมาณ 1 นาทีถ้ารันอยู่ ถ้าใช้ scheduler อื่น ให้ตั้ง `CRON_SECRET` (อย่างน้อย 32 ตัวอักษร) แล้วเรียก `POST /api/webhooks/community-tick` พร้อม `Authorization: Bearer <CRON_SECRET>`
+5. การลองส่งซ้ำและการเช็ก YouTube ทำงานทุก tick ของ `/api/webhooks/community-tick`: `pg_cron` ในฐานข้อมูลเรียกทุกนาที (ตั้งเองตอน build ลง migration ไม่ต้องตั้ง secret) Member Worker เรียกทุกประมาณ 1 นาทีถ้ารันอยู่ และ GitHub Action [community-tick](.github/workflows/community-tick.yml) เป็นตัวสำรองสุดท้าย (GitHub มักเริ่มช้าหลายชั่วโมง) ถ้าใช้ scheduler อื่น ให้ตั้ง `CRON_SECRET` (อย่างน้อย 32 ตัวอักษร) แล้วเรียก `POST /api/webhooks/community-tick` พร้อม `Authorization: Bearer <CRON_SECRET>`
 
 ตัวแปรที่ใช้ในข้อความ ได้แก่ `{streamer}`, `{twitchLogin}`, `{url}`, `{title}` และ `{game}` Discord จะไม่ส่ง ping จากข้อความในเทมเพลต ระบบจัดเก็บสถานะงานไว้ในฐานข้อมูลและหลีกเลี่ยงการส่งซ้ำเมื่อไม่สามารถยืนยันผลของคำขอ Discord ได้
 

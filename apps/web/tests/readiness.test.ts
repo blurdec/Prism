@@ -233,3 +233,26 @@ test('TTS warns on the unofficial voice and on repeated Cloud fallbacks', () => 
   const tts = find(evaluateReadiness(input({ musicEnabled: true, platform: { ...platform, ttsVoice: { voice: 'translate', cloud: 0, fallback: 0 } } })), 'tts-focus')
   assert.ok(tts?.checks.some(check => check.label === 'Licensed TTS voice' && check.state === 'warn'))
 })
+
+test('timed jobs pass on the database scheduler or the Member Worker, and warn when only GitHub is left', () => {
+  const settings = community(value => { value.reminders = { ...value.reminders, enabled: true } })
+  const timed = (over: Partial<Platform>) => {
+    const result = evaluateReadiness(input({ community: settings, platform: { ...platform, ...over } }))
+    const check = find(result, 'scheduled').checks.find(item => item.label.startsWith('Timed jobs'))!
+    const giveaway = find(result, 'giveaways').checks.at(-1)!
+    return { check, giveaway }
+  }
+  assert.equal(timed({ scheduler: 'running', memberWorker: 'stale' }).check.label, 'Timed jobs every minute (database scheduler)')
+  assert.equal(timed({ scheduler: 'running', memberWorker: 'stale' }).giveaway.state, 'pass')
+  assert.equal(timed({ scheduler: 'stale', memberWorker: 'online' }).check.label, 'Timed jobs every minute (Member Worker)')
+
+  const stale = timed({ scheduler: 'stale', memberWorker: 'stale' })
+  assert.equal(stale.check.state, 'warn')
+  assert.match(stale.check.fix!, /prism-community-tick/)
+  assert.equal(stale.giveaway.label, 'Automatic giveaway draws')
+  assert.match(stale.giveaway.fix!, /end giveaways manually/)
+  // Older callers that never read the scheduler, and a database without the migration, ask for a redeploy.
+  assert.match(timed({ memberWorker: 'stale' }).check.fix!, /newest migration/)
+  assert.match(timed({ scheduler: 'missing', memberWorker: 'stale' }).check.fix!, /newest migration/)
+  assert.equal(timed({ scheduler: 'unavailable', memberWorker: 'stale' }).check.state, 'unknown')
+})

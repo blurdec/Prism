@@ -4,6 +4,17 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+## 12 ธันวาคม 2026 · งานตามเวลาจาก pg_cron
+
+| เรื่อง | ก่อน | หลัง | ไฟล์ |
+| --- | --- | --- | --- |
+| ตัวเรียก community-tick | GitHub Action (ช้า 9–15 ชม.) หรือ Member Worker บน Mac | `pg_cron` job `prism-community-tick` ทุกนาที เรียกด้วย `pg_net` และ secret ที่สร้างในฐานข้อมูล · ตัวเดิมยังใช้ได้ | `supabase/migrations/20261212000100_prism_database_scheduler.sql`, `lib/community/database-scheduler.ts`, `app/api/webhooks/community-tick/route.ts` |
+| Readiness งานตามเวลา | เขียว "every 5 minutes" เสมอ | เขียวเมื่อ pg_cron เรียกใน 3 นาที หรือ Worker online · ไม่งั้นเหลือง พร้อมวิธีแก้ | `lib/dashboard/readiness.ts`, `lib/dashboard/readiness-server.ts` |
+
+- ปิดชั่วคราว: `select cron.unschedule('prism-community-tick')` (migration ใหม่ตั้งกลับ หรือ `cron.schedule` ด้วยคำสั่งเดิมในไฟล์ migration)
+- เปลี่ยน secret: `update prism_status.scheduler set secret = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')` มีผลทันทีทั้งสองฝั่ง
+- เทสต์: `tests/readiness.test.ts` (ข้อ timed jobs), `tests/database-scheduler.integration.ts`
+
 ## 12 ธันวาคม 2026 · Lavalink: สิทธิ์โฟลเดอร์ปลั๊กอิน, Spotify ของตัวทดสอบแยก, SoundCloud ผ่าน Soundy
 
 - `lavalink-plugins-folder` ในทั้ง `compose.yaml` และ `lavalink/compose.yaml` รัน `lavalink/plugins-folder.sh` (root, mount อ่านอย่างเดียว) ก่อน `lavalink` (`service_completed_successfully`) สคริปต์ออกด้วย 0 เสมอเมื่อดาวน์โหลดหรือตรวจ hash ไม่ผ่าน เพื่อไม่ให้ Lavalink ล่มทั้งตัว

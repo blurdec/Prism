@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { recordWorkerHealth } from '@/lib/dashboard/member-worker-health'
-import { dashboardConfig } from '@/lib/dashboard/config'
+import { dashboardConfig, type DashboardConfig } from '@/lib/dashboard/config'
 import { discordFetch } from '@/lib/notifications/discord'
 import { finishDueGiveaways, type Runtime } from '@/lib/community/runtime'
 import { syncDiscordCounters } from '@/lib/community/discord-counters-server'
@@ -10,6 +10,7 @@ import { runAutoDelete, runScheduled } from '@/lib/community/tools-runtime'
 import { notificationBaseConfig } from '@/lib/notifications/config'
 import { drainNotifications } from '@/lib/notifications/drain'
 import { isGitHubSchedulerToken, looksLikeJwt } from '@/lib/community/scheduler-auth'
+import { isDatabaseSchedulerToken } from '@/lib/community/database-scheduler'
 import { runGoals } from '@/lib/community/goals-server'
 import { runSpectrumRoles } from '@/lib/community/spectrum-server'
 import { runBirthdays, runTimedRoles } from '@/lib/community/birthdays-server'
@@ -21,16 +22,18 @@ const hash = (value: string) => createHash('sha256').update(value).digest()
 
 const usable = (value: string | undefined) => value && value.length >= 32 ? value : null
 
-async function fromScheduler(authorization: string, presented: Buffer) {
+async function fromScheduler(config: DashboardConfig, authorization: string, presented: Buffer) {
   const cronSecret = usable(process.env.CRON_SECRET?.trim())
   if (cronSecret && timingSafeEqual(hash('Bearer ' + cronSecret), presented)) return true
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
-  return looksLikeJwt(token) && await isGitHubSchedulerToken(token).catch(() => false)
+  if (looksLikeJwt(token)) return await isGitHubSchedulerToken(token).catch(() => false)
+  return await isDatabaseSchedulerToken(config, token).catch(() => false)
 }
 
-// Called by the Member Worker about once a minute (relay token), and every 5 minutes by the scheduled GitHub Action
-// (GitHub's signed OIDC token, or CRON_SECRET for another scheduler) so timed jobs keep running while the worker is
-// offline. Each job claims its own work, so overlapping calls never repeat a job.
+// Called every minute by pg_cron in the settings database (its own secret), about once a minute by the Member Worker
+// (relay token), and by the scheduled GitHub Action (GitHub's signed OIDC token, often hours late), or another
+// scheduler with CRON_SECRET, so timed jobs keep running while the worker is offline. Each job claims its own work,
+// so overlapping calls never repeat a job.
 export async function POST(request: Request) {
   const config = dashboardConfig()
   const relayToken = usable(process.env.PRISM_MEMBER_EVENTS_TOKEN?.trim())
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
   const authorization = request.headers.get('authorization') || ''
   const presented = hash(authorization)
   const fromWorker = !!relayToken && timingSafeEqual(hash('Bearer ' + relayToken), presented)
-  if (!fromWorker && !await fromScheduler(authorization, presented)) return new Response(null, { status: 401 })
+  if (!fromWorker && !await fromScheduler(config, authorization, presented)) return new Response(null, { status: 401 })
   // Only the worker reports its own gateway state.
   const gateway = fromWorker ? request.headers.get('x-prism-member-gateway') : null
   if (gateway !== null && gateway !== 'connected' && gateway !== 'disconnected') return new Response(null, { status: 400 })

@@ -6,6 +6,7 @@ import type { Greeting } from '../greetings/template'
 import type { SafetySettings } from '../safety/settings'
 import { highestRole, memberGuildPermissions, roleAbove, roleList, type HierarchyRole } from './role-hierarchy'
 import type { MemberWorkerState } from './member-worker-health'
+import type { DatabaseSchedulerState } from '../community/database-scheduler'
 import type { MusicSources, ShardReport, SourceReport, TtsReport } from '../status/shards'
 
 // Wave 4: go-live readiness. One pure evaluation of every Wave 0–3 module against the server's real
@@ -37,6 +38,8 @@ export type Platform = {
   interactions: InteractionsState
   intents: IntentState
   memberWorker: MemberWorkerState
+  /** pg_cron in the settings database; absent where the caller has not read it. */
+  scheduler?: DatabaseSchedulerState | null
   musicWorker: MusicWorkerState
   /** Members across every server Prism is in, from the worker's report. Discord reviews privileged intents at 10,000. */
   reach?: number | null
@@ -136,10 +139,18 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
       : state === 'stale' ? 'The last Worker report is older than 3 minutes.' : 'The Worker reports it is disconnected from Discord.'
     return { label: 'Member Worker online', state: 'fail', fix: `${reason} Start the Member Worker so ${purpose}.` }
   }
-  // Timed jobs run from the Member Worker or the fallback GitHub Action.
-  const timedJobs = (): ReadinessCheck => platform.memberWorker === 'online'
-    ? { label: 'Timed jobs every minute (Member Worker)', state: 'pass' }
-    : { label: 'Timed jobs every 5 minutes (scheduled GitHub Action)', state: 'pass' }
+  // Timed jobs run every minute from pg_cron in the database or the Member Worker. GitHub's scheduled Action is a
+  // last resort only: it starts hours late.
+  const timedJobsOnTime = platform.scheduler === 'running' || platform.memberWorker === 'online'
+  const timedJobs = (): ReadinessCheck => {
+    if (platform.scheduler === 'running') return { label: 'Timed jobs every minute (database scheduler)', state: 'pass' }
+    if (platform.memberWorker === 'online') return { label: 'Timed jobs every minute (Member Worker)', state: 'pass' }
+    if (platform.scheduler === 'unavailable') return { label: 'Timed jobs on time', state: 'unknown', fix: 'The dashboard could not read the database scheduler. Reload to try again.' }
+    const reason = platform.scheduler === 'missing' || platform.scheduler === undefined || platform.scheduler === null
+      ? 'The database scheduler is not installed. Redeploy so the build applies the newest migration.'
+      : 'The database scheduler has not called Prism in the last 3 minutes. In Supabase → Integrations → Cron, check that the job prism-community-tick is active and its runs succeed.'
+    return { label: 'Timed jobs on time', state: 'warn', fix: `${reason} Until then timed jobs wait for the GitHub Action, which can start hours late, or the Member Worker.` }
+  }
   const interactions = (): ReadinessCheck => {
     switch (platform.interactions) {
       case 'ok': return { label: 'Interactions endpoint', state: 'pass' }
@@ -255,8 +266,8 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   ])
   add('giveaways', 'Giveaways', 'giveaways', !!community, [
     interactions(), database(), guildPermission('SEND_MESSAGES', 'to announce giveaway winners'),
-    platform.memberWorker === 'online' ? timedJobs()
-      : { label: 'Automatic giveaway draws', state: 'warn', fix: 'Start the Member Worker for timely automatic draws. Staff can still end giveaways manually.' },
+    timedJobsOnTime ? timedJobs()
+      : { ...timedJobs(), label: 'Automatic giveaway draws', fix: `${timedJobs().fix ?? ''} Staff can still end giveaways manually.`.trim() },
   ])
   const inviteChecks = [
     interactions(), database(), worker('Discord forwards member joins'), intent('members', 'Server Members Intent', true),

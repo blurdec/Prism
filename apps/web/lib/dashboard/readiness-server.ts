@@ -9,6 +9,7 @@ import { isSnowflake } from '@/types/discord'
 import { dashboardConfig, discordOAuthConfig } from './config'
 import { inviteTrackingEnabled } from './invite-tracking-server'
 import { getMemberWorkerState } from './member-worker-health'
+import { getDatabaseSchedulerState } from '../community/database-scheduler'
 import type { CheckResult } from './needs-attention'
 import { evaluateReadiness, musicWorkerState, readInteractions, readIntents, type ModuleReadiness } from './readiness'
 import { readShardReport } from '@/lib/status/shard-database'
@@ -31,13 +32,14 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
   const config = dashboardConfig()
   const notifications = notificationBaseConfig()
   try {
-    const [application, guild, roles, member, channels, memberWorker, safety, community, greetings, shardReport, musicEnabled, alertCounts, inviteTracking] = await Promise.all([
+    const [application, guild, roles, member, channels, memberWorker, scheduler, safety, community, greetings, shardReport, musicEnabled, alertCounts, inviteTracking] = await Promise.all([
       quiet(discordRead(bot, '/applications/@me')),
       discordRead(bot, `/guilds/${guildId}`),
       discordRead(bot, `/guilds/${guildId}/roles`),
       discordRead(bot, `/guilds/${guildId}/members/${bot.discordBotId}`),
       discordRead(bot, `/guilds/${guildId}/channels`),
       getMemberWorkerState(),
+      getDatabaseSchedulerState(),
       config ? quiet(readSafetySettings(config, guildId)) : undefined,
       config ? quiet(readCommunitySettings(config, guildId)) : undefined,
       config ? quiet(readGreetings(config, guildId)) : undefined,
@@ -55,6 +57,7 @@ export const getReadiness = cache(async (guildId: string): Promise<CheckResult<M
           interactions: readInteractions(application, discordOAuthConfig()?.origin ?? null),
           intents: readIntents(application),
           memberWorker,
+          scheduler,
           musicWorker: musicWorkerState(shardReport),
           musicSources: shardReport.mode === 'live' ? shardReport.music?.sources ?? null : null,
           ttsVoice: shardReport.mode === 'live' ? shardReport.music?.tts ?? null : null,
