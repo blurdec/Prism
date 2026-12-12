@@ -20,7 +20,7 @@ import {
 } from '@/lib/cards/discord'
 import {
   antiNukeAlert, auditActionTypes, bangkokDay, chamberBotPermissions, chamberName, coinflip, commandInput, countStars,
-  dangerousPermissions, dice, expiredMessages, slots, slotSymbols, heldFacets, plainText, profileText, shardText, starboardPayload, validBet, windowKey, workAmount,
+  dangerousPermissions, dice, expiredMessages, slots, slotSymbols, heldFacets, plainText, profileText, reminderText, shardText, starboardPayload, validBet, windowKey, workAmount,
   type AuditEntryEvent,
 } from './tools'
 
@@ -231,17 +231,19 @@ export async function handleTradeButton(rt: Runtime, ctx: InteractionContext, cu
 }
 
 async function profileCommand(rt: Runtime, ctx: InteractionContext, input: Input, settings: CommunitySettings) {
-  if (!settings.profiles.enabled) return 'Profiles are turned off in this server.'
+  const locale = ctx.locale ?? 'th'
+  const copy = reminderText(locale)
+  if (!settings.profiles.enabled) return copy.profileOff
   if (input.sub === 'bio') {
     const bio = typeof input.values.text === 'string' ? plainText(input.values.text, 160) : ''
     return tdb.setBio(rt.config, ctx.guildId, ctx.guildName, ctx.member.userId, bio)
-      .then(() => bio ? 'Your bio is saved.' : 'Your bio is cleared.', () => 'Prism could not save your bio right now.')
+      .then(() => bio ? copy.bioSaved : copy.bioCleared, () => copy.bioFailed)
   }
   const target = typeof input.values.member === 'string' && isSnowflake(input.values.member) ? input.values.member : ctx.member.userId
   const profile = await tdb.readProfile(rt.config, ctx.guildId, target).catch(() => null)
-  if (!profile) return 'Prism could not load that profile right now.'
+  if (!profile) return copy.profileFailed
   return profileText({ userId: target, ...profile, facets: heldFacets(settings.profiles.facets, profile.facets, profile.level),
-    light: settings.levels.enabled, shards: settings.shards.enabled })
+    light: settings.levels.enabled, shards: settings.shards.enabled }, locale)
 }
 
 type ChamberMutation =
@@ -430,33 +432,34 @@ async function mutateChamber(rt: Runtime, ctx: InteractionContext, by: { channel
 }
 
 async function remindCommand(rt: Runtime, ctx: InteractionContext, input: Input, interactionId: string, settings: CommunitySettings) {
-  if (!settings.reminders.enabled) return 'Reminders are turned off in this server.'
+  const copy = reminderText(ctx.locale ?? 'th')
+  if (!settings.reminders.enabled) return copy.off
   if (input.sub === 'list') {
     const rows = await tdb.listScheduled(rt.config, ctx.guildId, 'reminder', ctx.member.userId).catch(() => null)
-    if (!rows) return 'Prism could not load your reminders right now.'
+    if (!rows) return copy.loadFailed
     const active = rows.filter(row => row.status === 'scheduled')
-    return active.length ? ['Your reminders:', ...active.map(row => `**#${row.id}** <t:${Math.floor(Date.parse(row.nextRunAt) / 1000)}:R> · ${row.content.slice(0, 80)}`)].join('\n')
-      : 'You have no reminders.'
+    return active.length ? [copy.listTitle, ...active.map(row => `**#${row.id}** <t:${Math.floor(Date.parse(row.nextRunAt) / 1000)}:R> · ${row.content.slice(0, 80)}`)].join('\n')
+      : copy.none
   }
   if (input.sub === 'cancel') {
     const id = input.values.id
-    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return 'Use a reminder number from /remind list.'
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return copy.badId
     const row = await tdb.cancelScheduled(rt.config, ctx.guildId, String(id), ctx.member.userId).catch(() => undefined)
-    if (row === undefined) return 'Prism could not cancel the reminder right now.'
-    return row ? `Cancelled reminder #${id}.` : 'That reminder was not found, or it was already sent or cancelled.'
+    if (row === undefined) return copy.cancelFailed
+    return row ? copy.cancelled(id) : copy.notFound
   }
   const minutes = input.values.minutes
   const text = typeof input.values.text === 'string' ? plainText(input.values.text, 300) : ''
-  if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > 43_200) return 'Choose from 1 to 43,200 minutes (30 days).'
-  if (!text) return 'Tell Prism what to remind you about.'
+  if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > 43_200) return copy.minutes
+  if (!text) return copy.noText
   const runAt = new Date(Date.now() + minutes * 60_000)
   const result = await tdb.createScheduled(rt.config, ctx.guildId, ctx.guildName, {
     requestKey: 'remind:' + interactionId, kind: 'reminder', channelId: ctx.channelId, userId: ctx.member.userId, content: text,
     repeatHours: 0, runAt, createdBy: ctx.member.userId,
   }, settings.reminders.maxPerMember).catch(() => null)
-  if (!result) return 'Prism could not save the reminder right now.'
-  if (result.status === 'limit') return `You can have up to ${settings.reminders.maxPerMember} reminders at a time. Cancel one with /remind cancel.`
-  return `Reminder **#${result.id}** set for <t:${Math.floor(runAt.getTime() / 1000)}:f> in this channel.`
+  if (!result) return copy.saveFailed
+  if (result.status === 'limit') return copy.limit(settings.reminders.maxPerMember)
+  return copy.set(result.id, runAt)
 }
 
 // ---------- Voice events: Chambers ----------

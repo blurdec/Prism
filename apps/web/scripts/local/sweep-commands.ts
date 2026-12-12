@@ -13,14 +13,18 @@ const app = 'http://localhost:3000'
 if (!keyFile || !logFile || !/^postgres:\/\/[^@]+@127\.0\.0\.1:/.test(process.env.SUPABASE_DATABASE_URL ?? '')) throw new Error('Local only: key, log and a 127.0.0.1 database.')
 const key = createPrivateKey(readFileSync(keyFile, 'utf8'))
 const ids = { guild: '1500000000000000001', app: '1500000000000000003', owner: '1500000000000000002', alice: '1500000000000000011',
-  general: '1500000000000000211', voice: '1500000000000000221', role: '1500000000000000104', hub: '1500000000000000223' }
+  general: '1500000000000000211', voice: '1500000000000000221', role: '1500000000000000104', hub: '1500000000000000223',
+  category: '1500000000000000210', staff: '1500000000000000103' }
 
 // Every module on, with channels picked where a module needs one.
 const raw: Record<string, unknown> = { musicEnabled: true }
 const base = readCommunity({}) as unknown as Record<string, unknown>
 for (const [name, value] of Object.entries(base)) {
   if (value && typeof value === 'object' && 'enabled' in value) raw[name] = { ...value, enabled: true,
-    ...('channelId' in value ? { channelId: ids.general } : {}), ...('hubChannelId' in value ? { hubChannelId: ids.hub } : {}) }
+    ...('channelId' in value ? { channelId: ids.general } : {}), ...('hubChannelId' in value ? { hubChannelId: ids.hub } : {}),
+    // Tickets need a category and Chambers a lobby, or the settings parser keeps them off and /ticket and /voice go unregistered.
+    ...('categoryId' in value ? { categoryId: ids.category } : {}), ...('lobbyChannelId' in value ? { lobbyChannelId: ids.voice } : {}),
+    ...('staffRoleId' in value ? { staffRoleId: ids.staff } : {}) }
 }
 const settings = readCommunity(raw)
 const sql = postgres(process.env.SUPABASE_DATABASE_URL!, { max: 1, onnotice: () => {} })

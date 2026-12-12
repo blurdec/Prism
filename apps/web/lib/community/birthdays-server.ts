@@ -4,7 +4,7 @@ import { database } from '@/lib/dashboard/database'
 import { highestRole, roleAbove } from '@/lib/dashboard/role-hierarchy'
 import { permissionBits as p } from '@/lib/discord/permissions'
 import { readBotContext } from '@/lib/safety/engine'
-import { bangkokToday, birthdayMessage, daysUntil, formatDuration, parseBirthdayCommand, parseTimedRoleCommand, thaiMonths } from './birthdays'
+import { bangkokToday, birthdayMessage, daysUntil, formatDuration, parseBirthdayCommand, parseTimedRoleCommand, thaiMonths, thaiTimedRoleProblem } from './birthdays'
 import * as communityDb from './database'
 import { changeRoles, type InteractionContext, type Runtime } from './runtime'
 import type { CommunitySettings } from './settings'
@@ -213,9 +213,9 @@ export async function handleTimedRoleCommand(rt: Runtime, ctx: InteractionContex
   if (denied) return denied
   if (command.sub === 'remove') {
     const problem = await revokeTimedRole(rt, ctx.guildId, command.userId, command.roleId)
-    return problem ?? `เอายศ <@&${command.roleId}> ออกจาก <@${command.userId}> แล้ว`
+    return problem ? thaiTimedRoleProblem(problem) : `เอายศ <@&${command.roleId}> ออกจาก <@${command.userId}> แล้ว`
   }
   const problem = await grantTimedRole(rt, ctx.guildId, ctx.guildName, { userId: command.userId, roleId: command.roleId, minutes: command.minutes, grantedBy: ctx.member.userId })
-  if (problem) return problem
+  if (problem) return thaiTimedRoleProblem(problem)
   return `ให้ยศ <@&${command.roleId}> กับ <@${command.userId}> แล้ว · หมดอายุ <t:${Math.floor(Date.now() / 1000) + command.minutes * 60}:R> (${formatDuration(command.minutes)})`
 }

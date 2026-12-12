@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -185,7 +185,7 @@ test('catalog validates headers and rejects traversal, duplicates, and symlinks'
     await writeFile(catalog, JSON.stringify([track]))
     const tracks = await readCatalog(catalog)
     assert.equal(tracks.get('first')?.title, 'First')
-    assert.equal(dirname(tracks.get('first')!.path), temporary)
+    assert.equal(dirname(tracks.get('first')!.path), await realpath(temporary)) // the catalog resolves links: macOS /var is /private/var
     for (const entries of [[track, track], [{ ...track, file: '../first.ogg' }]]) {
       await writeFile(catalog, JSON.stringify(entries))
       await assert.rejects(readCatalog(catalog))

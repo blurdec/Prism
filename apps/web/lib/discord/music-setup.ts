@@ -44,9 +44,11 @@ type Provisioned = { panel: Panel | null; content: string }
 export async function provisionMusicRooms(
   rt: Runtime, ctx: InteractionContext, saved: Panel | null, readSetup: ReadSetup, canPost: ChannelAccess,
 ): Promise<Provisioned> {
+  // Replies follow the member's language, Thai by default; the panel itself is bilingual.
+  const t = (th: string, en: string) => ctx.locale === 'en' ? en : th
   const setup = await readSetup()
   if (!setup || !has(BigInt(setup.snapshot.shared), p.MANAGE_CHANNELS)) {
-    return { panel: null, content: 'You and Prism both need Manage Channels to set up the music rooms.' }
+    return { panel: null, content: t('ทั้งคุณและ Prism ต้องมีสิทธิ์ Manage Channels เพื่อตั้งค่าห้องเพลง', 'You and Prism both need Manage Channels to set up the music rooms.') }
   }
   const { guildId, member } = ctx
   const channels = setup.snapshot.channels
@@ -61,23 +63,23 @@ export async function provisionMusicRooms(
     const channelId = await ensure(textName, 0, categoryId)
     const voiceId = await ensure(voiceName, 2, categoryId)
     const access = await canPost(channelId)
-    if (!access) return { panel: null, content: `In <#${channelId}>, Prism needs View Channel, Manage Channels, Send Messages, Manage Messages, Embed Links and Read Message History. Update the permissions and run /setup again.` }
+    if (!access) return { panel: null, content: t(`ใน <#${channelId}> Prism ต้องมีสิทธิ์ View Channel, Manage Channels, Send Messages, Manage Messages, Embed Links และ Read Message History แก้สิทธิ์แล้วพิมพ์ /setup อีกครั้ง`, `In <#${channelId}>, Prism needs View Channel, Manage Channels, Send Messages, Manage Messages, Embed Links and Read Message History. Update the permissions and run /setup again.`) }
     const path = `/channels/${channelId}/messages`
     let messageId: string | null = null
     if (saved?.channelId === channelId) {
       const current = await rt.discord(path + '/' + saved.messageId)
       await current.body?.cancel().catch(() => {})
       if (current.ok) messageId = saved.messageId
-      else if (current.status !== 404) return { panel: null, content: 'Prism couldn’t check the existing panel. Try /setup again shortly.' }
+      else if (current.status !== 404) return { panel: null, content: t('Prism ตรวจแผงเพลงเดิมไม่ได้ ลอง /setup อีกครั้งในอีกสักครู่', 'Prism couldn’t check the existing panel. Try /setup again shortly.') }
     }
     if (!messageId) {
       const history = await rt.discord(path + '?limit=25')
       if (!history.ok) {
         await history.body?.cancel().catch(() => {})
-        return { panel: null, content: 'Prism couldn’t check for the music panel. Check the room permissions and try again.' }
+        return { panel: null, content: t('Prism ตรวจหาแผงเพลงไม่ได้ ตรวจสิทธิ์ของห้องแล้วลองใหม่', 'Prism couldn’t check for the music panel. Check the room permissions and try again.') }
       }
       const rows: unknown = await history.json()
-      if (!Array.isArray(rows)) return { panel: null, content: 'Discord didn’t return the music room history. Try /setup again.' }
+      if (!Array.isArray(rows)) return { panel: null, content: t('Discord ไม่ส่งประวัติข้อความของห้องเพลงมา ลอง /setup อีกครั้ง', 'Discord didn’t return the music room history. Try /setup again.') }
       const existing: unknown = rows.find(item => isRecord(item) && isSnowflake(item.id) && isRecord(item.author) && item.author.id === rt.botId
         && ((Array.isArray(item.embeds) && item.embeds.some(embed => isRecord(embed) && isRecord(embed.footer) && embed.footer.text === marker))
           || (Array.isArray(item.components) && item.components.some(component => isRecord(component) && component.type === 17 && Array.isArray(component.components)
@@ -102,17 +104,18 @@ export async function provisionMusicRooms(
     const lines = access.topic ? access.topic.split('\n') : []
     const topic = [...lines.filter(line => !/^Prism Music panel: \d{17,20}$/.test(line)), pointer].join('\n')
     if (access.topic !== topic) {
-      if (topic.length > 1_024) return { panel, content: `The panel is in <#${channelId}>. Shorten the room topic and run /setup again so Prism can update that panel during playback.` }
+      if (topic.length > 1_024) return { panel, content: t(`แผงเพลงอยู่ใน <#${channelId}> แล้ว ย่อหัวข้อห้อง (topic) แล้วพิมพ์ /setup อีกครั้ง เพื่อให้ Prism อัปเดตแผงระหว่างเล่นเพลงได้`, `The panel is in <#${channelId}>. Shorten the room topic and run /setup again so Prism can update that panel during playback.`) }
       const updated = await rt.discord(`/channels/${channelId}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic }),
       }).catch(() => null)
       await updated?.body?.cancel().catch(() => {})
-      if (!updated?.ok) return { panel, content: `The panel is in <#${channelId}>. Prism couldn’t link it for playback updates. Check Manage Channels and run /setup again.` }
+      if (!updated?.ok) return { panel, content: t(`แผงเพลงอยู่ใน <#${channelId}> แล้ว แต่ Prism ผูกแผงไว้อัปเดตระหว่างเล่นไม่ได้ ตรวจสิทธิ์ Manage Channels แล้วพิมพ์ /setup อีกครั้ง`, `The panel is in <#${channelId}>. Prism couldn’t link it for playback updates. Check Manage Channels and run /setup again.`) }
     }
-    return { panel, content: `Prism Music is set up in <#${channelId}>. Join <#${voiceId}>, then type a song name in <#${channelId}> to play it.\nhttps://discord.com/channels/${guildId}/${channelId}/${messageId}` }
+    return { panel, content: t(`ตั้งค่าห้องเพลงแล้วที่ <#${channelId}> เข้า <#${voiceId}> แล้วพิมพ์ชื่อเพลงใน <#${channelId}> เพื่อเล่น`, `Prism Music is set up in <#${channelId}>. Join <#${voiceId}>, then type a song name in <#${channelId}> to play it.`)
+      + `\nhttps://discord.com/channels/${guildId}/${channelId}/${messageId}` }
   } catch (error) {
     const content = error instanceof Error && /^(?:Discord|More than one)/.test(error.message)
-      ? error.message : 'Prism couldn’t finish the setup. Run /setup again to recover.'
+      ? t(setupErrorThai(error.message), error.message) : t('Prism ตั้งค่าไม่เสร็จ พิมพ์ /setup อีกครั้งเพื่อทำต่อ', 'Prism couldn’t finish the setup. Run /setup again to recover.')
     return { panel: null, content }
   }
 }
@@ -149,4 +152,17 @@ export async function handleMusicSetup(rt: Runtime, ctx: InteractionContext, bot
     `
     return result.content
   })
+}
+
+// Thai versions of the setup errors thrown above. Unknown messages stay in English.
+function setupErrorThai(message: string) {
+  const retry = /^Discord is rate-limiting setup\. Retry in (\d+) seconds\.$/.exec(message)
+  if (retry) return `Discord จำกัดจำนวนคำขออยู่ ลองใหม่ในอีก ${retry[1]} วินาที`
+  const duplicate = /^More than one “(.+)” exists under the same category\./.exec(message)
+  if (duplicate) return `มีห้องชื่อ “${duplicate[1]}” มากกว่าหนึ่งห้องในหมวดเดียวกัน ตั้งชื่อห้องไม่ให้ซ้ำแล้วพิมพ์ /setup อีกครั้ง`
+  return ({
+    'Discord is rate-limiting setup. Try again shortly.': 'Discord จำกัดจำนวนคำขออยู่ ลองใหม่อีกสักครู่',
+    'Discord rejected a setup action. Check Prism’s permissions and channel limits.': 'Discord ปฏิเสธการตั้งค่า ตรวจสิทธิ์ของ Prism และจำนวนห้องที่สร้างได้',
+    'Discord did not confirm the setup action. Run /setup again to recover.': 'Discord ไม่ยืนยันการตั้งค่า พิมพ์ /setup อีกครั้งเพื่อทำต่อ',
+  } as Record<string, string>)[message] ?? message
 }

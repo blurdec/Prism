@@ -155,16 +155,44 @@ export function heldFacets(facets: Facet[], awarded: string[], level: number) {
   return facets.filter(facet => awarded.includes(facet.id) || (facet.autoLevel !== null && level >= facet.autoLevel))
 }
 
-export function profileText(input: { userId: string; bio: string; level: number; xp: number; balance: number; facets: Facet[]; light: boolean; shards: boolean }) {
-  const lines = [`**Profile** · <@${input.userId}>`]
+export function profileText(input: { userId: string; bio: string; level: number; xp: number; balance: number; facets: Facet[]; light: boolean; shards: boolean }, locale: 'th' | 'en' = 'en') {
+  const th = locale === 'th'
+  const lines = [`**${th ? 'โปรไฟล์' : 'Profile'}** · <@${input.userId}>`]
   if (input.bio) lines.push(`> ${input.bio.replace(/\n/g, ' ')}`)
   const stats = [
-    input.light ? `Light level **${input.level}** (${input.xp.toLocaleString('en')} Light)` : null,
+    input.light ? `${th ? 'เลเวล Light' : 'Light level'} **${input.level}** (${input.xp.toLocaleString('en')} Light)` : null,
     input.shards ? `**${shardText(input.balance)}**` : null,
   ].filter(Boolean)
   if (stats.length) lines.push(stats.join(' · '))
-  lines.push(input.facets.length ? 'Facets: ' + input.facets.map(facet => `${facet.emoji ? facet.emoji + ' ' : ''}**${facet.name}**`).join(', ') : 'No Facets yet.')
+  lines.push(input.facets.length ? 'Facets: ' + input.facets.map(facet => `${facet.emoji ? facet.emoji + ' ' : ''}**${facet.name}**`).join(', ')
+    : th ? 'ยังไม่มี Facet' : 'No Facets yet.')
   return lines.join('\n')
+}
+
+/** /remind and /profile replies in the member's language. */
+export function reminderText(locale: 'th' | 'en') {
+  const th = locale === 'th'
+  return {
+    off: th ? 'การเตือนความจำปิดอยู่ในเซิร์ฟเวอร์นี้' : 'Reminders are turned off in this server.',
+    loadFailed: th ? 'Prism โหลดรายการเตือนของคุณไม่ได้ตอนนี้' : 'Prism could not load your reminders right now.',
+    listTitle: th ? 'รายการเตือนของคุณ:' : 'Your reminders:',
+    none: th ? 'คุณยังไม่มีการเตือน' : 'You have no reminders.',
+    badId: th ? 'ใช้หมายเลขจาก /remind list' : 'Use a reminder number from /remind list.',
+    cancelFailed: th ? 'Prism ยกเลิกการเตือนไม่ได้ตอนนี้' : 'Prism could not cancel the reminder right now.',
+    cancelled: (id: number) => th ? `ยกเลิกการเตือน #${id} แล้ว` : `Cancelled reminder #${id}.`,
+    notFound: th ? 'ไม่พบการเตือนนี้ หรือส่งไปแล้ว/ยกเลิกไปแล้ว' : 'That reminder was not found, or it was already sent or cancelled.',
+    minutes: th ? 'เลือกเวลา 1 ถึง 43,200 นาที (30 วัน)' : 'Choose from 1 to 43,200 minutes (30 days).',
+    noText: th ? 'บอก Prism ว่าจะให้เตือนเรื่องอะไร' : 'Tell Prism what to remind you about.',
+    saveFailed: th ? 'Prism บันทึกการเตือนไม่ได้ตอนนี้' : 'Prism could not save the reminder right now.',
+    limit: (max: number) => th ? `ตั้งการเตือนได้สูงสุด ${max} อันพร้อมกัน ยกเลิกอันเก่าด้วย /remind cancel` : `You can have up to ${max} reminders at a time. Cancel one with /remind cancel.`,
+    set: (id: number | string, runAt: Date) => th ? `ตั้งการเตือน **#${id}** เวลา <t:${Math.floor(runAt.getTime() / 1000)}:f> ในห้องนี้แล้ว`
+      : `Reminder **#${id}** set for <t:${Math.floor(runAt.getTime() / 1000)}:f> in this channel.`,
+    profileOff: th ? 'โปรไฟล์ปิดอยู่ในเซิร์ฟเวอร์นี้' : 'Profiles are turned off in this server.',
+    bioSaved: th ? 'บันทึก bio แล้ว' : 'Your bio is saved.',
+    bioCleared: th ? 'ล้าง bio แล้ว' : 'Your bio is cleared.',
+    bioFailed: th ? 'Prism บันทึก bio ไม่ได้ตอนนี้' : 'Prism could not save your bio right now.',
+    profileFailed: th ? 'Prism โหลดโปรไฟล์นี้ไม่ได้ตอนนี้' : 'Prism could not load that profile right now.',
+  }
 }
 
 // Plain text with mentions defused, for text members type.

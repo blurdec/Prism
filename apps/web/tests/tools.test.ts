@@ -134,3 +134,18 @@ test('dashboard action bodies are validated', () => {
   assert.equal(parseSlowmode({ channelId: id(1), seconds: 21_601 }), null)
   assert.deepEqual(parseSlowmode({ channelId: id(1), seconds: 30 }), { channelId: id(1), seconds: 30 })
 })
+
+test('profile, reminder and timed-role replies follow the member’s language, Thai by default', async () => {
+  const { reminderText } = await import('../lib/community/tools')
+  const { thaiTimedRoleProblem } = await import('../lib/community/birthdays')
+  const profile = { userId: id(1), bio: '', level: 4, xp: 900, balance: 1, facets: [], light: true, shards: false }
+  assert.match(profileText(profile, 'th'), /เลเวล Light \*\*4\*\*/)
+  assert.match(profileText(profile, 'th'), /ยังไม่มี Facet/)
+  assert.match(profileText(profile), /No Facets yet/)
+  assert.match(reminderText('th').set(3, new Date(0)), /ตั้งการเตือน \*\*#3\*\*/)
+  assert.match(reminderText('en').set(3, new Date(0)), /Reminder \*\*#3\*\*/)
+  assert.equal(reminderText('th').cancelled(3), 'ยกเลิกการเตือน #3 แล้ว')
+  assert.equal(thaiTimedRoleProblem('That member is not in this server.'), 'สมาชิกคนนี้ไม่อยู่ในเซิร์ฟเวอร์')
+  assert.equal(thaiTimedRoleProblem('Some roles cannot be given: Mods'), 'ให้ยศบางยศไม่ได้: Mods')
+  assert.equal(thaiTimedRoleProblem('Something new'), 'Something new')
+})

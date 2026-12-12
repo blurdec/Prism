@@ -50,6 +50,7 @@ test('setup creates the Discord rooms, publishes the actual panel, and reuses it
   const readSetup = async () => ({ botTopPosition: 1, viewerOwner: false, snapshot: { shared: '16', features: [], channels: [...channels], roles: [] } })
   const publishAccess = async () => ({ topic })
   const first = await provisionMusicRooms(rt, ctx, null, readSetup, publishAccess)
+  assert.match(first.content, /ตั้งค่าห้องเพลงแล้ว/)
   assert.deepEqual(first.panel, { channelId, messageId })
   assert.deepEqual(channels.map(channel => ({ name: channel.name, parentId: channel.parentId })), [
     { name: 'Prism Music', parentId: null }, { name: 'prism-music', parentId: categoryId }, { name: 'Prism Music', parentId: categoryId },
@@ -68,4 +69,9 @@ test('setup checks shared Manage Channels before writing anything', async () => 
     async () => { assert.fail('Target permission check should not run') })
   assert.equal(result.panel, null)
   assert.match(result.content, /Manage Channels/)
+  assert.match(result.content, /ทั้งคุณและ Prism/, 'replies in Thai by default')
+  const english = await provisionMusicRooms(rt, { ...ctx, locale: 'en' }, null,
+    async () => ({ botTopPosition: 1, viewerOwner: false, snapshot: { shared: '0', features: [], channels: [], roles: [] } }),
+    async () => { assert.fail('Target permission check should not run') })
+  assert.match(english.content, /^You and Prism both need Manage Channels/)
 })

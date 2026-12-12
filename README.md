@@ -8,6 +8,16 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**12 ธันวาคม 2026 · ทดสอบทุกคำสั่งในระบบจำลอง แก้ข้อความภาษาอังกฤษ และเขียนผลลงรายการทดสอบ** (commit บน `main`)
+
+- ระบบจำลอง (Postgres ในเครื่องแยกจาก Production + `fake-discord` + `next start` จากโค้ดล่าสุด): sweep 86 คำสั่ง ok 71 · อีก 15 (`/play` `/queue` `/skip` `/pause` `/resume` `/stop` `/shuffle` `/clear` `/volume` `/join` `/leave` `/tts *` `/focus start`) ต้องมี Music Worker ใน Discord จริง
+- แก้ sweep: เดิมไม่ส่ง `/ticket` และ `/voice` เลย เพราะไม่ได้เลือกหมวด ticket และห้อง lobby (parser ปิดโมดูลไว้) · `fake-discord` ตอบ `GET /guilds/:id/voice-states/:user` เป็น 404 code 10065 เหมือน Discord (เดิม 404 ไม่มี code ทำให้ `/voice claim` ตอบว่าตรวจไม่ได้)
+- แก้ข้อความที่ตอบภาษาอังกฤษทั้งที่ค่าเริ่มต้นเป็นไทย: `/remind *` และ `/profile *` (`reminderText()`, `profileText(..., locale)` ใน `lib/community/tools.ts`), `/temprole` (`thaiTimedRoleProblem()` ใน `lib/community/birthdays.ts`), `/setup` (`lib/discord/music-setup.ts`) · เทสต์ `tests/tools.test.ts`, `tests/music-setup.integration.ts`
+- worker: test `catalog validates headers...` เทียบกับ `realpath` (macOS `/var` → `/private/var`) ตอนนี้ 64/64
+- ตรวจ: web lint, typecheck ผ่าน · unit 307/307 · integration 175/175 (Postgres 17 ในเครื่อง) · build ผ่าน · worker 64/64 · ยังไม่ได้ deploy ตรวจบน Production
+- ผลรายข้อเขียนใน Claude Sheet "Prism · รายการทดสอบใน Discord จริง": ผ่านจริง 1 (หน้าสถานะ), ผ่านในระบบจำลอง 25, ยังต้องทดสอบใน Discord จริง 26 (เพลง/TTS, เหตุการณ์จาก Gateway, งานตามเวลา, ข้อที่ต้องใช้บัญชีที่สอง)
+- ถัดไป: เจ้าของทดสอบข้อ "ยังไม่ทดสอบ" ในเซิร์ฟเวอร์ทดสอบ แล้วเอเจนต์แก้ข้อที่ไม่ผ่าน
+
 **12 ธันวาคม 2026 · ตรวจสถานะทุกฟีเจอร์และรายการทดสอบใน Discord จริง** (ไม่แก้โค้ด)
 
 - Production (`/api/status`): เว็บ, interactions, ฐานข้อมูลขึ้น (เว็บตอบ ~1.3 วินาที = degraded) · Lavalink `up` YouTube/SoundCloud `ok` จากรายงานของ Worker · Member/Music Worker รันบน Mac เจ้าของ

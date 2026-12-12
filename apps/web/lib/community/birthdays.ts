@@ -103,3 +103,15 @@ export function formatDuration(minutes: number) {
   const days = Math.floor(minutes / 1440), hours = Math.round((minutes % 1440) / 60)
   return [days && `${days} วัน`, hours && `${hours} ชั่วโมง`].filter(Boolean).join(' ') || 'ไม่ถึง 1 ชั่วโมง'
 }
+
+// /temprole replies in Thai: the shared role helpers answer in English for the dashboard. Unknown messages stay as they are.
+const timedRoleThai: Record<string, string> = {
+  'That member is not in this server.': 'สมาชิกคนนี้ไม่อยู่ในเซิร์ฟเวอร์',
+  'Prism could not read the server roles.': 'Prism อ่านรายการยศของเซิร์ฟเวอร์ไม่ได้',
+  'Prism needs Manage Roles.': 'Prism ต้องมีสิทธิ์ Manage Roles',
+  'This server has reached its timed-role limit. Remove one, or try Prism Premium for more.': 'เซิร์ฟเวอร์นี้มียศชั่วคราวครบจำนวนแล้ว เอาออกหนึ่งอัน หรือใช้ Prism Premium เพื่อเพิ่ม',
+}
+export function thaiTimedRoleProblem(problem: string) {
+  if (problem.startsWith('Some roles cannot be given: ')) return 'ให้ยศบางยศไม่ได้: ' + problem.slice('Some roles cannot be given: '.length)
+  return timedRoleThai[problem] ?? problem
+}

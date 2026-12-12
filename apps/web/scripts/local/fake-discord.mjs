@@ -253,6 +253,8 @@ async function route(method, path, query, body, auth) {
     }
     if (sub === '/invites' && method === 'GET') return [200, [...invites.values()]]
     if (sub === '/emojis' && method === 'GET') return [200, [...emojis.values()]]
+    // Nobody is in a voice channel here: Discord answers 404 with Unknown Voice State.
+    if ((x = sub.match(/^\/voice-states\/(\d+|@me)$/)) && method === 'GET') return [404, unknown(10065, 'Unknown Voice State')]
     if ((x = sub.match(/^\/emojis\/(\d+)$/))) return emojis.has(x[1]) ? [200, emojis.get(x[1])] : [404, unknown(10014, 'Unknown Emoji')]
     if (sub === '/auto-moderation/rules') {
       if (method === 'GET') return [200, [...automod.values()]]
