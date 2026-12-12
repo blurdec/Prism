@@ -15,8 +15,10 @@
 - เว็บ: route รับ secret นี้ (เทียบแบบ timing-safe) และบันทึกเวลาที่เรียก (`lib/community/database-scheduler.ts`) · GitHub Action, Member Worker และ `CRON_SECRET` ยังใช้ได้ งานแต่ละอย่าง claim งานเองจึงไม่ซ้ำ
 - แดชบอร์ด → ความพร้อม: "Timed jobs every minute (database scheduler)" เมื่อ pg_cron เรียกภายใน 3 นาที · ถ้าไม่มีทั้ง scheduler และ Worker เป็นสีเหลือง บอกให้ redeploy (ยังไม่มี migration) หรือเปิด Supabase → Integrations → Cron ดู job `prism-community-tick` (เดิมขึ้นสีเขียวเสมอแม้ไม่มีอะไรรัน) · Giveaways ใช้เงื่อนไขเดียวกัน
 - ตรวจ: ทดลอง migration บน Supabase Production ใน transaction แล้ว rollback (job ถูกสร้าง, secret 64 ตัว, ตรวจหลัง rollback ไม่เหลือตาราง/extension) · migrate.ts กับ Postgres 17 ในเครื่อง (ไม่มี pg_cron) ผ่าน · lint, typecheck ผ่าน · unit 308/308 · integration 176/176 (เพิ่ม `tests/database-scheduler.integration.ts`: secret ผิด 1 ตัว/ตัวพิมพ์ใหญ่ถูกปฏิเสธ, ไม่บันทึกการเรียกที่ถูกปฏิเสธ, running/stale/missing) · build ผ่าน
-- ยังไม่ได้ตรวจบน Production หลัง deploy: ต้องดูว่า build ลง migration แล้ว และ `select status, count(*) from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'prism-community-tick') group by 1` มี `succeeded` และ `select status_code, count(*) from net._http_response group by 1` ได้ 200 (ไม่ใช่ 401)
-- ถัดไป: ตรวจข้างบนหลัง deploy · ถ้าย้ายโดเมน ให้แก้ `update prism_status.scheduler set target_url = 'https://<โดเมน>/api/webhooks/community-tick'` · เจ้าของยังทดสอบตามรายการใน Claude Sheet ได้ตามเดิม (ข้อ giveaway/เตือนความจำ/ข้อความตั้งเวลาไม่ต้องพึ่ง Mac แล้ว)
+- ตรวจบน Production หลัง deploy `57243fc` (Vercel READY): build ลง migration แล้ว · `cron.job` มี `prism-community-tick` · `cron.job_run_details` succeeded 3/3 · `net._http_response` ได้ 200 ทั้ง 3 ครั้ง · `prism_status.scheduler.last_called_at` อัปเดตแล้ว
+- ไม่ได้ push: แก้คอมเมนต์ใน `.github/workflows/community-tick.yml` (บอกว่าเป็นตัวสำรอง) เพราะ token ไม่มีสิทธิ์ `workflow` ไม่กระทบการทำงาน
+- วิธีตรวจซ้ำ: `select status, count(*) from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'prism-community-tick') group by 1` และ `select status_code, count(*) from net._http_response group by 1` (ต้องเป็น 200 ไม่ใช่ 401)
+- ถัดไป: ถ้าย้ายโดเมน ให้แก้ `update prism_status.scheduler set target_url = 'https://<โดเมน>/api/webhooks/community-tick'` · เจ้าของยังทดสอบตามรายการใน Claude Sheet ได้ตามเดิม (ข้อ giveaway/เตือนความจำ/ข้อความตั้งเวลาไม่ต้องพึ่ง Mac แล้ว)
 
 **12 ธันวาคม 2026 · ทดสอบทุกคำสั่งในระบบจำลอง แก้ข้อความภาษาอังกฤษ และเขียนผลลงรายการทดสอบ** (commit บน `main`)
 
