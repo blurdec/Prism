@@ -51,3 +51,16 @@ test('real Postgres backend loss recovers in the same process', { skip: !process
     assert.notEqual(await pid(), initial)
   } finally { await db.end(); await admin.end() }
 })
+
+test('a sleep gap replaces stale sockets before the first claim without replaying it', async () => {
+  let now = 0, opens = 0, ends = 0, claims = 0
+  const db = recoverablePool(() => ({ id: ++opens, async end() { ends++ } }), () => now)
+  const claim = () => db.run(async pool => { claims++; return pool.id })
+  assert.equal(await claim(), 1)
+  now += 1500
+  assert.equal(await claim(), 1)
+  now += 60_000
+  assert.deepEqual(await Promise.all([claim(), claim()]), [2, 2])
+  assert.deepEqual([opens, ends, claims], [2, 1, 4])
+  await db.end()
+})

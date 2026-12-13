@@ -105,3 +105,10 @@ test('long and escaped track names keep dashboard replies valid JSON', () => {
   assert.equal(JSON.parse(reply).waitingCount, 20)
   assert.equal(JSON.parse(reply).volume, 0)
 })
+
+test('worker shares transaction pooling with web and leaves direct databases alone', () => {
+  for (const [host, port] of [['test.pooler.supabase.com:5432', '6543'], ['test.pooler.supabase.com', '6543'], ['localhost:5432', '5432'], ['test.pooler.supabase.com:5433', '5433']] as const) {
+    const url = new URL(readMusicQueueUrl({ PRISM_MUSIC_DATABASE_URL: 'postgresql://app:fixture@' + host + '/postgres' }))
+    assert.equal(url.port, port)
+  }
+})

@@ -1,4 +1,5 @@
 import 'server-only'
+import { withDiscordRetry } from '@/lib/discord/read-cache'
 import { discordFetch, type DiscordBotConfig } from '@/lib/notifications/discord'
 import { isSnowflake } from '@/types/discord'
 import { isRecord, type CommunitySettings } from './settings'
@@ -60,10 +61,10 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
   const existing = rows.flatMap(item =>
     isRecord(item) && isSnowflake(item.id) && typeof item.name === 'string' && item.type === 1
       ? [{ id: item.id, name: item.name, shape: commandShape(item) }] : [])
-  const calls: Promise<Response>[] = []
-  const write = (path: string, method: string, body?: unknown) => discordFetch(bot, path, {
+  const calls: (() => Promise<Response>)[] = []
+  const write = (path: string, method: string, body?: unknown) => () => withDiscordRetry(() => discordFetch(bot, path, {
     method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined,
-  })
+  }), { maxWaitMs: 3000 })
   for (const command of desired) {
     const current = existing.find(item => item.name === command.name)
     const definition = { description: command.description, options: command.options ?? [],
@@ -72,12 +73,16 @@ export async function syncGuildCommands(bot: DiscordBotConfig, guildId: string, 
     else if (current.shape !== commandShape(definition)) calls.push(write(`${base}/${current.id}`, 'PATCH', definition))
   }
   if (!existingRows) for (const item of existing) if (item.name !== 'setup' && !desired.some(command => command.name === item.name)) calls.push(write(`${base}/${item.id}`, 'DELETE'))
-  const results = await Promise.allSettled(calls)
+  // A fresh module can add more commands than Discord accepts in one burst.
+  // A create by command name is an upsert. Do not replay successful writes.
   let failed = 0
-  for (const result of results) {
-    if (result.status === 'rejected') { failed++; continue }
-    if (!result.value.ok) failed++
-    await result.value.body?.cancel().catch(() => {})
+  for (let i = 0; i < calls.length; i += 4) {
+    const results = await Promise.allSettled(calls.slice(i, i + 4).map(send => send()))
+    for (const result of results) {
+      if (result.status === 'rejected') { failed++; continue }
+      if (!result.value.ok) failed++
+      await result.value.body?.cancel().catch(() => {})
+    }
   }
   return failed ? `Discord rejected ${failed} of ${calls.length} command changes. Save again to retry.` : null
 }

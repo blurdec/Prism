@@ -40,7 +40,11 @@ export function readMusicQueueUrl(env: NodeJS.ProcessEnv) {
   const value = env.PRISM_MUSIC_DATABASE_URL?.trim()
   try {
     const url = new URL(value ?? '')
-    if (['postgres:', 'postgresql:'].includes(url.protocol) && url.hostname && url.password) return url.toString()
+    if (['postgres:', 'postgresql:'].includes(url.protocol) && url.hostname && url.password) {
+      // Match the web runtime. The queue uses independent, unprepared statements.
+      if (url.hostname.endsWith('.pooler.supabase.com') && (!url.port || url.port === '5432')) url.port = '6543'
+      return url.toString()
+    }
   } catch {
     // Same error for malformed and unsupported values, without echoing the secret.
   }

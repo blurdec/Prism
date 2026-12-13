@@ -792,21 +792,30 @@ async function run() {
 
   // /music: requests the website queued for this worker's servers.
   const queueSql = recoverablePool(() => postgres(queueUrl, {
-    query_timeout: 8, queue_timeout: 5, max_pipeline: 1,
+    query_timeout: 5, queue_timeout: 5, max_pipeline: 1,
     prepare: false, fetch_types: false, max: 2, idle_timeout: 30, connect_timeout: 5, ssl: databaseTls(new URL(queueUrl).hostname),
   }))
   const queueStore: ReturnType<typeof sqlMusicQueueStore> = {
-    claim: ids => queueSql.run(sql => sqlMusicQueueStore(sql).claim(ids)),
+    async claim(ids) {
+      const rows = await queueSql.run(sql => sqlMusicQueueStore(sql).claim(ids))
+      if (queueInterrupted) {
+        queueInterrupted = false
+        log.info('Music queue polling recovered.')
+      }
+      return rows
+    },
     finish: (id, reply) => queueSql.run(sql => sqlMusicQueueStore(sql).finish(id, reply), true),
     playlist: (guild, id) => queueSql.run(sql => sqlMusicQueueStore(sql).playlist(guild, id), true),
     prune: () => queueSql.run(sql => sqlMusicQueueStore(sql).prune()),
   }
+  let queueInterrupted = false
   const musicQueue = startMusicQueue({
     store: queueStore,
     guildIds: musicGuilds,
     run: request => shuttingDown || !client.isReady() ? Promise.resolve({ text: text(request.locale, 'reconnecting'), playing: false }) : handleQueued(request),
     failed: locale => text(locale, 'failed'),
     onError: (stage, error) => {
+      if (stage === 'claim' || stage === 'prune') queueInterrupted = true
       // Say why (wrong password, wrong host, ...) without printing the connection string.
       const reason = error instanceof Error ? [(error as { code?: string }).code, error.message].filter(Boolean).join(': ') : String(error)
       log.error('The /music request queue failed (%s): %s', stage, reason.replaceAll(queueUrl, '[database URL]'))

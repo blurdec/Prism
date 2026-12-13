@@ -95,3 +95,23 @@ test('/help can refresh enabled workflow commands without deleting server comman
   assert.ok(calls[0]?.url.endsWith('/1100000000000000770'))
   assert.equal(Array.isArray(calls[0]?.data.options), true)
 })
+
+test('enabling moderation bounds parallel writes and retries only the rate-limited command', async t => {
+  const settings = defaultCommunity()
+  settings.modCommands.enabled = true
+  const posted = new Map<string, number>()
+  let concurrent = 0, peak = 0
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    const name = JSON.parse(String(init.body)).name
+    posted.set(name, (posted.get(name) ?? 0) + 1)
+    peak = Math.max(peak, ++concurrent)
+    await Promise.resolve()
+    concurrent--
+    if (name === 'case' && posted.get(name) === 1) return new Response(null, { status: 429, headers: { 'Retry-After': '0.01' } })
+    return new Response(null, { status: 204 })
+  })
+  assert.equal(await refreshWorkflowCommands({ discordBotId: config.clientId, discordBotToken: 'fixture' }, guildId, settings, []), null)
+  assert.ok(peak <= 4 && posted.size > 4)
+  assert.equal(posted.get('case'), 2)
+  for (const [name, count] of posted) if (name !== 'case') assert.equal(count, 1)
+})
