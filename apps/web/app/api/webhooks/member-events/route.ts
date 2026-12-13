@@ -13,6 +13,7 @@ import { countRecentJoins, flaggedRecently, readSafetySettings, recordAudit } fr
 import { handleJoin, handleSafetyEvent, type SafetyDeps, type SafetyOutcome } from '@/lib/safety/engine'
 import { parseSafetyEvent } from '@/lib/safety/events'
 import { forwardsLogEvents } from '@/lib/safety/engine'
+import { memberRead } from '@/lib/dashboard/database'
 import { readCommunitySettings } from '@/lib/community/database'
 import { handleMessageEvent, messageRules, parseMessageEvent, type Runtime } from '@/lib/community/runtime'
 import { readStickyRules, repostSticky } from '@/lib/community/sticky-server'
@@ -45,10 +46,10 @@ export async function POST(request: Request) {
   // Every answer also carries the guild's message rules (Light XP cooldown and Rays triggers),
   // so the worker forwards only messages that can earn XP or match a trigger.
   const [community, sticky, autoReacts, honeypot] = await Promise.all([
-    readCommunitySettings(config, guildId).catch(() => null),
-    readStickyRules(config, guildId).catch(() => []),
-    listAutoReacts(config, guildId).catch(() => []),
-    readHoneypot(config, guildId).catch(() => null),
+    memberRead(config, () => readCommunitySettings(config, guildId)).catch(() => null),
+    memberRead(config, () => readStickyRules(config, guildId)).catch(() => []),
+    memberRead(config, () => listAutoReacts(config, guildId)).catch(() => []),
+    memberRead(config, () => readHoneypot(config, guildId)).catch(() => null),
   ])
   const messages = {
     ...messageRules(community), ...(sticky.length ? { sticky } : {}),
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
   const audit = voice || reaction ? null : parseAuditEvent(event)
   if (voice || reaction || audit) {
     const [safety] = await Promise.all([
-      readSafetySettings(config, guildId).catch(() => null),
+      memberRead(config, () => readSafetySettings(config, guildId)).catch(() => null),
       community ? (voice ? handleVoiceEvent(runtime, guildId, server, voice, community)
         : reaction ? handleReactionEvent(runtime, guildId, server, reaction, community)
         : handleAuditEvent(runtime, guildId, server, audit!, community)).catch(() => console.error('Prism could not process a ' + (voice ? 'voice' : reaction ? 'reaction' : 'audit log') + ' event.')) : null,
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
   const messageEvent = parseMessageEvent(event)
   if (messageEvent) {
     const [safety] = await Promise.all([
-      readSafetySettings(config, guildId).catch(() => null),
+      memberRead(config, () => readSafetySettings(config, guildId)).catch(() => null),
       honeypot?.enabled && honeypot.watchChannelId === messageEvent.channelId
         ? alertHoneypot(runtime, guildId, messageEvent).catch(() => console.error('Prism could not process a honeypot alert.')) : null,
       sticky.some(rule => rule.channelId === messageEvent.channelId)

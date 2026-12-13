@@ -65,3 +65,33 @@ test('activity counters add up per member and feed spectrum, goals and focus sta
     await sql.end()
   }
 })
+
+test('Activity pages preserve actor and group in both directions even with tied timestamps', { skip: !testDatabase }, async () => {
+  const { readActivityPage } = await import('../lib/dashboard/activity-log')
+  const { memberRead } = await import('../lib/dashboard/database')
+  const sql = postgres(testDatabase!, { max: 1 })
+  const guild = '1970000000000000987'
+  try {
+    await sql`insert into prism.guilds (guild_id, name) values (${guild}, 'Activity paging') on conflict do nothing`
+    await sql`delete from prism.audit_logs where guild_id = ${guild}`
+    await sql`insert into prism.audit_logs (guild_id, actor_id, event_type, details)
+      select ${guild}, case when n = 53 then ${mint} else ${ari} end, case when n = 54 then 'ticket.open' else 'notification.test_sent' end, '{}'::jsonb from generate_series(1,54) n`
+    let calls = 0
+    const filter = { group: 'alerts', actorId: ari, days: 7, before: null } as const
+    const first = await memberRead(config, async () => {
+      if (++calls === 1) throw Object.assign(new Error('wake'), { code: 'CONNECTION_CLOSED' })
+      return readActivityPage(config, guild, filter)
+    })
+    assert.equal(calls, 2)
+    const middle = await readActivityPage(config, guild, { ...filter, before: first.next })
+    const last = await readActivityPage(config, guild, { ...filter, before: middle.next })
+    assert.equal(last.next, null)
+    assert.equal(new Set([...first.entries, ...middle.entries, ...last.entries].map(row => row.id)).size, 52)
+    assert.deepEqual(await readActivityPage(config, guild, { ...filter, after: last.previous! }), middle)
+    assert.deepEqual(await readActivityPage(config, guild, { ...filter, after: middle.previous! }), first)
+  } finally {
+    await sql`delete from prism.audit_logs where guild_id = ${guild}`
+    await sql`delete from prism.guilds where guild_id = ${guild}`
+    await sql.end()
+  }
+})

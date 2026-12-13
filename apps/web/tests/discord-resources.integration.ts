@@ -90,6 +90,18 @@ test('checks hierarchy, permissions, destination guild and name before modifying
     { immunityRoleIds: [ids.memberRole] }), deny(403))
   assert.equal(writes.length, 3)
 
+  const override = { kind: 'channel-override', id: ids.channel, roleId: ids.memberRole, bit: '11', previous: 'inherit', mode: 'deny' } as const
+  assert.equal(parseResourceChange({ ...override, bit: '3' }), null)
+  assert.equal(parseResourceChange({ ...override, mode: 'admin' }), null)
+  await assert.rejects(apply(config, ids.guild, ids.viewer, { ...override, roleId: ids.botRole }), deny(403))
+  await assert.rejects(apply(config, ids.guild, ids.viewer, { ...override, previous: 'allow' }), deny(409))
+  await apply(config, ids.guild, ids.viewer, override)
+  assert.deepEqual(writes[3]?.payload, { type: 0, allow: '0', deny: '2048' })
+  explicitSend = true
+  await apply(config, ids.guild, ids.viewer, { ...override, roleId: ids.guild, bit: '10' })
+  assert.deepEqual(writes[4]?.payload, { type: 0, allow: '2048', deny: '1024' })
+  await apply(config, ids.guild, ids.viewer, { ...override, roleId: ids.guild, previous: 'allow', mode: 'inherit' })
+  assert.equal(writes[5]?.method, 'DELETE')
 })
 
 test('returns the name Discord saved, which can differ from the requested one', async t => {

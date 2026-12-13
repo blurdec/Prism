@@ -1,3 +1,4 @@
+import { relayEvent } from './recovery.js'
 import { registerReactionRoles } from './reaction-roles.js'
 import { readMemberConfig } from './config.js'
 import { log } from './log.js'
@@ -50,8 +51,7 @@ async function send(guildId: string, server: string, changes: Record<string, unk
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20_000),
       headers: { Authorization: 'Bearer ' + relaySecret, 'Content-Type': 'application/json' }, body,
     })
-    let response = await post().catch(() => null)
-    if (!response || response.status === 502) response = await post().catch(() => null)
+    const response = await relayEvent(post)
     if (!response) return log.warn('Prism could not connect to the member relay.')
     if ([401, 503].includes(response.status)) return log.warn('Prism member relay is unavailable or misconfigured.')
     const outcome = readOutcome(await response.json().catch(() => null))

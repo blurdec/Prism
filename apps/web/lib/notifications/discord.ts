@@ -54,12 +54,12 @@ export async function discordRead(config: DiscordBotConfig, path: string, { fres
   return fresh ? load() : readCache.read(config.discordBotId + path, load)
 }
 
-export async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string) {
+export async function readChannelPermissionContext(config: DiscordBotConfig, guildId: string, viewerId: string, fresh = false) {
   const [guild, roles, viewer, bot] = await Promise.all([
-    discordRead(config, `/guilds/${guildId}`),
-    discordRead(config, `/guilds/${guildId}/roles`),
-    discordRead(config, `/guilds/${guildId}/members/${viewerId}`),
-    discordRead(config, `/guilds/${guildId}/members/${config.discordBotId}`),
+    discordRead(config, `/guilds/${guildId}`, { fresh }),
+    discordRead(config, `/guilds/${guildId}/roles`, { fresh }),
+    discordRead(config, `/guilds/${guildId}/members/${viewerId}`, { fresh }),
+    discordRead(config, `/guilds/${guildId}/members/${config.discordBotId}`, { fresh }),
   ])
   if (!isRecord(guild) || !Array.isArray(roles) || !isRecord(viewer) || !Array.isArray(viewer.roles)
     || !isRecord(bot) || !Array.isArray(bot.roles)) return null
@@ -117,9 +117,9 @@ export async function listEmbedChannels(config: DiscordBotConfig, guildId: strin
   return channels.filter(channel => channel.canEmbed).map(({ id, name }) => ({ id, name }))
 }
 
-export async function listVisibleGuildChannels(config: DiscordBotConfig, guildId: string, viewerId: string) {
+export async function listVisibleGuildChannels(config: DiscordBotConfig, guildId: string, viewerId: string, includeRoles = false) {
   const [channels, context] = await Promise.all([
-    discordRead(config, `/guilds/${guildId}/channels`),
+    discordRead(config, `/guilds/${guildId}/channels`, { fresh: includeRoles }),
     readChannelPermissionContext(config, guildId, viewerId),
   ])
   if (!Array.isArray(channels) || !context) return null
@@ -132,6 +132,10 @@ export async function listVisibleGuildChannels(config: DiscordBotConfig, guildId
       || (channelPermissions(guildId, id, roles, context.roles, overrides) & viewChannel) !== 0n
     if (!visible(viewerId, context.viewerRoles) || !visible(config.discordBotId, context.botRoles)) return []
     return [{ id: channel.id, name: channel.name, type: channel.type,
+      ...(includeRoles && { overrides: overrides.flatMap(item =>
+        isRecord(item) && item.type === 0 && isSnowflake(item.id) && typeof item.allow === 'string' && typeof item.deny === 'string'
+          && /^\d{1,20}$/.test(item.allow) && /^\d{1,20}$/.test(item.deny)
+          ? [{ id: item.id, allow: item.allow, deny: item.deny }] : []) }),
       parentId: isSnowflake(channel.parent_id) ? channel.parent_id : null,
     }]
   })

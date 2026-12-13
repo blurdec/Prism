@@ -46,11 +46,13 @@ function input(overrides: Partial<ReadinessInput> = {}, botPermissions = mask('M
 }
 const find = (result: ReturnType<typeof evaluateReadiness>, moduleId: string) => result.find(module => module.id === moduleId)!
 
-test('empty settings report every module as off, never as ready', () => {
+test('the channel editor checks permissions independently of optional modules', () => {
   const result = evaluateReadiness(input({ safety: null, community: null, alerts: { counts: null, keys: { twitch: false, youtube: false, tiktok: false } } }))
-  assert.equal(result.length, 30)
-  assert.ok(result.every(module => module.status === 'off' && !module.enabled))
-  assert.deepEqual(readinessSummary(result), { ready: 0, needsSetup: 0, cantCheck: 0, off: result.length })
+  assert.equal(result.length, 31)
+  assert.equal(find(result, 'channel-overrides').status, 'ready')
+  assert.equal(find(evaluateReadiness(input({}, mask('MANAGE_CHANNELS'))), 'channel-overrides').status, 'needs-setup')
+  assert.ok(result.filter(module => module.id !== 'channel-overrides').every(module => module.status === 'off' && !module.enabled))
+  assert.deepEqual(readinessSummary(result), { ready: 1, needsSetup: 0, cantCheck: 0, off: result.length - 1 })
 })
 
 test('a configured Chamber is ready only when Prism has Move Members and the lobby is a voice channel', () => {

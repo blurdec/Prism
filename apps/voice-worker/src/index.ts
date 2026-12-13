@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { log } from './log.js'
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, ComponentType, Events, GatewayIntentBits, MessageFlags, PermissionFlagsBits, ChannelType, type Guild, type GuildMember, type VoiceChannel } from 'discord.js'
+import { recoverablePool } from './recovery.js'
 import postgres from 'postgres'
 import { Moodenglink, type Player } from 'moodenglink'
 import { readCatalog, type Track as CatalogTrack } from './catalog.js'
 import { readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js'
 import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
-import { sqlMusicQueueStore, startMusicQueue, withCard, type QueuedRequest, type Reply } from './music-queue.js'
+import { dashboardReply, sqlMusicQueueStore, startMusicQueue, withCard, type QueuedRequest, type Reply } from './music-queue.js'
 import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, shortMusicLink, trackHasRequest } from './lavalink.js'
 import { MusicQueue, type Request as TrackRequest } from './queue.js'
 import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
@@ -385,7 +386,7 @@ async function run() {
     const focus = session.focus
     if (!focus || minutes <= 0) return
     focus.total += minutes
-    await countActivity(queueSql, guild.id, 'focus', listeners(guild, session), minutes).catch(() => log.warn('Prism could not count focus minutes.'))
+    await queueSql.run(sql => countActivity(sql, guild.id, 'focus', listeners(guild, session), minutes)).catch(() => log.warn('Prism could not count focus minutes.'))
   }
 
   async function showFocus(guild: Guild, session: Session, done = false) {
@@ -569,6 +570,7 @@ async function run() {
       return say('nothingPlaying')
     }
     if (command.type === 'queue') {
+      if (remote) return { text: locale === 'th' ? 'โหลดคิวแล้ว' : 'Queue refreshed.', playing: true }
       const waiting = session.queue.waiting.slice(0, 10).map(({ track }, i) => `${i + 1}. ${track.title}`).join('\n')
       return say('queueView', {
         paused: session.player.paused ? text(locale, 'pausedTag') : '', title: session.queue.current.track.title, waiting: waiting || text(locale, 'emptyQueue'),
@@ -634,7 +636,7 @@ async function run() {
 
   async function handleQueued(request: QueuedRequest): Promise<Reply> {
     const guild = client.guilds.cache.get(request.guildId)
-    const member = guild ? await guild.members.fetch({ user: request.userId, force: !!request.panel }).catch(() => null) : null
+    const member = guild ? await guild.members.fetch({ user: request.userId, force: !!request.panel || !!request.remote }).catch(() => null) : null
     if (!guild || !member) return { text: text(request.locale, 'notInServer'), playing: false }
     const command = request.command
     if (command.type === 'help' || command.type === 'ping' || command.type === 'list' || command.type === 'invalid') {
@@ -660,7 +662,7 @@ async function run() {
           refreshSetupPanel(guild.id)
         }
       })
-      return { ...reply, text: JSON.stringify({ message: reply.text, ...snapshot(guild.id) }) }
+      return { ...reply, text: dashboardReply(reply.text, snapshot(guild.id)) }
     }
     if (command.type === 'playlist') return { text: text(request.locale, 'failed'), playing: false }
     return serialize(request.guildId, async () => {
@@ -761,7 +763,7 @@ async function run() {
           refreshSetupPanel(message.guildId)
         }
       }).catch(() => ({ text: text(locale, 'failed'), playing: false } as Reply))
-      if (reply.notice) void countActivity(queueSql, message.guildId, 'music', [message.author.id], 1).catch(() => {})
+      if (reply.notice) void queueSql.run(sql => countActivity(sql, message.guildId!, 'music', [message.author.id], 1)).catch(() => {})
       const sent = await room.send(reply.notice
         ? { embeds: [requestCard(reply.notice.track, reply.notice.position, message.author.id)], allowedMentions: { parse: [] } }
         : { content: `<@${message.author.id}> ${reply.text}`, allowedMentions: { users: [message.author.id] } })
@@ -789,10 +791,16 @@ async function run() {
   }))
 
   // /music: requests the website queued for this worker's servers.
-  const queueSql = postgres(queueUrl, {
+  const queueSql = recoverablePool(() => postgres(queueUrl, {
+    query_timeout: 8, queue_timeout: 5, max_pipeline: 1,
     prepare: false, fetch_types: false, max: 2, idle_timeout: 30, connect_timeout: 5, ssl: databaseTls(new URL(queueUrl).hostname),
-  })
-  const queueStore = sqlMusicQueueStore(queueSql)
+  }))
+  const queueStore: ReturnType<typeof sqlMusicQueueStore> = {
+    claim: ids => queueSql.run(sql => sqlMusicQueueStore(sql).claim(ids)),
+    finish: (id, reply) => queueSql.run(sql => sqlMusicQueueStore(sql).finish(id, reply), true),
+    playlist: (guild, id) => queueSql.run(sql => sqlMusicQueueStore(sql).playlist(guild, id), true),
+    prune: () => queueSql.run(sql => sqlMusicQueueStore(sql).prune()),
+  }
   const musicQueue = startMusicQueue({
     store: queueStore,
     guildIds: musicGuilds,
@@ -814,7 +822,7 @@ async function run() {
     for (const timer of panelTimers.values()) clearTimeout(timer)
     panelTimers.clear()
     musicQueue.stop()
-    void queueSql.end({ timeout: 5 }).catch(() => {})
+    void queueSql.end().catch(() => {})
     if (reconnectTimer) clearTimeout(reconnectTimer)
     const activeGuilds = new Set([...sessions.keys(), ...operations.keys()])
     void Promise.allSettled([...activeGuilds].map(guildId => serialize(guildId, () => disconnect(guildId)))).finally(() => {
@@ -830,7 +838,7 @@ async function run() {
     stopShardReporter()
     clearInterval(probeTimer)
     musicQueue.stop()
-    void queueSql.end({ timeout: 5 }).catch(() => {})
+    void queueSql.end().catch(() => {})
     // The music room and /tts read messages, so the bot needs Message Content Intent in the Developer Portal.
     if (/disallowed intents/i.test(error instanceof Error ? error.message : '')) {
       throw new Error('Discord refused the Message Content intent. Turn on Message Content Intent (Developer Portal → Bot), then restart.')

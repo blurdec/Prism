@@ -2,7 +2,7 @@ import { isSnowflake } from '../../types/discord'
 
 // Dashboard → Music: queue controls and saved playlists. Requests go through prism.music_commands with
 // origin = 'dashboard'; the Music Worker answers with the message and a queue snapshot as JSON.
-export const dashboardMusicActions = ['queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'play', 'playlist'] as const
+export const dashboardMusicActions = ['queue', 'skip', 'pause', 'resume', 'stop', 'shuffle', 'clear', 'remove', 'volume', 'play', 'playlist'] as const
 export type DashboardMusicAction = (typeof dashboardMusicActions)[number]
 export type DashboardMusicRequest = { action: DashboardMusicAction; query: string | null; position: number | null }
 export type MusicSnapshot = { message: string; current: { title: string } | null; paused: boolean; volume: number | null; waiting: string[]; waitingCount: number }
@@ -22,6 +22,8 @@ export function parseDashboardMusic(value: unknown): DashboardMusicRequest | nul
   }
   if (action === 'playlist') return keys === 'action,kind,playlistId' && typeof value.playlistId === 'string' && /^[1-9][0-9]{0,15}$/.test(value.playlistId)
     ? { action, query: value.playlistId, position: null } : null
+  if (action === 'volume') return keys === 'action,kind,position' && Number.isInteger(value.position) && (value.position as number) >= 0 && (value.position as number) <= 100
+    ? { action, query: null, position: value.position as number } : null
   if (action === 'remove') return keys === 'action,kind,position' && Number.isInteger(value.position) && (value.position as number) >= 1 && (value.position as number) <= 20
     ? { action, query: null, position: value.position as number } : null
   return keys === 'action,kind' ? { action, query: null, position: null } : null

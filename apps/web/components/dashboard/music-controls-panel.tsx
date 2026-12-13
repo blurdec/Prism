@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale } from '@/components/i18n/locale-provider'
 import Link from '@/components/i18n/link'
 import { playlistLimits, type MusicSnapshot, type Playlist } from '@/lib/music/dashboard'
 import { EmptyState, LoadState, Notice, TextField, errorText, send, useDashboardData, type Result } from './form-kit'
@@ -11,6 +12,7 @@ type Control = 'queue' | 'skip' | 'pause' | 'resume' | 'stop' | 'shuffle' | 'cle
 const controls: [Control, string][] = [['pause', 'Pause'], ['resume', 'Resume'], ['skip', 'Skip'], ['shuffle', 'Shuffle'], ['clear', 'Clear queue'], ['stop', 'Stop']]
 
 export function MusicControlsPanel({ guildId, settingsHref }: { guildId: string; settingsHref: string }) {
+  const thai = useLocale() === 'th'
   const [reload, setReload] = useState(0)
   const { data, setData, error } = useDashboardData<Loaded>(`${endpoint}?guildId=${encodeURIComponent(guildId)}`, reload)
   const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null)
@@ -49,33 +51,42 @@ export function MusicControlsPanel({ guildId, settingsHref }: { guildId: string;
   }
 
   const tracks = draft ? draft.tracks.split('\n').map(line => line.trim()).filter(Boolean) : []
-  const off = !data.enabled
+  const off = !data.enabled || !data.databaseAvailable
   return <div className="grid min-w-0 gap-6">
-    {off && <Notice tone="warn">Music is off. Turn it on in <Link href={settingsHref} className="underline">Music settings</Link> to use the queue controls.</Notice>}
+    {!data.enabled && <Notice tone="warn">Music is off. Turn it on in <Link href={settingsHref} className="underline">Music settings</Link> to use the queue controls.</Notice>}
     {!data.databaseAvailable && <Notice tone="warn">Queue controls and playlists are unavailable right now. You can still play music in Discord with /play.</Notice>}
     <section className="grid min-w-0 max-w-3xl gap-3" aria-labelledby="music-queue">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="music-queue" className="text-base font-semibold">Live queue</h3>
+        <h3 id="music-queue" className="text-base font-semibold">{thai ? 'คิวเพลงใน Discord' : 'Live queue'}</h3>
         <button type="button" className="button min-h-11" disabled={off || !!busy} onClick={() => void run('queue', { action: 'queue' })}>
-          {busy === 'queue' ? 'Checking…' : 'Refresh queue'}</button>
+          {busy === 'queue' ? '…' : thai ? 'โหลดคิวล่าสุด' : 'Refresh queue'}</button>
       </div>
-      <p className="muted text-sm">Join a Discord voice channel, then add a song. Prism joins your room when playback starts. You need Manage Server to control the queue here.</p>
+      <p className="muted text-sm">{thai ? 'เข้าห้องเสียงใน Discord แล้วเพิ่มเพลง หรือโหลดคิวล่าสุดเพื่อปรับความดัง ต้องมีสิทธิ์จัดการเซิร์ฟเวอร์' : 'Join voice to add a song. Refresh the queue to see volume controls. Requires Manage Server.'}</p>
       {snapshot ? <div className="grid gap-2 rounded-lg border border-white/10 p-3 text-sm" role="status">
         <p><span className="muted">Now playing:</span> {snapshot.current ? <strong className="break-words">{snapshot.current.title}</strong> : 'Nothing'}
           {snapshot.paused && <span className="muted"> (paused)</span>}{snapshot.volume !== null && <span className="muted"> · volume {snapshot.volume}%</span>}</p>
         {snapshot.waiting.length > 0 ? <ol className="grid gap-1">{snapshot.waiting.map((title, index) => <li key={index} className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <span className="break-words">{index + 1}. {title}</span>
-          <button type="button" className="button min-h-11" disabled={!!busy} onClick={() => void run('remove', { action: 'remove', position: index + 1 })}>Remove</button>
+          <button type="button" className="button min-h-11" disabled={off || !!busy} onClick={() => void run('remove', { action: 'remove', position: index + 1 })}>Remove</button>
         </li>)}</ol> : <p className="muted">No songs waiting.</p>}
         {snapshot.waitingCount > snapshot.waiting.length && <p className="muted text-xs">And {snapshot.waitingCount - snapshot.waiting.length} more.</p>}
-      </div> : <EmptyState title="Queue not loaded" reason="Refresh the queue to see what’s playing in Discord." />}
+      </div> : <EmptyState title={thai ? 'ยังไม่ได้โหลดคิว' : 'Queue not loaded'} reason={thai ? 'กดโหลดคิวล่าสุดเพื่อดูเพลงที่กำลังเล่น' : 'Refresh the queue to see what’s playing in Discord.'} />}
       <div className="flex flex-wrap gap-2">
         {controls.map(([action, label]) => <button key={action} type="button" className="button min-h-11" disabled={off || !!busy}
-          onClick={() => void run(action, { action })}>{busy === action ? 'Working…' : label}</button>)}
+          onClick={() => void run(action, { action })}>{busy === action ? '…' : thai ? ({ pause: 'พัก', resume: 'เล่นต่อ', skip: 'ข้าม', shuffle: 'สุ่มคิว', clear: 'ล้างคิว', stop: 'หยุด', queue: 'คิว' })[action] : label}</button>)}
       </div>
+      {snapshot?.volume != null && <form key={snapshot.volume} className="flex flex-wrap items-end gap-2" onSubmit={event => {
+        event.preventDefault()
+        void run('volume', { action: 'volume', position: Number(new FormData(event.currentTarget).get('volume')) })
+      }}>
+        <label className="grid gap-1 text-sm">{thai ? 'ความดัง (0–100%)' : 'Volume (0–100%)'}
+          <input name="volume" type="number" className="field min-h-11" min={0} max={100} required defaultValue={snapshot.volume} disabled={off || !!busy} />
+        </label>
+        <button className="button min-h-11" disabled={off || !!busy}>{thai ? 'ปรับความดัง' : 'Set volume'}</button>
+      </form>}
       <form className="grid gap-2" onSubmit={event => { event.preventDefault(); if (query.trim()) void run('play', { action: 'play', query }) }}>
-        <TextField label="Add a song" example="lofi beats or a catalog ID" value={query} max={playlistLimits.track} onChange={setQuery} />
-        <button type="submit" className="button button-primary min-h-11 w-fit" disabled={off || !!busy || !query.trim()}>{busy === 'play' ? 'Adding…' : 'Add to queue'}</button>
+        <TextField label={thai ? 'เพิ่มเพลง' : 'Add a song'} example="lofi beats or a catalog ID" value={query} max={playlistLimits.track} onChange={setQuery} />
+        <button type="submit" className="button button-primary min-h-11 w-fit" disabled={off || !!busy || !query.trim()}>{busy === 'play' ? '…' : thai ? 'เพิ่มเข้าคิว' : 'Add to queue'}</button>
       </form>
     </section>
 

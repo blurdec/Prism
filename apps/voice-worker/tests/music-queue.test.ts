@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readMusicQueueUrl } from '../src/commands.js'
 import { text } from '../src/music-copy.js'
-import { readQueuedRow, startMusicQueue, type MusicQueueStore, type QueuedRow, type Reply } from '../src/music-queue.js'
+import { dashboardReply, readQueuedRow, startMusicQueue, type MusicQueueStore, type QueuedRow, type Reply } from '../src/music-queue.js'
 
 const row = (extra: Partial<QueuedRow>): QueuedRow => ({
   id: '223456789012345678', guild_id: '123456789012345678', user_id: '323456789012345678', command: 'queue', query: null, position: null, locale: 'th', ...extra,
@@ -25,7 +25,8 @@ test('dashboard rows are remote, may carry a playlist, and never a panel referen
   assert.deepEqual(dashboard({ command: 'playlist', query: '42' })?.command, { type: 'playlist', playlistId: '42' })
   assert.equal(dashboard({ command: 'playlist', query: 'x' }), null)
   assert.equal(dashboard({ command: 'pause', query: '00000000-0000-0000-0000-000000000000:123456789012345678:123456789012345678' }), null)
-  assert.equal(dashboard({ command: 'volume', position: 50 }), null, 'volume stays on the Discord panel')
+  assert.deepEqual(dashboard({ command: 'volume', position: 50 })?.command, { type: 'volume', value: 50, exact: true })
+  assert.equal(dashboard({ command: 'volume', position: -1 }), null)
   assert.equal(readQueuedRow(row({ command: 'playlist', query: '42' })), null, 'playlists come only from the dashboard')
 })
 
@@ -95,4 +96,12 @@ test('/volume sets any level and /join is accepted only from Discord', () => {
   assert.equal(readQueuedRow(row({ command: 'volume', position: 101 })), null)
   assert.deepEqual(readQueuedRow(row({ command: 'join' }))?.command, { type: 'join' })
   assert.equal(readQueuedRow(row({ command: 'join', origin: 'dashboard' })), null)
+})
+
+test('long and escaped track names keep dashboard replies valid JSON', () => {
+  const title = '"'.repeat(80)
+  const reply = dashboardReply('a'.repeat(1900), { current: { title }, waiting: Array(10).fill(title), waitingCount: 20, paused: false, volume: 0 })
+  assert.ok(reply.length <= 2000)
+  assert.equal(JSON.parse(reply).waitingCount, 20)
+  assert.equal(JSON.parse(reply).volume, 0)
 })

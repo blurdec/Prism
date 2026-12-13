@@ -232,6 +232,11 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     ])
   }
 
+  add('channel-overrides', 'Channel permissions', 'channels', true, [
+    guildPermission('MANAGE_CHANNELS', 'to edit channel permissions'),
+    guildPermission('MANAGE_ROLES', 'to edit role overrides below Prism'),
+  ])
+
   // ---- Wave 1: moderation and safety ----
   const joinRoles = safety?.joinRoles
   add('join-roles', 'Refract · Auto roles', 'join-roles', !!joinRoles?.enabled && joinRoles.roleIds.length > 0, [

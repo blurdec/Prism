@@ -12,6 +12,7 @@ export function resourceAuditEntry(change: Exclude<ResourceChange, { kind: 'mode
     case 'channel-rename': return { eventType: 'channel.renamed', details: { channelId: change.id, name: change.name } }
     case 'channel-edit': return { eventType: 'channel.updated', details: { channelId: change.id, parentId: change.parentId, slowmode: change.slowmode } }
     case 'channel-position': return { eventType: 'channel.moved', details: { channelId: change.id, position: change.position } }
+    case 'channel-override': return { eventType: 'channel.override', details: { channelId: change.id, roleId: change.roleId, bit: change.bit, mode: change.mode } }
     case 'channel-lock': return { eventType: change.locked ? 'channel.locked' : 'channel.unlocked', details: { channelId: change.id } }
     case 'channel-delete': return { eventType: 'channel.deleted', details: { channelId: change.id } }
   }

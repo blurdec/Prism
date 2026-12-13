@@ -60,7 +60,7 @@ export async function changeDiscordResource(config: DiscordBotConfig, guildId: s
 
 async function applyResourceChange(config: DiscordBotConfig, guildId: string, actorId: string, change: ResourceChange,
   options: { immunityRoleIds?: string[]; via?: string }): Promise<unknown> {
-  const context = await readChannelPermissionContext(config, guildId, actorId)
+  const context = await readChannelPermissionContext(config, guildId, actorId, change.kind === 'channel-override')
   if (!context) throw new ResourceError(403, 'Prism or your account cannot access this server.')
   const roles = roleList(context.roles)
   if (!roles.some(role => role.id === guildId)) throw new ResourceError(502, 'Discord did not return the server role hierarchy.')
@@ -149,7 +149,7 @@ async function applyResourceChange(config: DiscordBotConfig, guildId: string, ac
   }
 
   async function channelFor(id: string, required: bigint) {
-    const row = await discordRead(config, '/channels/' + id)
+    const row = await discordRead(config, '/channels/' + id, { fresh: change.kind === 'channel-override' })
     if (!isRecord(row) || row.guild_id !== guildId || row.id !== id || !Array.isArray(row.permission_overwrites)) {
       throw new ResourceError(404, 'This channel is unavailable in the selected server.')
     }
@@ -170,9 +170,12 @@ async function applyResourceChange(config: DiscordBotConfig, guildId: string, ac
     requireBits(viewerBits & botBits, manage, 'Your account and Prism both need Manage Channels.')
     return write(config, guild + '/channels', actorId, 'POST', { name: change.name, type: change.type, parent_id: change.parentId })
   }
-  if (change.kind !== 'channel-edit' && change.kind !== 'channel-rename' && change.kind !== 'channel-position' && change.kind !== 'channel-lock' && change.kind !== 'channel-delete') return
+  if (change.kind !== 'channel-edit' && change.kind !== 'channel-rename' && change.kind !== 'channel-position' && change.kind !== 'channel-override' && change.kind !== 'channel-lock' && change.kind !== 'channel-delete') return
 
-  const target = await channelFor(change.id, change.kind === 'channel-lock' ? manage | permissions.MANAGE_ROLES : manage)
+  let required = manage
+  if (change.kind === 'channel-override' || change.kind === 'channel-lock') required |= permissions.MANAGE_ROLES
+  if (change.kind === 'channel-override') required |= 1n << BigInt(change.bit)
+  const target = await channelFor(change.id, required)
   const path = '/channels/' + change.id
   if (change.kind === 'channel-delete') {
     if (change.confirm !== target.name) throw new ResourceError(409, 'Enter the current channel name to confirm deletion.')
@@ -186,6 +189,27 @@ async function applyResourceChange(config: DiscordBotConfig, guildId: string, ac
     return write(config, path, actorId, 'PATCH', { name: change.name })
   }
   if (change.kind === 'channel-position') return write(config, guild + '/channels', actorId, 'PATCH', [{ id: change.id, position: change.position }])
+  if (change.kind === 'channel-override') {
+    const role = roles.find(item => item.id === change.roleId)
+    if (!role || role.managed || (!owner && !above(actorTop, role)) || !above(botTop, role)) {
+      throw new ResourceError(403, 'Choose an unmanaged role below both your role and Prism.')
+    }
+    if (![0, 2, 5].includes(Number(target.type)) || !Array.isArray(target.permission_overwrites)) throw new ResourceError(400, 'Choose a text, announcement or voice channel.')
+    const bit = 1n << BigInt(change.bit)
+    requireBits(viewerBits & botBits, bit | permissions.MANAGE_ROLES, 'Both accounts need Manage Roles and the selected permission.')
+    const entry = target.permission_overwrites.find(item => isRecord(item) && item.type === 0 && item.id === role.id)
+    if (entry && (![entry.allow, entry.deny].every(value => typeof value === 'string' && /^\d{1,20}$/.test(value)))) throw new ResourceError(502, 'Invalid channel permissions.')
+    const allow = bits(entry?.allow)
+    const deny = bits(entry?.deny)
+    const previous = allow & bit ? 'allow' : deny & bit ? 'deny' : 'inherit'
+    if (previous !== change.previous) throw new ResourceError(409, 'This permission changed. Refresh the directory and try again.')
+    if (previous === change.mode) return
+    const nextAllow = change.mode === 'allow' ? allow | bit : allow & ~bit
+    const nextDeny = change.mode === 'deny' ? deny | bit : deny & ~bit
+    const endpoint = path + '/permissions/' + role.id
+    if (!nextAllow && !nextDeny) return write(config, endpoint, actorId, 'DELETE')
+    return write(config, endpoint, actorId, 'PUT', { type: 0, allow: String(nextAllow), deny: String(nextDeny) })
+  }
   if (change.kind === 'channel-lock') {
     if (target.type !== 0 && target.type !== 5) throw new ResourceError(400, 'Choose a text or announcement channel.')
     if (!Array.isArray(target.permission_overwrites)) throw new ResourceError(502, 'Discord did not return channel permissions.')

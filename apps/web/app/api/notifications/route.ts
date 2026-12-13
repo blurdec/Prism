@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { recordAudit } from '@/lib/safety/database'
 import { dashboardConfig } from '@/lib/dashboard/config'
 import { DiscordRequestError, discordFailure, readDiscordIdentity } from '@/lib/dashboard/discord'
 import { cookieName, readSession } from '@/lib/dashboard/session'
@@ -128,16 +129,21 @@ async function handle(request: NextRequest, operation: 'read' | 'save' | 'delete
         : await readExternalRules(base, guildId, platform)
       const stored = rules.find(item => item.source === testSource)
       if (!stored) return fail('not_found')
+      const destinations = request.nextUrl.searchParams.getAll('channelId')
+      if (destinations.length !== 1 || destinations[0] !== stored.channelId) return fail('invalid_channel')
       const embeds = !!(stored.template.title.trim() || stored.template.description.trim())
       if (!await canUseNotificationChannel(base, guildId, stored.channelId, viewer.id, embeds)) return fail('invalid_channel')
       // Same nonce within a minute, so a double click posts one message.
-      const nonce = createHash('sha256').update(`test:${guildId}:${platform}:${testSource}:${Math.floor(Date.now() / 60_000)}`).digest('hex').slice(0, 24)
+      const nonce = createHash('sha256').update(`test:${guildId}:${platform}:${testSource}:${stored.channelId}:${Math.floor(Date.now() / 60_000)}`).digest('hex').slice(0, 24)
       const payload = discordNotificationPayload(stored.template, testAlertVariables(platform, testSource), nonce)
       if (!payload) return fail('invalid_request')
       const sent = await discordFetch(base, `/channels/${stored.channelId}/messages`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(labelTestPayload(payload)),
       })
       await sent.body?.cancel().catch(() => {})
+      if (dashboard) await recordAudit(dashboard, guildId, guilds.find(item => item.id === guildId)!.name, {
+        actorId: viewer.id, eventType: sent.ok ? 'notification.test_sent' : 'notification.test_failed', details: { platform, channelId: stored.channelId },
+      }).catch(() => console.warn('Could not record alert test.'))
       if (sent.status === 429) return fail('rate_limited', Number(sent.headers.get('retry-after') ?? '30') || 30)
       if (!sent.ok) return fail('test_failed')
       return NextResponse.json({ sent: true, channelId: stored.channelId }, { headers: responseHeaders })

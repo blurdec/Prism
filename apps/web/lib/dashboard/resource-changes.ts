@@ -18,6 +18,7 @@ export type ResourceChange =
   | { kind: 'channel-rename'; id: string; name: string }
   | { kind: 'channel-edit'; id: string; parentId: string | null; slowmode: number | null }
   | { kind: 'channel-position'; id: string; position: number }
+  | { kind: 'channel-override'; id: string; roleId: string; bit: string; mode: 'allow' | 'deny' | 'inherit'; previous: 'allow' | 'deny' | 'inherit' }
   | { kind: 'channel-lock'; id: string; locked: boolean }
 
 function name(value: unknown) {
@@ -58,6 +59,13 @@ export function parseResourceChange(value: unknown): ResourceChange | null {
     return confirmation ? { kind, id, confirm: confirmation } : null
   }
   if (kind === 'channel-rename') return title ? { kind, id, name: title } : null
+  if (kind === 'channel-override') {
+    const { roleId, bit, mode, previous } = value
+    if (!isSnowflake(roleId) || typeof bit !== 'string' || !rolePermissionOptions.some(option => option[0] === bit)
+      || (mode !== 'allow' && mode !== 'deny' && mode !== 'inherit')
+      || (previous !== 'allow' && previous !== 'deny' && previous !== 'inherit')) return null
+    return { kind, id, roleId, bit, mode, previous }
+  }
   if (kind === 'channel-lock') return typeof locked === 'boolean' ? { kind, id, locked } : null
   if (kind === 'channel-edit') return (parentId === null || isSnowflake(parentId)) && (slowmode === null || integer(slowmode, 21_600))
     ? { kind, id, parentId, slowmode } : null

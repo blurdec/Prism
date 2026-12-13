@@ -18,8 +18,10 @@ export async function ServerDirectory({ guildId, viewerId, view }: { guildId: st
         id: role.id, name: role.name, type: role.managed ? 'Managed by Discord or an integration' : 'Server role',
       }))} /></>
     } else {
-      const channels = await listVisibleGuildChannels(config, guildId, viewerId)
-      if (channels) return <><ResourceEditor guildId={guildId} view="channels" rows={channels} /><ServerDirectoryList label="channels" rows={channels.map(channel => ({
+      const [channels, roles] = await Promise.all([
+        listVisibleGuildChannels(config, guildId, viewerId, true), listGuildRoles(config, guildId).catch(() => null),
+      ])
+      if (channels) return <><ResourceEditor guildId={guildId} view="channels" rows={channels} roles={roles?.filter(role => !role.managed) ?? []} /><ServerDirectoryList label="channels" rows={channels.map(channel => ({
         id: channel.id, name: channel.name, type: channelTypes[channel.type] ?? 'Channel',
         href: channel.type === 4 ? undefined : `https://discord.com/channels/${guildId}/${channel.id}`,
       }))} /></>

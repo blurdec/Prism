@@ -104,7 +104,8 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
   const [deliveries, setDeliveries] = useState<Delivery[] | null>(null)
   const [state, setState] = useState<EditorState>('loading')
   const [problem, setProblem] = useState<ErrorCode | null>(null)
-  const [testState, setTestState] = useState<'idle' | 'sending' | 'sent'>('idle')
+  const [testing, setTesting] = useState('')
+  const [testResult, setTestResult] = useState<{ source: string; channelId: string; message: string; ok: boolean } | null>(null)
   const [providerReady, setProviderReady] = useState(true)
   const [notificationAccountLimit, setAccountLimit] = useState<number>(freeAccountLimit)
   const [retry, setRetry] = useState(0)
@@ -166,12 +167,11 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     return () => controller.abort()
   }, [guildId, locale, platform, preview, retry, storageKey])
 
-  const working = state === 'loading' || state === 'saving' || state === 'load-error'
+  const working = !!testing || state === 'loading' || state === 'saving' || state === 'load-error'
   const subscription = accounts.find(account => account.source === selected)?.subscriptionStatus
 
   function chooseAccount(source: string) {
     setSelected(source)
-    setTestState('idle')
     setDraft(accounts.find(account => account.source === source) ?? defaultRule(guildId, locale, platform))
     setProblem(null)
     setState('ready')
@@ -227,24 +227,26 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
     }
   }
 
-  async function sendTest() {
-    if (!selected || working || testState === 'sending') return
-    setProblem(null)
-    setTestState('sending')
+  async function sendTest(account: Account) {
+    if (working) return
+    const { source, channelId } = account
+    const channel = channels?.find(item => item.id === channelId)
+    const destination = channel ? '#' + channel.name + ' (' + channelId + ')' : channelId
+    if (!window.confirm(t(
+      `ส่ง [TEST] ของ ${source} ไปที่ ${destination} ด้วยข้อความที่บันทึกไว้ โดยไม่แจ้งเตือนผ่านการแท็กใช่ไหม`,
+      `Send [TEST] for ${source} to ${destination} using the saved message with mentions disabled?`,
+    ))) return
+    setTesting(source)
+    setTestResult(null)
     try {
-      const query = new URLSearchParams({ guildId, platform, source: selected })
+      const query = new URLSearchParams({ guildId, platform, source, channelId })
       const response = await fetch(`/api/notifications?${query}`, { method: 'POST', signal: AbortSignal.timeout(15_000) })
-      if (!response.ok) {
-        const failure = await response.json().catch(() => ({})) as { code?: unknown }
-        setProblem(errorCode(failure.code))
-        setTestState('idle')
-        return
-      }
-      setTestState('sent')
+      const result = await response.json().catch(() => null)
+      const ok = response.ok && result?.sent === true && result.channelId === channelId
+      setTestResult({ source, channelId, ok, message: ok ? t('ส่งข้อความทดสอบแล้ว', 'Test sent') : errors[errorCode(result?.code)][locale] })
     } catch {
-      setProblem('upstream_failed')
-      setTestState('idle')
-    }
+      setTestResult({ source, channelId, ok: false, message: t('ยืนยันการส่งไม่ได้ ตรวจห้องก่อนลองอีกครั้ง', 'Delivery unconfirmed. Check the channel before retrying.') })
+    } finally { setTesting('') }
   }
 
   function updateTemplate<K extends keyof NotificationTemplate>(key: K, value: NotificationTemplate[K]) {
@@ -346,7 +348,12 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
                   aria-label={`Edit ${account.source}`}>Edit</button>
               </div>
               <p className="muted mt-1 break-words text-xs">{account.enabled ? 'Enabled' : 'Paused'} · {channel ? `#${channel.name}` : `Channel ${account.channelId}`}</p>
-              <p className="mt-2 text-sm">
+              <button type="button" className="button mt-2 min-h-10" onClick={() => void sendTest(account)} disabled={working}>
+                <Send size={16} aria-hidden="true" /> {testing === account.source ? '…' : t('ส่งข้อความทดสอบ', 'Send test')}
+              </button>
+              {testResult?.source === account.source && testResult.channelId === account.channelId &&
+                <p role="status" className={testResult.ok ? 'text-sm text-cyan-100' : 'text-sm text-rose-200'}>{testResult.message}</p>}
+              <p className="mt-2 text-sm">{t('การส่งจริงล่าสุด', 'Last live delivery')} ·{' '}
                 {delivery ? <>{deliveryLabels[delivery.state]} · <time dateTime={delivery.updatedAt}>{new Date(delivery.updatedAt).toLocaleString('en', { timeZone: 'UTC' })} UTC</time></>
                   : deliveries === null ? 'Delivery status unavailable' : 'No delivery recorded'}
               </p>
@@ -381,10 +388,6 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
           <button type="button" className="button" onClick={() => chooseAccount('')} disabled={working || !selected || accounts.length >= notificationAccountLimit}>
             <Plus size={16} aria-hidden="true" /> {t('เพิ่มบัญชี', 'Add account')}
           </button>
-          {selected && !preview && <button type="button" className="button" onClick={() => void sendTest()} disabled={working || testState === 'sending'}
-            title={t('ส่งข้อความที่บันทึกไว้ไปห้องของบัญชีนี้ 1 ครั้ง พร้อมป้าย [TEST]', 'Send the saved message once to this account’s channel, labelled [TEST]')}>
-            <Send size={16} aria-hidden="true" /> {testState === 'sending' ? t('กำลังส่ง', 'Sending') : t('ส่งข้อความทดสอบ', 'Send test')}
-          </button>}
           {selected && <button type="button" className="button" onClick={() => void remove()} disabled={working}>
             <Trash2 size={16} aria-hidden="true" /> {t('นำออก', 'Remove')}
           </button>}
@@ -449,7 +452,6 @@ function PlatformNotificationEditor({ guildId, preview, platform }: {
         {state === 'loading' && <p role="status" className="muted text-sm">{t('กำลังโหลดการตั้งค่า', 'Loading alert settings')}</p>}
         {problem && <p role="alert" className="text-sm text-rose-200">{errors[problem][locale]}</p>}
         {state === 'load-error' && <button className="button" type="button" onClick={() => { setProblem(null); setState('loading'); setRetry(value => value + 1) }}>{t('ลองโหลดอีกครั้ง', 'Try loading again')}</button>}
-        {testState === 'sent' && <p role="status" className="text-sm text-cyan-100">{t('ส่งข้อความทดสอบแล้ว ใช้ข้อความที่บันทึกไว้ล่าสุด (ถ้าแก้แล้วยังไม่บันทึก จะยังไม่ใช้ข้อความใหม่)', 'Test sent with the last saved message. Unsaved edits are not included.')}</p>}
         {state === 'removed' && <p role="status" className="text-sm text-cyan-100">{t('นำบัญชีออกแล้ว', 'Account removed.')}</p>}
         {state === 'saved' && <p role="status" className="text-sm text-cyan-100">{preview ? t('บันทึกแบบร่างในเบราว์เซอร์แล้ว', 'Draft saved in this browser.')
           : draft.enabled ? t('บันทึกแล้ว Prism จะโพสต์เมื่อบัญชีนี้เริ่มไลฟ์', 'Saved. Prism will post when this account goes live.')

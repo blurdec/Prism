@@ -22,7 +22,7 @@ Object.assign(process.env, {
 })
 const auth = discordOAuthConfig()!
 const cookie = (token: string) => cookieName(auth, 'session') + '=' + seal(auth, 'session', { accessToken: token, expiresAt: nowSeconds() + 600 })
-const url = (source: string) => origin + '/api/notifications?' + new URLSearchParams({ guildId, platform: 'tiktok', source })
+const url = (source: string) => origin + '/api/notifications?' + new URLSearchParams({ guildId, platform: 'tiktok', source, channelId })
 const post = (source: string, token: string | null, from = origin) => sendTest(new NextRequest(url(source), {
   method: 'POST', headers: { Origin: from, ...(token && { Cookie: cookie(token) }) },
 }))
@@ -70,6 +70,9 @@ test('a saved alert is posted once, labelled, to its own channel', { skip: !test
   assert.equal((await post('someone.else', 't1')).status, 404, 'an account that was never saved cannot be tested')
   assert.equal(posts.length, 0)
 
+  const stale = new NextRequest(url('prism.live').replace(channelId, viewerId), { method: 'POST', headers: { Origin: origin, Cookie: cookie('stale') } })
+  assert.equal((await sendTest(stale)).status, 400)
+  assert.equal(posts.length, 0)
   const response = await post('prism.live', 't2')
   assert.equal(response.status, 200)
   assert.equal(posts.length, 1)

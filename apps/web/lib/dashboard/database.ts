@@ -22,6 +22,21 @@ export function database(config: DashboardConfig) {
   return connection
 }
 
+// Member relay reads happen before Discord side effects. Retry only those reads,
+// retiring the failed connection once even if several requests wake together.
+export async function memberRead<T>(config: DashboardConfig, read: () => Promise<T>) {
+  const original = database(config)
+  try { return await read() }
+  catch (error) {
+    if (!['CONNECTION_CLOSED', 'CONNECTION_ENDED', 'ECONNRESET', 'EPIPE', '57P01', '08006'].includes(String((error as {code?: string} | null)?.code))) throw error
+    if (connection === original) {
+      connection = undefined
+      void original.end({ timeout: 5 }).catch(() => {})
+    }
+    return read()
+  }
+}
+
 interface DashboardRow {
   settings: unknown
   wallets: string
