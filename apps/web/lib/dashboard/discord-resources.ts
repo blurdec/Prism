@@ -84,10 +84,18 @@ async function applyResourceChange(config: DiscordBotConfig, guildId: string, ac
         throw error
       }
     }
+    if (change.userId === context.ownerId || change.userId === config.discordBotId || change.userId === actorId) {
+      throw new ResourceError(403, 'Choose another member below both your highest role and Prism’s highest role.')
+    }
     const memberPath = guild + '/members/' + change.userId
     const member = await discordRead(config, memberPath)
-    if (!isRecord(member) || !Array.isArray(member.roles) || change.userId === context.ownerId || change.userId === config.discordBotId
-      || change.userId === actorId || (!owner && !above(actorTop, highest(roles, member.roles))) || !above(botTop, highest(roles, member.roles))) {
+    if (!isRecord(member) || !Array.isArray(member.roles)) {
+      // Someone who already left has no roles to compare, and Discord bans by user ID, so a ban still goes through.
+      // Kick and timeout need a member.
+      if (change.action === 'ban') return write(config, banPath, actorId, 'PUT', { delete_message_seconds: 0 }, change.reason, options.via)
+      throw new ResourceError(404, 'That member is not in this server.')
+    }
+    if ((!owner && !above(actorTop, highest(roles, member.roles))) || !above(botTop, highest(roles, member.roles))) {
       throw new ResourceError(403, 'Choose another member below both your highest role and Prism’s highest role.')
     }
     if (member.roles.some(role => typeof role === 'string' && options.immunityRoleIds?.includes(role))) {

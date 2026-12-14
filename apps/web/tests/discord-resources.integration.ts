@@ -121,3 +121,34 @@ test('returns the name Discord saved, which can differ from the requested one', 
   const saved = await changeDiscordResource(config, ids.guild, ids.viewer, { kind: 'channel-create', name: 'Team Chat', type: 0, parentId: null })
   assert.deepEqual(saved, { name: 'team-chat' })
 })
+
+test('bans a user who already left by ID, and says kick or timeout need someone still in the server', async t => {
+  const moderate = allow | permissionBits.BAN_MEMBERS | permissionBits.KICK_MEMBERS
+  const writes: { path: string; method: string }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
+    const { pathname } = new URL(input)
+    if (init?.method && init.method !== 'GET') { writes.push({ path: pathname, method: init.method }); return new Response(null, { status: 204 }) }
+    if (pathname === root) return Response.json({ owner_id: ids.owner })
+    if (pathname === root + '/roles') return Response.json([
+      { id: ids.guild, name: '@everyone', position: 0, managed: false, permissions: '0' },
+      { id: ids.actorRole, name: 'Moderator', position: 9, managed: false, permissions: moderate.toString() },
+      { id: ids.botRole, name: 'Prism', position: 8, managed: true, permissions: moderate.toString() },
+    ])
+    if (pathname === root + '/members/' + ids.viewer) return Response.json({ roles: [ids.actorRole] })
+    if (pathname === root + '/members/' + ids.bot) return Response.json({ roles: [ids.botRole] })
+    // ids.member left the server: Discord answers 404 Unknown Member.
+    return Response.json({ code: 10007, message: 'Unknown Member' }, { status: 404 })
+  })
+  const deny = (status: number, message: RegExp) => (err: unknown) => err instanceof ResourceError && err.status === status && message.test(err.message)
+  const change = (action: 'ban' | 'kick' | 'timeout') => ({ kind: 'moderation', action, userId: ids.member, minutes: action === 'timeout' ? 10 : 0, reason: 'Raid' }) as const
+  await assert.rejects(changeDiscordResource(config, ids.guild, ids.viewer, change('kick')), deny(404, /not in this server/))
+  await assert.rejects(changeDiscordResource(config, ids.guild, ids.viewer, change('timeout')), deny(404, /not in this server/))
+  assert.equal(writes.length, 0)
+  await changeDiscordResource(config, ids.guild, ids.viewer, change('ban'))
+  assert.deepEqual(writes, [{ path: root + '/bans/' + ids.member, method: 'PUT' }])
+  // The owner, Prism and the moderator stay off limits even when Discord can't find them as members.
+  for (const userId of [ids.owner, ids.bot, ids.viewer]) {
+    await assert.rejects(changeDiscordResource(config, ids.guild, ids.viewer, { ...change('ban'), userId }), deny(403, /below both/))
+  }
+  assert.equal(writes.length, 1)
+})

@@ -4,6 +4,16 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+## 14 ธันวาคม 2026 · ตรวจทุกฟีเจอร์ และแบนคนที่ออกไปแล้ว
+
+| งาน | สิ่งที่ตรวจและข้อจำกัด |
+| --- | --- |
+| `/ban` คนที่ออกแล้ว | `applyResourceChange`: ตรวจ owner/บอท/ตัวผู้สั่งก่อนอ่านสมาชิก · อ่านสมาชิกไม่ได้ (403/404 → null) แล้ว action เป็น `ban` → `PUT /bans/:id` ทันที (ไม่มียศให้เทียบ) · `kick`/`timeout` → 404 `That member is not in this server.` (มีคำแปลไทยใน `mod-commands.ts` อยู่แล้ว) |
+| migrate.ts กับฐานข้อมูลเปล่า | หยุดที่ `20261210000300_prism_rss_alerts.sql` (`schema "prism_notifications" does not exist`) เพราะไฟล์ถึง `baselineFile` ถูกนับว่าลงแล้ว ตั้งใจไว้สำหรับ Production ฐานข้อมูลทดสอบให้ใช้ fixture + `psql --single-transaction` ทีละไฟล์ |
+| เดินแดชบอร์ดใน browser | iframe ใช้ไม่ได้ (`frame-ancestors 'none'`) จึงเปิดทีละหน้าใน browser ของแอป ใส่ cookie `prism-session` จาก `session-cookie.ts` (origin ต้องเป็น `localhost:3000` ตาม `DISCORD_REDIRECT_URI`) · console error ที่เห็นทุกหน้ามีแค่ `/_vercel/insights` (มีเฉพาะบน Vercel) และ prefetch ของลิงก์ `/invite` ที่ redirect ไป discord.com (CORS, คลิกจริงยังไปได้) |
+| เทียบคำสั่งที่ลงทะเบียน | อ่านจากใน container `music` (role `prism_music_worker` อ่าน `prism.guilds` ได้) + `GET /applications/:id/(guilds/:id/)commands` แล้วเทียบกับ `desiredGuildCommands`/`globalCommands` ด้วย `commandShape` · เซิร์ฟเวอร์ที่ไม่มีแถวใน `prism.guilds` ไม่เคยถูก sync จึงค้างคำสั่งรุ่นเก่า |
+| เพลงจริง | `resolveTrack` ใน container กับ Lavalink จริง: ชื่อเพลงไทย/อังกฤษ, ลิงก์ YouTube/youtu.be/SoundCloud/Spotify ได้เพลงทั้งหมด · Lavalink ในเครื่องไม่มี Spotify source (`SPOTIFY_ENABLED` ไม่ได้ตั้ง) จึงใช้ fallback อ่านชื่อเพลงจากหน้า Spotify |
+
 ## 14 ธันวาคม 2026 · สุขภาพคิว /music ในรายงาน Worker
 
 | งาน | สิ่งที่ตรวจและข้อจำกัด |
