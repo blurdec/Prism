@@ -103,7 +103,7 @@
 
 - อาการ: `docker compose --profile lavalink up` ขึ้น `optional dependency "lavalink" failed to start` log ของ Lavalink: `./plugins/youtube-plugin-1.18.2.jar (Permission denied)` เพราะ volume `lavalink-plugins` ถูกสร้างเป็นของ root แต่ Lavalink รันเป็นผู้ใช้ธรรมดา
 - แก้ใน `apps/voice-worker/compose.yaml`: เพิ่มขั้นตอนครั้งเดียว `lavalink-plugins-folder` (image เดียวกัน รันเป็น root) เปิดสิทธิ์โฟลเดอร์ก่อน และ `lavalink` รอขั้นนี้เสร็จก่อนเริ่ม
-- ตรวจแล้ว: `docker compose --profile lavalink config` ผ่าน ยังไม่ได้รันจริง (เครื่องตรวจไม่มี Docker daemon) ต้องให้เจ้าของรัน `git pull && docker compose --profile lavalink up -d --build` บน Mac แล้วเช็คว่า `lavalink` ขึ้น healthy
+- ตรวจแล้ว: `docker compose --profile lavalink config` ผ่าน เจ้าของรันบน Mac แล้ว (14 ธ.ค., หลัง `down -v` ลบ volume เก่าที่สิทธิ์ผิด) Lavalink เปิดขึ้น PrismMusic ต่อได้ และ snapshot ใน Production: `lavalink: ready` ค้น YouTube และ SoundCloud `ok`
 - ถัดไป: เมื่อ Lavalink ขึ้น ตรวจ snapshot ของ Worker ใน Production (lavalink ready, YouTube/SoundCloud) แล้วลอง `/tts join` และ `/play` ลิงก์ Spotify
 
 **11 ธันวาคม 2026 · แก้ตามผลตรวจ: ซิงก์คำสั่ง, migration, หน้าสถานะ, ภาษาไทย**
