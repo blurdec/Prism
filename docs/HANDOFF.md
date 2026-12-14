@@ -4,6 +4,17 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+## 14 ธันวาคม 2026 · สุขภาพคิว /music ในรายงาน Worker
+
+| งาน | สิ่งที่ตรวจและข้อจำกัด |
+| --- | --- |
+| อาการ | Worker ออนไลน์และ Lavalink พร้อม แต่ทุก claim ของ `prism.music_commands` ได้ `28P01` เพราะรหัสใน `PRISM_MUSIC_DATABASE_URL` ผิด แดชบอร์ดรอ 15 วินาทีแล้วบอกว่า Worker ออฟไลน์ ซึ่งไม่ตรงสาเหตุ |
+| ทดสอบไปกลับโดยไม่ใช้แดชบอร์ด | รันสคริปต์ใน container `music` (`node --input-type=module -` อ่านจาก stdin) ใส่แถว `command='queue', origin='dashboard'` ด้วย user id ของบอท แล้วดู `state` เป็น `running` → `done` ภายใน 15 วินาที ไม่เล่นเสียงและไม่โพสต์ใน Discord · แถวที่ไม่มีใครรับให้ตั้ง `expired` แบบเดียวกับเว็บ |
+| รายงาน | `music.queue = { state: 'ok' | 'failing', code? }` · code ต้องตรง `^[A-Za-z0-9_]{2,32}$` ไม่ส่งข้อความ error (อาจมี connection string) · `/api/status` ตัด code ออก แดชบอร์ดที่ login แล้วเห็น code ผ่าน readiness |
+| ข้อจำกัด | Worker รุ่นเก่าไม่ส่ง `queue` จึงไม่มีเช็กนี้ (ไม่ fail) · claim ไม่ทำงานถ้า Worker ไม่มีเซิร์ฟเวอร์เลย จึงรายงาน `ok` |
+| ตรวจ log | `docker compose logs --since` คืนค่าว่างบนเครื่องนี้ทั้งแบบเวลาเต็มและ `10m` (นาฬิกา Mac กับ Docker ตรงกัน) ใช้ `--tail=N` แทน |
+| login ของ Worker | `prism_music_worker` ไม่มีรหัสใน repo ตั้งครั้งเดียวผ่าน SQL Editor (`music-database-login.sh`) · ผ่าน pooler ใช้ user `prism_music_worker.<project ref>` · ยังไม่ได้ลองผ่าน Supavisor จริง (ทดสอบกับ Postgres ตรง) · ถ้ารีเซ็ตรหัส `postgres` เว็บไม่กระทบ Worker อีกต่อไป |
+
 ## 14 ธันวาคม 2026 · บอทออฟไลน์หลัง clone ใหม่ และ setup.sh ที่ถามซ้ำ
 
 | งาน | สิ่งที่ตรวจและข้อจำกัด |

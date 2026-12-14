@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readMusicQueueUrl } from '../src/commands.js'
 import { text } from '../src/music-copy.js'
-import { dashboardReply, readQueuedRow, startMusicQueue, type MusicQueueStore, type QueuedRow, type Reply } from '../src/music-queue.js'
+import { createQueueHealth, dashboardReply, readQueuedRow, startMusicQueue, type MusicQueueStore, type QueuedRow, type Reply } from '../src/music-queue.js'
 
 const row = (extra: Partial<QueuedRow>): QueuedRow => ({
   id: '223456789012345678', guild_id: '123456789012345678', user_id: '323456789012345678', command: 'queue', query: null, position: null, locale: 'th', ...extra,
@@ -111,4 +111,22 @@ test('worker shares transaction pooling with web and leaves direct databases alo
     const url = new URL(readMusicQueueUrl({ PRISM_MUSIC_DATABASE_URL: 'postgresql://app:fixture@' + host + '/postgres' }))
     assert.equal(url.port, port)
   }
+})
+
+test('queue health turns failing after three failed polls in a row and reports only a safe error code', () => {
+  const health = createQueueHealth()
+  assert.deepEqual(health.report(), { state: 'ok' })
+  const wrongPassword = Object.assign(new Error('password authentication failed for user "postgres" postgres://u:secret@h/db'), { code: '28P01' })
+  health.failed(wrongPassword)
+  health.failed(wrongPassword)
+  assert.deepEqual(health.report(), { state: 'ok' }, 'two failures can be a dropped connection')
+  health.failed(wrongPassword)
+  assert.deepEqual(health.report(), { state: 'failing', code: '28P01' })
+  assert.ok(!JSON.stringify(health.report()).includes('secret'), 'the message never leaves the worker')
+  health.ok()
+  assert.deepEqual(health.report(), { state: 'ok' }, 'one good poll clears it')
+  for (let i = 0; i < 3; i++) health.failed(Object.assign(new Error('x'), { code: 'not a code; drop table' }))
+  assert.deepEqual(health.report(), { state: 'failing' }, 'an odd code is left out')
+  for (let i = 0; i < 3; i++) health.failed('plain string')
+  assert.deepEqual(health.report(), { state: 'failing' })
 })

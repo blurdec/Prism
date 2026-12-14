@@ -11,7 +11,9 @@ export type Shard = {
 export type SourceReport = { search: 'ok' | 'failing' | 'unknown'; plays: number; failures: number }
 export type MusicSources = { youtube: SourceReport; soundcloud: SourceReport }
 export type TtsReport = { voice: 'cloud' | 'translate'; cloud: number; fallback: number }
-export type MusicReport = { lavalink: 'ready' | 'connecting'; sources?: MusicSources; tts?: TtsReport }
+/** Whether the Music Worker can read its request queue in the database; `code` is the error code only (28P01: wrong password). */
+export type QueueReport = { state: 'ok' | 'failing'; code?: string }
+export type MusicReport = { lavalink: 'ready' | 'connecting'; sources?: MusicSources; tts?: TtsReport; queue?: QueueReport }
 
 function parseSource(value: unknown): SourceReport | null {
   if (!value || typeof value !== 'object') return null
@@ -31,8 +33,18 @@ export function lavalinkFromWorker(direct: Probe, report: ShardReport): Probe {
   const base = { latencyMs: null, source: 'worker' as const, ...(sources && { sources }) }
   if (report.mode === 'stale') return { ...base, state: 'down' as const, reason: 'worker-offline' as const }
   if (report.music.lavalink !== 'ready') return { ...base, state: 'down' as const, reason: 'worker-connecting' as const }
+  // Online with Lavalink, but no music request reaches it: every /play, /tts and dashboard control goes unanswered.
+  if (report.music.queue?.state === 'failing') return { ...base, state: 'down' as const, reason: 'worker-queue' as const }
   // Ready, but a music site that stopped searching makes playback partly broken.
   return { ...base, state: sources && (sources.youtube === 'failing' || sources.soundcloud === 'failing') ? 'degraded' as const : 'up' as const }
+}
+
+/** The public status page's copy: the member total and the music queue's error code are for the owner's dashboard only. */
+export function publicShardReport(report: ShardReport): ShardReport {
+  const shards = { ...report }
+  if ('reach' in shards) delete shards.reach
+  if ('music' in shards && shards.music?.queue) shards.music = { ...shards.music, queue: { state: shards.music.queue.state } }
+  return shards
 }
 
 export type ShardReport =
@@ -72,7 +84,10 @@ export function parseShardSnapshot(value: unknown) {
   const rawTts = 'tts' in music && music.tts && typeof music.tts === 'object' ? music.tts as Record<string, unknown> : null
   const tts = rawTts && (rawTts.voice === 'cloud' || rawTts.voice === 'translate') && integer(rawTts.cloud, 0, 1_000_000) && integer(rawTts.fallback, 0, 1_000_000)
     ? { voice: rawTts.voice, cloud: rawTts.cloud, fallback: rawTts.fallback } satisfies TtsReport : null
-  return { ...result, music: { lavalink: music.lavalink, ...(youtube && soundcloud && { sources: { youtube, soundcloud } }), ...(tts && { tts }) } satisfies MusicReport }
+  const rawQueue = 'queue' in music && music.queue && typeof music.queue === 'object' ? music.queue as Record<string, unknown> : null
+  const queue = rawQueue && (rawQueue.state === 'ok' || rawQueue.state === 'failing')
+    ? { state: rawQueue.state, ...(typeof rawQueue.code === 'string' && /^[A-Za-z0-9_]{2,32}$/.test(rawQueue.code) && { code: rawQueue.code }) } satisfies QueueReport : null
+  return { ...result, music: { lavalink: music.lavalink, ...(youtube && soundcloud && { sources: { youtube, soundcloud } }), ...(tts && { tts }), ...(queue && { queue }) } satisfies MusicReport }
 }
 
 export function shardForServer(value: string, shardCount: number) {

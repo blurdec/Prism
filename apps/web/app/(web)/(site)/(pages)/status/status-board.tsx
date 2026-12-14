@@ -33,6 +33,7 @@ const reasons: Record<NonNullable<Probe['reason']>, Localized> = {
   slow: { th: 'บริการใช้เวลาตอบสนองตั้งแต่ 1,200 ms', en: 'The response took at least 1,200 ms.' },
   'worker-connecting': { th: 'Music Worker ออนไลน์ แต่ยังเชื่อมต่อ Lavalink ไม่ได้', en: 'The Music Worker is online but cannot connect to Lavalink yet.' },
   'worker-offline': { th: 'Music Worker ไม่ส่งรายงานเกิน 90 วินาที อาจออฟไลน์อยู่', en: 'The Music Worker has not reported for over 90 seconds and may be offline.' },
+  'worker-queue': { th: 'Music Worker ออนไลน์ แต่อ่านคำขอเพลงจากฐานข้อมูลไม่ได้ คำสั่งเพลงจึงยังไม่ทำงาน', en: 'The Music Worker is online but cannot read music requests from the database, so music commands get no answer.' },
 }
 
 function formatters(language: string) {

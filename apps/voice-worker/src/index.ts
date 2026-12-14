@@ -8,7 +8,7 @@ import { readCatalog, type Track as CatalogTrack } from './catalog.js'
 import { readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js'
 import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
-import { dashboardReply, sqlMusicQueueStore, startMusicQueue, withCard, type QueuedRequest, type Reply } from './music-queue.js'
+import { createQueueHealth, dashboardReply, sqlMusicQueueStore, startMusicQueue, withCard, type QueuedRequest, type Reply } from './music-queue.js'
 import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, shortMusicLink, trackHasRequest } from './lavalink.js'
 import { MusicQueue, type Request as TrackRequest } from './queue.js'
 import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
@@ -785,9 +785,12 @@ async function run() {
     if (nodeVersionVerified) void sourceHealth.probe(lavalink.nodes.get(nodeOption.identifier))
   }, 30 * 60_000)
   probeTimer.unref()
+  // Reported so the dashboard can tell "online but can't read music requests" (wrong database password) from offline.
+  const queueHealth = createQueueHealth()
   const stopShardReporter = startShardReporter(client, () => ({
     lavalink: nodeVersionVerified ? 'ready' : 'connecting', sources: sourceHealth.report(),
     tts: { voice: cloudTts ? 'cloud' : 'translate', cloud: ttsCounts.cloud, fallback: ttsCounts.fallback },
+    queue: queueHealth.report(),
   }))
 
   // /music: requests the website queued for this worker's servers.
@@ -798,6 +801,7 @@ async function run() {
   const queueStore: ReturnType<typeof sqlMusicQueueStore> = {
     async claim(ids) {
       const rows = await queueSql.run(sql => sqlMusicQueueStore(sql).claim(ids))
+      queueHealth.ok()
       if (queueInterrupted) {
         queueInterrupted = false
         log.info('Music queue polling recovered.')
@@ -816,6 +820,7 @@ async function run() {
     failed: locale => text(locale, 'failed'),
     onError: (stage, error) => {
       if (stage === 'claim' || stage === 'prune') queueInterrupted = true
+      if (stage === 'claim') queueHealth.failed(error)
       // Say why (wrong password, wrong host, ...) without printing the connection string.
       const reason = error instanceof Error ? [(error as { code?: string }).code, error.message].filter(Boolean).join(': ') : String(error)
       log.error('The /music request queue failed (%s): %s', stage, reason.replaceAll(queueUrl, '[database URL]'))

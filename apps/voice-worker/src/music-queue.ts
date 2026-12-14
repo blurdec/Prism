@@ -38,6 +38,26 @@ export function dashboardReply(message: string, snapshot: {
   return encode()
 }
 
+/**
+ * Whether this worker can read its request queue, for the status report. It turns 'failing' after `threshold` polls
+ * in a row fail, so one dropped connection doesn't flap the dashboard. Only the error code goes out (28P01 is a wrong
+ * password), never the message, which can carry the connection string.
+ */
+export type QueueHealth = { state: 'ok' | 'failing'; code?: string }
+export function createQueueHealth(threshold = 3) {
+  let failures = 0
+  let code: string | undefined
+  return {
+    ok() { failures = 0; code = undefined },
+    failed(error: unknown) {
+      failures++
+      const raw = error && typeof error === 'object' ? (error as { code?: unknown }).code : undefined
+      code = typeof raw === 'string' && /^[A-Za-z0-9_]{2,32}$/.test(raw) ? raw : undefined
+    },
+    report(): QueueHealth { return failures >= threshold ? { state: 'failing', ...(code && { code }) } : { state: 'ok' } },
+  }
+}
+
 export type MusicQueueStore = {
   claim(guildIds: string[]): Promise<QueuedRow[]>
   finish(id: string, reply: Reply): Promise<void>

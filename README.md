@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**14 ธันวาคม 2026 · คำสั่งเพลงจากแดชบอร์ดไม่ถึงบอท: รหัสฐานข้อมูลของ Music Worker ผิด และแดชบอร์ดไม่บอก**
+
+- พบโดยส่งคำขอ `queue` แบบ dashboard (อ่านอย่างเดียว) เข้า `prism.music_commands` จากใน container: ฐานข้อมูลตอบ `28P01 password authentication failed` · log ของ Music Worker ขึ้นข้อความเดียวกันทุก 1.5 วินาทีตั้งแต่ติดตั้งใหม่ คำสั่งจากแดชบอร์ด, `/play`, `/tts` จึงไม่มีใครรับ ทั้งที่ `/api/status` บอก live และ Lavalink `up` (รายงานก่อนหน้าที่ว่า "ไม่มีข้อผิดพลาดหลังรีสตาร์ต" ผิด เพราะ `docker compose logs --since <StartedAt>` คืนค่าว่าง)
+- Worker: `createQueueHealth()` ใน `music-queue.ts` เป็น `failing` เมื่อ claim ล้มเหลว 3 ครั้งติด ส่งเฉพาะ error code (เช่น `28P01`) ไปกับรายงาน shard (`music.queue`) · เว็บ: `parseShardSnapshot` อ่าน `queue` (ค่าเสียถูกทิ้ง ไม่ปฏิเสธทั้งรายงาน) · หน้า Status: Lavalink `down` เหตุผล `worker-queue` (ไทย/อังกฤษ) · `/api/status` ไม่ส่ง error code และ `reach` (`publicShardReport`) · ความพร้อม → Music และ TTS: "Music requests reach the Music Worker" บอกวิธีแก้ตาม code (รหัสผิด/ผู้ใช้ผิด/ต่อไม่ได้/ไม่มีตาราง)
+- ตรวจ: web lint, typecheck ผ่าน · unit 313/313 · Worker 71 ผ่าน 1 ข้าม (ต้องมี Postgres จริง) · `next build` ผ่าน · ยังไม่ได้ deploy/ตรวจบน Production ดูบรรทัดล่าง
+- `SUPABASE_DATABASE_URL` บน Vercel เป็น Sensitive อ่านค่าไม่ได้ จึงให้ Music Worker มี login ของตัวเอง: migration `20261214000100_prism_music_worker_login.sql` สร้าง role `prism_music_worker` (NOLOGIN, จำกัด 10 connection) ให้สิทธิ์เฉพาะ `prism.music_commands` (select/update/delete), `prism.music_playlists`/`prism.guilds` (select), `prism_community.activity_daily` (select/insert/update) พร้อม RLS policy ของ role นี้ · `apps/voice-worker/music-database-login.sh` สุ่มรหัส คัดลอกคำสั่ง `alter role … login password` ไปวางใน Supabase SQL Editor ทดสอบ login จากใน Docker แล้วบันทึกและรีสตาร์ต music · readiness (28P01/28000/XX000) ชี้ไปที่สคริปต์นี้
+- ตรวจเพิ่ม: Postgres 17 ใน Docker (fixture + migration ทั้งหมด) ผ่าน · Worker 73/73 รวมเทสต์ใหม่ `tests/music-worker-login.test.ts` (ใช้ `sqlMusicQueueStore` และ `countActivity` จริงด้วย role นี้ และถูกปฏิเสธ 42501 เมื่อ insert คำสั่ง, แก้ guilds, ลบ playlist, อ่าน audit_logs) · integration 178/178 · สคริปต์ทดสอบปลายทางกับ DB ทดสอบ (กด Enter ก่อนรัน SQL → ไม่บันทึก; หลังรัน → บันทึกและล้าง clipboard)
+- ค้าง: push เพื่อให้ migration ลง Production แล้วเจ้าของรัน `./music-database-login.sh` · ถัดไป: ส่งคำขอ `queue` ทดสอบซ้ำ ตรวจรายงาน `music.queue` และแดชบอร์ด
+
 **14 ธันวาคม 2026 · บอทออฟไลน์: ติดตั้ง Worker ใหม่บน Mac และ setup.sh ถามซ้ำเมื่อคำตอบผิด**
 
 - อาการ: เว็บ, Interactions และฐานข้อมูลขึ้น แต่ `/api/status` → Lavalink `down` (`worker-offline`) รายงานสุดท้ายจาก Worker 03:34 UTC สาเหตุ: Docker Desktop ปิดอยู่ ไม่มี container/image ของ Prism เหลือ และโฟลเดอร์ Prism ถูก clone ใหม่ 13:24 จึงไม่มี `apps/voice-worker/.env` (Docker Desktop ตั้งไม่ให้เปิดเองตอน login)

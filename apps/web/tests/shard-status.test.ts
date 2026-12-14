@@ -47,3 +47,13 @@ test('the worker reports which TTS voice it uses; bad values are dropped', () =>
     { lavalink: 'ready', tts: { voice: 'cloud', cloud: 4, fallback: 1 } })
   assert.deepEqual(musicOf({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', tts: { voice: 'robot', cloud: 1, fallback: 0 } } }), { lavalink: 'ready' })
 })
+
+test('the Music Worker reports whether it can read music requests; only a safe error code is kept', () => {
+  const shard = { id: 0, connected: true, latencyMs: 40, servers: 2 }
+  const queueOf = (queue: unknown) => { const parsed = parseShardSnapshot({ shardCount: 1, shards: [shard], music: { lavalink: 'ready', queue } }); return parsed && 'music' in parsed ? parsed.music?.queue : undefined }
+  assert.deepEqual(queueOf({ state: 'ok' }), { state: 'ok' })
+  assert.deepEqual(queueOf({ state: 'failing', code: '28P01' }), { state: 'failing', code: '28P01' })
+  assert.deepEqual(queueOf({ state: 'failing', code: 'postgres://u:secret@h/db' }), { state: 'failing' })
+  assert.equal(queueOf({ state: 'broken' }), undefined, 'a malformed queue report is dropped, not the whole report')
+  assert.equal(queueOf(undefined), undefined, 'older workers send none')
+})

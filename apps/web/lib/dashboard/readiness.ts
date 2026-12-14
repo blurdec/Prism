@@ -7,7 +7,7 @@ import type { SafetySettings } from '../safety/settings'
 import { highestRole, memberGuildPermissions, roleAbove, roleList, type HierarchyRole } from './role-hierarchy'
 import type { MemberWorkerState } from './member-worker-health'
 import type { DatabaseSchedulerState } from '../community/database-scheduler'
-import type { MusicSources, ShardReport, SourceReport, TtsReport } from '../status/shards'
+import type { MusicSources, QueueReport, ShardReport, SourceReport, TtsReport } from '../status/shards'
 
 // Wave 4: go-live readiness. One pure evaluation of every Wave 0–3 module against the server's real
 // Discord state (Prism's permissions, role order, channels) and the platform (Interactions endpoint,
@@ -52,6 +52,8 @@ export type Platform = {
   musicSources?: MusicSources | null
   /** Which TTS voice the Music Worker uses; absent from older workers. */
   ttsVoice?: TtsReport | null
+  /** Whether the Music Worker can read music requests from the database; absent from older workers. */
+  musicQueue?: QueueReport | null
   database: boolean
 }
 
@@ -120,6 +122,23 @@ const label = (permission: Permission) => labels[permission] ?? permission
 
 /** Evaluates every module. The input is never mutated, so repeated runs return the same result. */
 /** /tts speaks with Google Translate's unofficial voice unless the owner added a Cloud Text-to-Speech key. */
+/** Dashboard controls, /play and /tts reach the Music Worker only through prism.music_commands in the database. */
+export function musicQueueCheck(queue: QueueReport): ReadinessCheck {
+  const label = 'Music requests reach the Music Worker'
+  if (queue.state === 'ok') return { label, state: 'pass' }
+  const setting = 'PRISM_MUSIC_DATABASE_URL in apps/voice-worker/.env'
+  const restart = 'then run "docker compose up -d --force-recreate music" in apps/voice-worker.'
+  const code = queue.code ?? ''
+  const login = 'Run ./music-database-login.sh in apps/voice-worker: it gives the worker a database login of its own, so the website\'s password isn\'t needed.'
+  const fix = code === '28P01' || code === '28000' ? `The Music Worker can't sign in to the database with ${setting}. ${login}`
+    : code === 'XX000' ? `The database pooler doesn't know the user in ${setting}. ${login}`
+    : code === '42P01' || code === '3F000' ? `The database in ${setting} has no Prism tables. Use the same Supabase project as SUPABASE_DATABASE_URL on Vercel; ${restart}`
+    : ['ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'ECONNREFUSED', 'ENETUNREACH', 'CONNECT_TIMEOUT'].includes(code)
+      ? `The Music Worker can't reach the database host in ${setting} (${code}). Use the Session pooler address (…pooler.supabase.com) and check the worker computer is online; ${restart}`
+    : `The Music Worker can't read music requests from the database${code ? ` (${code})` : ''}, so dashboard controls, /play and /tts get no answer. Read "docker compose logs --tail=20 music" in apps/voice-worker and check ${setting}.`
+  return { label, state: 'fail', fix }
+}
+
 export function ttsVoiceCheck(tts: TtsReport): ReadinessCheck {
   const label = 'Licensed TTS voice'
   if (tts.voice === 'translate') return { label, state: 'warn', fix: "TTS uses Google Translate's free, unofficial voice, which can stop working. Add GOOGLE_TTS_API_KEY to the worker's .env (apps/voice-worker/README.md → Licensed TTS voice)." }
@@ -370,8 +389,10 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   const sources = platform.musicSources ?? undefined
   const youtubeFix = 'Update youtube-plugin in lavalink/application.yml to the newest release, and consider a remote cipher server (see apps/voice-worker/README.md). Songs fall back to SoundCloud meanwhile.'
   const bothDown = sources?.youtube.search === 'failing' && sources.soundcloud.search === 'failing'
+  // Shown only while the worker is online and reports it; offline already fails musicWorker().
+  const queueCheck = platform.musicWorker === 'online' && platform.musicQueue ? [musicQueueCheck(platform.musicQueue)] : []
   add('music', 'Music', 'music', input.musicEnabled, [
-    musicWorker(),
+    musicWorker(), ...queueCheck,
     // Only workers that report source health get these checks; an older worker keeps its earlier status.
     ...(sources ? [
       sourceCheck('YouTube', sources.youtube, youtubeFix),
@@ -383,7 +404,7 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
   ])
   // /tts and /focus speak through the same Music Worker and Lavalink.
   add('tts-focus', 'TTS & focus room', 'music', input.musicEnabled, [
-    musicWorker(), interactions(), intent('messageContent', 'Message Content Intent', true),
+    musicWorker(), ...queueCheck, interactions(), intent('messageContent', 'Message Content Intent', true),
     ...(platform.ttsVoice ? [ttsVoiceCheck(platform.ttsVoice)] : []),
     guildPermission('CONNECT', 'to join voice channels'), guildPermission('SPEAK', 'to speak'),
   ])

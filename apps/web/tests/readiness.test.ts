@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defaultCommunity, type CommunitySettings } from '../lib/community/settings'
 import { permissionBits as p } from '../lib/discord/permissions'
-import { evaluateReadiness, musicWorkerState, readinessSummary, readInteractions, readIntents, ttsVoiceCheck, type Platform, type ReadinessInput } from '../lib/dashboard/readiness'
+import { evaluateReadiness, musicQueueCheck, musicWorkerState, readinessSummary, readInteractions, readIntents, ttsVoiceCheck, type Platform, type ReadinessInput } from '../lib/dashboard/readiness'
 import { defaultSafety } from '../lib/safety/settings'
 
 const id = (n: number) => String(1600000000000000000n + BigInt(n))
@@ -278,4 +278,21 @@ test('timed jobs pass on the database scheduler or the Member Worker, and warn w
   assert.match(timed({ memberWorker: 'stale' }).check.fix!, /newest migration/)
   assert.match(timed({ scheduler: 'missing', memberWorker: 'stale' }).check.fix!, /newest migration/)
   assert.equal(timed({ scheduler: 'unavailable', memberWorker: 'stale' }).check.state, 'unknown')
+})
+
+test('Music needs setup when the online worker cannot read music requests, with the fix for the error', () => {
+  const voice = mask('CONNECT', 'SPEAK')
+  const music = (musicQueue: Platform['musicQueue'], musicWorker: Platform['musicWorker'] = 'online') =>
+    find(evaluateReadiness({ ...input({ musicEnabled: true }, voice), platform: { ...platform, musicWorker, musicQueue } }), 'music')
+  assert.equal(music({ state: 'ok' }).status, 'ready')
+  assert.equal(music(undefined).status, 'ready', 'older workers report no queue')
+  const wrongPassword = music({ state: 'failing', code: '28P01' })
+  assert.equal(wrongPassword.status, 'needs-setup')
+  assert.match(wrongPassword.checks.find(check => check.label === 'Music requests reach the Music Worker')?.fix ?? '', /can't sign in to the database with PRISM_MUSIC_DATABASE_URL.*\.\/music-database-login\.sh/)
+  assert.equal(music({ state: 'failing' }, 'stale').checks.some(check => check.label === 'Music requests reach the Music Worker'), false, 'offline is reported once, by the worker check')
+  const tts = find(evaluateReadiness({ ...input({ musicEnabled: true }, voice), platform: { ...platform, musicQueue: { state: 'failing', code: '28P01' } } }), 'tts-focus')
+  assert.equal(tts.status, 'needs-setup')
+  assert.match(musicQueueCheck({ state: 'failing', code: 'ENOTFOUND' }).fix!, /Session pooler/)
+  assert.match(musicQueueCheck({ state: 'failing', code: 'XX000' }).fix!, /music-database-login\.sh/)
+  assert.match(musicQueueCheck({ state: 'failing', code: 'QUERY_TIMEOUT' }).fix!, /\(QUERY_TIMEOUT\).*docker compose logs/)
 })
