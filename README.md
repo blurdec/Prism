@@ -8,6 +8,16 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**14 ธันวาคม 2026 · บอทออฟไลน์: ติดตั้ง Worker ใหม่บน Mac และ setup.sh ถามซ้ำเมื่อคำตอบผิด**
+
+- อาการ: เว็บ, Interactions และฐานข้อมูลขึ้น แต่ `/api/status` → Lavalink `down` (`worker-offline`) รายงานสุดท้ายจาก Worker 03:34 UTC สาเหตุ: Docker Desktop ปิดอยู่ ไม่มี container/image ของ Prism เหลือ และโฟลเดอร์ Prism ถูก clone ใหม่ 13:24 จึงไม่มี `apps/voice-worker/.env` (Docker Desktop ตั้งไม่ให้เปิดเองตอน login)
+- `setup.sh`: คำตอบที่ผิดถามซ้ำแทนการออกทั้งสคริปต์ (เดิมพิมพ์ connection string ผิดแล้วต้องเริ่มใหม่ทั้งหมด) ตัด quote/ช่องว่าง/`Bot `/`psql ` ตรวจรูปแบบ token, `[YOUR-PASSWORD]`, เว็บแทน `postgresql://` และลองต่อ Lavalink node ของตัวเองก่อนบันทึก (`/v4/info`) · แดชบอร์ด → ความพร้อม: ข้อความ Worker ออฟไลน์บอกขั้นตอนจริง (เปิด Docker Desktop + `docker compose up -d`, clone ใหม่ให้รัน `./setup.sh`, token/Tailscale/Lavalink ในเครื่อง) · คู่มือ `apps/voice-worker/README.md` → When the bot goes offline
+- Mac เจ้าของ: เปิด Docker Desktop · เจ้าของรัน `./setup.sh` ใหม่ แล้วใส่ token เดิมจาก Vercel แทน token ใหม่ (ไม่ต้องแก้ Vercel/redeploy) · node Lavalink ของตัวเองบน Tailscale ตอบ ping แต่ปฏิเสธพอร์ต 2333 จึงเปลี่ยน `.env` ไปใช้ Lavalink ใน compose (สำรองคำตอบเดิมไว้ที่ `.env.before-local-lavalink`)
+- ตรวจ: web lint, typecheck ผ่าน · unit 309/309 (เพิ่มเทสต์ข้อความ Worker ออฟไลน์ใน `tests/readiness.test.ts`) · `setup.sh` ทดสอบด้วยค่าปลอมทุกกรณีผิดในโฟลเดอร์ชั่วคราว · Production: 06:52 UTC `/api/status` → `shards.mode: live`, Lavalink `up`, 5 เซิร์ฟเวอร์, log ของ Worker ไม่มีคำขอถูกปฏิเสธ
+- Mac ค้างราว 13:52–13:56 และถูกรีสตาร์ต (ไม่มี panic report หรือคำเตือนหน่วยความจำ ไม่ทราบสาเหตุแน่ชัด) ระหว่างนั้น Music Worker ได้ `QUERY_TIMEOUT` ตอน claim คิว `/music` และ Members ส่ง giveaway check ไม่ถึง ทั้งหมดอยู่ในช่วงค้างเท่านั้น
+- หลังรีสตาร์ต: จำกัด Docker Desktop เป็น 4 CPU / 4 GB ตามที่เจ้าของอนุญาต (`settings-store.json`, สำรองเป็น `.before-limits`) · เจ้าของ **ไม่ให้** เปิด start-at-login: หลังรีสตาร์ต Mac ต้องเปิด Docker Desktop เอง · Worker ทั้งสามใช้ RAM รวม ~555 MB · 07:00 UTC `/api/status` live, Lavalink `up`, 5 เซิร์ฟเวอร์ · 3 นาทีหลังเริ่มไม่มีข้อผิดพลาดใน log (คิว `/music` poll ทุกวินาที, community-tick 3 ครั้งผ่าน token เดิม)
+- ยังไม่ได้ทดสอบ: กดปุ่มเพลงจากแดชบอร์ดและเล่นเสียงจริง (ต้อง login Discord ของเจ้าของ) · node Lavalink ของเจ้าของบน Tailscale ยังไม่เปิดพอร์ต 2333 · ยังไม่ได้ commit/push
+
 **14 ธันวาคม 2026 · เปิดโมดูลในเซิร์ฟเวอร์ทดสอบและแก้การลงทะเบียนคำสั่ง**
 
 - เปิด Tickets ผ่าน `/ticket open` โดยไม่เผยแพร่แผง เปิด Moderation, Chambers และ Invite Tracking ในเซิร์ฟเวอร์ทดสอบเท่านั้น ตรวจการลงทะเบียนจริง 12 คำสั่งส่วนกลางและ 29 คำสั่งเซิร์ฟเวอร์

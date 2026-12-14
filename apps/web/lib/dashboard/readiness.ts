@@ -25,6 +25,11 @@ export type InteractionsState = 'ok' | 'unset' | 'mismatch' | 'unknown'
 /** null means the application could not be read, so the intent is unknown. */
 export type IntentState = { members: boolean | null; messageContent: boolean | null }
 
+// What to do when a worker is not reporting. The workers run with Docker Compose in apps/voice-worker, outside Vercel.
+const WORKER_START = 'On the computer that runs the workers, open Docker Desktop and run "docker compose up -d" in apps/voice-worker. A fresh copy of the project has no apps/voice-worker/.env: run ./setup.sh there first.'
+const WORKER_SETUP = 'Run ./setup.sh in apps/voice-worker, put the two tokens it prints on Vercel and redeploy, then run "docker compose up -d --build".'
+const WORKER_TOKEN = 'Check DISCORD_BOT_TOKEN in apps/voice-worker/.env is the token on Vercel and Server Members Intent is on, then run "docker compose up -d".'
+
 /** From the Music Worker's gateway report. `not-reported` means a gateway report without Lavalink state (an older worker). */
 export type MusicWorkerState = 'unconfigured' | 'waiting' | 'unavailable' | 'stale' | 'not-reported' | 'connecting' | 'online'
 
@@ -135,9 +140,11 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     const state = platform.memberWorker
     if (state === 'online') return { label: 'Member Worker online', state: 'pass' }
     if (state === 'unavailable') return { label: 'Member Worker status', state: 'unknown', fix: 'The dashboard could not read the Worker status. Reload to try again.' }
-    const reason = state === 'unconfigured' ? 'The relay token is not set on Vercel.' : state === 'waiting' ? 'No report from the Worker yet.'
-      : state === 'stale' ? 'The last Worker report is older than 3 minutes.' : 'The Worker reports it is disconnected from Discord.'
-    return { label: 'Member Worker online', state: 'fail', fix: `${reason} Start the Member Worker so ${purpose}.` }
+    const reason = state === 'unconfigured' ? `PRISM_MEMBER_EVENTS_TOKEN is not set on Vercel. ${WORKER_SETUP}`
+      : state === 'waiting' ? `No report from the Worker yet. ${WORKER_START}`
+      : state === 'stale' ? `The last Worker report is older than 3 minutes. ${WORKER_START}`
+      : `The Worker reports it is disconnected from Discord. ${WORKER_TOKEN}`
+    return { label: 'Member Worker online', state: 'fail', fix: `${reason} It must run so ${purpose}.` }
   }
   // Timed jobs run every minute from pg_cron in the database or the Member Worker. GitHub's scheduled Action is a
   // last resort only: it starts hours late.
@@ -345,12 +352,12 @@ export function evaluateReadiness(input: ReadinessInput): ModuleReadiness[] {
     const state = platform.musicWorker
     if (state === 'online') return { label: 'Music Worker and Lavalink online', state: 'pass' }
     if (state === 'unavailable') return { label: 'Music Worker status', state: 'unknown', fix: 'The dashboard could not read the Music Worker status. Reload to try again.' }
-    const reason = state === 'unconfigured' ? 'Gateway status reporting is not set up (PRISM_SHARD_STATUS_TOKEN).'
-      : state === 'waiting' ? 'No report from the Music Worker yet.'
-      : state === 'stale' ? 'The last Music Worker report is older than 90 seconds.'
-      : state === 'not-reported' ? 'The running worker does not report Lavalink. Deploy the current Music Worker.'
-      : 'The Music Worker is connected to Discord but its Lavalink node is not ready.'
-    return { label: 'Music Worker and Lavalink online', state: 'fail', fix: `${reason} Start the Music Worker with a Lavalink v4 host.` }
+    const fix = state === 'unconfigured' ? `PRISM_SHARD_STATUS_TOKEN is not set on Vercel. ${WORKER_SETUP}`
+      : state === 'waiting' ? `No report from the Music Worker yet. ${WORKER_START}`
+      : state === 'stale' ? `The last Music Worker report is older than 90 seconds. ${WORKER_START}`
+      : state === 'not-reported' ? 'The running worker is too old to report Lavalink. Run "git pull", then "docker compose up -d --build" in apps/voice-worker.'
+      : 'The Music Worker is connected to Discord but its Lavalink node is not ready. Read "docker compose logs --tail=50 lavalink music" in apps/voice-worker. With your own node in LAVALINK_URL, check it is running and the worker computer can reach it (100.x addresses need Tailscale there). To run Lavalink on the worker computer instead, set LAVALINK_URL=http://lavalink:2333 and COMPOSE_PROFILES=lavalink in apps/voice-worker/.env, then run "docker compose up -d".'
+    return { label: 'Music Worker and Lavalink online', state: 'fail', fix }
   }
   const sourceCheck = (name: string, source: SourceReport | undefined, fallback: string): ReadinessCheck => {
     const label = `${name} search and playback`

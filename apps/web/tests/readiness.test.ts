@@ -105,6 +105,27 @@ test('platform gaps: no Worker, no Interactions endpoint and Message Content off
   assert.deepEqual(responders.checks.filter(check => check.state === 'fail').map(check => check.label), ['Member Worker online', 'Message Content Intent'])
 })
 
+test('an offline Worker says how to start it, and a fresh copy says to run setup first', () => {
+  const settings = community(value => { value.levels = { ...value.levels, enabled: true } })
+  const memberFix = (memberWorker: Platform['memberWorker']) =>
+    find(evaluateReadiness(input({ community: settings, platform: { ...platform, memberWorker } })), 'levels').checks.find(check => check.label === 'Member Worker online')?.fix ?? ''
+  for (const state of ['stale', 'waiting'] as const) {
+    assert.match(memberFix(state), /open Docker Desktop and run "docker compose up -d" in apps\/voice-worker/, state)
+    assert.match(memberFix(state), /no apps\/voice-worker\/\.env: run \.\/setup\.sh/, state)
+  }
+  assert.match(memberFix('unconfigured'), /PRISM_MEMBER_EVENTS_TOKEN is not set on Vercel\. Run \.\/setup\.sh/)
+  assert.match(memberFix('disconnected'), /DISCORD_BOT_TOKEN in apps\/voice-worker\/\.env/)
+
+  const voice = mask('CONNECT', 'SPEAK')
+  const musicFix = (musicWorker: Platform['musicWorker']) =>
+    find(evaluateReadiness({ ...input({ musicEnabled: true }, voice), platform: { ...platform, musicWorker } }), 'music').checks.find(check => check.label === 'Music Worker and Lavalink online')?.fix ?? ''
+  assert.match(musicFix('stale'), /open Docker Desktop/)
+  assert.match(musicFix('unconfigured'), /PRISM_SHARD_STATUS_TOKEN is not set on Vercel/)
+  assert.match(musicFix('not-reported'), /docker compose up -d --build/)
+  assert.match(musicFix('connecting'), /100\.x addresses need Tailscale/)
+  assert.match(musicFix('connecting'), /LAVALINK_URL=http:\/\/lavalink:2333 and COMPOSE_PROFILES=lavalink/)
+})
+
 test('Message Content is optional for Starboard and an unknown Discord state is "can’t check"', () => {
   const settings = community(value => { value.starboard = { ...value.starboard, enabled: true, channelId: textChannel } })
   const optional = find(evaluateReadiness(input({ community: settings, platform: { ...platform, intents: { members: true, messageContent: false } } })), 'starboard')

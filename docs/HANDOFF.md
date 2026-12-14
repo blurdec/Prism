@@ -4,6 +4,17 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+## 14 ธันวาคม 2026 · บอทออฟไลน์หลัง clone ใหม่ และ setup.sh ที่ถามซ้ำ
+
+| งาน | สิ่งที่ตรวจและข้อจำกัด |
+| --- | --- |
+| สาเหตุ | `/api/status` → `shards.mode: stale` รายงานล่าสุด 03:34 UTC · Docker Desktop ไม่ได้รัน และหลังเปิดไม่มี container, image หรือ volume `lavalink-plugins` ของ Prism · โฟลเดอร์ถูก clone ใหม่ 13:24 จึงไม่มี `.env` ของ Worker (ไม่อยู่ใน git) · `AutoStart: false` ใน settings ของ Docker Desktop: เจ้าของเลือกให้ปิดไว้ อย่าเปิดเอง |
+| token | เจ้าของรัน `setup.sh` แล้วใส่ token เดิมจาก Vercel ทับ token ใหม่ใน `.env` จึงไม่ต้องแก้ Vercel หรือ redeploy · ตรวจแค่ความยาว (64 ตัวทั้งคู่) ไม่ได้ดูค่า |
+| Mac ค้าง | 13:52–13:56 (เวลาไทย) หลัง Worker ขึ้นครั้งแรก ไม่มี panic report/คำเตือนหน่วยความจำ · `QUERY_TIMEOUT` ของคิว `/music`, giveaway check ไม่ถึง และ shard health ส่งไม่ได้ อยู่ในช่วงนี้เท่านั้น · หลังรีสตาร์ตจำกัด Docker Desktop เป็น 4 CPU / 4 GB (เดิมทุกคอร์ + 8 GB) Worker ทั้งหมดใช้ ~555 MB และไม่มีข้อผิดพลาด 3 นาทีแรก |
+| `setup.sh` | ทุกคำถามวนถามซ้ำเมื่อคำตอบผิด ไม่ echo ค่าลับ · token ต้องเป็น 3 ส่วนคั่นด้วยจุด · connection string: ว่าง, `https://`, มี `[YOUR-PASSWORD]`, ไม่มี user/password หรือไม่ขึ้นต้น `postgres(ql)://` ได้ข้อความเฉพาะ · Lavalink node ของตัวเองถูกเรียก `/v4/info` (200 ผ่าน, 401/403 รหัสผิด, 000 ต่อไม่ได้) แล้วถาม "Use it anyway?" · ใช้ได้กับ bash 3.2 ของ macOS |
+| แดชบอร์ด | `lib/dashboard/readiness.ts`: `WORKER_START`/`WORKER_SETUP`/`WORKER_TOKEN` ใช้ทั้ง Member และ Music Worker · `connecting` บอกให้อ่าน log ของ lavalink/music ตรวจ Tailscale หรือสลับไป Lavalink ใน compose · เทสต์ "an offline Worker says how to start it…" |
+| Lavalink ของเจ้าของ | node บน Tailscale (เครื่อง Linux ที่แชร์มาจากบัญชีอื่น) ตอบ `tailscale ping` แต่พอร์ต 2333 ตอบ connection refused ต้องเปิด Lavalink บนเครื่องนั้นก่อนจะกลับไปใช้ (คืนค่า `LAVALINK_URL`/`LAVALINK_PASSWORD` จาก `.env.before-local-lavalink` และลบ `COMPOSE_PROFILES=lavalink`) |
+
 ## 14 ธันวาคม 2026 · เปิดใช้งานโมดูลในเซิร์ฟเวอร์ทดสอบ
 
 - เปิดสี่โมดูลจากเว็บ Production โดยคงเซิร์ฟเวอร์อื่นไว้ เปิดทิกเก็ตด้วยคำสั่งเท่านั้นตามเจ้าของกำหนด ไม่เผยแพร่แผงและไม่เปิดการลงโทษอัตโนมัติ ลำดับบทบาทเป็นงานที่เจ้าของเลือกทำเอง
