@@ -13,7 +13,8 @@
 | รายงาน | `music.queue = { state: 'ok' | 'failing', code? }` · code ต้องตรง `^[A-Za-z0-9_]{2,32}$` ไม่ส่งข้อความ error (อาจมี connection string) · `/api/status` ตัด code ออก แดชบอร์ดที่ login แล้วเห็น code ผ่าน readiness |
 | ข้อจำกัด | Worker รุ่นเก่าไม่ส่ง `queue` จึงไม่มีเช็กนี้ (ไม่ fail) · claim ไม่ทำงานถ้า Worker ไม่มีเซิร์ฟเวอร์เลย จึงรายงาน `ok` |
 | ตรวจ log | `docker compose logs --since` คืนค่าว่างบนเครื่องนี้ทั้งแบบเวลาเต็มและ `10m` (นาฬิกา Mac กับ Docker ตรงกัน) ใช้ `--tail=N` แทน |
-| login ของ Worker | `prism_music_worker` ไม่มีรหัสใน repo ตั้งครั้งเดียวผ่าน SQL Editor (`music-database-login.sh`) · ผ่าน pooler ใช้ user `prism_music_worker.<project ref>` · ยังไม่ได้ลองผ่าน Supavisor จริง (ทดสอบกับ Postgres ตรง) · ถ้ารีเซ็ตรหัส `postgres` เว็บไม่กระทบ Worker อีกต่อไป |
+| login ของ Worker | `prism_music_worker` ไม่มีรหัสใน repo ตั้งครั้งเดียวผ่าน SQL Editor (`music-database-login.sh`) · ผ่าน pooler ใช้ user `prism_music_worker.<project ref>` · ใช้งานจริงบน Production แล้ว (14 ธ.ค. 07:33 UTC): login ผ่าน Supavisor พอร์ต 6543 และ `/api/status` → `music.queue.state: ok` · ก่อนรัน `alter role … login` Supavisor ตอบ `XX000 (EAUTHQUERY) user not found` เหมือน role ที่ไม่มีอยู่ · ถ้ารีเซ็ตรหัส `postgres` เว็บไม่กระทบ Worker อีกต่อไป |
+| ทดสอบไปกลับหลังมี login ของตัวเอง | สคริปต์ทดสอบเดิมใช้ `PRISM_MUSIC_DATABASE_URL` ของ Worker ซึ่งตอนนี้ insert ไม่ได้ (42501 ตามที่ตั้งใจ) ต้องใส่แถวทดสอบด้วย role ของเว็บ (SQL Editor) หรือใช้คำสั่งจริงจาก Discord/แดชบอร์ด · ยังไม่ได้ทำบน Production |
 
 ## 14 ธันวาคม 2026 · บอทออฟไลน์หลัง clone ใหม่ และ setup.sh ที่ถามซ้ำ
 
