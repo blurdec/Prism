@@ -832,3 +832,79 @@
 :is(.workspace, .chooser) select:global(.field) option { background: #0b1020; color: var(--d-text); }
 :is(.workspace, .chooser) input[type="range"] { accent-color: #9fb4ff; }
 :is(.workspace, .chooser) fieldset legend { letter-spacing: -.005em; }
+
+/* Overview snapshot: setup progress, four numbers and the to-do list in one card. */
+.snapshot {
+  display: grid;
+  gap: 1rem;
+}
+
+.snapshot > p:first-child { margin-bottom: -.5rem; }
+
+.snapshotHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+
+.liveChip {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2rem;
+  padding: .25rem .75rem;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px #9fb4ff26;
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+
+.liveChip[data-tone='ok'] { background: rgb(110 231 183 / .08); color: #d1fae5; }
+
+.progress {
+  block-size: .375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #9fb4ff1f;
+}
+
+.progress > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(100deg, #7ff3ff, #8c9bff 45%, #b48cff 75%, #ff7bd8);
+  transition: inline-size .4s cubic-bezier(.2, .8, .2, 1);
+}
+
+.stepChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  margin-top: -.375rem;
+}
+
+.stepChip {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2rem;
+  padding: .25rem .625rem;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #9fb4ff1f;
+  color: #c7cee3;
+  font-size: .8125rem;
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+
+.stepChip:hover { background: #9fb4ff0d; box-shadow: 0 0 0 1px #9fb4ff40; }
+.stepChip:focus-visible { outline: 2px solid #9fb4ff; outline-offset: 2px; }
+.stepChip[data-status='ready'] svg { color: #6ee7b7; }
+.stepChip[data-status='needs-setup'] { color: #fde68a; box-shadow: 0 0 0 1px rgb(252 211 77 / .3); }
+.stepChip[data-status='cant-check'] svg { color: #8590b0; }
+
+.snapshot .statGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); background: #9fb4ff1c; box-shadow: 0 0 0 1px #9fb4ff1c; }
+.snapshot .statGrid > div { background: #0b1020; }
+.snapshot .statValue { font-size: 1.625rem; }
+.snapshot .rowList > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

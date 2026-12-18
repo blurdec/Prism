@@ -27,11 +27,22 @@ plugins:
     allowSearch: true
     allowDirectVideoIds: true
     allowDirectPlaylistIds: true
-    clients:
+    clients:               # tried in order; MUSIC only searches, the rest also play
       - MUSIC
-      - ANDROID_VR
+      - TVHTML5_SIMPLY
       - WEB
+      - MWEB
+      - ANDROID_VR
       - WEBEMBEDDED
+    remoteCipher:          # solves YouTube's stream signatures outside Lavalink; without it most streams fail to load
+      url: "${YOUTUBE_CIPHER_URL:https://cipher.kikkia.dev/}"
+      password: "${YOUTUBE_CIPHER_PASSWORD:}"
+      userAgent: "prism-music"
+    oauth:                 # optional: sign in with a spare Google account when YouTube asks "confirm you're not a bot"
+      enabled: ${YOUTUBE_OAUTH_ENABLED:false}
+      tv:
+        refreshToken: "${YOUTUBE_REFRESH_TOKEN:}"
+        skipInitialization: ${YOUTUBE_OAUTH_SKIP_INIT:false}
   lavasrc:
     providers:              # how Spotify / Apple Music songs find audio
       - 'ytsearch:"%ISRC%"'
@@ -54,3 +65,4 @@ logging:
   level:
     root: INFO
     lavalink: INFO
+    dev.lavalink.youtube.http.YoutubeOauth2Handler: INFO   # prints the sign-in code and refresh token

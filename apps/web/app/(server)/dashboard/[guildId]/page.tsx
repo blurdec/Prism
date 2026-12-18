@@ -4,6 +4,7 @@ import { SettingsIndex } from '@/components/dashboard/settings-index'
 import { AutoReactsPanel } from '@/components/dashboard/auto-reacts-panel'
 import { DashboardSearch } from '@/components/dashboard/dashboard-search'
 import { LiveOverview } from '@/components/dashboard/live-overview'
+import { OverviewSnapshot } from '@/components/dashboard/overview-snapshot'
 import { MemberInsights } from '@/components/dashboard/member-insights'
 import { pageMetadata } from '@/lib/site-metadata'
 import Link from '@/components/i18n/link'
@@ -403,20 +404,22 @@ export default async function GuildDashboardPage({ params, searchParams }: { par
         )}
         {(active.id === 'overview' || active.id === 'analytics') && (
           <div className="min-w-0 space-y-5">
-            <Suspense fallback={<p className={styles.placeholder} role="status">Checking whether Prism is connected to Discord…</p>}>
-              <LiveOverview guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} analytics={active.id === 'analytics'} />
-            </Suspense>
+            {active.id === 'overview' ? <Suspense fallback={<p className={styles.placeholder} role="status">{t('กำลังโหลดภาพรวมเซิร์ฟเวอร์…', 'Loading the server at a glance…')}</p>}>
+              <OverviewSnapshot guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} locale={locale} />
+            </Suspense> : <Suspense fallback={<p className={styles.placeholder} role="status">Checking whether Prism is connected to Discord…</p>}>
+              <LiveOverview guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} analytics />
+            </Suspense>}
             {active.id === 'overview' && <Suspense fallback={<p className={styles.placeholder} role="status">Checking what needs attention…</p>}>
               <NeedsAttention guildId={selectedGuild.id} viewerId={data.viewer.id} serverPath={serverPath} />
             </Suspense>}
             {active.id === 'overview' && <>
+              <Suspense fallback={<p className={styles.placeholder} role="status">Loading recent changes and alert deliveries…</p>}>
+                <OverviewActivity data={data} serverPath={serverPath} />
+              </Suspense>
               <GuildSection id="community-summary" title={t('สรุปชุมชนด้วย AI', 'AI community summary')} compact
                 description={t('สรุปกิจกรรมรายสัปดาห์จากตัวเลขรวมของเซิร์ฟเวอร์', 'A weekly read-out of the server’s activity from its totals.')}>
                 <CommunitySummary guildId={selectedGuild.id} locale={locale} />
               </GuildSection>
-              <Suspense fallback={<p className={styles.placeholder} role="status">Loading recent changes and alert deliveries…</p>}>
-                <OverviewActivity data={data} serverPath={serverPath} />
-              </Suspense>
             </>}
             <Suspense fallback={<p className={styles.placeholder} role="status">Loading member activity…</p>}>
               <MemberInsights guildId={selectedGuild.id} compact={active.id === 'overview'} />

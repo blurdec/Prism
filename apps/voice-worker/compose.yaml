@@ -55,6 +55,12 @@ services:
       - PLUGINS_LAVASRC_SOURCES_SPOTIFY=${SPOTIFY_ENABLED:-false}
       - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
       - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:-}
+      # YouTube playback: a remote cipher server (public one by default) and optional sign-in for "confirm you're not a bot".
+      - YOUTUBE_CIPHER_URL=${YOUTUBE_CIPHER_URL:-https://cipher.kikkia.dev/}
+      - YOUTUBE_CIPHER_PASSWORD=${YOUTUBE_CIPHER_PASSWORD:-}
+      - YOUTUBE_OAUTH_ENABLED=${YOUTUBE_OAUTH_ENABLED:-false}
+      - YOUTUBE_REFRESH_TOKEN=${YOUTUBE_REFRESH_TOKEN:-}
+      - YOUTUBE_OAUTH_SKIP_INIT=${YOUTUBE_OAUTH_SKIP_INIT:-false}
     volumes:
       - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
       - ./media:/media:ro

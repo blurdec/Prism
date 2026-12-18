@@ -4,6 +4,12 @@
 
 เริ่มจาก [สถานะงานใน README](../README.md#สถานะงานและงานค้าง) ก่อนรับงานต่อ แล้วตรวจหลักฐานล่าสุดของส่วนที่จะเปลี่ยน ใช้ [README](../README.md) สำหรับการตั้งค่า และ [Production Audit](PRODUCTION-AUDIT.md) สำหรับประวัติการตรวจรุ่นก่อน
 
+## 18 ธันวาคม 2026 · YouTube playback, แผงห้องเพลง, Overview
+
+- Lavalink `application.yml`: clients `MUSIC, TVHTML5_SIMPLY, WEB, MWEB, ANDROID_VR, WEBEMBEDDED` (ลำดับตาม README ของ youtube-source; MUSIC ค้นอย่างเดียว) · `remoteCipher.url` = `${YOUTUBE_CIPHER_URL:https://cipher.kikkia.dev/}` · `oauth.enabled`/`oauth.tv.refreshToken` จาก env, log `YoutubeOauth2Handler` ระดับ INFO เพื่อเห็นรหัสเข้าสู่ระบบ
+- `roomPanel` (worker `src/music-embed.ts`): ตอนเล่นแสดงปกเพลงแทนแบนเนอร์ + หัวข้อ `## ชื่อเพลง` + คิว 5 เพลง; `refreshSetupPanel` เรียกจาก `playNext`/`disconnect` อยู่แล้ว
+- Overview: `OverviewSnapshot` แทน `LiveOverview` ในมุมมอง overview (analytics ยังใช้ `LiveOverview`) · ข้อมูลจาก `getLiveOverview` (+ `online`, `boosts`), `getReadiness`, `readOverviewTodo`
+
 ## 14 ธันวาคม 2026 · ตรวจทุกฟีเจอร์ และแบนคนที่ออกไปแล้ว
 
 | งาน | สิ่งที่ตรวจและข้อจำกัด |

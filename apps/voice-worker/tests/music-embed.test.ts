@@ -11,11 +11,15 @@ test('the room panel shows the paused song, who asked for it, what is next and t
   const text = JSON.stringify(panel)
   assert.equal(panel.type, 17)
   assert.equal(panel.components.filter(item => item.type === 1).length, 2)
-  assert.match(text, /prism-music-banner\.webp/)
+  // While a song plays, its cover replaces the banner: the panel becomes the now-playing card.
+  assert.doesNotMatch(text, /prism-music-banner\.webp/)
+  assert.match(text, /"url":"https:\/\/i1\.sndcdn\.com\/a\.png"},"description":"Album artwork"/)
   assert.match(text, /หยุดชั่วคราว · Paused/)
-  assert.match(text, /Prism Studio — `3:12` — 7 เพลงในคิว/)
-  assert.match(text, /ขอโดย <@1000000000000000009> · <#1000000000000000003>/)
-  assert.match(text, /5\. Track 5.*และอีก 2 เพลง/)
+  assert.match(text, /## Horizon/)
+  assert.match(text, /\*\*Prism Studio\*\*  ·  `3:12`/)
+  assert.match(text, /ขอโดย <@1000000000000000009>  ·  <#1000000000000000003>/)
+  assert.match(text, /Up next\*\* — 7 เพลง/)
+  assert.match(text, /`5` Track 5.*และอีก 2 เพลง/)
   assert.doesNotMatch(text, /internal/)
   assert.deepEqual(panel.components.at(-1), { type: 10, content: setupPanelCaption })
 })
@@ -24,6 +28,7 @@ test('an idle room panel tells members to type a song name here', () => {
   const text = JSON.stringify(roomPanel({ current: null, waiting: [], paused: false, voiceId: null, rows: [] }).toJSON())
   assert.match(text, /พิมพ์ชื่อเพลงหรือวางลิงก์ในห้องนี้เพื่อเล่น/)
   assert.match(text, /Type a song name or paste a link in this channel to play/)
+  assert.match(text, /prism-music-banner\.webp/)
 })
 
 test('the request card shows the queue position, artwork and requester', () => {

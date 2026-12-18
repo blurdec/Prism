@@ -13,10 +13,12 @@ type DiscordSnapshot = {
   channels: number | null
   roles: number | null
   managedRoles: number | null
+  online: number | null
+  boosts: number | null
 }
 
 function empty(connection: Connection): DiscordSnapshot {
-  return { connection, members: null, channels: null, roles: null, managedRoles: null }
+  return { connection, members: null, channels: null, roles: null, managedRoles: null, online: null, boosts: null }
 }
 
 function count(value: unknown) {
@@ -45,6 +47,8 @@ async function readDiscordSnapshot(guildId: string, viewerId: string): Promise<D
     return {
       connection: 'connected',
       members: count(guild.approximate_member_count),
+      online: count(guild.approximate_presence_count),
+      boosts: count(guild.premium_subscription_count),
       channels: channels?.filter(channel => channel.type !== 4).length ?? null,
       roles: roles?.filter(role => role.id !== guildId).length ?? null,
       managedRoles: roles?.filter(role => role.id !== guildId && role.managed).length ?? null,

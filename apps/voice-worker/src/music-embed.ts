@@ -45,29 +45,27 @@ export function roomPanel(state: RoomState) {
     ].join('\n')
   } else {
     const { track } = current
-    const facts = [track.artist ? escapeMarkdown(track.artist) : null, track.durationMs ? `\`${timestamp(track.durationMs)}\`` : null,
-      state.waiting.length ? `${state.waiting.length} เพลงในคิว` : null].filter(Boolean).join(' — ')
+    const facts = [track.artist ? `**${escapeMarkdown(track.artist).slice(0, 100)}**` : null, track.durationMs ? `\`${timestamp(track.durationMs)}\`` : null]
+      .filter(Boolean).join('  ·  ')
     body = [
-      `-# Prism Music · ${state.paused ? 'หยุดชั่วคราว · Paused' : 'กำลังเล่น · Now playing'}`,
-      `### ${escapeMarkdown(track.title).slice(0, 200)}`,
+      `-# ${state.paused ? '⏸ หยุดชั่วคราว · Paused' : '▶ กำลังเล่น · Now playing'}`,
+      `## ${escapeMarkdown(track.title).slice(0, 200)}`,
       facts,
-      `ขอโดย <@${current.requestedBy}>${voice ? ` · ${voice}` : ''}`,
+      `ขอโดย <@${current.requestedBy}>${voice ? `  ·  ${voice}` : ''}`,
     ].filter(Boolean).join('\n')
   }
-  const text = new TextDisplayBuilder().setContent(body)
   const panel = new ContainerBuilder().setAccentColor(musicAccent)
-  if (current?.track.artworkUrl) {
-    panel.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text)
-      .setThumbnailAccessory(new ThumbnailBuilder().setURL(current.track.artworkUrl).setDescription('Album artwork')))
-  } else {
-    panel.addTextDisplayComponents(text)
-  }
+    .addSectionComponents(new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(body))
+      .setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar).setDescription('Prism Music')))
+  // While a song plays its cover art takes the banner's place, so the panel itself becomes the "now playing" card.
+  const picture = current ? current.track.artworkUrl ?? banner : banner
+  panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(picture)
+    .setDescription(current?.track.artworkUrl ? 'Album artwork' : 'Prism Music banner')))
   if (current && state.waiting.length) {
-    const entries = state.waiting.slice(0, 5).map((track, index) => `${index + 1}. ${escapeMarkdown(track.title).slice(0, 75)}`)
+    const entries = state.waiting.slice(0, 5).map((track, index) => `\`${index + 1}\` ${escapeMarkdown(track.title).slice(0, 75)}`)
     if (state.waiting.length > entries.length) entries.push(`-# และอีก ${state.waiting.length - entries.length} เพลง`)
-    panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(`**คิวถัดไป · Up next**\n${entries.join('\n')}`))
+    panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(`**คิวถัดไป · Up next** — ${state.waiting.length} เพลง\n${entries.join('\n')}`))
   }
-  panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(banner).setDescription('Prism Music banner')))
   if (state.rows.length) panel.addSeparatorComponents(new SeparatorBuilder()).addActionRowComponents(...state.rows)
   return panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(setupPanelCaption))
 }

@@ -8,6 +8,15 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**18 ธันวาคม 2026 (ต่อ) · YouTube เล่นไม่ออก, แผงห้องเพลงเป็น "กำลังเล่น", หน้า Overview แบบสรุป**
+
+- สาเหตุเสียงเงียบ (จาก snapshot Production): ค้นเจอแต่ stream YouTube โหลดไม่ได้ (youtube plays 1 / failures 2) → คิวว่าง → บอทออกหลังว่าง 30 วินาที
+- Lavalink: เพิ่ม client `TVHTML5_SIMPLY`, `MWEB` และ `remoteCipher` (ค่าเริ่มต้น public `cipher.kikkia.dev`, เปลี่ยนได้ด้วย `YOUTUBE_CIPHER_URL`) · OAuth แบบเลือกเปิด (`YOUTUBE_OAUTH_ENABLED`, `YOUTUBE_REFRESH_TOKEN`; ใช้บัญชี Google สำรอง) ส่งผ่าน `compose.yaml` และอธิบายใน `.env.example`
+- Worker: แผงห้องเพลง (ข้อความแรกที่ `/setup` สร้าง) เปลี่ยนเป็น "▶ กำลังเล่น" พร้อมปกเพลงใหญ่ ชื่อเพลง ศิลปิน ความยาว คนขอ และคิวถัดไป 5 เพลง; ว่างแล้วกลับเป็นแบนเนอร์
+- เว็บ: หน้า Overview มีการ์ด "ภาพรวมเซิร์ฟเวอร์" (ความพร้อมโมดูล + ชิปลิงก์, สมาชิก/ออนไลน์/Ticket ที่เปิด/บูสต์, รายการ "ต้องจัดการ": Ticket รอ staff, giveaway ใกล้จบหรือหมดเวลาแต่ยังไม่ประกาศ) · `lib/dashboard/overview-todo.ts`, `components/dashboard/overview-snapshot.tsx`
+- ตรวจ: web tsc, lint, unit 317/317, build ผ่าน · เดินทุกหน้าแดชบอร์ด 122 รายการ (61 view × จอคอม/มือถือ) ผ่าน 110, อีก 12 เป็นรูปจาก `cdn.discordapp.com`/`example.com` ที่เครือข่ายเครื่องตรวจบล็อก · Worker typecheck + 72/72 · `docker compose config` ส่งตัวแปร YouTube ถูก · ยังไม่ได้ลองเล่นเพลงจริง (Lavalink อยู่บน Mac ของเจ้าของ)
+- ถัดไป: เจ้าของ `git pull && docker compose --profile lavalink up -d --build --force-recreate` แล้วขอเพลง ถ้ายังเงียบ ส่ง `docker compose --profile lavalink logs --tail=80 music lavalink`; ถ้าขึ้น "Sign in to confirm you're not a bot" ให้เปิด OAuth ตาม `.env.example`
+
 **18 ธันวาคม 2026 · เพลงไม่มีเสียงแล้วบอทออกเอง และการ์ด "กำลังเล่น" ใหม่**
 
 - อาการจากเจ้าของ: ขอเพลงจาก Spotify ในห้องเพลง บอทขึ้นการ์ด "กำลังเล่น" แต่ไม่มีเสียง สักพักออกจากห้องเอง · Production 13:24 UTC (2 นาทีหลังขอเพลง): Lavalink `ready`, ค้น YouTube/SoundCloud `ok` แต่ไม่มีการเล่นหรือความล้มเหลวที่นับได้ (`plays 0, failures 0`) จึงยังไม่รู้สาเหตุแน่ชัด: เพลงอาจโหลด stream ไม่ได้ หรือเสียงต่อ Discord ไม่ติด ต้องดู log ของ `music` และ `lavalink` บน Mac
