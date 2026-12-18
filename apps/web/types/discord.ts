@@ -20,8 +20,8 @@ export type StringSelect = {
 export type MessageEmbed = {
   title?: string; description?: string; color?: number; url?: string
   fields?: { name: string; value: string; inline?: boolean }[]
-  footer?: { text: string }
-  author?: { name: string }
+  footer?: { text: string; icon_url?: string }
+  author?: { name: string; icon_url?: string }
   thumbnail?: { url: string }
   image?: { url: string }
 }

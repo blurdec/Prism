@@ -28,10 +28,13 @@ test('an idle room panel tells members to type a song name here', () => {
 
 test('the request card shows the queue position, artwork and requester', () => {
   const card = requestCard({ title: 'Snow*light', artist: 'Band', durationMs: 275_000, artworkUrl: 'https://i1.sndcdn.com/a.png', encoded: 'x' }, 3, '1000000000000000009').toJSON()
-  assert.equal(card.author?.name, '♪ เพิ่มเข้าคิวแล้ว · ลำดับที่ 3')
+  assert.equal(card.author?.name, 'เพิ่มเข้าคิวแล้ว · ลำดับที่ 3')
   assert.equal(card.title, 'Snow\\*light')
-  assert.equal(card.description, 'Band — `4:35`\nขอโดย <@1000000000000000009>')
-  assert.equal(card.thumbnail?.url, 'https://i1.sndcdn.com/a.png')
+  assert.equal(card.description, '**Band**  ·  `4:35`\nขอโดย <@1000000000000000009>')
+  assert.equal(card.image?.url, 'https://i1.sndcdn.com/a.png')
+  const plain = requestCard({ title: 'Song', encoded: 'x' }, 0, '1000000000000000009').toJSON()
+  assert.equal(plain.author?.name, 'กำลังเล่น · Now playing')
+  assert.match(plain.image?.url ?? '', /prism-music-banner/)
 })
 
 test('music room topic must point to exactly one valid Discord message', () => {

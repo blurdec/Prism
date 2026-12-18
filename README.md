@@ -8,6 +8,14 @@
 
 ทุกบอทและเอเจนต์ที่ทำงานในรีโปนี้ต้องอัปเดตส่วนนี้ก่อนส่งต่องาน ตาม [กติกาการทำงาน](AGENTS.md) ระบุสิ่งที่ทำ งานค้าง การตรวจสอบจริง และขั้นตอนถัดไป เก็บรายละเอียดเพิ่มเติมไว้ใน [บันทึกส่งต่องาน](docs/HANDOFF.md)
 
+**18 ธันวาคม 2026 · เพลงไม่มีเสียงแล้วบอทออกเอง และการ์ด "กำลังเล่น" ใหม่**
+
+- อาการจากเจ้าของ: ขอเพลงจาก Spotify ในห้องเพลง บอทขึ้นการ์ด "กำลังเล่น" แต่ไม่มีเสียง สักพักออกจากห้องเอง · Production 13:24 UTC (2 นาทีหลังขอเพลง): Lavalink `ready`, ค้น YouTube/SoundCloud `ok` แต่ไม่มีการเล่นหรือความล้มเหลวที่นับได้ (`plays 0, failures 0`) จึงยังไม่รู้สาเหตุแน่ชัด: เพลงอาจโหลด stream ไม่ได้ หรือเสียงต่อ Discord ไม่ติด ต้องดู log ของ `music` และ `lavalink` บน Mac
+- Worker: เพลงที่ค้นเจอแต่เล่นไม่ได้ (`loadFailed`) ลองหาเพลงเดียวกันจาก SoundCloud ด้วยชื่อ+ศิลปินอีก 1 ครั้งก่อนข้าม (`soundcloudAlternative` ใน `lavalink.ts`, `retryOrSkip` ใน `index.ts`) · `trackError` เขียนเหตุผลจาก Lavalink ลง log (`Lavalink could not play a … track: …`)
+- การ์ด: ห้องเพลง (`requestCard`) และการ์ด `/play` บนเว็บ (`musicCardEmbed`) ใช้หน้าตาเดียวกัน: avatar Prism, ชื่อเพลงใหญ่, ศิลปินตัวหนา · ความยาว, ผู้ขอ, ปกเพลงภาพใหญ่ (ไม่มีปกใช้แบนเนอร์ Prism Music), footer บอกวิธีเพิ่มคิว
+- ตรวจ: Worker typecheck + 72/72 (เพิ่มเทสต์ SoundCloud สำรอง) · web tsc, lint, unit 313/313, integration 139 ผ่าน 40 ข้าม (ต้องมี DB) · `music.integration.ts` 6/6 · ยังไม่ได้ลองใน Discord จริง
+- ถัดไป: เจ้าของ `git pull && docker compose up -d --build` แล้วขอเพลงอีกครั้ง ถ้ายังเงียบ ส่ง `docker compose logs --tail=60 music lavalink` เพื่อดูว่าติด stream หรือ voice (เช่น `Prism Discord voice closed (code …)`)
+
 **14 ธันวาคม 2026 · ตรวจทุกฟีเจอร์ที่เข้าถึงได้ และแก้ `/ban` คนที่ออกจากเซิร์ฟเวอร์แล้ว**
 
 - แก้: `/ban` (และแบนจากแดชบอร์ด) ปฏิเสธผู้ใช้ที่ออกจากเซิร์ฟเวอร์ไปแล้วด้วยข้อความเรื่องยศ ทั้งที่ Discord แบนด้วย user ID ได้ ตอนนี้แบนได้และบันทึกเคส · `/kick` `/timeout` `/untimeout` กับคนที่ไม่อยู่แล้วตอบ "สมาชิกคนนี้ไม่อยู่ในเซิร์ฟเวอร์" · เจ้าของเซิร์ฟเวอร์ Prism และตัวผู้สั่งยังห้ามเหมือนเดิม (`lib/dashboard/discord-resources.ts`, เทสต์ใน `tests/discord-resources.integration.ts` ที่ fail กับโค้ดเดิม)

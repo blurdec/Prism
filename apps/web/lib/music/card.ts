@@ -44,13 +44,17 @@ export function duration(ms: number) {
 
 const clean = (value: string) => value.replace(/([\\*_`~|>[\]()#-])/g, '\\$1')
 
+const brand = 'https://prism-bot-community.vercel.app/brand'
+
+/** Same look as the bot's room card: Prism's avatar and colour, the song large, the cover art big underneath. */
 export function musicCardEmbed(card: Card, locale: 'th' | 'en', userId: string): MessageEmbed {
   const t = (th: string, en: string) => locale === 'th' ? th : en
-  const heading = card.position === 0 ? t('▶ กำลังเล่น', '▶ Now playing') : t(`♪ เพิ่มเข้าคิวแล้ว · ลำดับที่ ${card.position}`, `♪ Added to queue · #${card.position}`)
-  const line = [card.artist ? clean(card.artist) : null, card.durationMs ? `\`${duration(card.durationMs)}\`` : null].filter(Boolean).join(' — ')
+  const heading = card.position === 0 ? t('กำลังเล่น · Now playing', 'Now playing') : t(`เพิ่มเข้าคิวแล้ว · ลำดับที่ ${card.position}`, `Added to queue · #${card.position}`)
+  const facts = [card.artist ? `**${clean(card.artist)}**` : null, card.durationMs ? `\`${duration(card.durationMs)}\`` : null].filter(Boolean).join('  ·  ')
   return {
-    author: { name: heading }, title: clean(card.title).slice(0, 256), color: musicAccent,
-    description: [line, `${t('ขอโดย', 'Requested by')} <@${userId}>`].filter(Boolean).join('\n'),
-    ...(card.artworkUrl ? { thumbnail: { url: card.artworkUrl } } : {}),
+    author: { name: heading, icon_url: `${brand}/prism-avatar.webp` }, title: clean(card.title).slice(0, 256), color: musicAccent,
+    description: [facts, `${t('ขอโดย', 'Requested by')} <@${userId}>`].filter(Boolean).join('\n'),
+    image: { url: card.artworkUrl ?? `${brand}/prism-music-banner.webp` },
+    footer: { text: t('Prism Music · พิมพ์ชื่อเพลงในห้องเพลงเพื่อเพิ่มคิว', 'Prism Music · Type a song name in the music room to queue it'), icon_url: `${brand}/prism-avatar.webp` },
   }
 }

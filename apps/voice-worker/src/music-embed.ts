@@ -72,13 +72,18 @@ export function roomPanel(state: RoomState) {
   return panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(setupPanelCaption))
 }
 
-/** Posted in the room after a member types a song: the same card /play shows, removed again after a short while. */
+/**
+ * Posted in the room after a member types a song, removed again after a short while. Same look as the panel:
+ * Prism's colour and avatar, the song in large type, the cover art big underneath.
+ */
 export function requestCard(track: PlaybackTrack, position: number, userId: string) {
+  const facts = [track.artist ? `**${escapeMarkdown(track.artist).slice(0, 100)}**` : null, track.durationMs ? `\`${timestamp(track.durationMs)}\`` : null].filter(Boolean).join('  ·  ')
   const embed = new EmbedBuilder().setColor(musicAccent)
-    .setAuthor({ name: position === 0 ? '▶ กำลังเล่น · Now playing' : `♪ เพิ่มเข้าคิวแล้ว · ลำดับที่ ${position}` })
+    .setAuthor({ name: position === 0 ? 'กำลังเล่น · Now playing' : `เพิ่มเข้าคิวแล้ว · ลำดับที่ ${position}`, iconURL: avatar })
     .setTitle(escapeMarkdown(track.title).slice(0, 256))
-    .setDescription([[track.artist ? escapeMarkdown(track.artist) : null, track.durationMs ? `\`${timestamp(track.durationMs)}\`` : null].filter(Boolean).join(' — '), `ขอโดย <@${userId}>`].filter(Boolean).join('\n'))
-  if (track.artworkUrl) embed.setThumbnail(track.artworkUrl)
+    .setDescription([facts, `ขอโดย <@${userId}>`].filter(Boolean).join('\n'))
+    .setImage(track.artworkUrl ?? banner)
+    .setFooter({ text: 'Prism Music · พิมพ์ชื่อเพลงในห้องนี้เพื่อเพิ่มคิว', iconURL: avatar })
   return embed
 }
 

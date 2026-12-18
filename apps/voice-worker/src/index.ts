@@ -9,7 +9,7 @@ import { readMusicQueueUrl, readWorkerConfig, type Command } from './commands.js
 import { databaseTls } from './database-tls.js'
 import { text, type CopyKey, type Locale } from './music-copy.js'
 import { createQueueHealth, dashboardReply, sqlMusicQueueStore, startMusicQueue, withCard, type QueuedRequest, type Reply } from './music-queue.js'
-import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, shortMusicLink, trackHasRequest } from './lavalink.js'
+import { assertLavalinkVersion, closeLavalink, playerTrack, resolveTrack, shortMusicLink, soundcloudAlternative, trackHasRequest } from './lavalink.js'
 import { MusicQueue, type Request as TrackRequest } from './queue.js'
 import { requestButtonId, requestCard, roomPanel, setupPanelCaption, setupPanelMarker, setupPanelMessageId } from './music-embed.js'
 import { musicIcons, playbackRows, volumeSteps } from './music-panel-controls.js'
@@ -287,8 +287,32 @@ async function run() {
     if (!sessionFor(player)?.tts) sourceHealth.record(sourceOfPayload(payload as never), true)
   })
   lavalink.on('trackError', (player, _track, payload) => {
-    if (!sessionFor(player)?.tts) sourceHealth.record(sourceOfPayload(payload as never), false)
+    if (sessionFor(player)?.tts) return
+    sourceHealth.record(sourceOfPayload(payload as never), false)
+    const reason = (payload as { exception?: { message?: unknown; cause?: unknown } }).exception
+    log.warn('Lavalink could not play a %s track: %s', String(sourceOfPayload(payload as never) ?? 'unknown'),
+      String(reason?.message ?? reason?.cause ?? 'no reason given').slice(0, 300))
   })
+  // A song the node found but could not stream gets one more try from SoundCloud before Prism moves on.
+  const retried = new Set<string>()
+  function retryOrSkip(guildId: string, session: Session, track: object) {
+    void serialize(guildId, async () => {
+      const current = session.queue.current
+      if (sessions.get(guildId) !== session || !current || !trackHasRequest(track, current.id)) return
+      const node = lavalink.nodes.get(nodeOption.identifier)
+      const alternative = !retried.has(current.id) && node?.connected ? await soundcloudAlternative(node, current.track) : null
+      if (alternative && sessions.get(guildId) === session && session.queue.current === current) {
+        if (retried.size > 500) retried.clear()
+        retried.add(current.id)
+        log.info('Prism is trying the song from SoundCloud instead.')
+        current.track = alternative
+        await playTrack(guildId, session, current)
+        return
+      }
+      retried.delete(current.id)
+      await playNext(guildId, session, false, true)
+    }).catch(() => log.error('Prism could not advance a Lavalink queue.'))
+  }
   lavalink.on('trackEnd', (player, _track, payload) => {
     if (payload.reason === 'loadFailed' && !sessionFor(player)?.tts) sourceHealth.record(sourceOfPayload(payload as never), false)
     const session = sessionFor(player)
@@ -296,7 +320,8 @@ async function run() {
       onSpeechFinished(player.guild, session, payload.track)
       return
     }
-    if (session && (payload.reason === 'finished' || payload.reason === 'loadFailed')) onTrackFinished(player.guild, session, payload.track, false, payload.reason === 'loadFailed')
+    if (session && payload.reason === 'loadFailed') retryOrSkip(player.guild, session, payload.track)
+    else if (session && payload.reason === 'finished') onTrackFinished(player.guild, session, payload.track)
   })
   lavalink.on('trackStuck', (player, _track, payload) => {
     const session = sessionFor(player)

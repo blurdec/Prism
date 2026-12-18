@@ -7,7 +7,7 @@ import { Moodenglink, type Node } from 'moodenglink'
 import { readCatalog } from '../src/catalog.js'
 import { readWorkerConfig } from '../src/commands.js'
 import { MusicQueue } from '../src/queue.js'
-import { pageSearchText, playerTrack, musicLink, resolveTrack, shortMusicLink, searchIdentifiers, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
+import { pageSearchText, playerTrack, musicLink, resolveTrack, shortMusicLink, soundcloudAlternative, searchIdentifiers, supportsDAVE, trackHasRequest } from '../src/lavalink.js'
 
 const guildId = '123456789012345678'
 
@@ -219,4 +219,20 @@ test('a Spotify or Apple Music page gives search words when the node cannot open
   assert.equal(pageSearchText('<meta property="og:title" content="Blinding Lights"><meta property="og:description" content="Listen to Blinding Lights on Spotify. Song · The Weeknd · 2019.">', 'open.spotify.com'), 'Blinding Lights The Weeknd')
   assert.equal(pageSearchText('<meta property="og:title" content="ทางของฝุ่น by Atom Chanakan on Apple Music">', 'music.apple.com'), 'ทางของฝุ่น Atom Chanakan')
   assert.equal(pageSearchText('<html></html>', 'open.spotify.com'), null)
+})
+
+test('a song that will not stream is looked up again on SoundCloud by title and artist', async () => {
+  const asked: string[] = []
+  const node = { rest: { loadTracks: async (identifier: string) => {
+    asked.push(identifier)
+    return { loadType: 'search', data: [{ encoded: 'sc-track', info: { title: 'Song', author: 'Artist', length: 120_000, isStream: false, artworkUrl: 'https://i1.sndcdn.com/a.jpg' } }] }
+  } } } as unknown as Node
+  const alternative = await soundcloudAlternative(node, { title: 'Song', artist: 'Artist', encoded: 'yt-track' })
+  assert.deepEqual(asked, ['scsearch:Song Artist'])
+  assert.equal(alternative?.encoded, 'sc-track')
+  assert.equal(alternative?.artworkUrl, 'https://i1.sndcdn.com/a.jpg')
+  // The same encoded track again, or nothing found, means there is no second chance.
+  assert.equal(await soundcloudAlternative(node, { title: 'Song', artist: 'Artist', encoded: 'sc-track' }), null)
+  const empty = { rest: { loadTracks: async () => ({ loadType: 'empty', data: {} }) } } as unknown as Node
+  assert.equal(await soundcloudAlternative(empty, { title: 'Song', encoded: 'yt-track' }), null)
 })

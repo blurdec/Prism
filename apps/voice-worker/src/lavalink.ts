@@ -212,6 +212,10 @@ export async function resolveTrack(node: Node, query: string, catalogTrack: Cata
       }
     }
   }
+  return toPlayback(track, catalogTrack)
+}
+
+function toPlayback(track: LavalinkTrack | undefined, catalogTrack?: CatalogTrack): PlaybackTrack | null {
   if (typeof track?.encoded !== 'string' || !track.encoded) return null
   const info = track.info ?? {}
   const title = catalogTrack?.title ?? (textOf(info.title)?.replace(/[\p{C}]/gu, '').trim().slice(0, 150) || 'Untitled track')
@@ -224,6 +228,18 @@ export async function resolveTrack(node: Node, query: string, catalogTrack: Cata
     ...(typeof durationMs === 'number' && Number.isSafeInteger(durationMs) && durationMs > 0 && { durationMs }),
     ...(artworkUrl && { artworkUrl }),
   }
+}
+
+/**
+ * The same song from SoundCloud, for a track the node found but could not play (YouTube often refuses streams to
+ * a home or datacenter address while its search still works). Null when SoundCloud has nothing playable.
+ */
+export async function soundcloudAlternative(node: Node, track: PlaybackTrack): Promise<PlaybackTrack | null> {
+  const words = [track.title, track.artist].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, 200)
+  if (!words) return null
+  const found = pickTrack(await node.rest.loadTracks(`scsearch:${words}`).catch(() => undefined))
+  const alternative = toPlayback(found)
+  return alternative && alternative.encoded !== track.encoded ? alternative : null
 }
 
 /** The track object the player sends to Lavalink: the encoded track plus Prism's request ID as user data. */

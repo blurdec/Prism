@@ -43,18 +43,18 @@ test('the worker reply is returned with queue buttons while a song is playing', 
 test('a /play that queued a track is drawn as a card; foreign artwork hosts are dropped', async () => {
   const result = JSON.stringify({ card: { title: 'Song *one*', artist: 'Band', durationMs: 285_000, artworkUrl: 'https://i.ytimg.com/vi/x/hq.jpg', position: 2 }, message: 'เพิ่มเข้าคิวแล้ว: Song' })
   const reply = await runMusicRequest(store([{ state: 'done', result, playing: true }]).value, { ...row, action: 'play', query: 'song' }, fast)
-  const embed = (reply as { embeds?: { author?: { name: string }; title?: string; description?: string; thumbnail?: { url: string } }[] }).embeds![0]!
+  const embed = (reply as { embeds?: { author?: { name: string }; title?: string; description?: string; image?: { url: string } }[] }).embeds![0]!
   assert.equal(reply.content, '')
-  assert.equal(embed.author?.name, '♪ เพิ่มเข้าคิวแล้ว · ลำดับที่ 2')
+  assert.equal(embed.author?.name, 'เพิ่มเข้าคิวแล้ว · ลำดับที่ 2')
   assert.equal(embed.title, 'Song \\*one\\*')
-  assert.match(embed.description!, /Band — `4:45`\nขอโดย <@323456789012345678>/)
-  assert.equal(embed.thumbnail?.url, 'https://i.ytimg.com/vi/x/hq.jpg')
+  assert.match(embed.description!, /\*\*Band\*\*  ·  `4:45`\nขอโดย <@323456789012345678>/)
+  assert.equal(embed.image?.url, 'https://i.ytimg.com/vi/x/hq.jpg')
   assert.equal(reply.components?.[0].components.length, 5)
   const foreign = JSON.stringify({ card: { title: 'S', artist: null, durationMs: null, artworkUrl: 'https://evil.test/a.png', position: 0 }, message: 'x' })
   const now = await runMusicRequest(store([{ state: 'done', result: foreign, playing: true }]).value, { ...row, action: 'play', query: 'song' }, fast)
-  const first = (now as { embeds?: { author?: { name: string }; thumbnail?: unknown }[] }).embeds![0]!
-  assert.equal(first.author?.name, '▶ กำลังเล่น')
-  assert.equal(first.thumbnail, undefined)
+  const first = (now as { embeds?: { author?: { name: string }; image?: { url: string } }[] }).embeds![0]!
+  assert.equal(first.author?.name, 'กำลังเล่น · Now playing')
+  assert.match(first.image?.url ?? '', /prism-music-banner/)
 })
 
 test('an unclaimed request expires and reports the worker offline; a claimed one says it is still working', async () => {
